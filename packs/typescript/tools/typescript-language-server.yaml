@@ -16,15 +16,11 @@ language_server:
   label: TypeScript's language server
   servers:
     - name: typescript-language-server
-      run:
-        - {package: npm:typescript-language-server, file: lib/cli.mjs, runs_on: [node, bun]}
-        - {pin: typescript-language-server, file: lib/cli.mjs, runs_on: [node, bun]}
+      run: {package: npm:typescript-language-server, file: lib/cli.mjs, runs_on: [node, bun], pin: typescript-language-server}
       args: [--stdio]
       # the tsserver it drives: TypeScript 7 has none
       files:
-        tsserver:
-          - {package: npm:typescript <7.0.0-0, file: lib/tsserver.js}
-          - {pin: typescript, file: lib/tsserver.js}
+        tsserver: {package: npm:typescript <7.0.0-0, file: lib/tsserver.js, pin: typescript}
       initialization_options: {tsserver: {path: "{tsserver}"}}
       language_ids: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, js: javascript, mjs: javascript, cjs: javascript, jsx: javascriptreact}
       capabilities:

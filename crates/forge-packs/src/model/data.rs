@@ -5,15 +5,16 @@
 //!
 //! [`Catalog::data`]: crate::Catalog::data
 
+use forge_core::keypath::Segments;
 use forge_core::relpath::name_of;
 use std::collections::BTreeMap;
 
 use forge_core::template::Template;
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
-use crate::fields::{OneOrMany, one_or_many, refusal, schema_of};
+use crate::fields::{adding, refusal, schema_of};
 use crate::ids::DataName;
 use crate::model::ast::AstRule;
 use crate::model::holes::holes;
@@ -40,7 +41,7 @@ pub enum Block {
     /// A shell hook.
     Shell(Shell),
     /// An entry of a YAML file.
-    Yaml(Yaml),
+    Yaml(YamlBlock),
 }
 
 /// `shell`.
@@ -51,34 +52,40 @@ pub enum Shell {
     Shell,
 }
 
-/// `{yaml}`: an entry of a YAML file.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Yaml {
-    /// Where and what.
-    pub yaml: YamlBlock,
-}
-
-/// Where a YAML hook block goes and what it is.
+/// An entry of a YAML file: where it goes and what it is.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct YamlBlock {
-    /// The mapping path the entry goes under.
-    #[serde(default, deserialize_with = "one_or_many")]
-    #[schemars(with = "Option<OneOrMany<String>>")]
-    pub map: Vec<String>,
-    /// The list the entry goes in.
-    pub list: Option<String>,
-    /// The entry's key.
-    pub key: Option<String>,
+    /// The key path of the entry (`pre-commit.commands.forge-check`); written with `+` at its end, the path of the
+    /// list the entry is added to (`repos+`).
+    #[schemars(with = "String")]
+    pub at: EntryPlace,
     /// The entry.
-    pub entry: Option<Template<CheckHole>>,
-    /// A list item.
-    pub item: Option<Template<CheckHole>>,
-    /// Keys whose presence leaves the file alone.
-    #[serde(default, deserialize_with = "one_or_many")]
-    #[schemars(with = "Option<OneOrMany<String>>")]
-    pub unless: Vec<String>,
+    pub entry: Template<CheckHole>,
+    /// The key path of what makes the manager ignore the entry: a file that has it is left alone.
+    #[schemars(with = "Option<String>")]
+    pub unless: Option<Segments>,
+}
+
+/// Where an entry goes: at a key of its own, or in a list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EntryPlace {
+    /// The entry's key path, or its list's.
+    pub path: Segments,
+    /// Whether it is an item of the list there.
+    pub adds: bool,
+}
+
+impl<'de> Deserialize<'de> for EntryPlace {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<EntryPlace, D::Error> {
+        let written = String::deserialize(d)?;
+        let (path, adds) = adding(&written);
+        let path = Segments::parse(path).map_err(serde::de::Error::custom)?;
+        if path.is_empty() {
+            return Err(serde::de::Error::custom("it names no key"));
+        }
+        Ok(EntryPlace { path, adds })
+    }
 }
 
 holes! {

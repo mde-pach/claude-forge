@@ -266,7 +266,7 @@ fn s05_72_b_a_setup_whose_action_is_always_skipped_is_said_once() {
     tool["operations"]["nothing"] = json!(out);
     p.pack(&Pack::new("acme").tool("gg", tool).setup(
         "never",
-        json!({"title": "Acme", "actions": [{"run": "gg/nothing", "creates": "made.txt", "what": "make made.txt", "failed": "make it by hand"}]}),
+        json!({"title": "Acme", "actions": [{"run": "gg/nothing", "what": "make made.txt", "failed": "make it by hand"}]}),
     ));
     p.commit("init");
     p.forge(["apply", "--yes"]).exit(1).stderr_has("forge: applied ");
@@ -720,11 +720,15 @@ fn s05_85_a_created_file_never_overwrites_one() {
 }
 
 #[test]
-fn s05_86_a_run_with_creates_has_nothing_to_do_when_the_file_exists() {
+fn s05_86_a_run_has_nothing_to_do_where_its_condition_finds_the_file() {
     let p = uv_project("");
     p.pack(&Pack::new("acme").setup(
         "lock",
-        json!({"title": "Lock", "actions": [{"run": "uv/lock", "creates": "uv.lock", "what": "create uv.lock"}]}),
+        json!({"title": "Lock", "actions": [{
+            "when": {"not": {"files": ["uv.lock"], "on_disk": true}},
+            "run": "uv/lock",
+            "what": "create uv.lock",
+        }]}),
     ));
 
     let without = setups_json(&p);
@@ -753,28 +757,6 @@ fn s05_85_b_the_text_a_setup_writes_may_have_another_name_than_its_file() {
     p.apply();
 
     p.assert_file_eq(".acmeattributes", "* text\n").assert_absent("attributes.txt");
-}
-
-#[test]
-fn s05_86_b_a_file_that_appears_while_the_question_is_open_is_not_made_again() {
-    let mut tool = forge_tests::gg::gg_out("printf forge > made.txt; printf x > ran.txt", None);
-    let out = tool["operations"].as_object_mut().expect("operations").remove("out");
-    tool["operations"]["make"] = json!(out);
-    let setup =
-        json!({"title": "Acme", "actions": [{"run": "gg/make", "creates": "made.txt", "what": "make made.txt"}]});
-    let p = Project::new();
-    p.pack(&Pack::new("acme").tool("gg", tool).setup("make", setup));
-    p.forge_yaml(format!("{}decisions:\n  acme: project\n", bundled_off())).commit("init");
-
-    let mut t = p.forge_cmd().arg("apply").terminal();
-    t.expect_screen("Write them").press(&[Key::Enter]);
-    t.expect_screen(" Commit check ").press(&[Key::Right, Key::Enter]);
-    t.expect_screen("make made.txt?");
-    p.file("made.txt", "mine");
-    t.press(&[Key::Enter]);
-    t.finish().success();
-
-    p.assert_file_eq("made.txt", "mine").assert_absent("ran.txt");
 }
 
 #[test]
@@ -1068,6 +1050,18 @@ fn s05_67_h_a_lock_git_ignores_is_not_created_again() {
     assert!(creates(), "there is no lock on this machine: {:#}", p.status_json()["setups"]);
     p.file("uv.lock", "version = 1\n");
     assert!(!creates(), "there is one, which git ignores");
+}
+
+#[test]
+fn s05_67_i_buns_text_lock_is_made_only_where_there_is_none_even_ignored() {
+    let p = Project::new();
+    p.file("package.json", "{\"name\": \"web\"}\n").file("bun.lockb", "binary\n").file(".gitignore", "bun.lock\n");
+    p.file("tsconfig.json", "{}\n").file("a.ts", "export const a = 1;\n").commit("init");
+    let open = || setups_json(&p).contains("typescript/bun/text-lock");
+
+    assert!(open(), "there is only the binary lock: {}", setups_json(&p));
+    p.file("bun.lock", "{\"lockfileVersion\": 1, \"workspaces\": {}, \"packages\": {}}\n");
+    assert!(!open(), "there is one, which git ignores: {}", setups_json(&p));
 }
 
 #[test]

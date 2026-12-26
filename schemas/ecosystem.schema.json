@@ -456,12 +456,12 @@
           "description": "How a tool of the project runs where its environment has no executable of it (`{program}`).",
           "minItems": 1
         },
-        "runtime": {
+        "runs_on": {
           "type": [
             "string",
             "null"
           ],
-          "description": "The runtime `launch` runs a tool on: never one whose own `runtime` is another."
+          "description": "The tool `launch` runs a tool of the project on: never one that `runs_on` others only."
         }
       }
     },

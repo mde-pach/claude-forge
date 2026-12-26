@@ -113,6 +113,22 @@ fn s06_36_a_call_on_an_uncovered_version_is_refused() {
 }
 
 #[test]
+fn s06_36_b_a_version_past_the_last_covered_one_is_told_where_the_range_ends() {
+    let mut tool = released("1.0.0", json!(LINT_TODO));
+    tool["releases"]["until"] = json!("2.0.0");
+    tool["releases"]["tested"] = json!("1.9.0");
+    let p = with(tool, run_rule("gg", "lint"));
+    let says = format!("no Forge tool file covers gg {} (Forge drives gg 1.0.0 to before 2.0.0)", git_version());
+
+    let run = p.check_all();
+    let status = p.forge(["status"]);
+
+    run.success().no_finding(RULE);
+    assert_one_note(&run, "not-enforced", RULE, &format!("not enforced: {says}"));
+    status.success().stdout_has(&format!("{says}: t/no-todo not enforced"));
+}
+
+#[test]
 fn s06_37_a_version_newer_than_tested_is_driven_as_the_newest_known() {
     let mut tool = gg();
     tool["releases"]["tested"] = json!("1.0.0");

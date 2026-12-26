@@ -508,13 +508,6 @@
           "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$",
           "description": "A tool's operation (`uv/lock`), or the pack's own code (`forge/<name>`)."
         },
-        "creates": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Beside a tool's operation: the file it makes; with it there, it does not run."
-        },
         "with": {
           "description": "Beside `run: forge/<name>`: what it is given."
         },
@@ -563,9 +556,6 @@
         }
       ],
       "dependentRequired": {
-        "creates": [
-          "run"
-        ],
         "with": [
           "run"
         ],

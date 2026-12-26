@@ -536,11 +536,23 @@ fn s03_67_g_a_way_that_is_no_variable_and_no_mapping_is_refused() {
         .assert_refused_at(file, "/managers/none/environment/find");
 }
 #[test]
-fn s06_21_b_a_runtime_is_the_one_of_a_launch() {
+fn s06_21_b_what_an_environment_runs_on_is_a_tool_that_its_launch_runs() {
     let own = json!([{"dir": "acme-env"}]);
-    found_by(&own, &json!({"runtime": "bun"}))
-        .assert_refused_at(".forge/packs/t/ecosystem.yaml", "/managers/none/environment/runtime");
-    found_by(&own, &json!({"runtime": "bun", "launch": ["pm", "run", "{program}"]})).assert_loads();
+    let launch = json!(["pm", "run", "{program}"]);
+    for refused in [json!({"runs_on": "bun"}), json!({"runs_on": "no-such-tool", "launch": launch})] {
+        found_by(&own, &refused)
+            .assert_refused_at(".forge/packs/t/ecosystem.yaml", "/managers/none/environment/runs_on");
+    }
+    found_by(&own, &json!({"runs_on": "bun", "launch": launch})).assert_loads();
+}
+
+#[test]
+fn s06_21_c_what_a_tool_runs_on_is_a_tool() {
+    let mut tool = gg();
+    tool["runs_on"] = json!(["node", "no-such-tool"]);
+    let p = Load::new();
+    p.pack(&Pack::new("t").tool("gg", tool));
+    p.assert_refused_at(".forge/packs/t/tools/gg.yaml", "/runs_on/1");
 }
 
 // ----- 03: languages and roles -----
@@ -1313,6 +1325,19 @@ fn s06_4_a_project_tool_with_a_pin_or_a_server_is_refused(
         &format!("invalid tool: gg says `{section}`; Forge downloads and serves only what its bundled packs declare"),
     );
 }
+#[rstest]
+#[case::two_files(json!({"a.json": "{file}", "b.json": "{file}"}), "/audit/example_config", "more than 1 property")]
+#[case::no_file(json!({}), "/audit/example_config", "less than 1 property")]
+#[case::an_unknown_hole(json!({"{unik}.json": "{file}"}), "/audit", "unik")]
+fn s06_109_an_example_config_is_one_file_and_its_text(#[case] config: Value, #[case] at: &str, #[case] says: &str) {
+    let mut tool = gg();
+    tool["audit"] = json!({"op": "lint", "example_config": config});
+    let p = Load::new();
+    p.pack(&Pack::new("t").tool("gg", tool));
+
+    let issue = p.assert_refused_at(".forge/packs/t/tools/gg.yaml", at);
+    assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{says:?} is not said: {issue:#}");
+}
 #[test]
 fn s06_5_a_project_pin_no_bundled_tool_pins_is_refused() {
     let p = Load::new();
@@ -1755,7 +1780,6 @@ fn s05_67_a_setups_text(#[case] field: &str, #[case] value: Value, #[case] point
 #[case::run_no_operation(json!({"run": "uv/no-such-op"}), "/run", "uv has no operation no-such-op")]
 #[case::run_no_code(json!({"run": "forge/no-such-code"}), "/run", "no setup-action code entry no-such-code")]
 #[case::with_a_tool(json!({"run": "uv/lock", "with": 1}), "/with", "`forge/<name>`")]
-#[case::creates_alone(json!({"delete": "a.txt", "creates": "b.txt"}), "", "\"run\" is a required property")]
 #[case::from_alone(json!({"delete": "a.txt", "from": "b.txt"}), "", "\"create\" is a required property")]
 fn s05_110_a_setup_action_that_cannot_be_read(#[case] mut action: Value, #[case] at: &str, #[case] says: &str) {
     action["what"] = json!("do it");
@@ -1793,9 +1817,13 @@ fn s04_54_a_settings_rule_names_a_setup_action_that_sets_values() {
     p.assert_refused_at(".forge/packs/acme/rules/set.yaml", "/enforce/0/new_file_gets");
 }
 
-#[test]
-fn s03_60_a_hook_managers_block() {
-    let block = json!({"yaml": {"map": ["hooks"], "key": "forge", "entry": "run: {chek}"}});
+#[rstest]
+#[case::an_unknown_hole(json!({"at": "hooks.forge", "entry": "run: {chek}"}))]
+#[case::no_entry(json!({"at": "hooks.forge"}))]
+#[case::no_place(json!({"entry": "run: {check}"}))]
+#[case::no_key(json!({"at": "+", "entry": "run: {check}"}))]
+#[case::several_keys(json!({"at": "hooks.*", "entry": "run: {check}"}))]
+fn s03_60_a_hook_managers_block(#[case] block: Value) {
     let p = Load::new();
     p.items(Pack::new("").data("hook-managers", json!({"acme": {"rank": 1, "detect": [".acme"], "block": block}})));
     p.assert_refused_at("data/hook-managers.yaml", "/acme");

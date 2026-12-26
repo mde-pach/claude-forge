@@ -502,8 +502,12 @@ fn manager(name: &str, m: &w::Manager, f: &EcoFile, at: &str, ctx: &mut Ctx<'_>)
     });
     let environment = m.environment.as_ref().map(|e| {
         let at = ptr(at, "environment");
-        if e.runtime.is_some() && e.launch.is_none() {
-            ctx.issues.error(&f.file, ptr(&at, "runtime"), "it is the runtime of launch, and there is none (06.21)");
+        if let Some(tool) = &e.runs_on {
+            let at = ptr(&at, "runs_on");
+            ctx.resolve::<ToolId>(tool.as_str(), &f.file, at.clone());
+            if e.launch.is_none() {
+                ctx.issues.error(&f.file, at, "it is what `launch` runs on, and there is none (06.21)");
+            }
         }
         EnvEntry {
             ecosystem: ecosystem.clone(),
@@ -511,7 +515,7 @@ fn manager(name: &str, m: &w::Manager, f: &EcoFile, at: &str, ctx: &mut Ctx<'_>)
             when: ctx.run(e.when.as_ref(), &f.file, ptr(&at, "when"), Site::Environment),
             find: e.find.clone(),
             launch: e.launch.clone(),
-            runtime: e.runtime.clone(),
+            runs_on: e.runs_on.clone(),
         }
     });
     let manager = Manager {

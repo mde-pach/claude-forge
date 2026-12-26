@@ -296,7 +296,7 @@ chapter 06.
   (10.11).
 - **10.95** What a write was planned on may change before it is this command's turn to write, while it waits for an
   answer or for another command: the records, or a file the plan read. Then it writes nothing and plans again on what is
-  there, with the answers given (10.83, 10.65); so does an accepted setup, for the files it edits and creates. After
+  there, with the answers given (10.83, 10.65); so does an accepted setup, for the files it writes and deletes. After
   three plans in a row that found this, it writes nothing more, prints `forge: <file> changed while forge was planning;
   run the command again`, and exits 1. `forge remove` does the same; when another one removed everything meanwhile, it
   is done, and exits 0.

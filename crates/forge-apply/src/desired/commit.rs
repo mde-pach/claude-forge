@@ -3,10 +3,10 @@
 
 use std::sync::LazyLock;
 
-use forge_core::template::Template;
 use forge_core::{CHECK_CHANGED, PROGRAM, launch};
 use forge_packs::Catalog;
 use forge_packs::model::data::{Block as ManagerBlock, CheckHole, HookManager};
+use serde_json::Value;
 
 use crate::actual::Actual;
 use crate::artifact::{Audience, Block, BlockForm, Consent, FileMode, OwnedFile, Proposal};
@@ -43,23 +43,22 @@ pub(crate) enum CommitArtifact {
     Block(Block),
 }
 
-/// The form and the lines of a manager's `block`; `None` for one that says neither a list nor a map.
-fn block_of(block: &ManagerBlock) -> Option<(BlockForm, Vec<String>)> {
+/// The form and the lines of a manager's `block`.
+fn block_of(block: &ManagerBlock) -> (BlockForm, Vec<String>) {
     let yaml = match block {
-        ManagerBlock::Shell(_) => return Some((BlockForm::Shell, vec![CHECK.clone()])),
-        ManagerBlock::Yaml(y) => &y.yaml,
+        ManagerBlock::Shell(_) => return (BlockForm::Shell, vec![CHECK.clone()]),
+        ManagerBlock::Yaml(yaml) => yaml,
     };
-    let check = serde_json::to_string(&*CHECK).ok()?;
-    let lines_of = |t: &Template<CheckHole>| -> Vec<String> {
-        t.fill(|CheckHole::Check| check.as_str().into()).lines().map(str::to_owned).collect()
-    };
-    if let Some(list) = &yaml.list {
-        return Some((BlockForm::YamlList { list: list.clone() }, lines_of(yaml.item.as_ref()?)));
+    let check = Value::from(CHECK.as_str()).to_string();
+    let entry = yaml.entry.fill(|CheckHole::Check| check.as_str().into());
+    let form = |within, item| BlockForm::Yaml { within, item, unless: yaml.unless.clone() };
+    match yaml.at.path.split_last() {
+        Some((key, within)) if !yaml.at.adds => {
+            let under = entry.lines().map(|l| format!("  {l}"));
+            (form(within, false), std::iter::once(format!("{key}:")).chain(under).collect())
+        }
+        _ => (form(yaml.at.path.clone(), true), entry.lines().map(str::to_owned).collect()),
     }
-    let (key, entry) = (yaml.key.as_deref()?, yaml.entry.as_ref()?);
-    let mut lines = vec![format!("{key}:")];
-    lines.extend(lines_of(entry).into_iter().map(|l| format!("  {l}")));
-    Some((BlockForm::YamlMap { map: yaml.map.clone(), unless: yaml.unless.clone() }, lines))
 }
 
 /// The commit-time check this repository gets, if any. It is a proposal until recorded: the caller keeps or drops
@@ -76,7 +75,7 @@ pub(crate) fn artifact(catalog: &Catalog, actual: &Actual, hooks: &HooksDir) -> 
         };
         let file = m.file.as_ref().unwrap_or(found);
         let path = ArtifactPath::base(file).ok()?;
-        let (form, lines) = block_of(&m.block)?;
+        let (form, lines) = block_of(&m.block);
         return Some(CommitArtifact::Block(Block { file: path, manager: name.clone(), form, lines }));
     }
     Some(CommitArtifact::Hook(OwnedFile {

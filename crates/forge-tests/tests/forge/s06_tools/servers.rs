@@ -1510,6 +1510,27 @@ fn s06_123_c_the_compilers_of_several_machines_are_not_this_machines() {
 }
 
 #[test]
+fn s06_123_d_every_place_is_looked_at_in_the_project_before_forges_copy_of_any() {
+    let p = Project::new();
+    p.file("package.json", r#"{"name": "app", "version": "0.0.0", "devDependencies": {"typescript": "7.0.2"}}"#);
+    p.file("tsconfig.json", "{}\n").file(".gitignore", "node_modules/\n").file("a.ts", "export const x = 1;\n");
+    native_typescript(&p, &[]);
+    // the compiler is where the last place says, in the package's own folder
+    let started = p.sandbox().join("started");
+    write_exe(
+        &p.path("node_modules/typescript/node_modules/@typescript/typescript-linux-x64/lib/tsc"),
+        &format!("#!/bin/sh\necho \"$@\" > {}\nexit 3\n", started.display()),
+    );
+    p.commit("init");
+
+    let mut lsp = p.forge_cmd().args(["serve", "lsp", "typescript_tsgo"]).lsp();
+    lsp.notify("initialize", json!({}));
+
+    assert!(wait_until(60, || started.exists()), "the project's own compiler was not started");
+    assert_eq!(fs::read_to_string(started).expect("its arguments").trim(), "--lsp --stdio");
+}
+
+#[test]
 fn s06_163_c_a_deprecated_use_is_found_by_the_typescript_server_of_each_version() {
     let text = "/** @deprecated use total */\nfunction sum(a: number): number {\n  return a;\n}\n\nexport const s = sum(1);\n\
                 interface Options {\n  /** @deprecated */\n  old?: number;\n}\nexport const o: Options = { old: 1 };\n\

@@ -145,7 +145,7 @@ fn setup_action(
 /// An action's one step.
 fn setup_step(a: &ws::Action, p: &str, (here, f): (&Here<'_>, &Found), ctx: &mut Ctx<'_>) -> Option<SetupStep> {
     let file = here.file;
-    // the schema has exactly one, and `creates`, `with` and `from` only beside theirs
+    // the schema has exactly one, and `with` and `from` only beside theirs
     let mut steps = [
         a.set.as_ref().map(|s| set(s, &ptr(p, "set"), file, ctx)),
         a.lines.as_ref().map(|l| lines(l, &ptr(p, "lines"), file, ctx)),
@@ -226,7 +226,7 @@ fn create((path, from): (&str, Option<&str>), p: &str, f: &Found, ctx: &mut Ctx<
 /// `run`: a tool's operation, or the pack's own code (05.111).
 fn run((call, a): (&Call, &ws::Action), p: &str, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<SetupStep> {
     let at = ptr(p, "run");
-    beside(call, &[("creates", a.creates.is_some())], a.with.is_some(), (here.file, p), ctx);
+    beside(call, &[], a.with.is_some(), (here.file, p), ctx);
     match call {
         Call::Forge(name) => {
             let code = ctx.code_ref::<kind::SetupAction>(name, here.owner, here.file, at)?;
@@ -235,7 +235,7 @@ fn run((call, a): (&Call, &ws::Action), p: &str, here: &Here<'_>, ctx: &mut Ctx<
         Call::Operation { tool, op: name } => {
             let tool = ctx.resolve::<ToolId>(tool, here.file, at.clone())?;
             let op = op(&tool, (name, Some(0)), here, at, ctx)?;
-            Some(SetupStep::Operation { tool, op, creates: a.creates.clone() })
+            Some(SetupStep::Operation { tool, op })
         }
     }
 }

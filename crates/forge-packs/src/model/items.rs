@@ -1009,8 +1009,6 @@ pub enum SetupStep {
         tool: ToolId,
         /// The operation.
         op: OpName,
-        /// The file it creates, if any.
-        creates: Option<String>,
     },
     /// `delete`: deletes a file.
     Delete(String),

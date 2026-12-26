@@ -57,8 +57,6 @@ pub struct Command {
     pub tool: ToolId,
     /// The operation.
     pub op: OpName,
-    /// The file it creates, repository-relative: with it there, there is nothing to run (05.86).
-    pub creates: Option<String>,
     /// What to say when it fails: its action's `failed` text, or what the action does.
     pub failed: String,
 }
@@ -118,12 +116,12 @@ impl SetupProposal {
         }
     }
 
-    /// The file that is no longer as the proposal read it: one it edits, or one a command of its creates.
+    /// The file that is no longer as the proposal read it: one it edits or deletes.
     pub fn stale(&self, bases: &Bases) -> Option<String> {
         let as_read = |c: &Change| holds(&bases.abs(&c.path), c.before.as_deref()).unwrap_or(false);
         let edited = self.files.iter().map(|f| &f.change).find(|c| !as_read(c)).map(|c| c.path.to_string());
         let moved = |run: &Run| match run {
-            Run::Command(c) => c.creates.clone().filter(|f| bases.base().join(f).exists()),
+            Run::Command(_) => None,
             Run::Delete(d) => {
                 let now = read_optional(&bases.abs(&d.path)).ok().flatten();
                 (now.map(|bytes| Sha256Hex::of_bytes(&bytes)).as_ref() != Some(&d.was)).then(|| d.path.to_string())

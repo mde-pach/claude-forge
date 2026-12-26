@@ -15,6 +15,7 @@ use forge_packs::model::items::{
     Action, Capability, Catalogue, Enforcement, Level, Norm, Pack, Phase, Policy, Rule, Setup,
 };
 use forge_packs::model::support::Tool;
+use forge_packs::model::tool_release::Span;
 use forge_packs::model::{Owner, Provenance};
 pub use scope::{SavedScope, ScopePath, UnitScope};
 
@@ -156,8 +157,8 @@ pub struct SpanMiss<'c> {
 /// The versions something of Forge asks of a dependency.
 #[derive(Debug, Clone)]
 pub enum Asks<'c> {
-    /// A tool file covers its tool from this version, to before the other when there is one.
-    Covers(&'c Version, Option<&'c Version>),
+    /// A tool file covers these releases of its tool.
+    Covers(Span),
     /// This tool needs the dependency (a language) in this range (`requires`).
     Needed(&'c ToolId, &'c VersionRange),
     /// A rule runs these codes of the tool, the first there from this version on (06.52).
@@ -169,8 +170,7 @@ impl std::fmt::Display for SpanMiss<'_> {
         let tool = self.tool;
         write!(f, "the project's {tool} is {}; ", self.version)?;
         match &self.asks {
-            Asks::Covers(from, None) => write!(f, "Forge covers {from} and later"),
-            Asks::Covers(from, Some(to)) => write!(f, "Forge covers {from} to before {to}"),
+            Asks::Covers(span) => write!(f, "Forge covers {span}"),
             Asks::Needed(by, range) => write!(f, "Forge's {by} needs {tool} {range}"),
             Asks::Codes(codes, from) => {
                 let codes = forge_core::text::shortened(codes, 1, |n| format!("(and {n} more)")).join(" ");
@@ -892,10 +892,13 @@ fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) ->
         return needed;
     }
     let releases = spec.releases.as_ref()?;
-    let (from, to) = (&releases.covers, releases.until.as_ref());
-    let span = VersionRange::span(Some(from), to);
+    let covered = VersionRange::span(Some(&releases.covers), releases.until.as_ref());
     let dep = facts.tool_dependency(unit, spec.projects_package()?)?;
-    (!dep.may_be(&span)).then(|| SpanMiss { tool: tool.as_str(), version: dep.shown(), asks: Asks::Covers(from, to) })
+    (!dep.may_be(&covered)).then(|| SpanMiss {
+        tool: tool.as_str(),
+        version: dep.shown(),
+        asks: Asks::Covers(releases.span()),
+    })
 }
 
 /// 06.52: a rule whose every enforcement is a tool's codes, all of them newer than a unit's version of the tool,

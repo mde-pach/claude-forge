@@ -121,17 +121,14 @@ pub struct Entry {
 pub enum BlockForm {
     /// Appended at the end of a shell script.
     Shell,
-    /// One item appended to a top-level YAML list.
-    YamlList {
-        /// The list's key.
-        list: String,
-    },
-    /// One key added to a YAML map at a path of keys.
-    YamlMap {
-        /// The keys down to the map.
-        map: Vec<String>,
-        /// The keys beside the map that leave the file alone when it has one.
-        unless: Vec<String>,
+    /// An entry added to a map or a list of a YAML file.
+    Yaml {
+        /// The keys down to the map or the list.
+        within: Segments,
+        /// Whether that is a list, the entry one item of it.
+        item: bool,
+        /// The key path of what makes the manager ignore the entry: a file that has it is left alone.
+        unless: Option<Segments>,
     },
 }
 

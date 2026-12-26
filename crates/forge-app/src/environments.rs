@@ -142,7 +142,7 @@ impl Finder<'_, '_> {
             root,
             bin,
             launch,
-            runtime: entry.and_then(|e| e.runtime.clone()),
+            runs_on: entry.and_then(|e| e.runs_on.clone()),
             values: probed.map(|p| p.values).unwrap_or_default(),
             found_by: by.unwrap_or_else(|| "its manager's launch".to_owned()),
         })

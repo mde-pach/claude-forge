@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use forge_core::ids::ToolId;
 use forge_core::relpath::ancestors;
 use forge_core::template::Template;
 use forge_core::version::Version;
@@ -29,8 +30,8 @@ pub struct EnvironmentRecord {
     pub inside: bool,
     /// How the unit's project tools run instead of from `bin`, 06.18.
     pub launch: Option<Vec<Template<LaunchHole>>>,
-    /// The runtime `launch` runs tools on (06.21).
-    pub runtime: Option<String>,
+    /// The tool `launch` runs the unit's tools on (06.21).
+    pub runs_on: Option<ToolId>,
     /// The probe's values (`interpreter`, `packages`, `version`), 03.69.
     pub values: BTreeMap<String, Vec<String>>,
     /// The way that found it, as `forge status` says it (`VIRTUAL_ENV`, `.venv`, `poetry env info --path`).

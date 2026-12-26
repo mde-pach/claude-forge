@@ -864,6 +864,34 @@ fn s08_45_an_unresolved_import_of_a_declared_dependency_is_the_machines_state() 
 }
 
 #[test]
+fn s08_45_b_mypys_missing_module_is_the_machines_state_and_its_missing_stubs_are_not() {
+    let p = Project::new();
+    let mut rule = ty_rule();
+    rule["enforce"][0]["run"] = json!("mypy/typecheck");
+    p.pack(&Pack::new("t").rule("types", rule));
+    // declared and installed nowhere; mypy knows PyYAML has stubs to add, installed or not
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"forge-absent-dist\", \"pyyaml\"]\n",
+    );
+    p.file("absent.py", "import forge_absent_dist\n\nx = forge_absent_dist\n");
+    p.file("undeclared.py", "import forge_undeclared\n\nx = forge_undeclared\n");
+    p.file("stubs.py", "import yaml\n\nx = yaml\n").commit("init");
+
+    let run = p.check_all();
+
+    let mut found: Vec<String> = finding_tuples(&run, "t/types").into_iter().map(|(file, _, _)| file).collect();
+    found.sort();
+    assert_eq!(found, ["stubs.py", "undeclared.py"], "{run:?}");
+    assert!(
+        note_texts(&run, "machine").iter().any(|t| t.starts_with(
+            "dependencies are not installed in the environment Forge type-checks with: forge-absent-dist (forge_absent_dist);"
+        )),
+        "{run:?}"
+    );
+}
+
+#[test]
 fn s08_46_an_unattributed_failure_counts_whatever_the_base_had() {
     let p = one_rule(shell_rule("test", "echo always broken; exit 1"));
     p.file("a.txt", "a\n").commit("init");

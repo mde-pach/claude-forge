@@ -4,11 +4,12 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
+use std::fmt;
 
 use forge_core::version::Version;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
 use crate::fields::part;
@@ -120,7 +121,28 @@ pub struct Releases {
     pub(crate) migration: ByRelease<Guide>,
 }
 
+/// The releases a tool file covers, as Forge says them: `1.0.0 and later`, `1.0.0 to before 2.0.0`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Span {
+    from: Version,
+    until: Option<Version>,
+}
+
+impl fmt::Display for Span {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match &self.until {
+            Some(until) => write!(f, "{} to before {until}", self.from),
+            None => write!(f, "{} and later", self.from),
+        }
+    }
+}
+
 impl Releases {
+    /// Its span (06.158).
+    pub fn span(&self) -> Span {
+        Span { from: self.covers.clone(), until: self.until.clone() }
+    }
+
     /// Whether Forge drives `release`.
     pub(crate) fn cover(&self, release: &Version) -> bool {
         *release >= self.covers && self.until.as_ref().is_none_or(|end| release < end)

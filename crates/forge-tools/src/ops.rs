@@ -484,8 +484,8 @@ fn bind_spec(spec: Arc<Tool>, resolved: ResolvedTool, call: &OpCall) -> Result<B
         .ok_or_else(|| Refusal::NoOperation { tool: resolved.tool.clone(), op: call.op.clone() })?;
     if !spec.covers(&version) {
         // 06.36
-        let oldest = spec.oldest().cloned();
-        return Err(Refusal::Unavailable(Unavailable::NotCovered { tool: resolved.tool.clone(), version, oldest }));
+        let covers = spec.span();
+        return Err(Refusal::Unavailable(Unavailable::NotCovered { tool: resolved.tool.clone(), version, covers }));
     }
     let Some(template) = decl.args.at(&version).cloned() else {
         let mut later = decl.args.changes().filter(|(_, words)| words.is_some()).filter_map(|(from, _)| from);

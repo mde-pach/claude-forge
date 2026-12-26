@@ -9,13 +9,12 @@ pre-commit:
   rank: 3
   detect: [.pre-commit-config.yaml]
   block:
-    yaml:
-      list: repos
-      item: |
-        repo: local
-        hooks:
-          - id: forge-check
-            name: forge check
-            entry: {check}
-            language: system
-            pass_filenames: false
+    at: repos+
+    entry: |
+      repo: local
+      hooks:
+        - id: forge-check
+          name: forge check
+          entry: {check}
+          language: system
+          pass_filenames: false

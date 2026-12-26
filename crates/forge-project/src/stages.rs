@@ -71,7 +71,7 @@ impl ProjectServer<'_> {
         let servers = held.filter_map(|(_, l)| l.server.as_ref());
         let tools = servers.flat_map(|server| {
             let serves = catalog.tool(server).and_then(|t| t.language_server.as_ref());
-            std::iter::once(server).chain(serves.into_iter().flat_map(LanguageServer::pins))
+            std::iter::once(server).chain(serves.into_iter().flat_map(LanguageServer::pins).map(|(tool, _)| tool))
         });
         std::iter::once(&self.tool.id).chain(tools).cloned().collect()
     }
