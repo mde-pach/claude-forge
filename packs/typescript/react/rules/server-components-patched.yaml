@@ -1,0 +1,47 @@
+description: "react-server-dom-webpack, -parcel and -turbopack hold a known flaw of React Server Components (remote code execution, denial of service) before 19.0.9, 19.1.10, 19.2.9 and 19.3.1, each on its own line."
+# each line has its own floor: 19.1.2 is above 19.0.9 and vulnerable. github.com/advisories/GHSA-xqc2-xf4c-x3h3
+# (2026-11-10, the latest; GHSA-fv66-9v8q-g76r was the first), read 2026-12-26
+when:
+  dep:
+    - npm:react-server-dom-webpack >=19.0.0 <19.0.9
+    - npm:react-server-dom-webpack >=19.1.0 <19.1.10
+    - npm:react-server-dom-webpack >=19.2.0 <19.2.9
+    - npm:react-server-dom-webpack >=19.3.0 <19.3.1
+    - npm:react-server-dom-parcel >=19.0.0 <19.0.9
+    - npm:react-server-dom-parcel >=19.1.0 <19.1.10
+    - npm:react-server-dom-parcel >=19.2.0 <19.2.9
+    - npm:react-server-dom-parcel >=19.3.0 <19.3.1
+    - npm:react-server-dom-turbopack >=19.0.0 <19.0.9
+    - npm:react-server-dom-turbopack >=19.1.0 <19.1.10
+    - npm:react-server-dom-turbopack >=19.2.0 <19.2.9
+    - npm:react-server-dom-turbopack >=19.3.0 <19.3.1
+enforce:
+  - shell: |
+      echo "package.json: a react-server-dom-* release here is vulnerable: install the fixed one of its line, with the same react and react-dom (19.0: 19.0.9, 19.1: 19.1.10, 19.2: 19.2.9, 19.3: 19.3.1)"
+      exit 1
+    phase: lint
+    when_changed: ["**/package.json", "@lockfiles"]
+tests:
+  match:
+    - head: {package.json: "{\"name\": \"shop\", \"private\": true}\n"}
+      files:
+        package.json: "{\"name\": \"shop\", \"private\": true, \"dependencies\": {\"react\": \"^19.0.0\", \"react-server-dom-webpack\": \"^19.1.2\"}}\n"
+        package-lock.json: "{\"name\": \"shop\", \"lockfileVersion\": 3, \"packages\": {\"\": {\"name\": \"shop\", \"dependencies\": {\"react\": \"19.0.0\", \"react-server-dom-webpack\": \"19.1.2\"}}, \"node_modules/react\": {\"version\": \"19.0.0\"}, \"node_modules/react-server-dom-webpack\": {\"version\": \"19.1.2\"}}}\n"
+    - head: {package.json: "{\"name\": \"shop\", \"private\": true}\n"}
+      files:
+        package.json: "{\"name\": \"shop\", \"private\": true, \"dependencies\": {\"react\": \"^19.0.0\", \"react-server-dom-parcel\": \"^19.0.4\"}}\n"
+        package-lock.json: "{\"name\": \"shop\", \"lockfileVersion\": 3, \"packages\": {\"\": {\"name\": \"shop\", \"dependencies\": {\"react\": \"19.0.0\", \"react-server-dom-parcel\": \"19.0.4\"}}, \"node_modules/react\": {\"version\": \"19.0.0\"}, \"node_modules/react-server-dom-parcel\": {\"version\": \"19.0.4\"}}}\n"
+    - head: {package.json: "{\"name\": \"shop\", \"private\": true}\n"}
+      files:
+        package.json: "{\"name\": \"shop\", \"private\": true, \"dependencies\": {\"react\": \"^19.0.0\", \"react-server-dom-turbopack\": \"^19.2.8\"}}\n"
+        package-lock.json: "{\"name\": \"shop\", \"lockfileVersion\": 3, \"packages\": {\"\": {\"name\": \"shop\", \"dependencies\": {\"react\": \"19.0.0\", \"react-server-dom-turbopack\": \"19.2.8\"}}, \"node_modules/react\": {\"version\": \"19.0.0\"}, \"node_modules/react-server-dom-turbopack\": {\"version\": \"19.2.8\"}}}\n"
+    - head: {package.json: "{\"name\": \"shop\", \"private\": true}\n"}
+      files:
+        package.json: "{\"name\": \"shop\", \"private\": true, \"dependencies\": {\"react\": \"^19.0.0\", \"react-server-dom-webpack\": \"^19.3.0\"}}\n"
+        package-lock.json: "{\"name\": \"shop\", \"lockfileVersion\": 3, \"packages\": {\"\": {\"name\": \"shop\", \"dependencies\": {\"react\": \"19.0.0\", \"react-server-dom-webpack\": \"19.3.0\"}}, \"node_modules/react\": {\"version\": \"19.0.0\"}, \"node_modules/react-server-dom-webpack\": {\"version\": \"19.3.0\"}}}\n"
+    # no lock: an exact version
+    - files: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"react\": \"19.1.2\", \"react-server-dom-webpack\": \"19.1.2\"}}\n"}
+  no_match:
+    # a version the change did not touch
+    - head: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"react\": \"19.0.0\", \"react-server-dom-webpack\": \"19.1.2\"}}\n"}
+      files: {README.md: "# shop\n"}

@@ -1,0 +1,30 @@
+description: "next holds a known flaw before 16.5.2 and, on Next.js 15, before 15.5.31; the older lines (13, 14, 15.0 to 15.4, 16.0 to 16.4) get no more fixes."
+# nextjs.org/blog/december-2026-security-release and github.com/vercel/next.js/security/advisories, read 2026-12-26
+when:
+  dep:
+    - npm:next >=16.0.0 <16.5.2
+    - npm:next >=13.4.0 <15.5.31
+enforce:
+  - shell: |
+      echo "package.json: this next release is vulnerable: install 16.5.2 or later on Next.js 16, 15.5.31 or later on 15 and older"
+      exit 1
+    phase: lint
+    when_changed: ["**/package.json", "@lockfiles"]
+tests:
+  match:
+    - head: {package.json: "{\"name\": \"shop\", \"private\": true}\n"}
+      files:
+        package.json: "{\"name\": \"shop\", \"private\": true, \"dependencies\": {\"react\": \"^19.0.0\", \"next\": \"^16.1.5\"}}\n"
+        package-lock.json: "{\"name\": \"shop\", \"lockfileVersion\": 3, \"packages\": {\"\": {\"name\": \"shop\", \"dependencies\": {\"react\": \"19.0.0\", \"next\": \"16.1.5\"}}, \"node_modules/react\": {\"version\": \"19.0.0\"}, \"node_modules/next\": {\"version\": \"16.1.5\"}}}\n"
+    - head: {package.json: "{\"name\": \"shop\", \"private\": true}\n"}
+      files:
+        package.json: "{\"name\": \"shop\", \"private\": true, \"dependencies\": {\"react\": \"^19.0.0\", \"next\": \"^15.5.10\"}}\n"
+        package-lock.json: "{\"name\": \"shop\", \"lockfileVersion\": 3, \"packages\": {\"\": {\"name\": \"shop\", \"dependencies\": {\"react\": \"19.0.0\", \"next\": \"15.5.10\"}}, \"node_modules/react\": {\"version\": \"19.0.0\"}, \"node_modules/next\": {\"version\": \"15.5.10\"}}}\n"
+    - head: {package.json: "{\"name\": \"shop\", \"private\": true}\n"}
+      files:
+        package.json: "{\"name\": \"shop\", \"private\": true, \"dependencies\": {\"react\": \"^19.0.0\", \"next\": \"^14.2.35\"}}\n"
+        package-lock.json: "{\"name\": \"shop\", \"lockfileVersion\": 3, \"packages\": {\"\": {\"name\": \"shop\", \"dependencies\": {\"react\": \"19.0.0\", \"next\": \"14.2.35\"}}, \"node_modules/react\": {\"version\": \"19.0.0\"}, \"node_modules/next\": {\"version\": \"14.2.35\"}}}\n"
+  no_match:
+    # a version the change did not touch
+    - head: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"react\": \"19.0.0\", \"next\": \"16.1.5\"}}\n"}
+      files: {README.md: "# shop\n"}
