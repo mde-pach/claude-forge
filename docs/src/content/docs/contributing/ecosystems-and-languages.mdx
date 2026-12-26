@@ -194,6 +194,16 @@ by the extensions in `parses`: the usual one first, which a rule test's file get
 `comments` are what starts a line that is only a comment, for the enforcements that leave such lines out.
 `types` names the tool whose type service serves the language.
 
+A language whose tools write a build directory (`target/`, `build/`, `obj/`) needs a role that says so. A check that
+compares with the base runs on a copy of the project; with the build output in it, a compiler answers from there with
+what it found in the project, and nothing is new.
+
+```yaml
+# packs/rust/roles/rust-target.yaml (excerpt)
+files: ["target", "target/**"]
+part_of: [tool-caches]
+```
+
 ## File roles
 
 A **file role** is a named set of repository files, defined by `roles/<name>.yaml`. Rules use roles as `@role` in

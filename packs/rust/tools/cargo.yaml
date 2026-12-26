@@ -33,5 +33,8 @@ operations:
         by: code
         cases: {"": "{message}", "*": "{message} ({code})"}
       exits: {ok: [0], found: [101]}
+# each tree its own: from a directory shared by several (a person's setting), cargo answers for the base's copy with what
+# it found in the project
+env: {CARGO_TARGET_DIR: target}
 usage: {exit: [1], pattern: "^error: unexpected argument "}
 errors: {stream: stderr, lines: '^(error|Caused by)'}
