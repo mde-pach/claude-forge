@@ -1,6 +1,7 @@
 //! The compiled values of pack data, read from their texts.
 
 use forge_core::hash::Sha256Hex;
+use forge_core::keypath::Segments;
 use forge_core::version::Version;
 use forge_packs::FileTree;
 use forge_packs::model::environment::{ManifestSays, PackageManifest};
@@ -46,6 +47,40 @@ fn s06_15_an_installed_manifest_is_another_packages_or_the_packages_at_a_version
     assert_eq!(says(r#"{"name": "typescript", "version": "5.4"}"#), ManifestSays::Version(version));
     assert_eq!(says(r#"{"name": "typescript", "version": "next"}"#), ManifestSays::Unreadable);
     assert_eq!(says(r#"{"name": "typescript"}"#), ManifestSays::Unreadable);
+}
+
+#[test]
+fn s03_59_properties_are_read_as_java_does_and_dots_join_levels() {
+    let text = "# a comment\n! another\na.b = one\na.c: two\na.d three\ne.f=1\\\n  ,2\nurl=http://x:1/a=b\nk\\:1=v\nx=1\nx.y=2\n";
+
+    let read = DataFormat::Properties.parse(text).expect("properties");
+
+    let want = serde_json::json!({
+        "a": {"b": "one", "c": "two", "d": "three"},
+        "e": {"f": "1,2"},
+        "url": "http://x:1/a=b",
+        "k:1": "v",
+        "x": {"": "1", "y": "2"},
+    });
+    assert_eq!(read, want);
+    let line = |path: &[&str]| DataFormat::Properties.line_of(text, &Segments::new(path.iter().copied()));
+    assert_eq!(
+        (line(&["a", "c"]), line(&["x", ""]), line(&["x", "y"]), line(&["a"])),
+        (Some(4), Some(10), Some(11), None)
+    );
+}
+
+#[test]
+fn s03_59_b_dotted_yaml_joins_levels_however_they_are_written() {
+    let text = "spring:\n  jpa.show-sql: true\n  jpa:\n    hibernate.ddl-auto: update\nspring.main.lazy: 1\n";
+
+    let read = DataFormat::DottedYaml.parse(text).expect("YAML");
+
+    let jpa = serde_json::json!({"show-sql": true, "hibernate": {"ddl-auto": "update"}});
+    assert_eq!(read, serde_json::json!({"spring": {"jpa": jpa, "main": {"lazy": 1}}}));
+    let line = |path: &[&str]| DataFormat::DottedYaml.line_of(text, &Segments::new(path.iter().copied()));
+    assert_eq!(line(&["spring", "jpa", "hibernate", "ddl-auto"]), Some(4));
+    assert_eq!(line(&["spring", "main", "lazy"]), Some(5));
 }
 
 #[test]

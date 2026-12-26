@@ -301,10 +301,14 @@ pub enum DataFormat {
     Jsonc,
     /// YAML.
     Yaml,
+    /// YAML whose names join levels with dots.
+    DottedYaml,
     /// INI (configparser rules).
     Ini,
     /// `key=value` lines.
     KvLines,
+    /// Java's `.properties`, whose names join levels with dots.
+    Properties,
     /// Plain text.
     Text,
 }
@@ -318,8 +322,10 @@ impl DataFormat {
             DataFormat::Json => serde_json::from_str(text).map(forge_core::number::normal).map_err(|e| e.to_string()),
             DataFormat::Jsonc => forge_core::jsonc::parse(text).map_err(|e| e.to_string()),
             DataFormat::Yaml => forge_core::yaml::parse_strict(text).map_err(|e| e.to_string()),
+            DataFormat::DottedYaml => DataFormat::Yaml.parse(text).map(forge_core::dotted::nested),
             DataFormat::Ini => forge_core::ini::Ini::parse(text).map(|i| i.to_json()).map_err(|e| e.to_string()),
             DataFormat::KvLines => Ok(kv_lines(text)),
+            DataFormat::Properties => Ok(forge_core::properties::parse(text)),
             DataFormat::Text => Ok(Value::String(text.to_owned())),
         }
     }
@@ -333,6 +339,12 @@ impl DataFormat {
             DataFormat::Yaml => {
                 forge_core::yaml::offset_of(text, path.segments()).map(|at| forge_core::lines::at_offset(text, at))
             }
+            DataFormat::DottedYaml => {
+                let doc = DataFormat::Yaml.parse(text).ok()?;
+                let written = forge_core::dotted::written(&doc, path.segments())?;
+                DataFormat::Yaml.line_of(text, &Segments::new(written))
+            }
+            DataFormat::Properties => forge_core::properties::line_of(text, path),
             DataFormat::Ini => forge_core::ini::line_of(text, path),
             DataFormat::KvLines => {
                 let (key, index) = match path.segments() {

@@ -46,7 +46,7 @@ impl ValuePath {
         let path = KeyPath::parse(text)?;
         let Some(key) = path.literal() else {
             return match (each(&path), format) {
-                (Some(at), DataFormat::Yaml) => Ok(at),
+                (Some(at), DataFormat::Yaml | DataFormat::DottedYaml) => Ok(at),
                 _ => Err(format!(
                     "{text} names more than one key: only `<list>.*.<key>`, a list at the top of a YAML file, does (05.92)"
                 )),
@@ -68,7 +68,7 @@ impl ValuePath {
     pub(crate) fn refuses(&self, value: &Value, format: DataFormat) -> Option<String> {
         match format {
             DataFormat::Toml if toml_doc::value_of(value).is_none() => Some(format!("{self}: TOML has no null")),
-            DataFormat::Ini | DataFormat::KvLines if scalar(value).is_none() => {
+            DataFormat::Ini | DataFormat::KvLines | DataFormat::Properties if scalar(value).is_none() => {
                 Some(format!("{self}: the file holds texts and numbers, not lists or maps"))
             }
             _ => None,

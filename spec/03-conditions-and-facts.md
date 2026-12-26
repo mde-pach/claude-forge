@@ -219,10 +219,10 @@
 - **03.58** A language's `comments` are the prefixes that start a line that is only a comment; a file takes those of
   its first language (03.39) that has some. `compare: {comments: true}` (04.57) and `related`'s
   `comments: true` (04.63) read it; a file of no such language has no comment lines.
-- **03.59** `config-formats` maps a file name, or `*.<extension>`, to its format; a file whose settings a rule checks
+- **03.59** `config-formats` maps a file name, `*` in it standing for any text, to its format; a file whose settings a rule checks
   or reads (04.50), a condition's `key`, a dependency source's `files`, a workspace declaration's `file`, a file whose
-  keys a role reads (Formats, Source) and an environment's `package_manifest` take their file name's format, else its
-  extension's, else they are refused at load. The files of one dependency source have one format; a source whose
+  keys a role reads (Formats, Source) and an environment's `package_manifest` take their file name's format, else that of
+  the longest pattern it matches, else they are refused at load. The files of one dependency source have one format; a source whose
   `read` names no key reads their whole text, whatever they are named, and one that reads both a key and the whole
   text is rejected.
 - **03.60** `hook-managers` holds, per hook manager, its `rank`, how it is found (`detect`) and the form of Forge's
@@ -415,9 +415,11 @@ Repository paths: a path relative to a directory is joined to it with its `./` a
 `test-blocks.<language>`: a list of ast-grep rule objects (`id` one of `forge-test`, `forge-test-scope`,
 `forge-test-support`; `rule`, with `constraints` and `utils`), compiled for the language's grammar (04.22).
 
-`config-formats.<file name | *.<extension>>`: one of `jsonc`, `json`, `yaml`, `toml`, `ini`, `kv-lines`, `text` (`text` is the
-whole file as one string; `kv-lines` maps each key to its text, quotes dropped, a key set more than once or as `key[]`
-to a list).
+`config-formats.<file name, * any text>`: one of `jsonc`, `json`, `yaml`, `dotted-yaml`, `toml`, `ini`, `kv-lines`,
+`properties`, `text` (`text` is the whole file as one string; `kv-lines` maps each key to its text, quotes dropped, a key
+set more than once or as `key[]` to a list; `properties` is Java's: a name ends at `=`, `:` or a blank, `\` escapes and
+goes on below, the last of a name's values counts). In `dotted-yaml` and `properties` the dots of a name join levels:
+`a.b: 1` is `b` in `a`, and a name with both a value and levels below keeps the value under the empty name.
 
 `hook-managers.<manager>`:
 

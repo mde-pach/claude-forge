@@ -1,2 +1,4 @@
-# a line per key, as Spring Boot reads it (docs.spring.io/spring-boot/reference/features/external-config.html)
-"*.properties": kv-lines
+# Spring Boot joins levels with dots in both (docs.spring.io/spring-boot/reference/features/external-config.html)
+"*.properties": properties
+"application*.yml": dotted-yaml
+"application*.yaml": dotted-yaml

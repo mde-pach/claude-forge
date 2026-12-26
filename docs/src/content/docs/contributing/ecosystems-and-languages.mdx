@@ -25,7 +25,7 @@ workspaces:
 ```
 
 A file is read in the format of its name, here as everywhere in `ecosystem.yaml`: the `config-formats` data maps
-`*.toml` or `Pipfile` to one. A pack whose tool has a file of another name adds it to its `data/config-formats.yaml`.
+`*.toml` or `Pipfile` to one (`dotted-yaml` and `properties` read `a.b` as `b` in `a`). A pack whose tool has a file of another name adds it to its `data/config-formats.yaml`.
 
 Conditions, facts and dependencies are judged per unit; a pack active in the root unit is active in every unit.
 
