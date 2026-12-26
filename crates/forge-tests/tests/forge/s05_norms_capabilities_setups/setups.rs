@@ -261,9 +261,7 @@ fn s05_72_without_a_terminal_or_yes_an_open_setup_writes_nothing() {
 fn s05_72_b_a_setup_whose_action_is_always_skipped_is_said_once() {
     let p = Project::new();
     // the operation always fails: the setup stays open after each round
-    let mut tool = forge_tests::gg::gg_out("false", None);
-    let out = tool["operations"].as_object_mut().expect("operations").remove("out");
-    tool["operations"]["nothing"] = json!(out);
+    let tool = forge_tests::gg::gg_op("nothing", "false", None);
     p.pack(&Pack::new("acme").tool("gg", tool).setup(
         "never",
         json!({"title": "Acme", "actions": [{"run": "gg/nothing", "what": "make made.txt", "failed": "make it by hand"}]}),
@@ -443,9 +441,7 @@ fn s05_75_b_the_failure_says_what_the_action_that_failed_says() {
         {"create": "conf.txt", "what": "create conf.txt", "failed": "free conf.txt"},
         {"run": "gg/fail", "what": "run gg", "failed": "run gg by hand"},
     ]});
-    let mut tool = forge_tests::gg::gg_out("printf 'half' > lock.bin; exit 3", None);
-    let out = tool["operations"].as_object_mut().expect("operations").remove("out");
-    tool["operations"]["fail"] = json!(out);
+    let tool = forge_tests::gg::gg_op("fail", "printf 'half' > lock.bin; exit 3", None);
     let locks = json!({"managers": {"npm": {"ecosystem": "npm", "says": "Use npm.", "manifest": "package.json", "locks": [{"file": "lock.bin", "read_by": "npm-lock"}]}}});
     p.pack(
         &Pack::new("acme")

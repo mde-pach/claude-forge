@@ -73,7 +73,7 @@ fn assert_clean(p: &Project) {
 fn s10_89_a_signal_waits_for_the_record() {
     let p = piped();
     let (mut running, mut pipe) = half_applied(&p);
-    running.signal(Signal::Int);
+    running.signal(Signal::INT);
     assert!(!running.exited_within(Duration::from_millis(500)), "ended with its changes half written");
     pipe.write_all(b"{}\n").expect("the pipe");
     drop(pipe);
@@ -89,7 +89,7 @@ fn s10_89_a_signal_waits_for_the_record() {
 fn s10_90_the_command_after_a_kill_records_what_was_written() {
     let p = piped();
     let (mut running, pipe) = half_applied(&p);
-    running.signal(Signal::Kill);
+    running.signal(Signal::KILL);
     drop(pipe);
     running.finish();
     p.assert_absent("forge.lock");
@@ -111,9 +111,7 @@ fn slow_setup() -> Project {
     let p = Project::new();
     let at = p.sandbox().display().to_string();
     let script = format!("printf half > lock.bin; touch {at}/started; until test -e {at}/stop; do sleep 0.1; done");
-    let mut tool = forge_tests::gg::gg_out(&script, None);
-    let out = tool["operations"].as_object_mut().expect("operations").remove("out");
-    tool["operations"]["fail"] = json!(out);
+    let tool = forge_tests::gg::gg_op("fail", &script, None);
     let locks = json!({"managers": {"npm": {"ecosystem": "npm", "says": "Use npm.", "manifest": "package.json", "locks": [{"file": "lock.bin", "read_by": "npm-lock"}]}}});
     p.pack(&Pack::new("acme").tool("gg", tool).ecosystem(locks).setup(
         "slow",
@@ -150,13 +148,13 @@ fn assert_put_back(p: &Project) {
 fn s10_91_a_setup_that_is_stopped_is_put_back() {
     let p = slow_setup();
     let mut running = in_setup(&p);
-    running.signal(Signal::Term);
+    running.signal(Signal::TERM);
     running.finish().exit(143);
     assert_put_back(&p);
 
     let p = slow_setup();
     let mut running = in_setup(&p);
-    running.signal(Signal::Kill);
+    running.signal(Signal::KILL);
     running.finish();
     // what a write stopped before its rename leaves
     p.file(".forge-tmp-Abc123", "[acme");
@@ -261,7 +259,7 @@ fn killed(p: &Project, args: &[&str], (rel, text): (&str, &str), written: impl F
     pipe_at(p, rel);
     let mut running = p.forge_cmd().args(args.iter().copied()).spawn();
     let pipe = hold(&mut running, &p.path(rel), text, written);
-    running.signal(Signal::Kill);
+    running.signal(Signal::KILL);
     drop(pipe);
     running.finish();
     p.remove(rel);

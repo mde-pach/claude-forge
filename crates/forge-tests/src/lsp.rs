@@ -1,42 +1,24 @@
 //! An LSP client of a Forge command (`forge serve lsp <language>`): framed requests and notifications on its
 //! stdin, answers and notifications read from its stdout.
 
-use std::io::{BufRead, BufReader, Write};
-use std::process::{Child, ChildStdin, Stdio};
-use std::sync::mpsc::{self, Receiver};
+use std::io::{BufRead, Write};
 use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::process::end;
+use crate::process::Piped;
 use crate::run::Forge;
 
 /// A running LSP client's server side. Ended when dropped.
 pub struct Lsp {
-    child: Child,
-    input: ChildStdin,
-    messages: Receiver<Value>,
+    server: Piped,
     next: i64,
 }
 
 impl Forge<'_> {
     /// Starts the command as an LSP server for the test to speak to.
     pub fn lsp(self) -> Lsp {
-        let (mut cmd, shown, _) = self.into_command();
-        cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
-        let mut child = cmd.spawn().unwrap_or_else(|e| panic!("cannot start `{shown}`: {e}"));
-        let input = child.stdin.take().expect("piped stdin");
-        let output = child.stdout.take().expect("piped stdout");
-        let (tx, messages) = mpsc::channel();
-        std::thread::spawn(move || {
-            let mut r = BufReader::new(output);
-            while let Some(msg) = read(&mut r) {
-                if tx.send(msg).is_err() {
-                    return;
-                }
-            }
-        });
-        Lsp { child, input, messages, next: 0 }
+        Lsp { server: Piped::start(self, read), next: 0 }
     }
 }
 
@@ -63,8 +45,8 @@ fn read(r: &mut impl BufRead) -> Option<Value> {
 impl Lsp {
     fn send(&mut self, msg: &Value) {
         let body = msg.to_string();
-        write!(self.input, "Content-Length: {}\r\n\r\n{body}", body.len()).expect("the server reads its stdin");
-        self.input.flush().expect("the server reads its stdin");
+        write!(self.server.input, "Content-Length: {}\r\n\r\n{body}", body.len()).expect("the server reads its stdin");
+        self.server.input.flush().expect("the server reads its stdin");
     }
 
     /// Sends a notification.
@@ -81,6 +63,7 @@ impl Lsp {
         self.send(&json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}));
         loop {
             let msg = self
+                .server
                 .messages
                 .recv_timeout(Duration::from_secs(secs))
                 .unwrap_or_else(|_| panic!("no answer to {method} within {secs} s"));
@@ -99,11 +82,5 @@ impl Lsp {
         let answer = self.request("initialize", params, 120);
         self.notify("initialized", json!({}));
         answer
-    }
-}
-
-impl Drop for Lsp {
-    fn drop(&mut self) {
-        end(&mut self.child);
     }
 }

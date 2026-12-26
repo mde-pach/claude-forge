@@ -398,15 +398,8 @@ fn s06_151_b_a_provider_that_fails_gives_nothing_with_a_note() {
 fn s06_151_c_ty_resolves_modules_an_editable_installs_import_hook_serves() {
     // setuptools maps `mylib` to the folder `code`: no .pth path can serve that, so its editable install writes an
     // import hook (a finder), which ty cannot run; pep660-static gives ty the folder it serves
-    let p = forge_tests::uv::six_project(
-        "t",
-        "\n[build-system]\nrequires = [\"setuptools>=64\"]\nbuild-backend = \"setuptools.build_meta\"\n\n\
-         [tool.setuptools]\npackages = [\"mylib\"]\npackage-dir = {\"mylib\" = \"code\"}\n",
-    );
-    p.file("code/__init__.py", "thing = 1\n");
-    p.file("app.py", "import six\nfrom mylib import thing\n\nsix.ensure_text(str(thing))\n")
-        .stage(&["app.py", "code/__init__.py"]);
-    p.uv(["sync", "--quiet", "--python", "3.12"]).run().success();
+    let p = editable_project();
+    p.stage(&["app.py", "code/__init__.py"]);
     let site = p.path(".venv/lib/python3.12/site-packages");
     let finder = std::fs::read_dir(&site).into_iter().flatten().flatten().any(|e| {
         let name = e.file_name().to_string_lossy().into_owned();

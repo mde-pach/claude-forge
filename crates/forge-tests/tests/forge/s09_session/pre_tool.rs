@@ -1,7 +1,6 @@
 //! 09 "PreToolUse": 09.41–09.54.
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 
 use forge_tests::{Pack, Project, json};
 
@@ -330,8 +329,7 @@ const ADDED_TEST: &str = "from shop import total\n\n\ndef test_total() -> None:\
 #[test]
 fn s09_50_changing_an_existing_test_asks() {
     let p = pytest_project();
-    let s = p.session();
-    s.prompt("make the total right");
+    let s = p.session().prompted("make the total right");
     let r = s.pre_tool(&s.write("tests/test_cart.py", CHANGED_TEST));
     r.asks("tests/test_cart.py");
     r.asks("test_total");
@@ -342,8 +340,7 @@ fn s09_50_changing_an_existing_test_asks() {
 #[test]
 fn s09_50_b_a_servers_edit_of_a_test_is_judged_as_claude_codes_own() {
     let p = pytest_project();
-    let s = p.session();
-    s.prompt("the total changes to 90 for this cart");
+    let s = p.session().prompted("the total changes to 90 for this cart");
     let replace =
         |mode: &str| json!({"relative_path": "tests/test_cart.py", "needle": "== 100", "repl": "== 90", "mode": mode});
     let write = |text: &str| json!({"relative_path": "tests/test_cart.py", "content": text});
@@ -363,8 +360,7 @@ fn s09_50_b_a_servers_edit_of_a_test_is_judged_as_claude_codes_own() {
 #[test]
 fn s09_51_a_test_edit_that_ran_is_approved_for_the_turn() {
     let p = pytest_project();
-    let s = p.session();
-    s.prompt("the total changes to 90 for this cart");
+    let s = p.session().prompted("the total changes to 90 for this cart");
     let call = s.write("tests/test_cart.py", CHANGED_TEST);
     s.pre_tool(&call).asks("tests/test_cart.py");
     p.file("tests/test_cart.py", CHANGED_TEST);
@@ -381,8 +377,7 @@ fn s09_51_b_what_was_not_compared_before_the_call_is_not_approved_after_it() {
     let changed = base.replace("== 100", "== 90");
     let p = pytest_project();
     p.file("tests/test_cart.py", &base.replace('\n', "\r\n")).commit("a file with Windows line ends");
-    let s = p.session();
-    s.prompt("the total changes to 90 for this cart");
+    let s = p.session().prompted("the total changes to 90 for this cart");
     // a replaced text over two lines is found whatever the file's line ends
     let (old, new) = ("60]\n    assert total(cart) == 100", "60]\n    assert total(cart) == 90");
     s.pre_tool(&s.edit("tests/test_cart.py", old, new)).asks("\"test_total\" changed");
@@ -402,8 +397,7 @@ fn s09_52_the_bash_snapshot_leaves_the_index_and_objects_alone() {
     let p = ready(&[todo_pack()]);
     let index = fs::read(p.path(".git/index")).expect("index");
     let objects: Vec<String> = tree(&p.path(".git/objects"), &[]).into_keys().collect();
-    let s = p.session();
-    s.prompt("write a file");
+    let s = p.session().prompted("write a file");
     s.bash_through("printf 'hello\\n' > made.txt");
     assert_eq!(fs::read(p.path(".git/index")).expect("index"), index, "the index was written");
     let after: Vec<String> = tree(&p.path(".git/objects"), &[]).into_keys().collect();
@@ -416,15 +410,13 @@ fn slow_git(p: &Project) {
     let real = forge_tests::gg::real_git();
     let script =
         format!("#!/bin/sh\ncase \" $* \" in *\" add -A \"*) sleep 5;; esac\nexec '{}' \"$@\"\n", real.display());
-    fs::write(&git, script).expect("test setup");
-    fs::set_permissions(&git, fs::Permissions::from_mode(0o755)).expect("test setup");
+    forge_tests::files::write_exe(&git, &script);
 }
 
 #[test]
 fn s09_53_a_slow_snapshot_is_skipped_and_left_to_stop() {
     let p = ready(&[todo_pack()]);
-    let s = p.session();
-    s.prompt("write a file");
+    let s = p.session().prompted("write a file");
     slow_git(&p);
     let first = s.bash_through("printf 'TODO\\n' > a.txt");
     first.batch.context_lacks("a.txt");

@@ -8,6 +8,15 @@ use forge_tests::report::{entry, note_texts};
 
 // ----- Dependencies -----
 
+/// A project whose `deps.toml` declares the requirement `declared`, and whose pack `acme` is active where the
+/// dependency `name` is in `range`; its `a.txt` holds a `MARK`.
+fn dep_project(name: &str, range: &str, declared: &str) -> Project {
+    let p = Project::new();
+    p.pack(&deps_ecosystem(json!({}))).pack(&needs_dep("acme", name, range));
+    p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&[declared]));
+    p
+}
+
 #[test]
 fn s03_24_sources_are_read_in_rank_order() {
     let p = Project::new();
@@ -74,10 +83,7 @@ fn s03_24_d_the_python_of_a_poetry_group_is_no_dependency() {
 
 #[test]
 fn s03_25_a_version_is_the_first_locks_else_the_lowest_allowed() {
-    let p = Project::new();
-    p.pack(&deps_ecosystem(json!({})));
-    p.pack(&needs_dep("acme", "left-pad", ">=2"));
-    p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["left-pad>=1.5"]));
+    let p = dep_project("left-pad", ">=2", "left-pad>=1.5");
 
     // no lock: 1.5, the lowest the declaration allows
     assert!(!active_at_root(&p, "acme"));
@@ -136,10 +142,7 @@ fn s03_75_b_a_projects_manager_replaces_the_bundled_one_with_its_locks() {
 
 #[test]
 fn s03_25_d_a_lock_git_ignores_is_not_read() {
-    let p = Project::new();
-    p.pack(&deps_ecosystem(json!({})));
-    p.pack(&needs_dep("acme", "left-pad", ">=2"));
-    p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["left-pad>=1.5"]));
+    let p = dep_project("left-pad", ">=2", "left-pad>=1.5");
     p.file(".gitignore", "deps.lock\n").file("deps.lock", &lock(&[("left-pad", "2.0.0")]));
 
     // the declared range decides, as on a clone that holds no lock
@@ -161,11 +164,8 @@ fn s03_25_c_npm_s_versions_are_read_from_its_shrinkwrap_before_its_lock() {
 
 #[test]
 fn s03_25_b_a_locked_prerelease_sorts_below_its_release() {
-    let p = Project::new();
-    p.pack(&deps_ecosystem(json!({})));
-    p.pack(&needs_dep("acme", "left-pad", ">=2.0.0"));
+    let p = dep_project("left-pad", ">=2.0.0", "left-pad>=1.5");
     p.pack(&needs_dep("beta", "left-pad", ">=1.9"));
-    p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["left-pad>=1.5"]));
     p.file("deps.lock", &lock(&[("left-pad", "2.0.0-rc.1")]));
 
     assert!(!active_at_root(&p, "acme"), "2.0.0-rc.1 is before 2.0.0");
@@ -212,20 +212,14 @@ fn s03_25_f_a_version_pnpm_locks_is_not_its_peer_s(#[case] lock: &str) {
 
 #[test]
 fn s03_26_an_unreadable_version_satisfies_every_range() {
-    let p = Project::new();
-    p.pack(&deps_ecosystem(json!({})));
-    p.pack(&needs_dep("acme", "left-pad", ">=99"));
-    p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["left-pad @ https://example.invalid/left-pad.tar.gz"]));
+    let p = dep_project("left-pad", ">=99", "left-pad @ https://example.invalid/left-pad.tar.gz");
 
     assert!(active_at_root(&p, "acme"));
 }
 
 #[test]
 fn s03_26_b_an_unreadable_locked_version_satisfies_every_range() {
-    let p = Project::new();
-    p.pack(&deps_ecosystem(json!({})));
-    p.pack(&needs_dep("acme", "left-pad", ">=99"));
-    p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["left-pad>=1.5"]));
+    let p = dep_project("left-pad", ">=99", "left-pad>=1.5");
     p.file("deps.lock", &lock(&[("left-pad", "git+https://example.invalid/left-pad")]));
 
     assert!(active_at_root(&p, "acme"), "the lock's version, unreadable, not the declaration's 1.5");
@@ -233,10 +227,7 @@ fn s03_26_b_an_unreadable_locked_version_satisfies_every_range() {
 
 #[test]
 fn s03_27_names_compare_as_the_ecosystem_normalises_them() {
-    let p = Project::new();
-    p.pack(&deps_ecosystem(json!({})));
-    p.pack(&needs_dep("acme", "zope.interface", ">=1"));
-    p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["Zope_Interface>=5"]));
+    let p = dep_project("zope.interface", ">=1", "Zope_Interface>=5");
 
     assert!(active_at_root(&p, "acme"));
 }

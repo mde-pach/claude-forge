@@ -78,14 +78,19 @@ pub fn released(covers: &str, args: Value) -> Value {
     tool
 }
 
-/// `gg` with one more operation `out`, which runs `script` through git's shell alias (`git -c alias.out=!<script>
-/// out`). `script` must hold no `{` or `}` (an operation's words read them as placeholders): write them as the
-/// octal escapes `\173` and `\175` in a `printf` format.
+/// [`gg_op`] with the operation `out`.
 pub fn gg_out(script: &str, findings: Option<Value>) -> Value {
+    gg_op("out", script, findings)
+}
+
+/// `gg` with one more operation `op`, which runs `script` through git's shell alias (`git -c alias.<op>=!<script>
+/// <op>`). `script` must hold no `{` or `}` (an operation's words read them as placeholders): write them as the
+/// octal escapes `\173` and `\175` in a `printf` format.
+pub fn gg_op(op: &str, script: &str, findings: Option<Value>) -> Value {
     let mut tool = gg();
-    tool["operations"]["out"] = json!({"args": ["-c", format!("alias.out=!{script}"), "out"]});
+    tool["operations"][op] = json!({"args": ["-c", format!("alias.{op}=!{script}"), op]});
     if let Some(findings) = findings {
-        tool["operations"]["out"]["findings"] = findings;
+        tool["operations"][op]["findings"] = findings;
     }
     tool
 }
@@ -140,6 +145,19 @@ pub fn run_rule(tool: &str, op: &str) -> Value {
 /// A rule with one `grep` enforcement of `pattern` over the text files.
 pub fn grep_rule(pattern: &str) -> Value {
     grep_rule_at("No TODO is left in the text files.", pattern, &["**/*.txt"], "a.txt", &format!("{pattern}\n"))
+}
+
+/// A rule that counts `TODO` in the text files: a change may not add one.
+pub fn no_more_todo() -> Value {
+    json!({
+        "description": "No TODO is left in the text files.",
+        "scope": {"files": ["**/*.txt"]},
+        "enforce": [{"grep": {"pattern": "TODO", "mode": "no-increase"}}],
+        "tests": {
+            "match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nTODO\n"}}],
+            "no_match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nfine\n"}}]
+        }
+    })
 }
 
 /// A rule running a shell action in `phase`, over the text files. Its match case holds for a script that exits 1

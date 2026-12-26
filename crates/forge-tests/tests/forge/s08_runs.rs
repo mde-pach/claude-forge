@@ -40,19 +40,6 @@ fn grep_with_severity(severity: &str) -> Value {
     rule
 }
 
-/// A rule that counts TODO in the text files: a change may not add one.
-fn no_more_todo() -> Value {
-    json!({
-        "description": SAYS,
-        "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"grep": {"pattern": "TODO", "mode": "no-increase"}}],
-        "tests": {
-            "match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nTODO\n"}}],
-            "no_match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nfine\n"}}]
-        }
-    })
-}
-
 /// A project with one rule `t/no-todo` given whole.
 fn one_rule(rule: Value) -> Project {
     let p = Project::new();
@@ -63,10 +50,7 @@ fn one_rule(rule: Value) -> Project {
 /// A session after `forge apply --yes`, its turn opened by a prompt.
 fn turn(p: &Project) -> forge_tests::Session<'_> {
     p.apply();
-    let s = p.session();
-    s.session_start("startup");
-    s.prompt("tidy the notes");
-    s
+    p.session().started().prompted("tidy the notes")
 }
 
 /// A rule whose `run` enforcement in `phase` has a files action `files_shell` and a whole action

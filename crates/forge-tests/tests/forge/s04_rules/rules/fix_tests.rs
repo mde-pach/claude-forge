@@ -18,10 +18,7 @@ fn fixable(fix: Value) -> Value {
 
 #[test]
 fn s04_78_a_fix_without_check_applies_before_the_rules_run() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule("marks", fixable(json!({"shell": SED_FIX}))));
-    p.file("README.md", "x\n").commit("init");
-    p.apply();
+    let p = ready(&[Pack::new("acme").rule("marks", fixable(json!({"shell": SED_FIX})))]);
 
     let cycle = p.session().write_through("a.txt", "MARK\n");
     p.assert_file_eq("a.txt", "done\n");
@@ -30,10 +27,7 @@ fn s04_78_a_fix_without_check_applies_before_the_rules_run() {
 
 #[test]
 fn s04_80_applied_advice() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule("marks", fixable(json!({"shell": SED_FIX}))));
-    p.file("README.md", "x\n").commit("init");
-    p.apply();
+    let p = ready(&[Pack::new("acme").rule("marks", fixable(json!({"shell": SED_FIX})))]);
     let cycle = p.session().write_through("a.txt", "MARK\n");
     cycle.batch.has_context("Advice: Forge applied safe fixes to a.txt.");
 }
@@ -147,10 +141,9 @@ fn s04_83_b_a_fails_case_passes_when_the_failure_says_what_it_expects() {
 #[test]
 fn s04_84_a_case_passes_by_its_expectation() {
     let p = Project::new();
-    let mut rule = marker_rule();
     let case = |text: &str| json!({"files": {"a.txt": text}});
-    rule["tests"] = json!({"match": [case("MARK\n"), case("fine\n")], "no_match": [case("fine\n"), case("MARK\n")]});
-    p.pack(&Pack::new("acme").rule("marker", rule));
+    let tests = json!({"match": [case("MARK\n"), case("fine\n")], "no_match": [case("fine\n"), case("MARK\n")]});
+    p.pack(&marked_with("acme", json!({"tests": tests})));
 
     let run = p.pack_test(&["acme/marker"]);
     run.exit(1);
@@ -196,10 +189,10 @@ fn s04_84_c_a_tool_s_failure_is_no_finding_and_an_advice_rule_s_advice_is_one() 
 fn s04_84_b_a_case_project_adds_only_the_packs_its_rule_needs() {
     // a rule that steps aside where another pack is active: its case project does not turn that pack on
     let p = Project::new();
-    let mut rule = marker_rule();
-    rule["when"] = json!({"not": {"packs": ["rival"]}});
-    rule["tests"] = json!({"match": [{"files": {"a.txt": "MARK\n"}}]});
-    p.pack(&Pack::new("acme").rule("marker", rule));
+    p.pack(&marked_with(
+        "acme",
+        json!({"when": {"not": {"packs": ["rival"]}}, "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]}}),
+    ));
     p.pack(&Pack::new("rival").when(json!({"files": ["rival.txt"]})));
 
     let run = p.pack_test(&["acme/marker"]);
@@ -211,9 +204,7 @@ fn s04_84_b_a_case_project_adds_only_the_packs_its_rule_needs() {
 fn s04_86_status_says_why_an_enforcement_is_not_in_effect() {
     let p = Project::new();
     p.role("acme-empty", json!({"description": "Nothing here.", "files": ["nowhere/*.txt"]}));
-    let mut rule = marker_rule();
-    rule["scope"] = json!({"files": ["@acme-empty"]});
-    p.pack(&Pack::new("acme").rule("marker", rule));
+    p.pack(&marked_with("acme", json!({"scope": {"files": ["@acme-empty"]}})));
     p.file("a.txt", "MARK\n");
     p.commit("base");
 

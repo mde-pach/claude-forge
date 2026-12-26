@@ -14,6 +14,7 @@ use std::sync::{Arc, Mutex};
 use serde_json::{Map, Value, json};
 
 use crate::http::{HttpServer, Reply, Request};
+use crate::pack::write;
 use crate::paths;
 use crate::project::Project;
 use crate::run::Run;
@@ -221,18 +222,14 @@ impl Selector {
 /// protocol and model, `endpoint`, the key read from `key_variable`, and the timeout.
 #[track_caller]
 pub fn write_selector_config(p: &Project, endpoint: &str, key_variable: &str, timeout_ms: u64) {
-    let dir = p.config_root();
-    fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("cannot create {}: {e}", dir.display()));
-    let path = dir.join("selector.yaml");
-    fs::write(
-        &path,
-        format!(
+    write(
+        &p.config_root().join("selector.yaml"),
+        &format!(
             "protocol: {}\nendpoint: {endpoint}\nmodel: {}\nkey_variable: {key_variable}\ntimeout: {timeout_ms}ms\n",
             shipped("protocol"),
             shipped("model")
         ),
-    )
-    .unwrap_or_else(|e| panic!("cannot write {}: {e}", path.display()));
+    );
 }
 
 /// `forge apply --user --yes`, with the selector consent flag when `consent` (05.37) and [`KEY_VARIABLE`] set to `key`

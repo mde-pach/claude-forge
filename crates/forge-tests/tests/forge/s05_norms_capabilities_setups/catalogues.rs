@@ -218,8 +218,7 @@ fn given_for(names: &str) -> String {
 #[test]
 fn s05_101_an_edit_that_adds_an_entry_gives_the_entries_in_reach() {
     let p = session_billing(&[]);
-    let s = p.session();
-    s.prompt("add a helper");
+    let s = p.session().prompted("add a helper");
     let c = s.write_through("billing/invoices/shared.py", &defs(&["format_total", "round_total"]));
     c.post.has_context(&given_for("format_total and round_total"));
     assert!(!c.post.context().unwrap_or_default().contains("billing/invoices/shared.py:1"), "added entries listed");
@@ -231,16 +230,14 @@ fn s05_101_an_edit_that_adds_an_entry_gives_the_entries_in_reach() {
     assert!(!c.post.context().unwrap_or_default().contains(HELPERS_SAYS), "nothing was added");
 
     let alone = ready(&[Pack::new("acme").catalogue("shared", shared("inherited"))]);
-    let s = alone.session();
-    s.prompt("a first helper");
+    let s = alone.session().prompted("a first helper");
     let c = s.write_through("lib/shared.py", &defs(&["first"]));
     assert!(!c.post.context().unwrap_or_default().contains(HELPERS_SAYS), "nothing else is in reach");
 
     let many: Vec<String> = (0..45).map(|i| format!("h{i:02}")).collect();
     let names: Vec<&str> = many.iter().map(String::as_str).collect();
     p.file("shared.py", &defs(&names)).commit("many");
-    let s = p.session();
-    s.prompt("another helper");
+    let s = p.session().prompted("another helper");
     let c = s.write_through("billing/invoices/shared.py", &defs(&["format_total", "more"]));
     let context = c.post.context().unwrap_or_default();
     let shown = context.lines().filter(|l| l.contains(".py:")).count();
@@ -251,8 +248,7 @@ fn s05_101_an_edit_that_adds_an_entry_gives_the_entries_in_reach() {
 #[test]
 fn s05_102_a_catalogue_is_given_once_per_turn() {
     let p = session_billing(&[]);
-    let s = p.session();
-    s.prompt("add shared");
+    let s = p.session().prompted("add shared");
     s.write_through("billing/invoices/shared.py", &defs(&["one"])).post.has_context(&given_for("one"));
     let again = s.write_through("billing/invoices/shared.py", &defs(&["one", "two"]));
     assert!(!again.post.context().unwrap_or_default().contains(HELPERS_SAYS), "given twice in a turn");
@@ -266,8 +262,7 @@ fn s05_103_catalogues_follow_in_id_order() {
     let mut consts = shared("inherited");
     consts["description"] = json!("Constants.");
     let p = session_billing(&[Pack::new("aaa").catalogue("consts", consts)]);
-    let s = p.session();
-    s.prompt("add a helper");
+    let s = p.session().prompted("add a helper");
     let c = s.write_through("billing/invoices/shared.py", &defs(&["format_total"]));
     let context = c.post.context().unwrap_or_default();
     let (first, second) = (context.find("Constants."), context.find(HELPERS_SAYS));
@@ -280,8 +275,7 @@ fn s05_104_a_catalogue_that_cannot_be_read_leaves_a_note() {
     let p = session_billing(&[]);
     fs::write(p.path("billing/shared.py"), b"\xff\xfe not text\n").expect("write");
     p.commit("bytes");
-    let s = p.session();
-    s.prompt("add a helper");
+    let s = p.session().prompted("add a helper");
     let c = s.write_through("billing/invoices/shared.py", &defs(&["format_total"]));
     c.post.not_refused();
     assert!(!c.post.context().unwrap_or_default().contains(HELPERS_SAYS), "given though unreadable");

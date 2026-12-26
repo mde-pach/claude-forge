@@ -267,18 +267,7 @@ fn s07_31_a_finding_about_no_file_is_never_held_by_a_file_entry() {
 /// staged change: one finding about both paths, with this `accept` list.
 fn counted(accept: Value) -> Project {
     let p = Project::new();
-    p.pack(&Pack::new("t").rule(
-        "no-todo",
-        json!({
-            "description": "No TODO is added.",
-            "scope": {"files": ["**/*.txt"]},
-            "enforce": [{"grep": {"pattern": "TODO", "mode": "no-increase"}}],
-            "tests": {
-                "match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nTODO\n"}}],
-                "no_match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nfine\n"}}]
-            }
-        }),
-    ));
+    p.pack(&Pack::new("t").rule("no-todo", no_more_todo()));
     p.file("app.txt", "x\n").file("notes/b.txt", "x\n").commit("init");
     p.file("app.txt", "x\nTODO\n").file("notes/b.txt", "x\nTODO\n").stage(&["app.txt", "notes/b.txt"]);
     p.forge_yaml(forge_tests::Doc::from(json!({"accept": accept})));

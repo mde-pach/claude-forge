@@ -348,9 +348,7 @@ fn s05_60_a_bash_call_running_use_logs_a_load() {
     let p = alpha_project();
     p.commit("init");
     p.apply();
-    let s = p.session();
-    s.session_start("startup");
-    s.prompt("Do the procedure.");
+    let s = p.session().started().prompted("Do the procedure.");
 
     s.bash_through("claude-forge use alpha");
 

@@ -51,9 +51,7 @@ fn s02_51_every_load_issue_is_collected() {
 #[test]
 fn s02_52_a_load_issue_reads_file_pointer_message() {
     let p = Project::new();
-    let mut rule = marker_rule();
-    rule["name"] = json!("x");
-    p.pack(&Pack::new("acme").rule("marker", rule));
+    p.pack(&marked_with("acme", json!({"name": "x"})));
 
     let run = p.forge(["pack", "validate"]);
 
@@ -66,9 +64,7 @@ fn s02_52_a_load_issue_reads_file_pointer_message() {
 #[test]
 fn s02_53_a_load_issue_stops_every_other_command() {
     let p = Project::new();
-    let mut rule = marker_rule();
-    rule["name"] = json!("x");
-    p.pack(&Pack::new("acme").rule("marker", rule));
+    p.pack(&marked_with("acme", json!({"name": "x"})));
     p.file("a.txt", "MARK\n").commit("init");
 
     p.forge(["check", "--json"]).exit(2).stdout_empty().stderr_has(".forge/packs/acme/rules/marker.yaml");
@@ -92,9 +88,7 @@ fn s02_57_the_bundled_packs_load_clean() {
 /// whose `a.txt` breaks its rule.
 fn warned() -> Project {
     let p = Project::new();
-    let mut advice = marker_rule();
-    advice["description"] = json!("Advice: no MARK left in text files.");
-    p.pack(&Pack::new("acme").rule("marker", advice)).file("a.txt", "MARK\n");
+    p.pack(&marked_with("acme", json!({"description": "Advice: no MARK left in text files."}))).file("a.txt", "MARK\n");
     p
 }
 
@@ -109,18 +103,14 @@ fn s02_58_validate_exits_1_only_on_a_load_issue() {
     );
 
     let refused = Project::new();
-    let mut rule = marker_rule();
-    rule["name"] = json!("x");
-    refused.pack(&Pack::new("acme").rule("marker", rule));
+    refused.pack(&marked_with("acme", json!({"name": "x"})));
     refused.pack_validate().exit(1);
 }
 
 #[test]
 fn s02_58_b_outside_a_repository_the_pack_commands_read_the_bundled_packs() {
     let p = Project::without_git();
-    let mut rule = marker_rule();
-    rule["name"] = json!("x");
-    p.pack(&Pack::new("acme").rule("marker", rule));
+    p.pack(&marked_with("acme", json!({"name": "x"})));
 
     p.pack_validate().success().stdout_empty();
     let dump = p.forge(["pack", "dump"]);
@@ -132,9 +122,7 @@ fn s02_58_b_outside_a_repository_the_pack_commands_read_the_bundled_packs() {
 #[test]
 fn s02_59_validate_a_packs_directory() {
     let p = Project::new();
-    let mut rule = marker_rule();
-    rule["name"] = json!("x");
-    p.pack_in("elsewhere", &Pack::new("acme").rule("marker", rule));
+    p.pack_in("elsewhere", &marked_with("acme", json!({"name": "x"})));
     p.pack_in("fine", &marked("good"));
 
     let run = p.forge(["pack", "validate", "elsewhere", "--json"]);
@@ -158,9 +146,7 @@ fn s02_60_a_warning_never_stops_a_command() {
 #[test]
 fn s02_61_validate_json_is_one_object_per_issue() {
     let p = Project::new();
-    let mut rule = marker_rule();
-    rule["name"] = json!("x");
-    p.pack(&Pack::new("acme").rule("marker", rule));
+    p.pack(&marked_with("acme", json!({"name": "x"})));
 
     let run = p.pack_validate();
 

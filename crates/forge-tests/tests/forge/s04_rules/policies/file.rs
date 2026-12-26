@@ -81,8 +81,7 @@ fn s04_91_the_reason_is_the_description_with_the_decider_detail() {
     p.file("a.txt", "one\n").commit("init");
     p.apply();
     p.file("a.txt", "the person's work\n");
-    let s = p.session();
-    s.prompt("tidy up the docs");
+    let s = p.session().prompted("tidy up the docs");
 
     let r = s.pre_tool(&s.bash("release v1"));
     assert_eq!(r.reason().as_deref(), Some("Releases are cut by the pipeline."), "{r:?}");
@@ -116,8 +115,7 @@ fn s04_92_review_needs_an_ask_and_goes_to_the_reviewer() {
             "tests": {"match": ["deploy"], "no_match": ["true"]},
         }),
     )]);
-    let s = p.session().unattended();
-    s.prompt("deploy the app");
+    let s = p.session().unattended().prompted("deploy the app");
     s.pre_tool(&s.bash("deploy prod")).denies("An independent review is needed before this call");
     let agent =
         s.call("Agent", json!({"subagent_type": "quality-reviewer", "description": "Review", "prompt": "review it"}));

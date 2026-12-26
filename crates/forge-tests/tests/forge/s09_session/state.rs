@@ -12,11 +12,9 @@ use super::support::*;
 fn s09_100_a_permission_request_is_answered_only_when_routed_to_the_reviewer() {
     let p = ready(&[acme()]);
     let call_of = |s: &forge_tests::Session| s.bash("rm -rf build");
-    let attended = p.session();
-    attended.prompt("clean");
+    let attended = p.session().prompted("clean");
     attended.permission(&call_of(&attended)).no_opinion();
-    let unattended = p.session().unattended();
-    unattended.prompt("clean");
+    let unattended = p.session().unattended().prompted("clean");
     let r = unattended.permission(&call_of(&unattended));
     assert!(r.verdict().is_some(), "{r:?}");
 }
@@ -48,9 +46,7 @@ fn s09_101_a_notification_answers_a_terminal_sequence() {
 #[test]
 fn s09_102_session_end_says_nothing() {
     let p = ready(&[acme()]);
-    let s = p.session();
-    s.session_start("startup");
-    s.prompt("go");
+    let s = p.session().started().prompted("go");
     s.pre_tool(&s.bash("printf 'x\\n' > a.txt"));
     s.session_end("prompt_input_exit").no_opinion();
 }
@@ -58,8 +54,7 @@ fn s09_102_session_end_says_nothing() {
 #[test]
 fn s09_103_the_store_lives_under_the_state_root() {
     let p = ready(&[acme()]);
-    let s = p.session().unattended();
-    s.prompt("deploy");
+    let s = p.session().unattended().prompted("deploy");
     s.pre_tool(&s.bash("deploy prod"));
     assert!(p.session_store(s.id()).is_dir(), "no store under the state root");
     assert_eq!(git_status(&p), "", "the session wrote into the repository");
@@ -75,8 +70,7 @@ fn s09_103_the_store_lives_under_the_state_root() {
 #[test]
 fn s09_104_the_store_is_readable_by_the_user_only() {
     let p = ready(&[acme()]);
-    let s = p.session().unattended();
-    s.prompt("deploy");
+    let s = p.session().unattended().prompted("deploy");
     s.pre_tool(&s.bash("deploy prod"));
     let store = p.session_store(s.id());
     let mut dirs = vec![store.clone()];
@@ -90,8 +84,7 @@ fn s09_104_the_store_is_readable_by_the_user_only() {
 #[test]
 fn s09_105_the_session_directory_name_is_sanitised() {
     let p = ready(&[acme()]);
-    let s = p.session().unattended().with_id("a/b c.d");
-    s.prompt("deploy");
+    let s = p.session().unattended().with_id("a/b c.d").prompted("deploy");
     s.pre_tool(&s.bash("deploy prod"));
     assert!(p.session_store("a_b_c_d").is_dir(), "no store a_b_c_d");
     p.session().unattended().with_id("_abc").prompt("deploy");
@@ -112,8 +105,7 @@ fn s09_105_the_session_directory_name_is_sanitised() {
 #[test]
 fn s09_108_a_failure_inside_forge_never_refuses() {
     let p = ready(&[acme()]);
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     p.file("a.txt", "TODO\n");
     let (c, stop) = p.with_broken_index(|| (s.write_through("a.txt", "TODO\n"), s.stop()));
     c.post.no_opinion();
@@ -133,8 +125,7 @@ fn s09_110_hooks_record_notes_and_never_print_them() {
 #[test]
 fn s09_110_b_hooks_recording_notes_at_once_keep_every_note() {
     let p = ready(&[acme()]);
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     let hooks = [
         ("stop", "Stop", json!({"stop_hook_active": false})),
         ("session-start", "SessionStart", json!({"source": "startup"})),

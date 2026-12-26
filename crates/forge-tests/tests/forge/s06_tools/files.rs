@@ -60,9 +60,7 @@ fn s06_7_a_tool_file_the_schema_refuses_stops_every_command() {
 
 #[test]
 fn s06_8_a_a_project_command_model_replaces_the_bundled_one() {
-    let p = Project::new();
-    p.pack(&Pack::new("t").policy("no-rm", no_rm_policy()).command("eval", json!({"does": "read"})));
-    p.apply();
+    let p = ready(&[Pack::new("t").policy("no-rm", no_rm_policy()).command("eval", json!({"does": "read"}))]);
     let s = p.session();
 
     let answer = s.pre_tool(&s.bash("eval rm -rf build"));
@@ -72,9 +70,8 @@ fn s06_8_a_a_project_command_model_replaces_the_bundled_one() {
 
 #[test]
 fn s06_8_b_a_project_command_model_adds_a_command() {
-    let p = Project::new();
-    p.pack(&Pack::new("t").policy("no-rm", no_rm_policy()).command("myeval", json!({"operands": ["<shell>..."]})));
-    p.apply();
+    let p =
+        ready(&[Pack::new("t").policy("no-rm", no_rm_policy()).command("myeval", json!({"operands": ["<shell>..."]}))]);
     let s = p.session();
 
     let answer = s.pre_tool(&s.bash("myeval rm -rf build"));

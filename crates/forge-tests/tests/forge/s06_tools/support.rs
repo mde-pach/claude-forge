@@ -82,3 +82,17 @@ pub(crate) fn out_project(script: &str, findings: Option<Value>) -> Project {
     p.file("other.txt", "a\nb\n");
     p
 }
+
+/// A project whose package `mylib` is the folder `code`, installed editable by setuptools: an import hook serves it,
+/// which ty cannot run: it finds the folder only as pep660-static gives it (06.151).
+pub(crate) fn editable_project() -> Project {
+    let p = forge_tests::uv::six_project(
+        "t",
+        "\n[build-system]\nrequires = [\"setuptools>=64\"]\nbuild-backend = \"setuptools.build_meta\"\n\n\
+         [tool.setuptools]\npackages = [\"mylib\"]\npackage-dir = {\"mylib\" = \"code\"}\n",
+    );
+    p.file("code/__init__.py", "thing = 1\n");
+    p.file("app.py", "import six\nfrom mylib import thing\n\nsix.ensure_text(str(thing))\n");
+    p.uv(["sync", "--quiet", "--python", "3.12"]).run().success();
+    p
+}

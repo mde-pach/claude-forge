@@ -22,8 +22,7 @@ fn s09_32_a_delivered_prompt_opens_no_turn() {
 fn s09_33_a_persons_prompt_opens_a_turn_from_a_snapshot() {
     let p = ready(&[todo_pack()]);
     p.file("a.txt", "TODO before the turn\n");
-    let s = p.session();
-    s.prompt("tidy the readme");
+    let s = p.session().prompted("tidy the readme");
     // The tree is the turn's base: nothing changed in the turn.
     s.stop().no_opinion();
 }
@@ -31,8 +30,7 @@ fn s09_33_a_persons_prompt_opens_a_turn_from_a_snapshot() {
 #[test]
 fn s09_34_a_prompt_during_an_open_turn_continues_it() {
     let p = ready(&[todo_pack()]);
-    let s = p.session();
-    s.prompt("write the notes");
+    let s = p.session().prompted("write the notes");
     p.file("b.txt", "TODO written in the turn\n");
     s.prompt("and keep them short");
     // The base stayed: the file written after the first prompt is the turn's change.
@@ -65,8 +63,7 @@ fn s09_35_a_a_large_file_the_turn_leaves_alone_is_not_its_change() {
     p.file("big.txt", &long_text()).commit("big");
     p.file("big.txt", &format!("{}TODO of the person\n", long_text()));
     p.file("new.txt", &format!("{}TODO of the person\n", long_text()));
-    let s = p.session();
-    s.prompt("write the notes");
+    let s = p.session().prompted("write the notes");
     p.file("notes.txt", "fine\n");
     s.stop().no_opinion();
 }
@@ -76,8 +73,7 @@ fn s09_35_b_the_lines_a_large_file_had_before_the_turn_are_not_the_agents() {
     let p = ready(&[Pack::new("acme").rule("hacks", NO_MORE_HACKS)]);
     p.file("big.txt", &format!("{}HACK\n", long_text())).commit("big");
     p.file("big.txt", &format!("{}HACK\nHACK of the person\n", long_text()));
-    let s = p.session();
-    s.prompt("add a line");
+    let s = p.session().prompted("add a line");
     p.file("big.txt", &format!("{}HACK\nHACK of the person\none more line\n", long_text()));
     s.stop().no_opinion();
     let notes = p.take_note_texts();
@@ -92,8 +88,7 @@ fn s09_35_b_the_lines_a_large_file_had_before_the_turn_are_not_the_agents() {
 fn s09_35_e_a_large_file_the_turn_deletes_leaves_no_note_on_what_it_added() {
     let p = ready(&[Pack::new("acme").rule("hacks", NO_MORE_HACKS)]);
     p.file("big.txt", &long_text());
-    let s = p.session();
-    s.prompt("clean up");
+    let s = p.session().prompted("clean up");
     p.remove("big.txt").file("notes.txt", "fine\n");
     s.stop().no_opinion();
     let notes = p.take_note_texts();
@@ -106,8 +101,7 @@ fn s09_35_f_a_file_that_cannot_be_read_is_named_and_the_rest_is_judged() {
     let p = ready(&[todo_pack()]);
     p.file("secret.txt", "TODO of the person\n").file("mine.txt", "TODO of the person\n");
     fs::set_permissions(p.path("secret.txt"), fs::Permissions::from_mode(0o000)).expect("chmod");
-    let s = p.session();
-    s.prompt("write the notes");
+    let s = p.session().prompted("write the notes");
     p.file("notes.txt", "TODO\n");
     let stop = s.stop();
     stop.blocks(&format!("notes.txt:1 {TODO_MSG}"));
@@ -147,8 +141,7 @@ fn s09_35_c_the_snapshot_leaves_out_ignored_files_and_other_worktrees() {
     };
     left_out("before");
     p.file("kept.txt", "small\n").file("large.txt", &long_text());
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     assert_eq!(copied(&p), ["kept.txt"]);
 
     // the tree is the base's: the stop is let through without a run (09.70)
@@ -187,8 +180,7 @@ fn s09_35_d_a_submodule_is_no_part_of_the_change_with_a_turn_or_without() {
     p.session().stop().no_opinion();
     assert!(!judged(), "without a turn, the submodule is in the change");
 
-    let s = p.session().with_id("with-a-turn");
-    s.prompt("write the notes");
+    let s = p.session().with_id("with-a-turn").prompted("write the notes");
     move_lib("three");
     p.file("notes.txt", "fine\n");
     s.stop().no_opinion();
@@ -217,8 +209,7 @@ tests:
 fn s09_36_b_opening_a_turn_drops_every_copy_but_its_own_and_those_a_run_reads() {
     let p = ready(&[Pack::new("acme").rule("waits", WAITS)]);
     p.file("first.txt", "of the person\n");
-    let s = p.session();
-    s.prompt("write the notes");
+    let s = p.session().prompted("write the notes");
     s.stop().no_opinion(); // nothing changed: the turn ends without a run
     let judged = base_dirs(&p).remove(0);
 
@@ -248,8 +239,7 @@ fn s09_36_b_opening_a_turn_drops_every_copy_but_its_own_and_those_a_run_reads() 
 #[test]
 fn s09_37_opening_a_turn_resets_the_stop_record() {
     let p = ready(&[todo_pack()]);
-    let s = p.session();
-    s.prompt("first task");
+    let s = p.session().prompted("first task");
     p.file("a.txt", "TODO 1\n");
     s.stop().blocks("a.txt:1");
     p.file("a.txt", "TODO 2\n");

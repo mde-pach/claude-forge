@@ -140,7 +140,7 @@ fn s06_109_b_a_stopped_audit_leaves_no_file() {
     let mut running = p.forge_cmd().args(["status"]).spawn();
     running.wait_for_file(&sleeper.started, 120);
     assert_ne!(p.git(["status", "--porcelain", "--ignored"]), before, "the audit wrote its files");
-    running.signal(forge_tests::Signal::Term);
+    running.signal(forge_tests::Signal::TERM);
     let run = running.finish_within(std::time::Duration::from_secs(60));
 
     assert_eq!(p.git(["status", "--porcelain", "--ignored"]), before, "{run:?}");

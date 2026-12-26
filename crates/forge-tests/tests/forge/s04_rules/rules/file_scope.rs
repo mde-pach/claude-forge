@@ -15,9 +15,7 @@ fn s04_1_rule_id_is_pack_and_stem_and_id_fields_are_refused() {
 
     for field in ["id", "name", "pack"] {
         let p = Project::new();
-        let mut rule = marker_rule();
-        rule[field] = json!("acme/other");
-        p.pack(&Pack::new("acme").rule("marker", rule));
+        p.pack(&marked_with("acme", json!({field: "acme/other"})));
         p.assert_refused_at(".forge/packs/acme/rules/marker.yaml", &format!("/{field}"));
     }
 }
@@ -34,9 +32,7 @@ fn s04_2_description_is_one_line_and_the_finding_text() {
 
     for bad in ["Two\nlines.", "A\ttab."] {
         let p = Project::new();
-        let mut rule = marker_rule();
-        rule["description"] = json!(bad);
-        p.pack(&Pack::new("acme").rule("marker", rule));
+        p.pack(&marked_with("acme", json!({"description": bad})));
         p.assert_refused_at("acme/rules/marker.yaml", "/description");
     }
 }
@@ -61,16 +57,12 @@ fn s04_5_without_scope_every_file_of_the_unit_is_judged() {
 fn s04_6_scope_language_judges_only_that_language_and_an_unknown_one_is_refused() {
     let p = Project::new();
     p.forge_yaml(bundled_off());
-    let mut rule = marker_rule();
-    rule["scope"] = json!({"language": "python"});
-    p.pack(&Pack::new("acme").rule("marker", rule));
+    p.pack(&marked_with("acme", json!({"scope": {"language": "python"}})));
     p.file("a.py", "# MARK\n").file("a.txt", "MARK\n");
     assert_eq!(p.check().finding_paths("acme/marker"), ["a.py"]);
 
     let p = Project::new();
-    let mut rule = marker_rule();
-    rule["scope"] = json!({"language": "klingon"});
-    p.pack(&Pack::new("acme").rule("marker", rule));
+    p.pack(&marked_with("acme", json!({"scope": {"language": "klingon"}})));
     p.assert_refused_at("acme/rules/marker.yaml", "/scope/language");
 }
 
@@ -78,9 +70,7 @@ fn s04_6_scope_language_judges_only_that_language_and_an_unknown_one_is_refused(
 fn s04_7_scope_globs_are_per_unit_with_exclusions_and_roles() {
     let p = Project::new();
     p.pack(&units_pack());
-    let mut rule = marker_rule();
-    rule["scope"] = json!({"files": ["src/*.txt", "!src/skip.txt"]});
-    p.pack(&Pack::new("acme").rule("marker", rule));
+    p.pack(&marked_with("acme", json!({"scope": {"files": ["src/*.txt", "!src/skip.txt"]}})));
     unit(&p, "svc");
     p.file("src/a.txt", "MARK\n")
         .file("src/skip.txt", "MARK\n")
@@ -106,9 +96,7 @@ fn s04_7_scope_globs_are_per_unit_with_exclusions_and_roles() {
 fn s04_8_an_anchored_glob_matches_from_the_root_and_never_outside() {
     let p = Project::new();
     p.pack(&units_pack());
-    let mut rule = marker_rule();
-    rule["scope"] = json!({"files": ["/top/*.txt"]});
-    p.pack(&Pack::new("acme").rule("marker", rule));
+    p.pack(&marked_with("acme", json!({"scope": {"files": ["/top/*.txt"]}})));
     unit(&p, "svc");
     p.file("top/a.txt", "MARK\n").file("svc/top/b.txt", "MARK\n");
     assert_eq!(p.check().finding_paths("acme/marker"), ["top/a.txt"]);
@@ -128,13 +116,10 @@ fn s04_8_an_anchored_glob_matches_from_the_root_and_never_outside() {
 
 #[test]
 fn s04_9_scratch_files_are_judged_only_with_scope_scratch() {
-    let p = Project::new();
     let mut scratch = grep_rule_in("Scratch MARK found.", "MARK", &["**/*.txt"], "MARK\n");
     scratch["scope"]["scratch"] = json!(true);
     let plain = grep_rule_in("Plain MARK found.", "MARK", &["**/*.txt"], "MARK\n");
-    p.pack(&Pack::new("acme").rule("scratch", scratch).rule("plain", plain));
-    p.file("README.md", "x\n").commit("init");
-    p.apply();
+    let p = ready(&[Pack::new("acme").rule("scratch", scratch).rule("plain", plain)]);
 
     let file = p.tmp().join("try.txt").display().to_string();
     let cycle = p.session().write_through(&file, "MARK\n");
@@ -184,9 +169,7 @@ fn s04_10_a_finding_out_of_scope_is_dropped() {
 #[test]
 fn s04_11_a_rule_is_active_where_its_pack_is_and_its_when_holds() {
     let p = Project::new();
-    let mut rule = marker_rule();
-    rule["when"] = json!({"files": ["enable.flag"]});
-    p.pack(&Pack::new("acme").rule("marker", rule));
+    p.pack(&marked_with("acme", json!({"when": {"files": ["enable.flag"]}})));
     p.file("a.txt", "MARK\n");
     p.check().no_finding("acme/marker");
 
@@ -236,9 +219,7 @@ fn s04_14_the_default_severity_is_error() {
 #[test]
 fn s04_15_an_advice_rule_gives_only_advice() {
     let p = Project::new();
-    let mut rule = marker_rule();
-    rule["severity"] = json!("advice");
-    p.pack(&Pack::new("acme").rule("marker", rule));
+    p.pack(&marked_with("acme", json!({"severity": "advice"})));
     p.file("a.txt", "MARK\n").file("b.txt", "MARK MARK\n");
 
     let run = p.check();
@@ -250,12 +231,7 @@ fn s04_15_an_advice_rule_gives_only_advice() {
 
 #[test]
 fn s04_16_advice_in_turn_is_advice_in_the_turn_and_an_error_elsewhere() {
-    let p = Project::new();
-    let mut rule = marker_rule();
-    rule["severity"] = json!("advice-in-turn");
-    p.pack(&Pack::new("acme").rule("marker", rule));
-    p.file("README.md", "x\n").commit("init");
-    p.apply();
+    let p = ready(&[marked_with("acme", json!({"severity": "advice-in-turn"}))]);
 
     let cycle = p.session().write_through("a.txt", "MARK\n");
     cycle.batch.has_context("a.txt:1 Advice: No MARK left in text files.");
@@ -268,9 +244,7 @@ fn s04_16_advice_in_turn_is_advice_in_the_turn_and_an_error_elsewhere() {
 #[test]
 fn s04_17_advice_reads_with_the_advice_prefix_and_an_advice_description_is_linted() {
     let p = Project::new();
-    let mut rule = marker_rule();
-    rule["severity"] = json!("advice");
-    p.pack(&Pack::new("acme").rule("marker", rule));
+    p.pack(&marked_with("acme", json!({"severity": "advice"})));
     p.file("a.txt", "MARK\n");
     let run = p.check();
     assert_eq!(run.findings_of("acme/marker")[0]["agent_text"], "a.txt:1 Advice: No MARK left in text files.");
@@ -296,12 +270,7 @@ fn s04_17_advice_reads_with_the_advice_prefix_and_an_advice_description_is_linte
 
 #[test]
 fn s04_18_the_hint_is_read_once_after_the_findings() {
-    let p = Project::new();
-    let mut rule = marker_rule();
-    rule["hint"] = json!("Replace each MARK with the real text.");
-    p.pack(&Pack::new("acme").rule("marker", rule));
-    p.file("README.md", "x\n").commit("init");
-    p.apply();
+    let p = ready(&[marked_with("acme", json!({"hint": "Replace each MARK with the real text."}))]);
 
     let cycle = p.session().write_through("a.txt", "MARK\nMARK\n");
     let context = cycle.batch.context().unwrap_or_default();

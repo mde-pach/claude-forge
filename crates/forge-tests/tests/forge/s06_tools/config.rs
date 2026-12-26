@@ -12,17 +12,19 @@ fn python_with(pack: Pack) -> Project {
     p
 }
 
+/// A rule that switches on ty's `unresolved-reference`.
+fn ty_rule() -> Value {
+    json!({
+        "description": "ty's unresolved references block.",
+        "enforce": [{"tool": {"tool": "ty", "codes": ["unresolved-reference"]}}]
+    })
+}
+
 /// A project whose pack `t` switches on ty's `unresolved-reference`: Forge writes it into ty's config location
 /// (`ty.toml`, else `pyproject.toml`'s `[tool.ty]`), or creates `ty.toml` where none is found.
 fn ty_rule_project() -> Project {
     let p = Project::new();
-    p.pack(&Pack::new("t").rule(
-        "ty",
-        json!({
-            "description": "ty's unresolved references block.",
-            "enforce": [{"tool": {"tool": "ty", "codes": ["unresolved-reference"]}}]
-        }),
-    ));
+    p.pack(&Pack::new("t").rule("ty", ty_rule()));
     p
 }
 
@@ -155,13 +157,7 @@ fn s06_61_c_a_tool_the_project_does_not_use_stays_forges() {
     // Neither ruff nor ty is the project's, which formats with black: no config of theirs is created at its root
     // (ruff is not its linter, python/lint), and Forge's rules that run them still find what they look for,
     // through Forge's own layers.
-    let p = python_with(Pack::new("t").rule("eval", ruff_rule(&["S307"], json!({}))).rule(
-        "ty",
-        json!({
-            "description": "ty's unresolved references block.",
-            "enforce": [{"tool": {"tool": "ty", "codes": ["unresolved-reference"]}}]
-        }),
-    ));
+    let p = python_with(Pack::new("t").rule("eval", ruff_rule(&["S307"], json!({}))).rule("ty", ty_rule()));
     p.file("pyproject.toml", &format!("{PYPROJECT}\n[tool.black]\nline-length = 100\n"));
     p.file("app.py", "def run(text: str) -> object:\n    return eval(text)\n");
     p.commit("init");
@@ -290,13 +286,7 @@ fn s06_63_an_include_written_with_dot_slash_is_detected() {
 
 #[test]
 fn s06_64_owned_keys_are_written_into_the_projects_config_and_nothing_else_changes() {
-    let p = python_with(Pack::new("t").rule(
-        "ty",
-        json!({
-            "description": "ty's unresolved references block.",
-            "enforce": [{"tool": {"tool": "ty", "codes": ["unresolved-reference"]}}]
-        }),
-    ));
+    let p = python_with(Pack::new("t").rule("ty", ty_rule()));
     p.file("ty.toml", "[environment]\npython-version = \"3.12\"\n");
 
     p.apply();
@@ -405,13 +395,7 @@ fn s06_69_a_a_personal_arg_is_told_to_the_agent_at_session_start() {
 
 #[test]
 fn s06_69_b_a_personal_variable_is_exported_to_the_session() {
-    let p = python_with(Pack::new("t").rule(
-        "ty",
-        json!({
-            "description": "ty's unresolved references block.",
-            "enforce": [{"tool": {"tool": "ty", "codes": ["unresolved-reference"]}}]
-        }),
-    ));
+    let p = python_with(Pack::new("t").rule("ty", ty_rule()));
     p.file("ty.toml", "[environment]\npython-version = \"3.12\"\n");
     p.forge_yaml("decisions:\n  t/ty: personal\n");
     p.personal_yaml("decisions:\n  t/ty: personal\n");

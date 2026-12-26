@@ -265,8 +265,7 @@ fn s09_13_without_the_user_level_the_project_refuses_the_internals() {
 fn s09_14_with_the_user_level_a_permission_request_is_reviewed_by_it() {
     let p = ready(&[todo_pack()]);
     p.apply_user();
-    let s = p.session().unattended();
-    s.prompt("clean the build");
+    let s = p.session().unattended().prompted("clean the build");
     let call = s.bash("rm -rf build");
     s.permission(&call).no_opinion();
     let user = s.clone().user_level().permission(&call);

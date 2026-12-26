@@ -271,13 +271,13 @@ fn s06_126_d_a_killed_check_leaves_no_type_service_running_that_no_session_uses(
     running.wait_for_file(&sleeper.started, 120);
     let services = p.types_sockets();
     assert!(!services.is_empty(), "the check started its type service");
-    running.signal(forge_tests::Signal::Kill);
+    running.signal(forge_tests::Signal::KILL);
     let _ = running.finish_within(Duration::from_secs(30));
 
     let answering = |s: &PathBuf| std::os::unix::net::UnixStream::connect(s).is_ok();
     assert!(wait_until(30, || !services.iter().any(answering)), "{services:?}");
     // SIGKILL leaves Forge no moment to stop its action: the test stops it
-    forge_tests::process::send_signal(sleeper.pid(), forge_tests::Signal::Kill);
+    forge_tests::process::send_signal(sleeper.pid(), forge_tests::Signal::KILL);
 }
 
 #[test]
@@ -979,7 +979,7 @@ fn s06_118_b_status_prints_a_server_s_note_with_its_next_step() {
 
 /// Sends SIGKILL to `pid`: a server's crash.
 fn kill(pid: u32) {
-    assert!(send_signal(pid, Signal::Kill), "no process {pid}");
+    assert!(send_signal(pid, Signal::KILL), "no process {pid}");
 }
 
 /// What `forge status` says of the type service (06.118): its notes.

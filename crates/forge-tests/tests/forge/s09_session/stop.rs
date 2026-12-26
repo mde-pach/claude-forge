@@ -18,8 +18,7 @@ fn runs(p: &Project) -> usize {
 #[test]
 fn s09_69_a_fresh_stop_resets_the_block_count() {
     let p = ready(&[todo_note_marker()]);
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     p.file("a.txt", "TODO 1\n");
     s.stop().blocks("a.txt:1");
     p.file("a.txt", "TODO 2\n");
@@ -36,8 +35,7 @@ fn s09_69_a_fresh_stop_resets_the_block_count() {
 fn s09_70_an_unchanged_tree_stops_without_a_run() {
     let p = ready(&[todo_note_marker()]);
     p.file("a.txt", "TODO from before\n");
-    let s = p.session();
-    s.prompt("look around");
+    let s = p.session().prompted("look around");
     s.stop().no_opinion();
     assert_eq!(runs(&p), 0, "Stop ran on the turn's base");
 }
@@ -45,8 +43,7 @@ fn s09_70_an_unchanged_tree_stops_without_a_run() {
 #[test]
 fn s09_71_a_tree_that_passed_stops_without_a_run() {
     let p = ready(&[todo_note_marker()]);
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     p.file("b.txt", "fine\n");
     s.stop().no_opinion();
     let after_first = runs(&p);
@@ -58,8 +55,7 @@ fn s09_71_a_tree_that_passed_stops_without_a_run() {
 #[test]
 fn s09_72_a_failed_tree_shown_once_is_let_through_with_a_note() {
     let p = ready(&[todo_note_marker()]);
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     p.file("a.txt", "TODO\n");
     s.stop().blocks("a.txt:1");
     s.stop_again().no_opinion();
@@ -69,8 +65,7 @@ fn s09_72_a_failed_tree_shown_once_is_let_through_with_a_note() {
 #[test]
 fn s09_73_the_stop_blocks_budget_lets_the_stop_through() {
     let p = ready(&[todo_note_marker()]);
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     for i in 1..=3 {
         p.file("a.txt", &format!("TODO {i}\n"));
         let r = if i == 1 { s.stop() } else { s.stop_again() };
@@ -85,8 +80,7 @@ fn s09_73_the_stop_blocks_budget_lets_the_stop_through() {
 #[test]
 fn s09_74_errors_block_advice_blocks_once_clean_passes() {
     let p = ready(&[todo_note_marker()]);
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     p.file("a.txt", "TODO\n").file("b.txt", "NOTE\n");
     let r = s.stop();
     r.blocks(&format!("a.txt:1 {TODO_MSG}"));
@@ -116,8 +110,7 @@ fn s09_74_errors_block_advice_blocks_once_clean_passes() {
 #[test]
 fn s09_75_a_run_that_fails_lets_the_stop_through_with_a_note() {
     let p = ready(&[todo_note_marker()]);
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     p.file("a.txt", "TODO\n");
     let r = p.with_broken_index(|| s.stop());
     r.no_opinion();
@@ -127,8 +120,7 @@ fn s09_75_a_run_that_fails_lets_the_stop_through_with_a_note() {
 #[test]
 fn s09_76_a_blocked_stop_keeps_the_turn_a_passed_one_ends_it() {
     let p = ready(&[todo_note_marker()]);
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     p.file("a.txt", "TODO\n");
     s.stop().blocks("a.txt:1");
     // Still open: a prompt continues it, so a file written now is part of its change.
@@ -154,8 +146,7 @@ fn s09_77_without_a_turn_snapshot_stop_runs_on_every_uncommitted_change() {
 #[test]
 fn s09_78_stop_never_judges_files_outside_the_repository() {
     let p = ready(&[todo_note_marker()]);
-    let s = p.session();
-    s.prompt("write elsewhere");
+    let s = p.session().prompted("write elsewhere");
     let outside = p.home().join("out.txt");
     s.write_through(&outside.display().to_string(), "TODO\n");
     s.stop().context_lacks("out.txt");
@@ -164,8 +155,7 @@ fn s09_78_stop_never_judges_files_outside_the_repository() {
 #[test]
 fn s09_79_a_commit_made_in_the_turn_is_part_of_its_change() {
     let p = ready(&[todo_note_marker()]);
-    let s = p.session();
-    s.prompt("write and commit");
+    let s = p.session().prompted("write and commit");
     p.file("a.txt", "TODO\n").commit("add a");
     s.stop().blocks(&format!("a.txt:1 {TODO_MSG}"));
 }
@@ -183,8 +173,7 @@ fn s09_29_b_stop_loads_every_type_unit_so_a_members_where_question_is_answered()
     p.commit_applied();
     let mut serve = p.serve(["types"]);
     serve.types_socket();
-    let s = p.session();
-    s.prompt("upper-case b");
+    let s = p.session().prompted("upper-case b");
     p.file("b/app.py", "x = 'b'.upper()\n");
 
     let r = s.stop();

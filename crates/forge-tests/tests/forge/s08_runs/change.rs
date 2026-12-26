@@ -238,10 +238,7 @@ fn s01_7_the_same_project_gives_the_same_findings_whatever_the_machine() {
 #[test]
 fn s08_6_a_the_commit_check_runs_no_advice_rule() {
     let p = one_rule(grep_with_severity("advice"));
-    p.file("app.txt", "x\n").commit("init");
-    p.file("app.txt", "x\nTODO\n").stage(&["app.txt"]);
-
-    let run = p.check_changed();
+    let run = p.check_edit("app.txt", "x\n", "x\nTODO\n");
 
     run.success().no_finding(RULE);
     run.not_ran(RULE);
@@ -262,10 +259,7 @@ fn s08_6_b_the_full_report_lists_advice_and_passes() {
 #[test]
 fn s08_6_c_advice_in_turn_is_an_error_in_the_commit_check() {
     let p = one_rule(grep_with_severity("advice-in-turn"));
-    p.file("app.txt", "x\n").commit("init");
-    p.file("app.txt", "x\nTODO\n").stage(&["app.txt"]);
-
-    let run = p.check_changed();
+    let run = p.check_edit("app.txt", "x\n", "x\nTODO\n");
 
     run.exit(1);
     assert_eq!(run.findings_of(RULE)[0]["severity"], "error", "{run:?}");
@@ -338,10 +332,7 @@ fn s08_6_i_advice_in_the_commit_check_is_shown_and_never_blocks() {
     let p = Project::new();
     let tool = gg_out("printf 'app.txt:1:warning:style\\n'", Some(findings_by_level()));
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
-    p.file("app.txt", "x\n").commit("init");
-    p.file("app.txt", "y\n").stage(&["app.txt"]);
-
-    let run = p.check_changed();
+    let run = p.check_edit("app.txt", "x\n", "y\n");
 
     run.success();
     assert_eq!(run.json()["status"], "pass", "advice-only ends as pass\n{run:?}");
@@ -365,10 +356,7 @@ fn s08_6_j_the_full_report_lists_no_no_increase_match() {
 #[test]
 fn s08_6_k_the_commit_check_caps_a_rule_run_at_15() {
     let p = grep_project(&[]);
-    p.file("app.txt", "x\n").commit("init");
-    p.file("app.txt", &"TODO\n".repeat(20)).stage(&["app.txt"]);
-
-    let run = p.check_changed();
+    let run = p.check_edit("app.txt", "x\n", &"TODO\n".repeat(20));
 
     assert_eq!(run.findings_of(RULE).len(), 15, "{run:?}");
 }
@@ -477,8 +465,7 @@ fn s01_31_a_change_gives_the_same_findings_in_a_session_at_commit_and_in_ci() {
     let p = grep_project(&[("no-fixme", grep_rule("FIXME"))]);
     p.file("app.txt", "old\n").commit_applied();
     p.git(["checkout", "-q", "-b", "work"]);
-    let s = p.session();
-    s.prompt("tidy the notes");
+    let s = p.session().prompted("tidy the notes");
     p.file("app.txt", "old\nfine\nTODO new\n").file("notes/b.txt", "FIXME b\n");
 
     let stop = s.stop();
@@ -498,10 +485,7 @@ fn s01_31_a_change_gives_the_same_findings_in_a_session_at_commit_and_in_ci() {
 #[test]
 fn s08_11_a_ratchet_counts_the_base_copy_from_the_base_commit() {
     let p = one_rule(no_more_todo());
-    p.file("app.txt", "TODO one\n").commit("init");
-    p.file("app.txt", "TODO one\nTODO two\n").stage(&["app.txt"]);
-
-    let run = p.check_changed();
+    let run = p.check_edit("app.txt", "TODO one\n", "TODO one\nTODO two\n");
 
     run.exit(1);
     assert_eq!(
@@ -656,8 +640,7 @@ fn s08_26_a_scratch_file_is_linted_for_the_scratch_rules_codes_only() {
     p.pack(&Pack::new("t").rule("lint", ruff_lint_rule()).rule("no-eval", scratch));
     p.file("pyproject.toml", PYPROJECT);
     p.file("app.py", "X = 1\n").commit_applied();
-    let s = p.session();
-    s.prompt("try something");
+    let s = p.session().prompted("try something");
     let text = "import os\n\nprint(eval('1'))\n";
 
     let outside = s.write_through(&p.tmp().join("try.py").display().to_string(), text).batch;
@@ -676,8 +659,7 @@ fn s08_26_c_a_scratch_file_is_not_linted_for_a_code_a_pack_switches_off() {
     p.pack(&Pack::new("t").rule("lint", ruff_lint_rule()).rule("no-eval", scratch));
     p.pack(&Pack::new("off").field("tool_off", off));
     p.file("pyproject.toml", PYPROJECT).file("app.py", "X = 1\n").commit_applied();
-    let s = p.session();
-    s.prompt("try something");
+    let s = p.session().prompted("try something");
     let text = "print(eval('1'))\nexec('2')\n";
 
     let batch = s.write_through(&p.tmp().join("try.py").display().to_string(), text).batch;
@@ -696,8 +678,7 @@ fn s08_26_b_a_scratch_file_is_linted_with_the_scratch_rules_alone_whatever_the_p
     p.file("pyproject.toml", PYPROJECT);
     p.file("ruff.toml", "[lint]\nselect = [\"F401\"]\nignore = [\"S307\"]\n");
     p.file("app.py", "X = 1\n").commit_applied();
-    let s = p.session();
-    s.prompt("try something");
+    let s = p.session().prompted("try something");
     let text = "import os\n\nprint(eval('1'))\n";
     let outside = s.write_through(&p.tmp().join("try.py").display().to_string(), text).batch;
 

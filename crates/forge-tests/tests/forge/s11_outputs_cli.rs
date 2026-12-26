@@ -113,8 +113,7 @@ fn s11_3_agent_text_holds_no_rule_id_and_no_internals() {
             assert!(!lower.contains(bad), "{text}");
         }
     }
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     let c = s.write_through("b.txt", "TODO\n");
     let context = c.batch.context().unwrap_or_default();
     assert!(context.contains(TODO_MSG), "{context}");
@@ -124,8 +123,7 @@ fn s11_3_agent_text_holds_no_rule_id_and_no_internals() {
 #[test]
 fn s11_4_findings_reach_the_agent_through_hooks_and_reasons_are_policies() {
     let p = ready(&[pack()]);
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     s.write_through("a.txt", "TODO\n").batch.has_context(&format!("a.txt:1 {TODO_MSG}"));
     let deny = s.pre_tool(&s.bash("shipit now"));
     assert_eq!(deny.reason().unwrap_or_default(), SHIPIT_REASON);
@@ -807,13 +805,11 @@ fn s11_48_a_value_a_variable_does_not_take_changes_nothing_and_is_noted() {
 #[test]
 fn s11_39_forge_debug_logs_each_command_and_process() {
     let p = ready(&[todo_pack()]);
-    let quiet = p.session();
-    quiet.prompt("write");
+    let quiet = p.session().prompted("write");
     let plain = quiet.bash_through("printf 'TODO\\n' > a.txt");
 
     let log = p.debug_log();
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     let debugged = s.bash_through("printf 'TODO\\n' > b.txt");
 
     let lines = log.take();
@@ -911,8 +907,7 @@ fn s11_43_c_a_blocked_stop_comes_first() {
 #[test]
 fn s11_43_d_findings_left_at_a_stop_are_not_counted_as_unchecked() {
     let p = ready(&[Pack::new("acme").rule("no-todo", TODO_RULE)]);
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     p.file("app.txt", "TODO\n");
     s.stop().blocks("TODO");
     // let through with the findings left (09.72), then a turn that ends clear

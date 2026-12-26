@@ -19,6 +19,7 @@ use std::process::Command;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::files::sha256_hex;
+use crate::pack::write;
 use crate::paths;
 
 /// One request a [`HttpServer`] got.
@@ -197,10 +198,7 @@ pub fn package_mirrors() -> Vec<(String, String)> {
 /// (12.54). [`crate::Project`] does it for [`mirror_url`]; a test that wants downloads to fail points it at a dead port.
 #[track_caller]
 pub fn write_mirror_config(config_root: &Path, mirror: &str) {
-    let dir = config_root;
-    fs::create_dir_all(dir).unwrap_or_else(|e| panic!("cannot create {}: {e}", dir.display()));
-    let path = dir.join("downloads.yaml");
-    fs::write(&path, format!("mirror: {mirror}\n")).unwrap_or_else(|e| panic!("cannot write {}: {e}", path.display()));
+    write(&config_root.join("downloads.yaml"), &format!("mirror: {mirror}\n"));
 }
 
 /// An upstream file in the shared cache.

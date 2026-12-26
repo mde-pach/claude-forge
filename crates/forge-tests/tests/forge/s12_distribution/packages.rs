@@ -2,7 +2,7 @@
 //! binary that prints its arguments and its input.
 
 use std::fs;
-use std::os::unix::fs::{PermissionsExt, symlink};
+use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
 use forge_tests::Project;
@@ -87,13 +87,9 @@ fn s12_18_the_wheels_forge_runs_the_claude_forge_beside_it() {
     let p = Project::without_git();
     // The wheel's scripts in the tool's environment, linked onto the PATH one by one, as uv and pipx do.
     let (env, bin) = (p.sandbox().join("tools/claude-forge/bin"), p.sandbox().join("on-path"));
-    fs::create_dir_all(&env).expect("env");
     fs::create_dir_all(&bin).expect("bin");
-    fs::write(env.join("claude-forge"), BINARY).expect("binary");
-    fs::copy(workspace_root().join("python/claude_forge.data/scripts/forge"), env.join("forge")).expect("forge");
-    for name in ["claude-forge", "forge"] {
-        fs::set_permissions(env.join(name), fs::Permissions::from_mode(0o755)).expect("chmod");
-    }
+    write_exe(&env.join("claude-forge"), BINARY);
+    copy_exe(&workspace_root().join("python/claude_forge.data/scripts/forge"), &env.join("forge"));
     symlink(env.join("forge"), bin.join("forge")).expect("link");
     let run = p.program(bin.join("forge")).args(["check", "a b"]).stdin("typed\n").run();
     run.exit(7);
@@ -112,9 +108,9 @@ fn s12_15_b_a_signal_to_the_npm_command_reaches_the_binary() {
     let script = scope.join("claude-forge/bin/claude-forge.js").display().to_string();
     for (signal, ends, code) in [
         // the binary's own answer to the signal is the command's
-        (Signal::Term, "trap 'exit 9' TERM; while :; do sleep 0.1; done", 9),
-        (Signal::Int, "exec sleep 60", 130),
-        (Signal::Hup, "exec sleep 60", 129),
+        (Signal::TERM, "trap 'exit 9' TERM; while :; do sleep 0.1; done", 9),
+        (Signal::INT, "exec sleep 60", 130),
+        (Signal::HUP, "exec sleep 60", 129),
     ] {
         // the trap is set before the test hears of the process
         let (trap, waits) = ends.split_once("; ").unwrap_or(("", ends));
@@ -126,9 +122,9 @@ fn s12_15_b_a_signal_to_the_npm_command_reaches_the_binary() {
         let ended = running.exited_within(std::time::Duration::from_secs(10));
         let alive = process_alive(pid);
         if alive {
-            send_signal(pid, Signal::Kill);
+            send_signal(pid, Signal::KILL);
         }
-        assert!(ended && !alive, "SIG{}: the binary is left running", signal.name());
+        assert!(ended && !alive, "{signal:?}: the binary is left running");
         running.finish().exit(code);
         fs::remove_file(&at).expect("pid");
     }

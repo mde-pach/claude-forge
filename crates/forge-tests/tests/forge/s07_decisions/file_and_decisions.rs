@@ -218,9 +218,7 @@ fn s07_13_b_status_reports_an_unknown_id() {
 
 #[test]
 fn s07_13_c_a_hook_records_it_and_reads_the_file_without_the_entry() {
-    let p = Project::new();
-    p.pack(&Pack::new("t").policy("no-rm", no_rm_policy()));
-    p.apply();
+    let p = ready(&[Pack::new("t").policy("no-rm", no_rm_policy())]);
     p.forge_yaml("decisions:\n  t/no-such-rule: {off: \"gone\"}\n");
     let s = p.session();
 
@@ -311,8 +309,7 @@ fn s07_16_a_rule_decided_off_is_enforced_by_nothing() {
     let p = project();
     p.forge_yaml("decisions:\n  t/no-todo: {off: \"TODOs are tracked here\"}\n");
     p.apply();
-    let s = p.session();
-    s.prompt("add a note");
+    let s = p.session().prompted("add a note");
 
     let run = p.check_all();
     let cycle = s.write_through("notes.txt", "TODO later\n");

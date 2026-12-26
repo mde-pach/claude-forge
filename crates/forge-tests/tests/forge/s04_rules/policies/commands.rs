@@ -78,8 +78,9 @@ fn s04_101_cd_moves_the_directory_of_later_commands() {
     s.pre_tool(&s.bash("cd web && npx figlet hi")).asks(FETCH);
 }
 
-#[test]
-fn s04_101_b_a_pushd_without_a_directory_goes_back_to_one_it_kept() {
+/// A project whose policy `acme/manager` keeps installs to its package manager. The fact comes from the project's
+/// files: uv.lock makes uv the manager.
+fn uv_manager_project() -> Project {
     let p = Project::new();
     p.pack(&Pack::new("acme").policy(
         "manager",
@@ -91,6 +92,12 @@ fn s04_101_b_a_pushd_without_a_directory_goes_back_to_one_it_kept() {
     ));
     UV_PROJECT.iter().fold(&p, |p, (path, text)| p.file(path, text)).commit("init");
     p.apply();
+    p
+}
+
+#[test]
+fn s04_101_b_a_pushd_without_a_directory_goes_back_to_one_it_kept() {
+    let p = uv_manager_project();
     let s = p.session();
     // Outside the repository, only the question on a named package is left
     s.pre_tool(&s.bash("pushd /usr && pip install requests")).asks("it adds requests");
@@ -235,8 +242,10 @@ fn s04_113_package_add_finds_installs_naming_a_package() {
     s.pre_tool(&s.bash("pip install requests")).asks("Adding a package needs a yes.");
 }
 
-#[test]
-fn s04_113_b_an_edit_adding_a_package_to_a_manifest_asks_naming_it() {
+const DJANGO_MANIFEST: &str = "[project]\nname = \"shop\"\nversion = \"0\"\ndependencies = [\"django>=5\"]\n";
+
+/// A project of [`DJANGO_MANIFEST`] whose policy `acme/adds` asks before a package is added.
+fn package_add_project() -> Project {
     let p = Project::new();
     p.pack(
         &Pack::new("acme").policy(
@@ -244,12 +253,17 @@ fn s04_113_b_an_edit_adding_a_package_to_a_manifest_asks_naming_it() {
             decider_policy("Adding a package needs a yes.", "ask", "package-add", "pip install requests"),
         ),
     );
-    let manifest = "[project]\nname = \"shop\"\nversion = \"0\"\ndependencies = [\"django>=5\"]\n";
-    p.file("pyproject.toml", manifest).commit("init");
+    p.file("pyproject.toml", DJANGO_MANIFEST).commit("init");
     p.apply();
+    p
+}
+
+#[test]
+fn s04_113_b_an_edit_adding_a_package_to_a_manifest_asks_naming_it() {
+    let p = package_add_project();
     let s = p.session();
 
-    let added = manifest.replace("[\"django>=5\"]", "[\"django>=5\", \"django-stubs>=5\"]");
+    let added = DJANGO_MANIFEST.replace("[\"django>=5\"]", "[\"django>=5\", \"django-stubs>=5\"]");
     s.pre_tool(&s.write("pyproject.toml", &added)).asks("Adding a package needs a yes.").asks("django-stubs");
     s.pre_tool(&s.edit("pyproject.toml", "\"django>=5\"", "\"django>=5\", \"httpx\"")).asks("httpx");
     // A version bump or another key adds nothing
@@ -259,16 +273,7 @@ fn s04_113_b_an_edit_adding_a_package_to_a_manifest_asks_naming_it() {
 
 #[test]
 fn s04_113_c_a_servers_edit_adding_a_package_to_a_manifest_asks_too() {
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme").policy(
-            "adds",
-            decider_policy("Adding a package needs a yes.", "ask", "package-add", "pip install requests"),
-        ),
-    );
-    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\ndependencies = [\"django>=5\"]\n");
-    p.commit("init");
-    p.apply();
+    let p = package_add_project();
     let s = p.session();
     let adds = json!({
         "relative_path": "pyproject.toml", "needle": "[\"django>=5\"]", "repl": "[\"django>=5\", \"httpx\"]", "mode": "literal",
@@ -278,18 +283,7 @@ fn s04_113_c_a_servers_edit_adding_a_package_to_a_manifest_asks_too() {
 
 #[test]
 fn s04_114_package_manager_finds_packages_put_in_around_the_manager() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").policy(
-        "manager",
-        json!({
-            "description": "Packages go in through the project's package manager.",
-            "deny": {"run": "forge/package-manager", "with": {"fact": "python.pm"}},
-            "tests": {"match": ["pip install requests"], "no_match": ["true"]},
-        }),
-    ));
-    // The fact comes from the project's files: uv.lock makes uv the manager.
-    UV_PROJECT.iter().fold(&p, |p, (path, text)| p.file(path, text)).commit("init");
-    p.apply();
+    let p = uv_manager_project();
     let s = p.session();
     s.pre_tool(&s.bash("pip install requests")).denies("uv");
 
@@ -332,7 +326,6 @@ fn s04_115_pre_turn_changes_finds_discards_of_the_persons_work() {
     p.apply();
     p.file("a.txt", "the person's work\n");
     // The turn's snapshot comes from the prompt.
-    let s = p.session();
-    s.prompt("tidy up");
+    let s = p.session().prompted("tidy up");
     s.pre_tool(&s.bash("git restore a.txt")).denies("a.txt");
 }
