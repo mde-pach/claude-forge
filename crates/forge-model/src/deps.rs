@@ -84,46 +84,77 @@ impl UnitDeps {
     }
 }
 
-/// The versions a project root's locks resolve: by ecosystem, then normalised name.
-type Resolved = BTreeMap<EcosystemId, BTreeMap<String, DepVersion>>;
+/// The versions a project root's locks resolve: by ecosystem, then normalised name; several where one lock holds the
+/// package several times, in its order.
+type Resolved = BTreeMap<EcosystemId, BTreeMap<String, Vec<DepVersion>>>;
+
+/// The packages a unit's manifests declare, by ecosystem and normalised name (03.24).
+type Declared = BTreeMap<(EcosystemId, String), Dependency>;
 
 /// Reads dependencies for every unit.
 pub(crate) struct DepReader<'a> {
     pub(crate) eco: &'a EcosystemIndex,
     pub(crate) files: &'a RepoFiles,
     pub(crate) code: &'a dyn EcosystemCode,
-    pub(crate) locks: BTreeMap<String, Resolved>,
+    /// What each project root read so far declares and resolves, by its directory.
+    pub(crate) roots: BTreeMap<String, (Declared, Resolved)>,
 }
 
 impl DepReader<'_> {
     /// The unit's dependencies (03.24), versions resolved from `project_root`'s locks (03.23).
     pub(crate) fn read(&mut self, unit: &Unit, project_root: &Unit) -> Result<UnitDeps, FactsError> {
         let mut out = UnitDeps::default();
+        let declared = self.declared(unit, &mut out.by_source)?;
+        if !self.roots.contains_key(project_root.dir()) {
+            let of_root = if unit.dir() == project_root.dir() {
+                declared.clone()
+            } else {
+                self.declared(project_root, &mut BTreeMap::new())?
+            };
+            self.roots.insert(project_root.dir().to_owned(), (of_root, self.locked(project_root)));
+        }
+        let (of_root, locked) = &self.roots[project_root.dir()];
+        for (key, dep) in declared {
+            let dep = shared(dep, of_root.get(&key));
+            let locked = locked.get(&key.0).and_then(|l| l.get(&key.1));
+            let dep = resolved(dep, locked.map_or(&[], Vec::as_slice));
+            out.by_ecosystem.entry(key.0).or_default().insert(key.1, dep);
+        }
+        Ok(out)
+    }
+
+    /// What the unit's manifests declare (03.24), and in `by_source`, what each named source does.
+    fn declared(
+        &self,
+        unit: &Unit,
+        by_source: &mut BTreeMap<SourceName, Vec<Dependency>>,
+    ) -> Result<Declared, FactsError> {
         let mut declared = Vec::new();
         for source in &self.eco.dependencies {
             let mut found = Vec::new();
             for doc in self.manifests(source, unit)? {
                 let in_file = self.file_deps(source, &doc);
                 if let Some(n) = &source.name {
-                    out.by_source.entry(n.clone()).or_default().extend(in_file.values().cloned());
+                    by_source.entry(n.clone()).or_default().extend(in_file.values().cloned());
                 }
                 found.extend(in_file);
             }
             declared.push((source, found));
         }
-        let locked = self.locked(project_root);
-        for ((ecosystem, _), dep) in merged(declared) {
-            let dep = resolved(dep, locked.get(&ecosystem));
-            out.by_ecosystem.entry(ecosystem).or_default().insert(dep.name.clone(), dep);
-        }
-        Ok(out)
+        Ok(merged(declared))
     }
 
-    /// A manifest's dependencies by name, the last declaration of a name winning (03.24).
+    /// A manifest's dependencies by name, the last declaration of a name whose version is read winning (03.24).
     fn file_deps(&self, source: &DepSource, doc: &Value) -> BTreeMap<String, Dependency> {
         let dep =
             |d: Declaration| Dependency { name: d.name, written: d.written, declared: d.range, version: d.version };
-        declarations(self.code, source, doc).into_iter().map(|d| (d.name.clone(), dep(d))).collect()
+        let mut out = BTreeMap::new();
+        for d in declarations(self.code, source, doc) {
+            if d.version != DepVersion::Unreadable || !out.contains_key(&d.name) {
+                out.insert(d.name.clone(), dep(d));
+            }
+        }
+        out
     }
 
     /// The parsed manifests of a source in a unit: its files without wildcards read from disk, its globs matched
@@ -161,11 +192,8 @@ impl DepReader<'_> {
     }
 
     /// The versions the locks at a project root resolve, by ecosystem then normalised name: the first lock holding
-    /// a package wins (03.25, 03.55). Read once per project root.
-    fn locked(&mut self, root: &Unit) -> Resolved {
-        if let Some(l) = self.locks.get(root.dir()) {
-            return l.clone();
-        }
+    /// a package wins (03.25, 03.55).
+    fn locked(&self, root: &Unit) -> Resolved {
         let (eco, code) = (self.eco, self.code);
         let mut out = Resolved::new();
         for root_lock in root_locks(eco, self.files, root.dir()).filter(RootLock::is_read) {
@@ -175,15 +203,18 @@ impl DepReader<'_> {
             }
             let Some(Ok(doc)) = self.files.parsed(&root_lock.path, lock.format) else { continue };
             let notation = eco.ecosystems.get(&lock.ecosystem).map(|e| &e.notation);
-            let map = out.entry(lock.ecosystem.clone()).or_default();
+            let mut held: BTreeMap<String, Vec<DepVersion>> = BTreeMap::new();
             for ReadPackage { written, .. } in packages(code, &lock.read, &doc) {
                 // an entry without a version resolves none: a link to a folder of the project
                 let Some(version) = written.version else { continue };
                 let version = locked_version(notation, code, &version);
-                map.entry(normalised(notation, code, &written.name)).or_insert(version);
+                held.entry(normalised(notation, code, &written.name)).or_default().push(version);
+            }
+            let map = out.entry(lock.ecosystem.clone()).or_default();
+            for (name, versions) in held {
+                map.entry(name).or_insert(versions);
             }
         }
-        self.locks.insert(root.dir().to_owned(), out.clone());
         out
     }
 }
@@ -219,9 +250,25 @@ pub(crate) fn root_locks<'c, 'f>(
     eco.locks.iter().filter_map(move |lock| Some(RootLock { lock, path: join(root, &lock.file)?, files }))
 }
 
-/// A dependency with the version its project root's locks give it, if they hold it (03.25).
-fn resolved(mut dep: Dependency, locked: Option<&BTreeMap<String, DepVersion>>) -> Dependency {
-    if let Some(version) = locked.and_then(|m| m.get(&dep.name)) {
+/// A dependency whose version its declaration does not give (`{workspace = true}`), as its project root declares it
+/// (03.24).
+fn shared(mut dep: Dependency, of_root: Option<&Dependency>) -> Dependency {
+    if let Some(root) = of_root.filter(|_| dep.version == DepVersion::Unreadable) {
+        dep.version = root.version.clone();
+        dep.declared.clone_from(&root.declared);
+    }
+    dep
+}
+
+/// A dependency at the version its project root's lock gives it, if one holds it (03.25): of several, the first its
+/// declaration allows, else the first.
+fn resolved(mut dep: Dependency, locked: &[DepVersion]) -> Dependency {
+    let allowed = |v: &&DepVersion| match (&dep.declared, v) {
+        (Some(range), DepVersion::Known(v)) => range.contains(v),
+        (None, v) => **v == dep.version,
+        (Some(_), DepVersion::Unreadable) => false,
+    };
+    if let Some(version) = locked.iter().find(allowed).or(locked.first()) {
         dep.version = version.clone();
         dep.declared = None;
     }

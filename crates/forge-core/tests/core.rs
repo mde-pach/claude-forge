@@ -599,6 +599,22 @@ fn a_duration_has_its_unit(#[case] text: &str, #[case] ms: Option<u128>) {
     assert_eq!(duration::parse(text).map(|d| d.as_millis()), ms);
 }
 
+#[rstest]
+#[case(">=1.0.0 !=1.5.0")]
+#[case("dev-x as 1.0.x-dev")]
+#[case(">=1 garbage || 3")]
+fn version_range_refuses_a_word_it_does_not_know(#[case] range: &str) {
+    assert!(VersionRange::parse(range).is_err());
+}
+
+#[rstest]
+#[case(">= 1.2 < 2")]
+#[case("1.0 - 2.0 || ^3||4.x")]
+#[case("")]
+fn version_range_takes_every_way_npm_writes_one(#[case] range: &str) {
+    assert!(VersionRange::parse(range).is_ok());
+}
+
 #[test]
 fn version_range_span() {
     let v = |s: &str| Version::parse(s).expect("a version");

@@ -351,6 +351,49 @@ fn s03_76_a_lock_gives_the_version_it_resolves(#[case] lock: &str, #[case] text:
     assert!(!active_at_root(&p, "older"));
 }
 
+/// 03.25: of the versions a lock holds of one package, the one the project declares.
+#[test]
+fn s03_25_g_of_several_locked_versions_the_declared_one_is_resolved() {
+    let p = Project::new();
+    p.pack(&deps_ecosystem(json!({})));
+    p.pack(&needs_dep("ranged", "syn", "2.x")).pack(&needs_dep("exact", "quote", "1.0.0"));
+    p.pack(&needs_dep("none-allowed", "left-pad", "1.1.0"));
+    p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["syn>=2,<3", "quote==1.0.0", "left-pad>=9"]));
+    p.file(
+        "deps.lock",
+        &lock(&[
+            ("syn", "1.0.109"),
+            ("syn", "2.0.90"),
+            ("quote", "0.6.13"),
+            ("quote", "1.0.0"),
+            ("left-pad", "1.1.0"),
+            ("left-pad", "1.3.0"),
+        ]),
+    );
+
+    for id in ["ranged", "exact", "none-allowed"] {
+        assert!(active_at_root(&p, id), "{id}");
+    }
+}
+
+/// 03.24: a member that leaves a version to its workspace has the one its project root declares.
+#[test]
+fn s03_24_f_a_member_without_a_version_has_the_one_its_project_root_declares() {
+    let p = Project::new();
+    p.pack(&deps_ecosystem(json!({"workspaces": {"members": [{"file": "deps.toml", "key": "members"}]}})));
+    p.pack(&needs_dep("shared", "left-pad", "2.x")).pack(&needs_dep("other", "left-pad", "<2"));
+    let root = format!("members = [\"pkg\", \"own\"]\n{}", deps_toml(&["left-pad>=2,<3"]));
+    p.file("deps.toml", &root);
+    p.file("pkg/deps.toml", &deps_toml(&["left-pad @ https://example.com/left-pad"])).file("pkg/a.txt", "MARK\n");
+    p.file("own/deps.toml", &deps_toml(&["left-pad==1.0.0"])).file("own/a.txt", "MARK\n");
+
+    let run = p.check();
+
+    let at = |id: &str| run.findings_of(&format!("{id}/marker")).iter().map(|f| f["path"].clone()).collect::<Vec<_>>();
+    assert_eq!(at("shared"), ["pkg/a.txt"]);
+    assert_eq!(at("other"), ["own/a.txt"]);
+}
+
 /// 03.76: a manifest that is no document is read by its lines, in its blocks only; a line names a package by itself,
 /// by the key it is under, or not at all.
 #[test]
