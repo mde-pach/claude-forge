@@ -1,0 +1,36 @@
+# Ruby gems, and Bundler, which installs those a Gemfile names.
+workspaces:
+  packages: [Gemfile, gems.rb]
+  # installed gems, and test data
+  skip: [vendor, testdata, fixtures]
+ecosystems:
+  rubygems:
+    manager: ruby.pm
+    environment: {bin: bin}
+facts:
+  ruby.pm: none
+signals:
+  ruby.pm:
+    - {rank: 10, value: bundler, when: {files: [Gemfile, gems.rb], in: [unit, project]}}
+managers:
+  bundler:
+    ecosystem: rubygems
+    says: "This project uses Bundler: `bundle add <gem>` (`--group development` for tooling)."
+    add: bundle add
+    sync: bundle install
+    exec: bundle exec
+    manifest: Gemfile
+    locks:
+      - {file: Gemfile.lock, made_by: bundle lock}
+    environment:
+      # where Bundler puts the executables of this bundle: beside the machine's Ruby, or under the `path` it is
+      # configured with (bundler.io/man/bundle-config.1.html)
+      find:
+        - ask: [ruby, -rbundler/setup, -e, "puts File.dirname(Gem.bindir)"]
+          kept_by: [Gemfile, Gemfile.lock, .bundle/config, ~/.bundle/config, $BUNDLE_*, $GEM_*, $PATH]
+      launch: [bundle, exec, "{program}"]
+languages:
+  ruby:
+    files: ["*.rb", "*.rake", "*.gemspec", "*.ru", Gemfile, Rakefile]
+    comments: ["#"]
+    ecosystem: rubygems
