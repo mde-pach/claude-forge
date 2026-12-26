@@ -1491,6 +1491,51 @@
             "null"
           ],
           "description": "A key which, set in the project's config, replaces the list Forge adds the codes to: apply says to use that\nlist instead."
+        },
+        "selected_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The keys, relative to the tool's settings, holding the codes its config selects, each a whole code or the start of\nseveral (ruff's `F`): what a rule's `only_if` asks about."
+        },
+        "all": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The word that selects every code there."
+        },
+        "by_default": {
+          "if": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {
+              "pattern": "^[0-9]"
+            }
+          },
+          "then": {
+            "additionalProperties": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "else": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": "The codes selected where those keys hold none, release by release."
         }
       },
       "required": [

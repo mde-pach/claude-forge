@@ -260,12 +260,12 @@ fn s02_55_bad_regexes_and_ranges_are_refused() {
 #[test]
 fn s02_55_a_bad_regex_in_a_role_is_reported_at_its_field() {
     let p = Load::new();
-    let each = json!({"files": ["*.toml"], "matches": "MARK(", "values": {}, "patterns": ["src/**"]});
+    let each = json!({"files": ["*.toml"], "values": {"dirs": {"steps": [{"keep": "MARK("}]}}, "patterns": ["src/**"]});
     p.pack(
         &Pack::new("acme")
             .role("notes", json!({"description": "Notes.", "files": ["notes/**"], "config": [{"each": each}]})),
     );
-    let issue = p.assert_refused_at(".forge/packs/acme/roles/notes.yaml", "/config/0/each/matches");
+    let issue = p.assert_refused_at(".forge/packs/acme/roles/notes.yaml", "/config/0/each/values/dirs/steps/0/keep");
     let message = issue["message"].as_str().unwrap_or_default();
     assert!(message.contains("the regular expression \"MARK(\" does not compile"), "{message}");
 }
@@ -990,20 +990,6 @@ fn s04_72_a_function_names_an_engine_function() {
 // ----- 04: fixes and tests -----
 
 #[test]
-fn s04_81_reports_needs_a_lint_files_action() {
-    let p = Load::new();
-    p.pack(&Pack::new("acme").rule(
-        "marks",
-        json!({
-            "description": "No MARK.",
-            "enforce": [{"shell": "true", "phase": "test"}],
-            "fix": {"shell": SED_FIX, "reports": true},
-            "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]},
-        }),
-    ));
-    p.assert_refused_at("acme/rules/marks.yaml", "/fix");
-}
-#[test]
 fn s04_82_tests_are_required_but_for_tool_only_rules() {
     let p = Load::new();
     let mut rule = marker_rule();
@@ -1273,6 +1259,10 @@ fn s06_149_a_written_config_whose_name_does_not_say_its_dialect_is_refused() {
                                  "/config/codes/0/hidden_by")]
 #[case::unquoted(json!({"extends": {"key": "extend"}, "on_when": "error", "codes": [{"on_at": "rules.a*{code}"}]}),
                  "/config/codes/0/on_at")]
+#[case::selected_by_default_without_a_selection(json!({"extends": {"key": "extend"}, "codes": [{"on_at": "select+", "by_default": ["E4"]}]}),
+                                                "/config/codes/0/by_default")]
+#[case::a_word_for_all_without_a_selection(json!({"extends": {"key": "extend"}, "codes": [{"on_at": "select+", "all": "ALL"}]}),
+                                           "/config/codes/0/all")]
 fn s06_145_c_a_place_for_codes_forge_cannot_write_at_is_refused(#[case] config: Value, #[case] pointer: &str) {
     let p = Load::new();
     let mut tool = gg();
@@ -1572,7 +1562,7 @@ fn refused(enforcement: Value, pointer: &str, says: &str) {
 #[case::unknown_field("says", json!({"pattern": "{key}", "rows": {"kind": "x"}, "says": "{colour}"}), "colour")]
 #[case::field_without_value("says", json!({"pattern": "{key}", "rows": {"kind": "x"}, "says": "{none}"}), "none")]
 #[case::unknown_group("says", json!({"pattern": "(M)ARK", "says": "{2}"}), "{2}")]
-#[case::unless_group("unless", json!({"pattern": "(M)ARK", "unless": {"group": 2}}), "group 2")]
+#[case::unless_group("unless_key", json!({"pattern": "(M)ARK", "unless_key": 2}), "group 2")]
 fn s04_37_a_table_entry(#[case] field: &str, #[case] entry: Value, #[case] says: &str) {
     let grep = json!({"grep": {"table": "acme-data", "patterns": [entry]}});
     refused(grep, &format!("grep/patterns/0/{field}"), says);
@@ -1580,12 +1570,8 @@ fn s04_37_a_table_entry(#[case] field: &str, #[case] entry: Value, #[case] says:
 
 #[test]
 fn s04_40_an_installs_message() {
-    let installs = json!({"which": "unlocked", "says": {"packages": "{command}: {options}"}});
-    refused(
-        json!({"grep": {"records": "dockerfile", "installs": installs}}),
-        "grep/installs/says/packages",
-        "{options}",
-    );
+    let installs = json!({"packages": "{command}: {locked}"});
+    refused(json!({"grep": {"records": "dockerfile", "installs": installs}}), "grep/installs/packages", "{locked}");
 }
 
 #[rstest]
@@ -1688,7 +1674,7 @@ fn s04_76_when_changed_excludes_nothing() {
 #[case::value_at_of_a_must(json!({"must": "be_set", "value_at": "x"}), "value_at", "value_at says nothing")]
 #[case::matches_without_only(json!({"never": "add", "entries": "matches"}), "entries", "matches stands alone")]
 #[case::matches_with_a_cut(json!({"never": "add", "entries": ["words", "matches"], "only": "x"}), "entries", "matches stands alone")]
-#[case::no_selection(json!({"never": "add", "only_if": "was_selected"}), "only_if", "selection")]
+#[case::no_selection(json!({"never": "add", "only_if": "was_selected"}), "only_if", "selected_by")]
 #[case::listed_in_of_another(json!({"must": "be_set", "listed_in": {"file": "b.toml", "key": "b"}}), "listed_in", "listed_in says nothing")]
 #[case::listed_in_without_a_name(json!({"must": {"matches": "x"}, "missing": "allowed", "listed_in": {"file": "b.toml", "key": "b"}}), "listed_in", "wildcard")]
 #[case::other_format(json!({"must": {"be_in_range_of": {"file": "b.zzz", "key": "b"}}, "missing": "allowed"}), "must/be_in_range_of/file", "b.zzz")]
@@ -1707,7 +1693,6 @@ fn s04_49_a_check_of_settings(#[case] check: Value, #[case] field: &str, #[case]
 #[case::unknown_tool("settings", json!({"settings": "nope"}), "nope")]
 #[case::no_format("settings/0", json!({"settings": ["a.zzz"]}), "config-formats")]
 #[case::missing_file_of_a_must("missing_file", json!({"settings": ["a.toml"], "missing_file": "empty"}), "goes with never")]
-#[case::selection_unused("selection", json!({"settings": ["a.toml"], "selection": {"prefixes_in": "a"}}), "goes with only_if")]
 #[case::no_setup_action("new_file_gets", json!({"settings": ["a.toml"], "new_file_gets": "acme/cfg"}), "<setup id>#<action id>")]
 fn s04_50_a_settings_files(#[case] at: &str, #[case] mut settings: Value, #[case] says: &str) {
     settings["check"] = json!([{"key": "a", "must": "be_set", "says": "x"}]);
@@ -1719,7 +1704,7 @@ fn s04_50_a_settings_files(#[case] at: &str, #[case] mut settings: Value, #[case
 #[case::remove("remove", "was_selected", "no_longer_selected")]
 fn s04_52_only_if_asks_of_the_side_that_counts(#[case] never: &str, #[case] only_if: &str, #[case] takes: &str) {
     let check = json!([{"key": "a", "never": never, "only_if": only_if, "says": "x"}]);
-    let settings = json!({"settings": ["a.toml"], "selection": {"prefixes_in": "select"}, "check": check});
+    let settings = json!({"settings": "ruff", "check": check});
     refused(settings, "check/0/only_if", takes);
 }
 
@@ -1732,9 +1717,15 @@ fn s04_49_b_a_regex_of_a_key_is_written_in_quotes() {
 }
 
 #[test]
-fn s04_36_unless_reads_a_table() {
-    let grep = json!({"grep": {"patterns": [{"pattern": "(M)ARK", "unless": {"group": 1}}]}});
-    refused(grep, "grep/patterns/0/unless", "table");
+fn s04_52_b_only_if_asks_of_a_tool_whose_file_says_what_selects_a_code() {
+    let check = json!([{"key": "rules.*", "never": "remove", "only_if": "no_longer_selected", "says": "x"}]);
+    refused(json!({"settings": "ty", "check": check}), "check/0/only_if", "selected_by");
+}
+
+#[test]
+fn s04_36_unless_key_reads_a_table() {
+    let grep = json!({"grep": {"patterns": [{"pattern": "(M)ARK", "unless_key": 1}]}});
+    refused(grep, "grep/patterns/0/unless_key", "table");
 }
 
 #[rstest]

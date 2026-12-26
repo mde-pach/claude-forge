@@ -39,8 +39,7 @@ fn module_of(tree: &Tree<'_>, path: &str, markers: &[LiteralPath]) -> String {
 
 /// `related` (04.63).
 pub(super) fn related(tree: &Tree<'_>, t: &Related) -> Vec<Said> {
-    let comments = if t.comments { Comments::of(tree) } else { Comments::default() };
-    let check = Check { tree, t, comments, project: tree.project() };
+    let check = Check { tree, t, comments: Comments::of(tree), project: tree.project() };
     let mut out = Vec::new();
     for f in tree.existing().into_iter().filter(|f| check.in_set(f)) {
         let Some(now) = tree.now(&f) else { continue };
@@ -51,8 +50,8 @@ pub(super) fn related(tree: &Tree<'_>, t: &Related) -> Vec<Said> {
         }
         let related = check.related_of(&f);
         match &t.asks {
-            RelatedAsks::Mention { text, established, says } => {
-                let first = related.first().filter(|first| !established || check.established(&f, text, first));
+            RelatedAsks::Mention { text, says } => {
+                let first = related.first().filter(|first| check.established(&f, text, first));
                 if let Some(first) = first.filter(|_| !check.mentioned(&f, text, &related)) {
                     out.extend(names.iter().map(|(name, line)| check.unmentioned(&f, first, (name, *line), says)));
                 }
@@ -83,13 +82,9 @@ impl Check<'_, '_> {
         }))
     }
 
-    /// Whether the check judges a file: one of its `files` (else in scope) whose name is one of `named`.
+    /// Whether the check judges a file: one of its `files`, else in scope.
     fn in_set(&self, f: &str) -> bool {
-        let by_files = match &self.t.files {
-            Some(files) => matches(self.tree, files, f),
-            None => self.tree.in_scope(f),
-        };
-        by_files && self.t.named.as_ref().is_none_or(|n| matches(self.tree, n, name_of(f)))
+        self.t.files.as_ref().map_or_else(|| self.tree.in_scope(f), |files| matches(self.tree, files, f))
     }
 
     /// A related file's text, its comment lines left out.

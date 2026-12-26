@@ -214,7 +214,9 @@ impl Compile<'_, '_> {
     fn forbidden(&mut self, w: &wf::Forbidden, says: &str, p: &str) -> Option<Forbidden> {
         let at = ptr(p, "forbidden");
         let files = self.patterns(w.files.as_ref(), ptr(&at, "files"));
-        let depends_on = self.patterns(w.depends_on.as_ref(), ptr(&at, "depends_on"));
+        if w.unignored_sibling.is_some() && w.at.is_some() {
+            return self.refused(ptr(&at, "at"), "with unignored_sibling the finding is at the sibling (04.62)");
+        }
         let attribute = match w.attribute.as_deref().map(Attribute::parse).transpose() {
             Ok(a) => a,
             Err(why) => return self.refused(ptr(&at, "attribute"), why),
@@ -231,7 +233,7 @@ impl Compile<'_, '_> {
             size_over: w.size_over,
             copy_of: w.copy_of.clone(),
             at: w.at.clone(),
-            depends_on: depends_on?,
+            unignored_sibling: w.unignored_sibling.clone(),
             says,
         })
     }
@@ -239,28 +241,22 @@ impl Compile<'_, '_> {
     fn related(&mut self, w: &wf::Related, says: &str, p: &str) -> Option<Related> {
         let at = ptr(p, "related");
         let files = self.patterns(w.files.as_ref(), ptr(&at, "files"));
-        let named = self.patterns(w.named.as_ref(), ptr(&at, "named"));
         let related = self.related_files(&w.related, &ptr(&at, "related"));
         let pointer = ptr(p, "says");
         let asks = match &w.mention {
             Some(mention) => {
                 let text: Option<Template<OwnPath>> = self.template(mention, ptr(&at, "mention"));
                 let says = self.says(says, pointer);
-                RelatedAsks::Mention { text: text?, established: w.established.is_some(), says: says? }
-            }
-            None if w.established.is_some() => {
-                return self.refused(ptr(&at, "established"), "established is read with mention (04.63)");
+                RelatedAsks::Mention { text: text?, says: says? }
             }
             None => RelatedAsks::Names(self.says(says, pointer)?),
         };
         Some(Related {
             files: files?,
-            named: named?,
             names: w.names.clone(),
             related: related?,
             package: w.package.clone().unwrap_or_default(),
             asks,
-            comments: w.comments.is_some(),
         })
     }
 

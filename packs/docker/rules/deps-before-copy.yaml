@@ -9,10 +9,7 @@ enforce:
       after: {key: [COPY, ADD], pattern: '(^|[ \t])\./?[ \t]+[^ \t]'}
       # what the package managers' command models say (06, commands/)
       installs:
-        which: any
-        says:
-          sync: "dependencies are installed after the whole build context is copied, so any code change reinstalls them; copy the manifest and lock file, install, then COPY . ."
-          requirements: "dependencies are installed after the whole build context is copied, so any code change reinstalls them; copy the requirements files, install, then COPY . ."
+        any: "dependencies are installed after the whole build context is copied, so any code change reinstalls them; copy the files that list them (manifest and lock file, or requirements files), install, then COPY . ."
 tests:
   match:
     - files:

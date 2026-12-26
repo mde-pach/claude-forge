@@ -275,7 +275,8 @@ ordered, and the first one there is is used.
 
 ### Versions and operations
 
-- **06.33** Every release at which a tool file changes something (an operation's words, the `config`, a `migration`) is
+- **06.33** Every release at which a tool file changes something (an operation's words, the `config`, the codes selected
+  `by_default`, a `migration`) is
   a key of `releases.sources`, which cites its changelog or release notes. A change at another release is refused when
   the file loads, at the change. The order the releases are written in has no meaning.
 - **06.34** An operation call takes the operation's template on the resolved version.
@@ -479,6 +480,10 @@ ordered, and the first one there is is used.
   adds (ruff's `select` and `extend-select`): the entry of `config.codes` names it (`hidden_by`). When a location sets it,
   apply names it and the list to use instead:
   `<file>: <key> replaces the settings of <Forge's layer>, which it includes, so the project's rules are not enforced: make it <list>`.
+- **06.167** `config.codes` also says which codes a config selects, for the checks that ask it (04.52): `selected_by`,
+  the keys that hold them, each a whole code or the start of several (`F`); `all`, the word that selects every one;
+  `by_default`, by release (06.33), those selected where these keys hold none. A release that is not told takes the
+  newest. `all` or `by_default` without `selected_by` is refused at load.
 - **06.145** A tool whose codes rules switch on declares where they go: `config.codes`. Apply writes a code at the first
   place (`on_at`) of the first entry whose `code` matches it (an entry without `code` takes any), filled with the code and
   the pattern's named groups: the first level of `config.on_when` there, or, for a place written with `+` at its end (a
@@ -1053,7 +1058,7 @@ operations:
 | `create` | The file created in a unit that uses the tool and has none. Absent: none is created (06.61). |
 | `extends` | `{key, list?}`: the key of the tool's settings that names the file they extend, `list: true` when it holds a list; `true`: the config is a module, which imports it. Absent: the codes are written in the project's config itself (06.64). |
 | `starts_with` | The settings Forge's layer starts with (06.59). |
-| `codes` | One entry or a list of `{code?, on_at, options_at?, hidden_by?}` (06.145): the pattern of the codes it is about, the place or places where one is switched on, the place of its options (06.146), the key that hides the list it is added to (06.65). |
+| `codes` | One entry or a list of `{code?, on_at, options_at?, hidden_by?, selected_by?, all?, by_default?}` (06.145): the pattern of the codes it is about, the place or places where one is switched on, the place of its options (06.146), the key that hides the list it is added to (06.65), the codes a config selects (06.167). |
 | `on_when` | The level or levels at which a code blocks in Forge's runs; Forge writes the first (06.108, 06.145). |
 | `as_the_tool_does` | The levels that leave a code as the tool has it. `null` among them: what `shown_by` prints does not state every code that is on (06.108). |
 | `all_off` | `{<key path>: <value>}`: the settings that switch every code off (06.108). |
@@ -1071,7 +1076,14 @@ config:
   files: [.ruff.toml, ruff.toml, {file: pyproject.toml, key: tool.ruff}]
   create: ruff.toml
   extends: {key: extend}
-  codes: {on_at: lint.extend-select+, hidden_by: lint.select}
+  codes:
+    on_at: lint.extend-select+
+    hidden_by: lint.select
+    selected_by: [lint.select|select, lint.extend-select|extend-select]
+    all: ALL
+    by_default:
+      0.1.4: [E4, E7, E9, F]
+      0.17.0: [A004, AIR101, …]
   flag: --config
 ```
 

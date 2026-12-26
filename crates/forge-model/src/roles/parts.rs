@@ -26,10 +26,7 @@ pub(super) fn from_config(role: &Role, files: &RepoFiles, notes: &mut Vec<String
     let mut out = Vec::new();
     let mut applied = false;
     for part in &role.config {
-        let given = read_part(part, files, notes).or_else(|| {
-            let otherwise = part.otherwise.entries();
-            (!otherwise.is_empty()).then(|| otherwise.iter().map(|g| (g.clone(), PatternSource::Default)).collect())
-        });
+        let given = read_part(part, files, notes);
         applied |= given.is_some();
         out.extend(given.into_iter().flatten());
     }
@@ -46,7 +43,7 @@ fn read_part(p: &Part, files: &RepoFiles, notes: &mut Vec<String>) -> Option<Pat
     }
     let doc = p.from.iter().find_map(|s| read_source(s, files))?;
     let templates: Vec<_> = globs_of(&p.patterns).chain(p.each.iter().flat_map(|e| &e.files)).collect();
-    let read = apply_values(files, &doc, Recipe { values: &p.values, needs: &p.needs, templates: &templates }, notes)?;
+    let read = apply_values(&doc, Recipe { values: &p.values, needs: &p.needs, templates: &templates }, notes)?;
     match &p.each {
         None => Some(filled(&p.patterns, &read, &PatternSource::Config(doc.file))),
         Some(each) => each_file(each, &read, files, notes),
@@ -58,7 +55,7 @@ fn globs_of(patterns: &[RoleGlob]) -> impl Iterator<Item = &GlobTemplate<RoleHol
     patterns.iter().map(|p| &p.glob)
 }
 
-/// An `each` part: its values and patterns read in each file its `files` give (and its `matches` keeps).
+/// An `each` part: its values and patterns read in each file its `files` give.
 fn each_file(each: &Each, read: &Read, files: &RepoFiles, notes: &mut Vec<String>) -> Option<Patterns> {
     let mut targets: Vec<String> = Vec::new();
     for GlobEntry { glob, .. } in each.files.iter().flat_map(|t| fill(t, read)) {
@@ -74,14 +71,13 @@ fn each_file(each: &Each, read: &Read, files: &RepoFiles, notes: &mut Vec<String
             }
         }
     }
-    targets.retain(|f| each.matches.as_ref().is_none_or(|re| re.is_match(f)));
     let templates: Vec<_> = globs_of(&each.patterns).collect();
-    let recipe = Recipe { values: &each.values, needs: &each.needs, templates: &templates };
+    let recipe = Recipe { values: &each.values, needs: &[], templates: &templates };
     let mut out = Vec::new();
     for f in targets {
         let Some(text) = files.contains(&f).then(|| files.text(&f)).flatten() else { continue };
         let doc = Doc { file: f.clone(), value: Value::String(text.to_string()) };
-        if let Some(read) = apply_values(files, &doc, recipe, notes) {
+        if let Some(read) = apply_values(&doc, recipe, notes) {
             out.extend(filled(&each.patterns, &read, &PatternSource::Config(f)));
         }
     }
@@ -169,12 +165,12 @@ struct Recipe<'a> {
 }
 
 /// Values, `needs` and templates against one source; `None`: they do not apply.
-fn apply_values(files: &RepoFiles, doc: &Doc, recipe: Recipe<'_>, notes: &mut Vec<String>) -> Option<Read> {
+fn apply_values(doc: &Doc, recipe: Recipe<'_>, notes: &mut Vec<String>) -> Option<Read> {
     let Recipe { values, needs, templates } = recipe;
     let mut read = BTreeMap::new();
     let mut nonempty = Vec::new();
     for (name, spec) in values {
-        let mut items = read_value(files, doc, spec, notes).ok()?;
+        let mut items = read_value(doc, spec, notes).ok()?;
         if !items.is_empty() {
             nonempty.push(name.clone());
         } else if let Some(d) = &spec.default {

@@ -3,8 +3,7 @@ scope: {language: python, files: ["**/models/**"]}
 enforce:
   - files:
       related:
-        files: ["**/models/**"]
-        named: ["*.py", "!__init__.py", "!conftest.py", "!test_*"]
+        files: ["**/models/**/*.py", "!**/__init__.py", "!**/conftest.py", "!**/test_*"]
         names:
           # a class whose body sets __tablename__ maps a table
           first:
@@ -13,8 +12,6 @@ enforce:
         # its module is imported by the package's __init__.py or by Alembic's env.py
         mention: "{stem}"
         related: {templates: ["{dir}/__init__.py", "alembic/env.py"]}
-        comments: true
-        established: true
       says: "model {name} is not imported by {related}, which imports the other models: Base.metadata will not have its table, so autogenerate writes no migration for it and alembic check passes. Import it there."
 tests:
   match:

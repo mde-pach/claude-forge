@@ -4,6 +4,7 @@ use forge_tests::{Pack, Project, Value, json};
 
 use super::grep_files_shell;
 use forge_tests::fixtures::*;
+use forge_tests::gg::{gg_out, out_findings};
 
 /// A rule whose lint files action reports `MARK` in `.txt` files, with this `fix`.
 fn fixable(fix: Value) -> Value {
@@ -32,51 +33,56 @@ fn s04_80_applied_advice() {
     cycle.batch.has_context("Advice: Forge applied safe fixes to a.txt.");
 }
 
+/// A pack whose rule `marks` lints `.txt` files with an operation that notes its files in `runs` and finds `BAD`, and
+/// fixes them with one that writes `done` for `MARK`; `findings`: that one says the `BAD` it leaves.
+fn fixer(runs: &std::path::Path, findings: bool) -> Pack {
+    let bad = "grep -Hn BAD \"$@\"; true";
+    let mut tool = gg_out(&format!("sh -c 'echo \"$@\" >> {}; {bad}' sh", runs.display()), Some(out_findings()));
+    let sed = "for f; do sed s/MARK/done/ \"$f\" > \"$f.tmp\"; mv \"$f.tmp\" \"$f\"; done";
+    let fix = format!("alias.fix=!sh -c '{sed}; {bad}' sh");
+    tool["operations"]["fix"] = json!({"args": ["-c", fix, "fix", "{files}"]});
+    if findings {
+        tool["operations"]["fix"]["findings"] = out_findings();
+    }
+    tool["operations"]["out"]["args"].as_array_mut().expect("the words of out").push(json!("{files}"));
+    let mut marks = fixable(json!({"run": "gg/fix"}));
+    marks["enforce"][0]["on_files"] = json!({"run": "gg/out"});
+    marks["enforce"][0]["config_files"] = json!(["lint.cfg"]);
+    marks["tests"]["match"] = json!([{"files": {"a.txt": "BAD\n"}}]);
+    Pack::new("acme").tool("gg", tool).rule("marks", marks)
+}
+
 #[test]
-fn s04_81_a_fix_that_reports_is_the_lint_of_an_edit() {
+fn s04_81_what_a_fix_finds_is_the_lint_of_an_edit() {
     let p = Project::new();
     let runs = p.sandbox().join("lint.log");
-    let lint = format!("echo ran >> {}; {}", runs.display(), grep_files_shell("BAD"));
-    let rule = |reports: bool| {
-        let mut fix = json!({"shell": format!("{SED_FIX}; {}", grep_files_shell("BAD"))});
-        if reports {
-            fix["reports"] = json!(true);
-        }
-        let mut rule = fixable(fix);
-        rule["enforce"][0]["on_files"]["shell"] = json!(lint);
-        rule
-    };
-    p.pack(&Pack::new("acme").rule("marks", rule(true)));
+    p.pack(&fixer(&runs, true));
     p.file("README.md", "x\n").commit("init");
     p.apply();
 
     let cycle = p.session().write_through("a.txt", "MARK\nBAD\n");
 
     p.assert_file_eq("a.txt", "done\nBAD\n");
-    cycle.batch.has_context("a.txt:2").has_context("BAD found");
+    cycle.batch.has_context("a.txt:2");
     assert!(!runs.exists(), "the files action ran after its fix had said what it finds");
 
-    // without `reports`, the fix's own output says nothing: the lint does
-    p.pack(&Pack::new("acme").rule("marks", rule(false)));
-    p.session().write_through("a.txt", "MARK\nBAD\nmore\n").batch.has_context("BAD found");
+    // of an operation without `findings`, what the fix prints says nothing: the lint does
+    p.pack(&fixer(&runs, false));
+    p.session().write_through("a.txt", "MARK\nBAD\nmore\n").batch.has_context("a.txt:2");
     assert!(runs.exists(), "the files action did not run");
 }
 
 #[test]
-fn s04_81_b_the_lint_runs_where_the_fix_that_reports_did_not_have_the_last_word() {
+fn s04_81_b_the_lint_runs_where_the_fix_did_not_have_the_last_word() {
     let p = Project::new();
     let runs = p.sandbox().join("lint.log");
-    let report = grep_files_shell("BAD");
-    let mut marks = fixable(json!({"shell": format!("{SED_FIX}; {report}"), "reports": true}));
-    marks["enforce"][0]["on_files"]["shell"] = json!(format!("echo {{files}} >> {}; {report}", runs.display()));
-    marks["enforce"][0]["config_files"] = json!(["lint.cfg"]);
     // a second rule's fix gives each file a title, once
     let mut title = fixable(
         json!({"shell": "for f in {files}; do grep -q '^#' \"$f\" || { { echo '# title'; cat \"$f\"; } > \"$f.tmp\"; mv \"$f.tmp\" \"$f\"; }; done"}),
     );
     title["scope"]["files"] = json!(["titled/*.txt"]);
     title["tests"]["match"] = json!([{"files": {"titled/a.txt": "MARK\n"}}]);
-    p.pack(&Pack::new("acme").rule("marks", marks).rule("title", title));
+    p.pack(&fixer(&runs, true).rule("title", title));
     p.file("README.md", "x\n").file("lint.cfg", "a\n").commit("init");
     p.apply();
     let ran = || std::fs::read_to_string(&runs).unwrap_or_default();

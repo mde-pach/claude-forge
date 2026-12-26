@@ -1,0 +1,8 @@
+description: Atlas's migrations
+part_of: [sql-migrations]
+config:
+  # each migration dir
+  - from: atlas.hcl
+    values:
+      dirs: {steps: [{capture: '\bdir\s*=\s*"file://([^"?]+)'}], path: repo, default: [migrations]}
+    patterns: ["{dirs}/*.sql"]

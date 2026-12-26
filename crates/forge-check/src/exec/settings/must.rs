@@ -210,7 +210,7 @@ fn lasts(value: &Value, unit: Option<u64>, text: bool) -> Option<u64> {
 /// The names `listed` lists in `docs`, each with the key path that lists it, the first in order.
 fn names(listed: &ListedIn, docs: &[Value]) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
-    for doc in docs.iter().filter(|doc| !listed.unless.as_ref().is_some_and(|w| w.holds(doc))) {
+    for doc in docs {
         for key in &listed.keys {
             for m in key.matches(doc) {
                 for name in listed_names(key, &m) {

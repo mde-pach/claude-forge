@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use forge_core::glob::{Dialect, Glob, GlobTemplate, Globs, Polarity};
+use forge_core::glob::{Dialect, Glob, GlobTemplate, Polarity};
 use forge_core::keypath::KeyPath;
 use forge_core::pattern::Replacement;
 use forge_core::template::Template;
@@ -13,7 +13,6 @@ use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
 use crate::fields::{OneOrMany, True, marker, part, refused_at, some_one_or_many};
-use crate::model::condition::ValueKind;
 use crate::model::holes::{holes, names};
 use crate::model::values::{DataFormat, Pattern};
 
@@ -57,11 +56,6 @@ impl<'de> Deserialize<'de> for RoleGlob {
     }
 }
 
-/// A list of globs of repository files.
-fn globs<'de, D: Deserializer<'de>>(d: D) -> Result<Globs, D::Error> {
-    Globs::new(&Vec::<String>::deserialize(d)?, Dialect::FILES).map_err(serde::de::Error::custom)
-}
-
 /// A glob of file names.
 fn name<'de, D: Deserializer<'de>>(d: D) -> Result<Glob, D::Error> {
     Glob::new(&String::deserialize(d)?, Dialect::NAMES).map_err(serde::de::Error::custom)
@@ -85,10 +79,6 @@ pub struct Part {
     /// It applies only when one of these values was read non-empty.
     #[serde(default)]
     pub needs: Vec<String>,
-    /// The patterns when it does not apply.
-    #[serde(default, deserialize_with = "globs")]
-    #[schemars(with = "Vec<String>")]
-    pub otherwise: Globs,
     /// Each matching file read in turn as the source.
     pub each: Option<Each>,
     /// The manifests whose key selects their directory.
@@ -103,19 +93,12 @@ impl Part {
         let mut give = |format: &mut Option<DataFormat>, file: &str, at: String| {
             *format = of(file).map_err(|why| refused.push((at, why))).ok();
         };
-        let keyed = self.values.values().any(|v| v.from.is_none() && v.key.is_some());
+        let keyed = self.values.values().any(|v| v.key.is_some());
         let several = self.from.len() > 1;
         for (i, s) in self.from.iter_mut().enumerate() {
             let at = if several { format!("/from/first_existing/{i}") } else { "/from".to_owned() };
             if let Some(file) = s.file.as_ref().filter(|_| keyed || s.key.is_some()) {
                 give(&mut s.format, file, at);
-            }
-        }
-        for (name, v) in &mut self.values {
-            let keyed = v.key.is_some();
-            let Some(s) = &mut v.from else { continue };
-            if let Some(file) = s.file.as_ref().filter(|_| keyed || s.key.is_some()) {
-                give(&mut s.format, file, format!("/values/{name}/from"));
             }
         }
         if let Some(n) = &mut self.nearest {
@@ -128,15 +111,14 @@ impl Part {
     pub(crate) fn unknown(&self) -> Vec<(String, &str)> {
         let own = |n: &str| self.values.contains_key(n) || (self.nearest.is_some() && n == NEAREST_DIR);
         let mut out = named("/patterns", self.patterns.iter().map(|p| &p.glob));
-        out.extend(indexed("/needs", &self.needs));
+        out.extend(self.needs.iter().enumerate().map(|(i, n)| (format!("/needs/{i}"), n.as_str())));
         if let Some(each) = &self.each {
             out.extend(named("/each/files", &each.files));
         }
         out.retain(|(_, n)| !own(n));
         if let Some(each) = &self.each {
-            let read = named("/each/patterns", each.patterns.iter().map(|p| &p.glob)).into_iter();
-            let read = read.chain(indexed("/each/needs", &each.needs));
-            out.extend(read.filter(|(_, n)| !each.values.contains_key(*n)));
+            let read = named("/each/patterns", each.patterns.iter().map(|p| &p.glob));
+            out.extend(read.into_iter().filter(|(_, n)| !each.values.contains_key(*n)));
         }
         out
     }
@@ -148,24 +130,14 @@ fn named<'t>(at: &str, list: impl IntoIterator<Item = &'t GlobTemplate<RoleHole>
     holes.map(|(i, h)| (format!("{at}/{i}"), h.as_str())).collect()
 }
 
-/// The names of a list, each with the list's place `at` and its position.
-fn indexed<'t>(at: &str, list: &'t [String]) -> impl Iterator<Item = (String, &'t str)> {
-    list.iter().enumerate().map(move |(i, n)| (format!("{at}/{i}"), n.as_str()))
-}
-
 /// A part's `each`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Each {
     /// The file templates.
     pub files: Vec<GlobTemplate<RoleHole>>,
-    /// The expression a file's path matches.
-    pub matches: Option<Pattern>,
     /// The values read from each file.
     pub values: BTreeMap<String, RoleValue>,
-    /// It gives patterns only when one of these values was read non-empty.
-    #[serde(default)]
-    pub needs: Vec<String>,
     /// The pattern templates.
     pub patterns: Vec<RoleGlob>,
 }
@@ -191,7 +163,7 @@ pub struct Nearest {
     pub equals: String,
 }
 
-/// Where a part or a value reads: a file, or a path whose presence is what is read.
+/// Where a part reads: a file, or a path whose presence is what is read.
 #[derive(Debug, Clone, JsonSchema)]
 #[schemars(with = "SourceFile", rename = "RoleSource")]
 pub struct Source {
@@ -207,8 +179,6 @@ pub struct Source {
     pub steps: Vec<Step>,
     /// A missing key reads as an empty table.
     pub even_empty: bool,
-    /// The kind the value must be.
-    pub is: Option<ValueKind>,
 }
 
 /// A source written as a mapping.
@@ -231,8 +201,6 @@ struct SourcePart {
     #[serde(default, deserialize_with = "marker")]
     #[schemars(with = "Option<True>")]
     even_empty: bool,
-    /// The kind the value must be.
-    is: Option<ValueKind>,
 }
 
 #[derive(JsonSchema)]
@@ -248,7 +216,7 @@ enum SourceFile {
 // a text is a file, a mapping says what of it, read with its own error
 impl<'de> Deserialize<'de> for Source {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Source, D::Error> {
-        let SourcePart { file, exists, key, steps, even_empty, is } = match Value::deserialize(d)? {
+        let SourcePart { file, exists, key, steps, even_empty } = match Value::deserialize(d)? {
             Value::String(file) => SourcePart { file: Some(file), ..SourcePart::default() },
             written => part(&written, "").map_err(serde::de::Error::custom)?,
         };
@@ -257,7 +225,7 @@ impl<'de> Deserialize<'de> for Source {
                 "a source is a file or a path that exists: write one of `file` and `exists`",
             ));
         }
-        Ok(Source { file, exists, format: None, key, steps, even_empty, is })
+        Ok(Source { file, exists, format: None, key, steps, even_empty })
     }
 }
 
@@ -298,8 +266,6 @@ pub struct RoleValue {
     /// The key path (`*` every entry, `a|b` the first present); absent: the source's value.
     #[schemars(with = "Option<String>")]
     pub key: Option<KeyPath>,
-    /// Its own source.
-    pub from: Option<Source>,
     /// The steps each item goes through, in order.
     #[serde(default)]
     pub steps: Vec<Step>,

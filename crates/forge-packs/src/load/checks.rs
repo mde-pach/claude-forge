@@ -49,10 +49,9 @@ pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
         }
     }
     if let Some(fix) = &w.fix {
-        served_ops(&fix.action, "/fix", s, ctx);
+        served_ops(fix, "/fix", s, ctx);
     }
     branch_and_fix(w, s.file, ctx);
-    reports(w, s.file, ctx);
     review(w, s.file, ctx);
     if w.unmet.is_some() && s.when.time() != EvalTime::Run {
         ctx.issues.error(
@@ -203,20 +202,6 @@ fn branch_and_fix(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
     let branch = w.enforce.iter().any(|e| matches!(e, wr::Enforcement::Files(f) if f.base == Some(BaseRef::Branch)));
     if branch && w.fix.is_some() {
         ctx.issues.error(file, "/fix", "a rule with a base: branch enforcement has no fix (04.77)");
-    }
-}
-
-/// 04.81: `reports: true` needs a `lint` run enforcement with `on_files`.
-fn reports(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
-    if w.fix.as_ref().is_none_or(|f| f.reports.is_none()) {
-        return;
-    }
-    let lint_files = w
-        .enforce
-        .iter()
-        .any(|e| matches!(e, wr::Enforcement::Run(r) if matches!(r.phase, Phase::Lint) && r.on_files.is_some()));
-    if !lint_files {
-        ctx.issues.error(file, "/fix/reports", "reports needs a lint run enforcement with on_files (04.81)");
     }
 }
 

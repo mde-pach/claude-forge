@@ -317,6 +317,29 @@ fn s04_52_a_config_ratchet_refuses_loosening_only() {
     p.check_changed().has_finding_at("acme/level", "app.json");
 }
 
+/// Which codes ruff has on where its config selects none changed in ruff 0.17.0: ignoring one loosens the project's
+/// checks where its release had the code on, and only there. A shorter code ignored takes the ones under it.
+#[test]
+fn s04_52_b_the_codes_on_without_a_selection_are_those_of_the_projects_release() {
+    let ignores = |version: &str, code: &str| {
+        let p = Project::new();
+        let dev = format!("[dependency-groups]\ndev = [\"ruff=={version}\"]\n");
+        p.file(".gitignore", ".venv/\n");
+        p.file("pyproject.toml", &format!("[project]\nname = \"app\"\nversion = \"0.1.0\"\n\n{dev}"));
+        p.file("ruff.toml", "line-length = 100\n").file("app.py", "x = 1\n");
+        let ruff = format!("ruff=={version}");
+        p.venv(".venv").uv(["pip", "install", "--quiet", "--python", ".venv", &ruff]).run().success();
+        p.commit("init");
+        p.file("ruff.toml", &format!("line-length = 100\n\n[lint]\nignore = [\"{code}\"]\n")).stage_all();
+        !p.check_changed().findings_of("python/config-ratchet").is_empty()
+    };
+    for (code, before, since) in
+        [("B006", false, true), ("E711", true, false), ("F401", true, true), ("F", true, true), ("D100", false, false)]
+    {
+        assert_eq!((ignores("0.14.10", code), ignores("0.17.1", code)), (before, since), "{code}");
+    }
+}
+
 #[test]
 fn s04_53_a_requirement_the_base_already_failed_is_not_the_changes() {
     let p = Project::new();
@@ -605,24 +628,24 @@ fn s04_53_d_a_missing_setting_is_reported_where_the_check_says_so() {
 #[test]
 fn s04_128_listed_in_asks_only_of_the_names_another_file_lists() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "shared",
-        settings_rule(
-            "A shared dependency is written shared.",
-            json!({"settings": ["app.json"], "check": [{
-                "key": "deps.*",
-                "must": {"matches": "^shared$"},
-                "missing": "allowed",
-                "listed_in": {"file": "shared.json", "key": ["pinned.*", "names"], "unless": {"key": "mode", "equals": "free"}},
-                "says": "{1} is {value}, listed at {listed_at}",
-            }]}),
-        ),
-    ));
+    let mut rule = settings_rule(
+        "A shared dependency is written shared.",
+        json!({"settings": ["app.json"], "check": [{
+            "key": "deps.*",
+            "must": {"matches": "^shared$"},
+            "missing": "allowed",
+            "listed_in": {"file": "shared.json", "key": ["pinned.*", "names"]},
+            "says": "{1} is {value}, listed at {listed_at}",
+        }]}),
+    );
+    // the tool that reads the list may hold it itself: the rule's own condition says so
+    rule["when"] = json!({"not": {"key": "mode", "file": "shared.json", "equals": "strict"}});
+    p.pack(&Pack::new("acme").rule("shared", rule));
     p.file("app.json", r#"{"deps": {"a": "1", "b": "shared", "c": "2", "d": "3"}}"#)
         .file("shared.json", r#"{"names": ["b", "c"], "pinned": {"a": "1"}}"#);
     assert_eq!(p.check().finding_messages("acme/shared"), ["a is 1, listed at pinned.a", "c is 2, listed at names"]);
 
-    p.file("shared.json", r#"{"mode": "free", "names": ["b", "c"]}"#);
+    p.file("shared.json", r#"{"mode": "strict", "names": ["b", "c"]}"#);
     p.check().no_finding("acme/shared");
 }
 

@@ -137,12 +137,12 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   field is non-null or null).
 - **04.35** An entry's `says` is its finding's message (`{key}` and `{<field>}` the record's, `{<n>}` the match's group
   `n`); without `says` the message is the description. A line gives one finding per distinct message.
-- **04.36** An entry's `unless: {group, rows?}` drops a match when its group `group` equals the key of a record of
-  `table` that `rows` selects (absent: any record); without `table` it is refused at load. A match to leave out by its own text is written in the pattern
+- **04.36** An entry's `unless_key: <group>` drops a match where the text of that group is a key of `table`; without
+  `table` it is refused at load. A match to leave out by its own text is written in the pattern
   (a look-ahead or look-behind, 03.61).
 - **04.37** A `table` naming an unknown data name, a `{<field>}` no record has, or a placeholder in an entry without
-  `rows`, is refused at load, and so is a pattern that does not compile with a record's fields, or a `{<n>}` or a
-  `group` its pattern has not; the data file is part of the rule's content hash (chapter 10).
+  `rows`, is refused at load, and so is a pattern that does not compile with a record's fields, or a `{<n>}` or an
+  `unless_key` its pattern has not; the data file is part of the rule's content hash (chapter 10).
 - **04.38** `records: <name>` reads logical records instead of lines, with the record syntax `data/<name>.yaml`
   gives: `continued` (a line it matches goes on with the next, the matched part dropped, joined by a space),
   `comment` (a line it matches is left out), `head` (a record's start; group 1 its key, the rest its body), `stage`
@@ -150,12 +150,12 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.39** With `records`, `key` keeps records of these keys; `after: {key, pattern}` keeps only records after a
   record of the same stage whose key is one of these and whose body `pattern` matches; a finding is at the line the
   match starts; `{key}` in `says` is the record's key.
-- **04.40** With `records`, `installs: {which, says}` reads each record body's commands as the guard parses
-  them (04.98) and reports installs: `which: any`, the record's first install of the project's dependencies (kinds
-  `requirements`, from a requirements file, and `sync`);
-  `which: unlocked`, each install that does not take the lock as it is (kinds `packages`, `option`, `instead`, from
-  the command models' `locked` options and `sync` subcommands). `says` gives each kind's message, and a kind without one
-  is not reported; `{command}`, `{options}`, `{instead}`.
+- **04.40** With `records`, `installs` reads each record body's commands as the guard parses them (04.98) and reports
+  installs, each key saying which, its value their message: `any`, the record's first install of the project's
+  dependencies, a requirements file's included; `unlocked`, each that names no package and does not take the lock as it
+  is, by the command models; `packages`, each of packages the command names. `{command}` is the command, and in
+  `unlocked` `{locked}` the form of it that takes the lock: with one of its `locked` options
+  (`uv sync --locked or --frozen`), or the `sync` subcommand that takes it by itself (`npm ci`).
 - **04.41** A rule has at most one `grep` enforcement; a grep with both `pattern` and `patterns`, or with none of
   `pattern`, `patterns`, `table` and `records`, is refused.
 - **04.42** `stand_in: true` (an `ast-grep` enforcement) makes it apply only in units where none of the rule's
@@ -220,10 +220,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   that exists only before or only after the change is not compared, or with `missing_file: empty` as a file without
   settings.
 - **04.52** A config **ratchet** is a rule of `never` checks over a tool's configuration: it refuses loosening; a
-  stricter value, an added selection, a removed ignore are never findings. For a tool that selects by prefixes,
-  `selection: {prefixes_in, all, default_before}` says where the prefixes are, which one covers everything, and which
-  were in force before the change when none was written; an entry is selected when a prefix starts it. Then `add` with
-  `only_if: was_selected` finds only an added entry that was selected before the change, and `remove` with `only_if:
+  stricter value, an added selection, a removed ignore are never findings. Where `settings` is a tool
+  whose file says which codes its config selects (06.167; another is refused at load), `add` with
+  `only_if: was_selected` finds only an added entry that names a code selected before the change, itself or one it
+  starts, those the unit's release selects by default where the config selected none; and `remove` with `only_if:
   no_longer_selected` only a removed entry that is selected no longer. `lower` compares levels: `levels` lists them from
   the lowest, those of one level in a list; `unset` among them is the level of a setting that is not there, which is not
   compared without it. A value that is no level is not compared. A setting that is gone has the level its group was given
@@ -245,7 +245,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.128** With `listed_in: {file, key}`, a `{matches}` is asked only of the settings whose name (what the last
   wildcard of the check's `key` matched) another file lists: the names that a wildcard at the end of its `key` matches,
   else the entries of its value. The file is the nearest one, from the unit's directory up; with `every_package: true`,
-  that of each package of the unit's workspace. `unless`, a key test (03.38): a file where it holds lists nothing. A
+  that of each package of the unit's workspace. A
   check whose `key` has no wildcard is refused.
 
 #### File enforcements: `files`
@@ -257,8 +257,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   (`{pattern, lines}`); `compare` says what counts as a change: `skip` patterns, `comments: true` (lines that are only
   a comment in the file's language, 03.58), `blocks` (`from` … `through`/`until`/
   `balance`, one of them), `indent`, `only`; two texts read alike are no change. A `files` list with no entry that adds
-  files is refused at load, and so is a pattern where one path is read: a group's `nearest`, `at`'s `marker` and
-  `sibling`, `related`'s `package`, a file of `first_existing` and the `file` of `be_in_range_of` and
+  files is refused at load, and so is a pattern where one path is read: a group's `nearest`, `at`'s `marker`,
+  `unignored_sibling`, `related`'s `package`, a file of `first_existing` and the `file` of `be_in_range_of` and
   `listed_in`.
 - **04.58** `pair` with `needs`: each changed file of `changed` (deleted ones with `deleted: true`) needs a changed
   file in each `needs` set (a `/` glob is asked of the whole repository's change; `added: true`: created; `key`: that key's value differs from the base's; `any`: one of
@@ -280,15 +280,17 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.62** `forbidden`: each changed file of `files` (each project file in the full report) is a finding, narrowed
   by `content`, `attribute` (git sets it; `!` before it: git does not), `added` (created by the change), `size_over`
   (bytes: a file over it, or taken past it), `copy_of: {pattern, original}` (its name matches `pattern` and the file
-  `original` renders exists, `{original}` in texts); `at` places the finding: `at: {marker: [file name]}` and
-  `at: directory` at the shallowest directory concerned (`<dir>/`), `at: {sibling: <name>}` at the sibling git does
-  not ignore; `depends_on` asks every file of the set in a changed file's directory and below.
-- **04.63** `related`: each changed file of `files` narrowed by `named` declares names (`names.first`: sources tried
-  in order, a `pattern` or a `within` block with `has`; `new: true` only names the base copy lacked); its related
+  `original` renders exists, `{original}` in texts), `unignored_sibling: <name>` (git does not ignore the path of that
+  name beside it: the finding is there; a changed `.gitignore` asks every file of the set in its directory and below).
+  `at` places the finding at the shallowest directory concerned (`<dir>/`): `at: {marker: [file name]}` the one holding
+  one of these files, `at: directory` the one all of whose files are of the set; it is refused with
+  `unignored_sibling`.
+- **04.63** `related`: each changed file of `files` declares names (`names.first`: sources tried in order, a `pattern`
+  or a `within` block with `has`), those its base copy had by any source left out; its related
   files (`templates` with `{file}`, `{dir}`, `{name}`, `{stem}`, `{module}`, or project `files` whose `same` template
   reads alike) must name each as a whole word (a `$` before it is not part of it), or, with `mention`, name the file's
-  template; `established: true` asks only where the
-  convention is in use; `comments: true` ignores comment lines. Without `mention`, each related file that lacks
+  template, asked only where the first related file names another file of the set beside it that declares names; their
+  comment lines (03.58) are not read. Without `mention`, each related file that lacks
   some of the names is one finding with no location, `says` taking `{file}`, `{dir}`, `{stem}`, `{related}` (the
   related file's repository path) and `{missing}` (the names it lacks, in declaration order, joined by `, `); with
   `mention`, each name of a file whose first related file does not name the file's template is one finding at
@@ -312,7 +314,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   (Forge's own code) and `shell` (a shell command), what it takes beside it: `args`, `codes`, `only_new` and
   `new_file` are of a tool's operation, `with` of Forge's own code, `tools` of a shell command; one beside another is
   refused at load, and so is one that does nothing where the action stands: a `fix` has no `only_new` nor `new_file`,
-  and `codes` only where its operation is told them (`prepares`, 06.72) or it `reports`; `format_stdin` is a tool's operation that `formats`
+  and `codes` only where its operation is told them (`prepares`, 06.72) or its result is the lint's (04.81); `format_stdin` is a tool's operation that `formats`
   (06.148), with nothing beside it, or a shell command.
 - **04.69** An `on_files` action must be able to receive files: an operation whose definition takes files, Forge's own
   code (files are in its request), or a shell command holding `{files}`; otherwise refused at load.
@@ -376,8 +378,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   enforcements in every run that applies fixes.
 - **04.80** After applying a fix that changed a file, the agent reads the advice `Forge applied <codes> to <files>.`
   (the codes the fix's output names, 06.81, else `safe fixes`).
-- **04.81** `reports: true` (needs a `lint` run enforcement with `on_files`) makes the fix's result the
-  rule's lint result in an after-edit run, what is new taken as that `on_files` takes it (`only_new`, `new_file`); the files action is run only for a file the fix was not given or that was
+- **04.81** A fix whose operation has `findings` (chapter 06), in a rule whose first `lint` run enforcement with
+  `on_files` runs there an operation of the same tool: in an after-edit run the fix's result is that enforcement's, what is new taken as that `on_files` takes it (`only_new`, `new_file`); the files action is run only for a file the fix was not given or that was
   written since.
 
 #### Tests
@@ -645,17 +647,17 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 | `needs` | ✓ | | list of package without versions: what the type service needs (04.27) |
 | `pattern` | | ✓ | one regex (03.61) |
 | `ignore_case` | | ✓ | `true` |
-| `patterns` | | ✓ | `[{pattern, rows?, says?, unless?}]` (below) |
+| `patterns` | | ✓ | `[{pattern, rows?, says?, unless_key?}]` (below) |
 | `table` | | ✓ | a data name: a map of records (04.33) |
 | `prose` | | ✓ | `true`: read prose files (04.32) |
 | `records` | | ✓ | a data name: the record syntax (04.38) |
 | `key` | | ✓ | list of record keys (04.39) |
 | `after` | | ✓ | `{key: [record key], pattern}` (04.39) |
-| `installs` | | ✓ | `{which: any \| unlocked, says: {<kind>: text}}` (04.40) |
+| `installs` | | ✓ | `{any?, unlocked?, packages?}`, each a message (04.40) |
 | `stand_in` | ✓ | | `true` (04.42) |
 
 A `patterns` entry: `pattern` (required; `{key}`, `{<field>}` with `table`), `rows` (map field → selector: a value, a
-list of values, `{present: true | false}`; 04.34), `says`, `unless` (`{group, rows?}`, 04.36).
+list of values, `{present: true | false}`; 04.34), `says`, `unless_key` (a group of the pattern, 04.36).
 
 A `where` test, keyed by the metavariable's name without `$` (`M` for `$M`):
 
@@ -696,7 +698,6 @@ enforce:
 | `check` | the checks, at least one |
 | `missing_file` | `empty`: a file that exists only before or after the change is compared as one without settings; with a `never` |
 | `new_file_gets` | `<setup id>#<action id>` (04.54) |
-| `selection` | `{prefixes_in: <key path or list>, all?: <prefix>, default_before?: [<prefix>]}`; with an `only_if` (04.52) |
 
 A check:
 
@@ -714,7 +715,7 @@ A check:
 | `levels` | `lower` | the levels, lowest first; each a value or a list of them, or `unset` |
 | `missing` | every `must` but `be_set` | `reported` \| `allowed` (04.53) |
 | `unit` | `at_least` with a duration | the unit of a bare number (`days`, `minutes`, `seconds`), `text` where the setting writes a duration as text, or both in a list |
-| `listed_in` | `matches` | `{file, key, every_package?, unless?}` (04.128) |
+| `listed_in` | `matches` | `{file, key, every_package?}` (04.128) |
 
 | `never` | Finding for |
 |---|---|
@@ -790,8 +791,8 @@ enforce:
 | common | `says` (required, the finding's text), `phase` (default `lint`), `base` (`change` \| `branch`) |
 | `pair` | `changed: <set>`, `needs: [<set>]`, `if: [<set>]`, `group: {nearest, unless?}`, `companion: {first: [template], line: regex, unmatched: text}`, `report: each \| once` |
 | `immutable` | the file set fields |
-| `forbidden` | `files`, `content`, `attribute`, `added: true`, `size_over` (bytes), `copy_of: {pattern, original}`, `at: directory \| {marker: [file name]} \| {sibling: name}`, `depends_on: [glob]` |
-| `related` | `files`, `named: [glob]`, `names: {first: [{pattern?, within?: <block>, has?}], new?: true, known?: [name]}` (required), `related: {templates?: [template], files?: [glob], same?: template}` (required), `package: [file name]`, `mention`, `established: true`, `comments: true` |
+| `forbidden` | `files`, `content`, `attribute`, `added: true`, `size_over` (bytes), `copy_of: {pattern, original}`, `unignored_sibling: name`, `at: directory \| {marker: [file name]}` |
+| `related` | `files`, `names: {first: [{pattern?, within?: <block>, has?}]}` (required), `related: {templates?: [template], files?: [glob], same?: template}` (required), `package: [file name]`, `mention` |
 
 Text placeholders, per form: `pair` `{file}` (per file), `{dir}` and `{value}` (per group), `{files}` and `{groups}`
 (`report: once`), `{if}` (04.60), `companion.unmatched` `{file}`, `{companion}` (04.59); `immutable` `{file}`,
@@ -844,7 +845,6 @@ order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `
 | Field | Meaning |
 |---|---|
 | the action | its fields (Actions), required |
-| `reports` | `true` |
 
 ### `tests`
 

@@ -3,17 +3,15 @@ config:
   # each generator block's output in the Prisma schema, relative to it
   - from:
       first_existing:
-        - {file: package.json, key: prisma.schema, is: string}
+        - {file: package.json, key: prisma.schema}
         - {exists: prisma/schema.prisma}
         - {exists: schema.prisma}
     values:
       schema: {path: repo, invalid: fail}
     each:
       files: ["{schema}", "{schema}/**/*.prisma"]
-      matches: '\.prisma$'
       values:
         outputs:
           steps: [{capture: '(?m)^\s*generator\s+\w+\s*\{([^}]*)\}'}, {capture: '(?m)^\s*output\s*=\s*"([^"]+)"'}]
           path: file
-      needs: [outputs]
       patterns: ["{outputs}/**"]

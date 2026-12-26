@@ -58,12 +58,13 @@
     "fix": {
       "anyOf": [
         {
-          "$ref": "#/$defs/Fix"
+          "$ref": "#/$defs/Action"
         },
         {
           "type": "null"
         }
-      ]
+      ],
+      "description": "The action that repairs what the rule finds."
     },
     "hint": {
       "type": [
@@ -551,17 +552,6 @@
           ],
           "description": "The setup action (`<setup id>#<action id>`) that a file created during a turn gets first."
         },
-        "selection": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/SettingsSelection"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The entries a tool has selected, for the checks with `only_if`."
-        },
         "check": {
           "type": "array",
           "items": {
@@ -649,34 +639,6 @@
         "empty"
       ],
       "description": "How a file missing before or after the change is compared."
-    },
-    "SettingsSelection": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "prefixes_in": {
-          "$ref": "#/$defs/OneOrMany",
-          "description": "The keys that hold the selected prefixes."
-        },
-        "all": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The prefix that selects everything."
-        },
-        "default_before": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "What was selected before the change when those keys held nothing."
-        }
-      },
-      "required": [
-        "prefixes_in"
-      ],
-      "description": "What a tool has selected: each entry that starts with one of the prefixes at these keys."
     },
     "SettingsCheck": {
       "type": "object",
@@ -775,7 +737,7 @@
               "type": "null"
             }
           ],
-          "description": "Only an entry that the tool's `selection` covered before (with `add`), or covers no longer (with `remove`)."
+          "description": "Only a code that the tool's config selected before (with `add`), or selects no longer (with `remove`)."
         },
         "value_at": {
           "type": [
@@ -1132,7 +1094,7 @@
         "was_selected",
         "no_longer_selected"
       ],
-      "description": "Which entries of a tool's `selection` a check is about."
+      "description": "Which of the codes a tool's config selects (`config.codes.selected_by`) a check is about."
     },
     "OneOrMany9": {
       "anyOf": [
@@ -1176,17 +1138,6 @@
             null
           ],
           "description": "The file is read in every package of the unit's workspace."
-        },
-        "unless": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/KeyTest"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "A file where this holds lists nothing."
         }
       },
       "required": [
@@ -1955,16 +1906,14 @@
           ],
           "description": "Its message."
         },
-        "unless": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/GrepUnless"
-            },
-            {
-              "type": "null"
-            }
+        "unless_key": {
+          "type": [
+            "integer",
+            "null"
           ],
-          "description": "A group whose match leaves the finding out."
+          "format": "uint32",
+          "minimum": 1,
+          "description": "A group of the pattern: a match where its text is a key of the table is left out."
         }
       },
       "required": [
@@ -2003,32 +1952,6 @@
       ],
       "description": "`{present: bool}`."
     },
-    "GrepUnless": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "group": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0,
-          "description": "The group."
-        },
-        "rows": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": {
-            "$ref": "#/$defs/RowTest"
-          },
-          "description": "The records whose keys the group may be."
-        }
-      },
-      "required": [
-        "group"
-      ],
-      "description": "An entry's `unless` (04.36): the finding is left out when its group is the key of a record `rows` selects."
-    },
     "RecordAfter": {
       "type": "object",
       "additionalProperties": false,
@@ -2055,70 +1978,30 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "which": {
-          "$ref": "#/$defs/InstallsWhich",
-          "description": "Which installs."
-        },
-        "says": {
-          "$ref": "#/$defs/InstallsSays",
-          "description": "The message of each kind of finding."
-        }
-      },
-      "required": [
-        "which",
-        "says"
-      ],
-      "description": "`installs: {which, says}` (04.40)."
-    },
-    "InstallsWhich": {
-      "type": "string",
-      "enum": [
-        "any",
-        "unlocked"
-      ],
-      "description": "Which installs `installs` reports (04.40)."
-    },
-    "InstallsSays": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "requirements": {
+        "any": {
           "type": [
             "string",
             "null"
           ],
-          "description": "`any`: an install of a requirements file."
+          "description": "The record's first install of the project's dependencies."
         },
-        "sync": {
+        "unlocked": {
           "type": [
             "string",
             "null"
           ],
-          "description": "`any`: an install of the project's dependencies."
+          "description": "An install that does not take the lock as it is."
         },
         "packages": {
           "type": [
             "string",
             "null"
           ],
-          "description": "`unlocked`: an install of packages the command names."
-        },
-        "option": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "`unlocked`: an install whose command has options that make it take the lock."
-        },
-        "instead": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "`unlocked`: an install another subcommand does from the lock."
+          "description": "An install of packages the command names."
         }
       },
-      "description": "The message of each kind of install; a kind without one is not reported."
+      "description": "The installs reported, each kind with its message (04.40).",
+      "minProperties": 1
     },
     "ToolEnforcement": {
       "type": "object",
@@ -2692,15 +2575,12 @@
           ],
           "description": "Where a finding is placed; absent: at the file."
         },
-        "depends_on": {
+        "unignored_sibling": {
           "type": [
-            "array",
+            "string",
             "null"
           ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Files whose change asks the set's files below their directory."
+          "description": "A name beside each file, which git does not ignore: the finding is there."
         }
       },
       "description": "`forbidden` (04.62)."
@@ -2746,19 +2626,6 @@
           ],
           "additionalProperties": false,
           "description": "The shallowest directory holding one of these files."
-        },
-        {
-          "type": "object",
-          "properties": {
-            "sibling": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "sibling"
-          ],
-          "additionalProperties": false,
-          "description": "The sibling of this name, where git does not ignore it."
         }
       ],
       "description": "Where a `forbidden` finding is placed (04.62)."
@@ -2776,16 +2643,6 @@
             "type": "string"
           },
           "description": "Globs and `@role`s; absent: the rule's files."
-        },
-        "named": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Name globs."
         },
         "names": {
           "$ref": "#/$defs/Names",
@@ -2811,20 +2668,6 @@
             "null"
           ],
           "description": "The file's mention its related files hold, instead of its names."
-        },
-        "established": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "The mention is asked only where the first related file names another file of the set."
-        },
-        "comments": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Comment lines of the related files left out."
         }
       },
       "required": [
@@ -2844,23 +2687,6 @@
           },
           "description": "The sources, the first that applies read.",
           "minItems": 1
-        },
-        "new": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Only names the base did not have."
-        },
-        "known": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Patterns of names the base had."
         }
       },
       "required": [
@@ -2934,23 +2760,9 @@
       },
       "description": "The related files of a file: path templates, or the set's files sharing a template's value."
     },
-    "Fix": {
+    "Action": {
       "type": "object",
-      "unevaluatedProperties": false,
-      "dependentRequired": {
-        "args": [
-          "run"
-        ],
-        "codes": [
-          "run"
-        ],
-        "with": [
-          "run"
-        ],
-        "tools": [
-          "shell"
-        ]
-      },
+      "additionalProperties": false,
       "properties": {
         "run": {
           "type": [
@@ -3006,16 +2818,9 @@
             "type": "string"
           },
           "description": "Beside `shell`: the tools on its PATH."
-        },
-        "reports": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "What it finds is the rule's lint result after an edit."
         }
       },
-      "description": "The action that repairs what the rule finds.",
+      "description": "What a run or a fix does: `run` or `shell`, and what says more of it.",
       "oneOf": [
         {
           "required": [
@@ -3027,7 +2832,21 @@
             "shell"
           ]
         }
-      ]
+      ],
+      "dependentRequired": {
+        "args": [
+          "run"
+        ],
+        "codes": [
+          "run"
+        ],
+        "with": [
+          "run"
+        ],
+        "tools": [
+          "shell"
+        ]
+      }
     },
     "RuleTests": {
       "type": "object",

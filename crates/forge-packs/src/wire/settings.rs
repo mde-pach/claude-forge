@@ -11,7 +11,7 @@ use serde_json::Value;
 use super::{OneOrMany, True, marker, one_or_many};
 use crate::fields::part;
 use crate::model::condition::KeyTest;
-use crate::model::settings::{Cut, Selection, SettingValue};
+use crate::model::settings::{Cut, SettingValue};
 use crate::model::values::{LiteralPath, Pattern};
 
 /// Checks of the values in the project's configuration files.
@@ -24,8 +24,6 @@ pub(crate) struct Settings {
     pub(crate) missing_file: Option<MissingFile>,
     /// The setup action (`<setup id>#<action id>`) that a file created during a turn gets first.
     pub(crate) new_file_gets: Option<String>,
-    /// The entries a tool has selected, for the checks with `only_if`.
-    pub(crate) selection: Option<Selection>,
     #[schemars(length(min = 1))]
     pub(crate) check: Vec<Check>,
 }
@@ -154,7 +152,7 @@ pub(crate) struct Check {
     #[serde(default, deserialize_with = "one_or_many")]
     #[schemars(with = "Option<OneOrMany<String>>")]
     pub(crate) except: Vec<String>,
-    /// Only an entry that the tool's `selection` covered before (with `add`), or covers no longer (with `remove`).
+    /// Only a code that the tool's config selected before (with `add`), or selects no longer (with `remove`).
     pub(crate) only_if: Option<OnlyIf>,
     /// The key that holds the value where the setting is a map (`{level: error}`).
     pub(crate) value_at: Option<String>,
@@ -309,7 +307,7 @@ pub(crate) enum Missing {
     Allowed,
 }
 
-/// Which entries of a tool's `selection` a check is about.
+/// Which of the codes a tool's config selects (`config.codes.selected_by`) a check is about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 #[schemars(transform = crate::wire::words)]
@@ -349,6 +347,4 @@ pub(crate) struct ListedIn {
     #[serde(default, deserialize_with = "marker")]
     #[schemars(with = "Option<True>")]
     pub(crate) every_package: bool,
-    /// A file where this holds lists nothing.
-    pub(crate) unless: Option<KeyTest>,
 }
