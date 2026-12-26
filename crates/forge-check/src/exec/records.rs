@@ -10,9 +10,8 @@ use forge_core::pattern::Captures;
 use forge_guard::model::{Does, OptionKind};
 use forge_guard::{CommandModels, Context, Install, Line, Surroundings};
 use forge_packs::ids::{FactName, RoleName};
-use forge_packs::model::grep::{
-    CommandHole, GrepPattern, Installs, InstallsWhich, InsteadHole, OptionHole, RecordSyntax, Records,
-};
+use forge_packs::model::command::Subcommand;
+use forge_packs::model::grep::{CommandHole, GrepPattern, Installs, RecordSyntax, Records, UnlockedHole};
 
 /// The file's records under a syntax.
 fn records(syntax: &RecordSyntax, text: &str) -> Vec<Logical> {
@@ -103,8 +102,7 @@ impl Surroundings for Detached {
     }
 }
 
-/// The installs of a record's commands (04.40): those of the project's dependencies (`any`: the record's first), or
-/// those that do not take the lock as it is (`unlocked`: each).
+/// What the installs of a record's commands are told (04.40).
 fn installs(asks: &Asks<'_>, rec: &Logical, at: usize, i: &Installs) -> Vec<(u32, String)> {
     let body = &rec.text[at..];
     let start = forge_guard::line::Start::at(asks.cwd);
@@ -112,58 +110,51 @@ fn installs(asks: &Asks<'_>, rec: &Logical, at: usize, i: &Installs) -> Vec<(u32
     let ctx = Context { root: asks.cwd, home: None, world: &Detached };
     let mut out = Vec::new();
     let mut cursor = 0usize;
+    let mut first = true;
     for c in &line.commands {
         let one = Line { commands: vec![c.clone()], ..line.clone() };
         for inst in forge_guard::installs(&one, asks.models, &ctx) {
             if !inst.changes_project() {
                 continue;
             }
-            let Some(text) = reported(i, &inst, &c.text_from(inst.call.at)) else { continue };
+            let command = c.text_from(inst.call.at);
+            let listed = inst.does == Does::Install && !inst.requirements.is_empty();
+            let of_project = listed || matches!(inst.does, Does::Sync | Does::Add);
+            let any = i.any.as_ref().filter(|_| of_project && std::mem::take(&mut first));
+            let any = any.map(|says| says.fill(|CommandHole::Command| command.as_str().into()));
+            let said: Vec<String> = any.into_iter().chain(reported(i, &inst, &command)).collect();
+            if said.is_empty() {
+                continue;
+            }
             let word = c.words.get(inst.call.at).map_or("", |w| w.text.as_str());
             cursor = body.get(cursor..).and_then(|b| b.find(word)).map_or(cursor, |o| cursor + o);
-            out.push((rec.line_at(at + cursor), text));
-            if i.which == InstallsWhich::Any {
-                return out;
-            }
+            out.extend(said.into_iter().map(|text| (rec.line_at(at + cursor), text)));
         }
     }
     out
 }
 
-/// What the rule says of an install of `command` it reports, if it reports it.
+/// What the rule says of an install of `command` that names packages, or may not take the lock as it is.
 fn reported(i: &Installs, inst: &Install<'_>, command: &str) -> Option<String> {
-    let says = match (i.which, inst.does) {
-        (InstallsWhich::Any, Does::Sync | Does::Add | Does::Install) if !inst.requirements.is_empty() => {
-            &i.says.requirements
-        }
-        (InstallsWhich::Any, Does::Sync | Does::Add) => &i.says.sync,
-        (InstallsWhich::Unlocked, Does::Add) if !inst.packages.is_empty() => &i.says.packages,
-        (InstallsWhich::Unlocked, Does::Sync | Does::Add) => return unlocked(i, inst, command),
-        _ => return None,
-    };
-    Some(says.as_ref()?.fill(|CommandHole::Command| command.into()))
+    if inst.does == Does::Add && !inst.packages.is_empty() {
+        return Some(i.packages.as_ref()?.fill(|CommandHole::Command| command.into()));
+    }
+    let locked = if matches!(inst.does, Does::Sync | Does::Add) { locked_form(inst)? } else { return None };
+    Some(i.unlocked.as_ref()?.fill(|hole| match hole {
+        UnlockedHole::Command => command.into(),
+        UnlockedHole::Locked => locked.as_str().into(),
+    }))
 }
 
-/// An install that may not take the lock as it is: the option that makes it take it, or a subcommand that does.
-fn unlocked(i: &Installs, inst: &Install<'_>, command: &str) -> Option<String> {
-    let locked = inst.call.options().of(OptionKind::Locked);
-    match (locked.is_empty(), inst.does) {
-        (true, Does::Sync) => None,
-        // A subcommand that takes the lock by itself.
-        (true, _) => {
-            let subcommands = &inst.call.model.subcommands;
-            let s = subcommands
-                .iter()
-                .find(|s| s.does == Some(Does::Sync) && s.options.of(OptionKind::Locked).is_empty())?;
-            Some(i.says.instead.as_ref()?.fill(|hole| match hole {
-                InsteadHole::Command => command.into(),
-                InsteadHole::Instead => format!("{} {}", inst.call.name, s.first_name()).into(),
-            }))
-        }
-        (false, _) if inst.has(OptionKind::Locked) => None,
-        (false, _) => Some(i.says.option.as_ref()?.fill(|hole| match hole {
-            OptionHole::Command => command.into(),
-            OptionHole::Options => locked.join(" or ").into(),
-        })),
+/// The form of an install that takes the lock as it is: with one of its options, or a subcommand that does by itself;
+/// `None`: it already takes it, or its command has none.
+fn locked_form(inst: &Install<'_>) -> Option<String> {
+    let options = inst.call.options().of(OptionKind::Locked);
+    if !options.is_empty() {
+        let form = || format!("{} {}", inst.call.typed, options.join(" or "));
+        return (!inst.has(OptionKind::Locked)).then(form);
     }
+    let takes_it = |s: &&Subcommand| s.does == Some(Does::Sync) && s.options.of(OptionKind::Locked).is_empty();
+    let by_itself = inst.call.model.subcommands.iter().find(takes_it).filter(|_| inst.does != Does::Sync)?;
+    Some(format!("{} {}", inst.call.name, by_itself.first_name()))
 }

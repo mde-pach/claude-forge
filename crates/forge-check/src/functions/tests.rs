@@ -13,7 +13,7 @@ use forge_packs::model::data::TestBlockId;
 use forge_packs::model::support::RoleMarker;
 use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Change, Note, NoteKind, Severity};
 
-use super::{Engine, Moments, at_file, nowhere};
+use super::{Engine, at_file, nowhere};
 use crate::exec::astgrep::{Compiled, compiled};
 use crate::policy::{TestEdits, TriggerPolicy};
 
@@ -206,7 +206,6 @@ impl<'a> TestBlocks<'a> {
 
 /// `test-edits` (04.72).
 pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, change: &Change) -> ActionResponse {
-    let m = Moments::of(request);
     if request.trigger.policy().test_edits == TestEdits::NotJudged {
         return ActionResponse::ran(Vec::new(), Attribution::SelfAttributed);
     }
@@ -221,13 +220,18 @@ pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, change: &
     let is_test_file = |f: &str| in_repository(f).is_some_and(|p| engine.facts.is_marked(RoleMarker::Tests, &p));
     let approved = |f: &str, key: &str| in_repository(f).is_some_and(|p| engine.approved.holds(&p, key));
     let severity = request.rule.severity;
+    let dir = request.unit_dir();
     let mut tests = Vec::new();
     let mut support = Vec::new();
-    let edited: Vec<(&String, String)> =
-        change.changed.iter().filter(|f| is_test_file(f)).filter_map(|f| Some((f, m.base(f)?))).collect();
+    let edited: Vec<(&String, String)> = change
+        .changed
+        .iter()
+        .filter(|f| is_test_file(f))
+        .filter_map(|f| Some((f, change.text_at_base(&dir, f)?)))
+        .collect();
     let unparsed = edited.iter().any(|(f, _)| !blocks.knows(f));
     for (f, before) in edited.iter().filter(|(f, _)| blocks.knows(f)) {
-        for e in blocks.edits(f, before, m.now(f).as_deref()) {
+        for e in blocks.edits(f, before, change.text_now(&dir, f).as_deref()) {
             let how = e.kind;
             if e.support {
                 support.push(at_file(f, format!("test support `{}` was {how}", e.key), Severity::Advice));

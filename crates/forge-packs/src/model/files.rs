@@ -636,8 +636,8 @@ pub struct Forbidden {
     pub copy_of: Option<CopyOf>,
     /// Where a finding is placed; absent: at the file.
     pub at: Option<Placement>,
-    /// Files whose change asks the set's files below their directory.
-    pub depends_on: Option<FilePatterns>,
+    /// A name beside each file, which git does not ignore: the finding is there.
+    pub unignored_sibling: Option<LiteralPath>,
     /// The message.
     pub says: Says<Forbade>,
 }
@@ -713,8 +713,6 @@ pub enum Placement {
     Directory,
     /// The shallowest directory holding one of these files.
     Marker(Vec<LiteralPath>),
-    /// The sibling of this name, where git does not ignore it.
-    Sibling(LiteralPath),
 }
 
 /// `related` (04.63).
@@ -722,8 +720,6 @@ pub enum Placement {
 pub struct Related {
     /// Its files; absent: the rule's files.
     pub files: Option<FilePatterns>,
-    /// Name globs.
-    pub named: Option<FilePatterns>,
     /// How names are read.
     pub names: Names,
     /// The related files.
@@ -732,8 +728,6 @@ pub struct Related {
     pub package: Vec<LiteralPath>,
     /// What the related files hold.
     pub asks: RelatedAsks,
-    /// Comment lines of the related files left out.
-    pub comments: bool,
 }
 
 /// The related files of a file.
@@ -755,12 +749,10 @@ pub enum RelatedFiles {
 pub enum RelatedAsks {
     /// Every name the file declares.
     Names(Says<Lacking>),
-    /// A mention of the file.
+    /// A mention of the file, where the first related file has one of another file of the set.
     Mention {
         /// The mention.
         text: Template<OwnPath>,
-        /// Only where the first related file names another file of the set.
-        established: bool,
         /// The message.
         says: Says<Unmentioned>,
     },
@@ -773,10 +765,6 @@ pub struct Names {
     /// The sources, the first that applies read.
     #[schemars(length(min = 1))]
     pub(crate) first: Vec<NameSource>,
-    /// Only names the base did not have.
-    pub(crate) new: Option<True>,
-    /// Patterns of names the base had.
-    pub(crate) known: Option<Vec<Pattern>>,
 }
 
 /// A source of names: captures of `pattern`, within blocks, or each block's first group holding `has`.
@@ -824,25 +812,14 @@ impl NameSource {
 }
 
 impl Names {
-    /// The names a file declares now, by the first source that applies, each once; with `new`, those its base copy
-    /// (`None`: it had none) did not have, by any source or `known`.
+    /// The names a file declares now, by the first source that applies, each once, but those its base copy (`None`: it
+    /// had none) had by any source.
     pub fn names(&self, now: &str, base: Option<&str>) -> Vec<(String, u32)> {
         let lines: Vec<&str> = now.lines().collect();
         let found = self.first.iter().find_map(|s| s.names(&lines)).unwrap_or_default();
-        let mut seen = std::collections::BTreeSet::new();
-        let mut names: Vec<(String, u32)> = found.into_iter().filter(|(n, _)| seen.insert(n.clone())).collect();
-        if self.new.is_some() {
-            let then = base.map(|b| self.had(b)).unwrap_or_default();
-            names.retain(|(n, _)| !then.contains(n));
-        }
-        names
-    }
-
-    /// The names a base copy had, by any source or `known`.
-    fn had(&self, base: &str) -> std::collections::BTreeSet<String> {
-        let lines: Vec<&str> = base.lines().collect();
-        let by_source = self.first.iter().filter_map(|s| s.names(&lines)).flatten().map(|(n, _)| n);
-        let known = self.known.iter().flatten().flat_map(|k| lines.iter().flat_map(|l| k.firsts(l)));
-        by_source.chain(known.map(str::to_owned)).collect()
+        let then: Vec<&str> = base.map(|b| b.lines().collect()).unwrap_or_default();
+        let had = self.first.iter().filter_map(|s| s.names(&then)).flatten().map(|(n, _)| n);
+        let mut seen: std::collections::BTreeSet<String> = had.collect();
+        found.into_iter().filter(|(n, _)| seen.insert(n.clone())).collect()
     }
 }

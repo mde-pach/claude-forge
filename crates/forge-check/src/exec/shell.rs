@@ -28,31 +28,16 @@ const SKIP_STATUS: i32 = 77;
 const FOUND_STATUS: i32 = 1;
 
 /// Runs a shell action.
-pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: &Script, budget: Budget<'_>) -> Performed {
+pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: &Script, budget: Budget<'_>) -> Result<Performed, Skip> {
     let Budget { files, timeout, own } = budget;
-    let text = match expand(exec, job, script, files) {
-        Ok(t) => t,
-        Err(skip) => {
-            return Performed { ended: Ended::Skipped(skip), command: String::new(), notes: Vec::new() };
-        }
-    };
+    let text = expand(exec, job, script, files)?;
     let command = command_line(&job.unit.dir, &text);
-    let path = match tool_path(exec, job, &script.path) {
-        Ok(p) => p,
-        Err(skip) => {
-            return Performed { ended: Ended::Skipped(skip), command, notes: Vec::new() };
-        }
-    };
+    let path = tool_path(exec, job, &script.path)?;
     let inv = exec.env.iter().fold(
         Invocation::new("sh").arg("-c").arg(&text).cwd(exec.unit_dir(&job.unit.dir)).env("PATH", path).timeout(timeout),
         |inv, (name, value)| inv.env(name, value),
     );
-    let out = match exec.world.proc.run(&inv) {
-        Ok(o) => o,
-        Err(e) => {
-            return Performed { ended: Ended::Skipped(Skip::CouldNotStart(e.to_string())), command, notes: Vec::new() };
-        }
-    };
+    let out = exec.world.proc.run(&inv).map_err(|e| Skip::CouldNotStart(e.to_string()))?;
     let stdout = out.stdout_text();
     let both = format!("{stdout}{}", out.stderr_text());
     let ended = match out.status {
@@ -99,7 +84,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: &Script, budget: Budge
             Ended::Failed(super::action::failure(job, format!("the shell command exited {status} ({why})")))
         }
     };
-    Performed { ended, command, notes: Vec::new() }
+    Ok(Performed { ended, command, notes: Vec::new() })
 }
 
 /// The findings of a shell command's output (04.74): `path:line[:col] message` lines, and `path: message` lines whose

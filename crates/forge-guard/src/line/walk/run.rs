@@ -170,7 +170,7 @@ enum Nested {
 /// The text a pipeline stage writes, when the line holds it: a command fed a heredoc or here-string and given no
 /// argument passes it on (`cat <<EOF | sh`); `echo` prints its arguments.
 fn piped_text(prev: &SimpleCommand) -> Option<String> {
-    let pe = prev.effective()?;
+    let pe = prev.effective?;
     if prev.name_at(pe) == builtins::ECHO {
         let args: Vec<&str> =
             prev.words[pe + 1..].iter().map(|w| w.text.as_str()).skip_while(|w| is_option(w)).collect();

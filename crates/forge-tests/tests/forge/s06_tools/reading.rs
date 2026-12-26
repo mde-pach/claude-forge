@@ -478,11 +478,11 @@ fn s06_83_b_new_file_advice_makes_a_new_finding_about_a_file_the_base_did_not_ha
 }
 
 #[test]
-fn s06_83_c_a_fix_that_reports_says_what_is_new_as_the_lint_does() {
+fn s06_83_c_a_fix_with_findings_says_what_is_new_as_the_lint_does() {
     let p = Project::new();
     let mut rule = run_rule("gg", "lint");
     rule["enforce"][0]["on_files"] = json!({"run": "gg/lint", "only_new": true, "new_file": "advice"});
-    rule["fix"] = json!({"run": "gg/lint", "reports": true});
+    rule["fix"] = json!({"run": "gg/lint"});
     p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", rule));
     p.file("app.txt", "x\n").commit("init");
     p.apply();

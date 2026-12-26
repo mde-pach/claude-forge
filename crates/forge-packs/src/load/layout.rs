@@ -33,18 +33,6 @@ impl Kind {
 /// One item's file, with a setup's templates.
 pub(crate) type ItemFiles<'a> = Vec<(&'a String, &'a TreeFile, Option<&'a BTreeMap<String, TreeFile>>)>;
 
-/// The files of `kind` among `items` (by stem or id path) and `setups`.
-fn files_of<'a>(
-    kind: Kind,
-    items: &'a BTreeMap<Kind, BTreeMap<String, TreeFile>>,
-    setups: &'a BTreeMap<String, SetupDir>,
-) -> ItemFiles<'a> {
-    match kind {
-        Kind::Setup => setups.iter().map(|(name, s)| (name, &s.file, Some(&s.templates))).collect(),
-        _ => items.get(&kind).into_iter().flatten().map(|(stem, f)| (stem, f, None)).collect(),
-    }
-}
-
 /// A setup's directory: its `setup.yaml` and its templates.
 #[derive(Debug, Clone)]
 pub(crate) struct SetupDir {
@@ -58,36 +46,31 @@ pub(crate) struct PackDir {
     pub(crate) origin: Origin,
     pub(crate) pack: TreeFile,
     pub(crate) ecosystem: Option<TreeFile>,
-    /// By kind, then file stem.
-    pub(crate) items: BTreeMap<Kind, BTreeMap<String, TreeFile>>,
-    /// By setup name.
-    pub(crate) setups: BTreeMap<String, SetupDir>,
+    pub(crate) items: ItemDirs,
 }
 
 impl PackDir {
     fn new(origin: Origin, pack: TreeFile) -> PackDir {
-        PackDir { origin, pack, ecosystem: None, items: BTreeMap::new(), setups: BTreeMap::new() }
-    }
-
-    /// Its files of `kind`, by stem.
-    pub(crate) fn files(&self, kind: Kind) -> ItemFiles<'_> {
-        files_of(kind, &self.items, &self.setups)
+        PackDir { origin, pack, ecosystem: None, items: ItemDirs::default() }
     }
 }
 
-/// The project layer: `.forge/<kind>/…` outside `packs/`.
+/// The item files of a pack, or of the project layer (`.forge/<kind>/…` outside `packs/`).
 #[derive(Debug, Clone, Default)]
-pub(crate) struct Layer {
-    /// By kind, then id path (`rules/python/x.yaml` → `python/x`).
-    pub(crate) items: BTreeMap<Kind, BTreeMap<String, TreeFile>>,
-    /// By id path.
+pub(crate) struct ItemDirs {
+    /// By kind, then file stem; in the layer, id path (`rules/python/x.yaml` → `python/x`).
+    pub(crate) by_kind: BTreeMap<Kind, BTreeMap<String, TreeFile>>,
+    /// By setup name; in the layer, id path.
     pub(crate) setups: BTreeMap<String, SetupDir>,
 }
 
-impl Layer {
-    /// Its files of `kind`, by id path.
+impl ItemDirs {
+    /// Those of `kind`, by stem or id path.
     pub(crate) fn files(&self, kind: Kind) -> ItemFiles<'_> {
-        files_of(kind, &self.items, &self.setups)
+        match kind {
+            Kind::Setup => self.setups.iter().map(|(name, s)| (name, &s.file, Some(&s.templates))).collect(),
+            _ => self.by_kind.get(&kind).into_iter().flatten().map(|(stem, f)| (stem, f, None)).collect(),
+        }
     }
 }
 
@@ -95,14 +78,14 @@ impl Layer {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Layout {
     pub(crate) packs: BTreeMap<PackId, PackDir>,
-    pub(crate) layer: Layer,
+    pub(crate) layer: ItemDirs,
 }
 
 impl Layout {
     /// Every setup's templates.
     pub(crate) fn templates(&self) -> Vec<&TreeFile> {
-        let setups = self.packs.values().flat_map(|p| p.setups.values()).chain(self.layer.setups.values());
-        setups.flat_map(|s| s.templates.values()).collect()
+        let places = self.packs.values().map(|p| &p.items).chain([&self.layer]);
+        places.flat_map(|i| i.setups.values()).flat_map(|s| s.templates.values()).collect()
     }
 
     pub(crate) fn read(inputs: &Inputs, issues: &mut Issues) -> Layout {
@@ -123,7 +106,7 @@ impl Layout {
 fn tools_in_their_packs(layout: &mut Layout, issues: &mut Issues) {
     let homes: BTreeMap<String, PackId> = layout.packs.keys().map(|id| (id.last().to_owned(), id.clone())).collect();
     for (pack, dir) in &mut layout.packs {
-        let Some(tools) = dir.items.get_mut(&Kind::Tool) else {
+        let Some(tools) = dir.items.by_kind.get_mut(&Kind::Tool) else {
             continue;
         };
         tools.retain(|stem, file| match homes.get(stem).filter(|home| *home != pack) {
@@ -151,7 +134,7 @@ fn split_project(tree: &FileTree) -> (BTreeMap<String, TreeFile>, Vec<(String, T
 }
 
 /// The project layer's files: items by kind and id path, and setups (02 Layout).
-fn read_layer(files: Vec<(String, TreeFile)>, layer: &mut Layer, issues: &mut Issues) {
+fn read_layer(files: Vec<(String, TreeFile)>, layer: &mut ItemDirs, issues: &mut Issues) {
     let mut setup_files: Vec<(Vec<String>, TreeFile)> = Vec::new();
     for (path, file) in files {
         let segs: Vec<&str> = path.split('/').collect();
@@ -162,7 +145,7 @@ fn read_layer(files: Vec<(String, TreeFile)>, layer: &mut Layer, issues: &mut Is
             continue;
         }
         match layer_item((dir, kind), rest) {
-            Ok(id) => _ = layer.items.entry(kind).or_default().insert(id, file),
+            Ok(id) => _ = layer.by_kind.entry(kind).or_default().insert(id, file),
             Err(message) => issues.error(&file.file, "", message),
         }
     }

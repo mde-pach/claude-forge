@@ -171,7 +171,14 @@ config:
   create: ruff.toml
   extends: {key: extend}
   starts_with: {lint: {select: [E4, E7, E9, F]}}
-  codes: {on_at: lint.extend-select+, hidden_by: lint.select}
+  codes:
+    on_at: lint.extend-select+
+    hidden_by: lint.select
+    selected_by: [lint.select|select, lint.extend-select|extend-select]
+    all: ALL
+    by_default:
+      0.1.4: [E4, E7, E9, F]
+      0.17.0: [A004, AIR101, …]
   flag: --config
 ```
 
@@ -188,6 +195,8 @@ config:
 - `codes` says where a code is switched on: a key path that holds `{code}` or a named group of the entry's `code` pattern
   (`rules.{code}`), written with the first level of `on_when`; or a list, with `+` at its end, that the code is added to.
   `options_at` is the place of a code's options, `hidden_by` a key that replaces the list when the project sets it.
+  `selected_by`, `all` and `by_default` say which codes a config selects, itself or, by release, when it names none: a
+  rule that keeps a config from being loosened asks it (`only_if`).
 - `flag` and `variable` are how the tool is given a config file: Forge's layer, or a person's own
   (`.forge/personal/tools/`).
 

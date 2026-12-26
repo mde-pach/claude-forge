@@ -172,11 +172,6 @@ impl Pin {
 }
 
 impl PinFile {
-    /// Whether it is a download, not the tool's `package`.
-    pub(crate) fn is_download(&self) -> bool {
-        self.url.is_some()
-    }
-
     /// Where the pin comes from: its downloads, else the tool's `package`; `None` with neither.
     pub(crate) fn source(&self, package: Option<&PackageOf>) -> Option<PinSource> {
         match &self.url {

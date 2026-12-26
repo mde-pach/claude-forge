@@ -16,7 +16,7 @@ pub(super) struct Doc {
     pub(super) value: Value,
 }
 
-/// The first of `s`'s file that exists, at its key, of its kind, through its steps; `None` when it gives nothing.
+/// The first of `s`'s file that exists, at its key, through its steps; `None` when it gives nothing.
 pub(super) fn read_source(s: &Source, files: &RepoFiles) -> Option<Doc> {
     if let Some(path) = &s.exists {
         let exists = files.contains(path) || files.holds_dir(path);
@@ -29,9 +29,6 @@ pub(super) fn read_source(s: &Source, files: &RepoFiles) -> Option<Doc> {
         None if s.even_empty => Value::Object(serde_json::Map::new()),
         None => return None,
     };
-    if s.is.is_some_and(|k| !k.is(&value)) {
-        return None;
-    }
     if s.steps.is_empty() {
         return Some(Doc { file: file.clone(), value });
     }
@@ -52,16 +49,7 @@ fn items(v: &Value) -> Vec<String> {
 pub(super) struct Failed;
 
 /// A value's items as read from `doc` (before its default).
-pub(super) fn read_value(
-    files: &RepoFiles,
-    doc: &Doc,
-    spec: &RoleValue,
-    notes: &mut Vec<String>,
-) -> Result<Vec<String>, Failed> {
-    let own = spec.from.as_ref().map(|s| read_source(s, files));
-    let Some(doc) = own.as_ref().map_or(Some(doc), Option::as_ref) else {
-        return Ok(Vec::new());
-    };
+pub(super) fn read_value(doc: &Doc, spec: &RoleValue, notes: &mut Vec<String>) -> Result<Vec<String>, Failed> {
     let Some(raw) = spec.key.as_ref().map_or_else(|| Some(doc.value.clone()), |k| k.value(&doc.value)) else {
         return Ok(Vec::new());
     };

@@ -121,6 +121,21 @@ fn s03_43_b_a_role_set_gives_the_hook_and_check_the_same_test_files() {
         .context_lacks("tests/test_math.py test \"test_add\" was changed");
 }
 
+/// Sqitch keeps its plan and its deploy scripts in the `core.top_dir` of `sqitch.conf` (the root when it names none):
+/// the project is one of SQL migrations, and those scripts are its files.
+#[test]
+fn s03_43_c_sqitch_migrations_are_found_in_the_top_dir_its_config_names() {
+    for (conf, dir) in [("[core]\n\tengine = pg\n\ttop_dir = db\n", "db/"), ("[core]\n\tengine = pg\n", "")] {
+        let p = Project::new();
+        p.file("sqitch.conf", conf).file(&format!("{dir}sqitch.plan"), "%project=shop\n");
+        let script = format!("{dir}deploy/orders.sql");
+        p.file(&script, "CREATE TABLE orders (id bigint PRIMARY KEY);\n").commit("init").branch("add-paid");
+        p.file(&script, "CREATE TABLE orders (id bigint PRIMARY KEY, paid boolean);\n").stage_all();
+
+        assert_eq!(p.check_changed().finding_paths("sql/applied-migrations"), [script.as_str()], "{conf}");
+    }
+}
+
 /// 04.72: a test file the turn deletes is a test file still.
 #[test]
 fn s04_72_the_tests_of_a_deleted_test_file_are_reported() {
@@ -156,12 +171,12 @@ fn s03_62_role_globs_are_relative_to_the_unit() {
 /// a non-repository value does.
 fn configured_role(invalid: &str) -> Value {
     role(json!({
+        "files": ["default/**"],
         "config": [{
             "from": {"file": "acme.toml", "key": "acme"},
             "values": {"dirs": {"key": "dirs", "invalid": invalid, "note": "{value} is not in the repository"}},
             "patterns": ["{dirs}/**"],
             "needs": ["dirs"],
-            "otherwise": ["default/**"],
         }],
     }))
 }
@@ -190,23 +205,48 @@ fn s03_46_a_tool_config_is_read_as_data() {
 
 #[test]
 fn s03_47_a_value_outside_the_repository_is_dropped_or_fails_its_part() {
-    let p = configured_project("drop", r#"["/etc", "../elsewhere", "spec"]"#);
+    let p = Project::new();
+    let mut configured = configured_role("drop");
+    configured["part_of"] = json!(["umbrella"]);
+    p.pack(
+        &Pack::new("acme")
+            .role("umbrella", role(json!({})))
+            .role("configured", configured)
+            .rule("in-configured", in_role("configured", "default/a.txt"))
+            .rule("in-umbrella", in_role("umbrella", "default/a.txt")),
+    );
+    p.file("acme.toml", "[acme]\ndirs = [\"/etc\", \"../elsewhere\", \"spec\"]\n");
     p.file("spec/a.txt", "MARK\n").file("default/a.txt", "MARK\n");
     assert_eq!(p.check().finding_paths("acme/in-configured"), ["spec/a.txt"]);
     let status = p.status_json();
-    let role = status["roles"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .find(|r| r["role"] == "configured")
-        .cloned()
-        .unwrap_or_default();
     let said = json!({"kind": "config", "about": null, "text": "/etc is not in the repository"});
-    assert!(role["notes"].as_array().is_some_and(|notes| notes.contains(&said)), "{role:#}");
+    for name in ["configured", "umbrella"] {
+        let role = status["roles"].as_array().into_iter().flatten().find(|r| r["role"] == name).cloned();
+        let notes = role.as_ref().and_then(|r| r["notes"].as_array());
+        assert!(notes.is_some_and(|notes| notes.contains(&said)), "{name}: {role:#?}");
+    }
 
     let q = configured_project("fail", r#"["/etc", "spec"]"#);
     q.file("spec/a.txt", "MARK\n").file("default/a.txt", "MARK\n");
     assert_eq!(q.check().finding_paths("acme/in-configured"), ["default/a.txt"]);
+}
+
+/// A part's `nearest` manifests: the ones of vendored directories are not the project's.
+#[test]
+fn s03_44_the_nearest_manifest_selects_its_directory_down_to_the_next() {
+    let nearest = json!({"nearest": {"file": "acme.toml", "skip": ["libs"], "key": "kind", "equals": "app"}, "patterns": ["{dir}/**/*.txt"]});
+    let p = Project::new();
+    p.pack(
+        &Pack::new("acme")
+            .role("apps", role(json!({"files": ["apps/*.txt"], "config": [nearest]})))
+            .rule("in-apps", in_role("apps", "apps/a.txt")),
+    );
+    for (dir, kind) in [("one", "app"), ("one/inner", "other"), ("two", "other"), ("two/libs/x", "app")] {
+        p.file(&format!("{dir}/acme.toml"), &format!("kind = \"{kind}\"\n")).file(&format!("{dir}/a.txt"), "MARK\n");
+    }
+    p.file("one/deep/b.txt", "MARK\n");
+
+    assert_eq!(p.check().finding_paths("acme/in-apps"), ["one/a.txt", "one/deep/b.txt"]);
 }
 
 #[test]

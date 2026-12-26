@@ -116,8 +116,6 @@ pub struct Migration {
     pub(crate) to: String,
     /// Where the project is on `from`.
     pub(crate) when: Condition<Plan>,
-    /// The tools its norm is about; a move is not gated by a span (it is for the releases outside it too).
-    pub(crate) tools: Vec<ToolId>,
     /// The move.
     pub(crate) guide: crate::model::tool_release::Guide,
 }
@@ -414,7 +412,8 @@ impl RunCheck {
 }
 
 /// One enforcement of a rule.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, strum::IntoStaticStr)]
+#[strum(serialize_all = "kebab-case")]
 pub enum Enforcement {
     /// `ast-grep`.
     AstGrep(AstGrep),
@@ -467,14 +466,7 @@ impl Enforcement {
 
     /// Its name as written (`ast-grep`, `grep`, `tool`, `settings`, `files`, `run`).
     pub fn kind(&self) -> &'static str {
-        match self {
-            Enforcement::AstGrep(_) => "ast-grep",
-            Enforcement::Grep(_) => "grep",
-            Enforcement::Tool(_) => "tool",
-            Enforcement::Settings(_) => "settings",
-            Enforcement::Files(_) => "files",
-            Enforcement::Run(_) => "run",
-        }
+        self.into()
     }
 
     /// The step of a check run its jobs belong to (08.19); `None` for a `tool` enforcement, which runs nothing by
@@ -622,15 +614,9 @@ impl Step {
 pub struct Fix {
     /// What applies it.
     pub apply: Action,
-    /// Its result is the rule's lint result after an edit (`reports: true`, 04.81).
+    /// Its result is the rule's lint result after an edit: its operation has `findings`, and the rule's lint on files is
+    /// the same tool's (04.81).
     pub reports: bool,
-}
-
-impl Fix {
-    /// Its actions.
-    pub(crate) fn actions(&self) -> impl Iterator<Item = &Action> {
-        std::iter::once(&self.apply)
-    }
 }
 
 /// A rule test case.
@@ -702,7 +688,7 @@ impl Rule {
     /// Every tool it runs: its enforcements', its fix's.
     pub fn tools_run(&self) -> impl Iterator<Item = &ToolId> {
         let enforced = self.enforce.iter().flat_map(Enforcement::tools);
-        enforced.chain(self.fix.iter().flat_map(Fix::actions).flat_map(Action::tools))
+        enforced.chain(self.fix.iter().flat_map(|f| f.apply.tools()))
     }
 
     /// Every tool it runs or is about: those it runs, and its `tools` (06.158).
@@ -712,7 +698,7 @@ impl Rule {
 
     /// Every action it runs: its `run` enforcements' and its fix's.
     pub fn actions(&self) -> impl Iterator<Item = &Action> {
-        self.enforce.iter().flat_map(Enforcement::actions).chain(self.fix.iter().flat_map(Fix::actions))
+        self.enforce.iter().flat_map(Enforcement::actions).chain(self.fix.iter().map(|f| &f.apply))
     }
 }
 
@@ -949,7 +935,8 @@ pub struct EntryRule {
 }
 
 /// One test case of a catalogue (05.106).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct CatalogueCase {
     /// The files written, by repository path.
     pub files: BTreeMap<String, String>,

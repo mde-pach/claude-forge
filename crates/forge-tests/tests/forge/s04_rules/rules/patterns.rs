@@ -232,14 +232,14 @@ fn s04_35_says_gives_the_message_with_groups_once_per_distinct_message() {
 }
 
 #[test]
-fn s04_36_unless_drops_a_match_by_its_group() {
+fn s04_36_unless_key_drops_a_match_whose_group_is_a_key() {
     let p = Project::new();
     p.pack(&Pack::new("acme").data("acme-allowed", json!({"okname": {"note": "allowed"}})).rule(
         "calls",
         grep_entry_rule(
             "No calls.",
             json!({"table": "acme-allowed", "patterns": [
-                {"pattern": "use (\\w+)", "says": "use {1}", "unless": {"group": 1}},
+                {"pattern": "use (\\w+)", "says": "use {1}", "unless_key": 1},
             ]}),
         ),
     ));
@@ -305,19 +305,29 @@ fn s04_40_records_report_installs_as_the_guard_reads_them() {
     p.pack(&records_pack(json!({
         "records": "acme-script",
         "key": ["RUN"],
-        "installs": {"which": "unlocked", "says": {
-            "option": "{command}: add {options}",
-            "instead": "{command}: use {instead}",
+        "installs": {
+            "any": "{command} installs",
+            "unlocked": "{command}: use {locked}",
             "packages": "{command}: declare packages in the manifest",
-        }},
+        },
     })));
-    p.file("build.script", "FROM node\nRUN npm ci\nRUN npm install\n");
+    p.file("build.script", "FROM node\nRUN npm ci && npm install\nRUN npm install left-pad\nRUN uv sync --no-dev\n");
 
     let run = p.check();
     let findings = run.findings_of("acme/script");
-    assert_eq!(findings.len(), 1, "{run:?}");
-    assert_eq!(findings[0]["line"], 3);
-    assert!(findings[0]["message"].as_str().unwrap_or("").starts_with("npm install: "), "{run:?}");
+    let said: Vec<_> = findings.iter().map(|f| (&f["line"], f["message"].as_str().unwrap_or_default())).collect();
+    assert_eq!(
+        said,
+        [
+            (&json!(2), "npm ci installs"),
+            (&json!(2), "npm install: use npm ci"),
+            (&json!(3), "npm install left-pad installs"),
+            (&json!(3), "npm install left-pad: declare packages in the manifest"),
+            (&json!(4), "uv sync --no-dev installs"),
+            (&json!(4), "uv sync --no-dev: use uv sync --locked or --frozen"),
+        ],
+        "{run:?}"
+    );
 }
 
 #[test]

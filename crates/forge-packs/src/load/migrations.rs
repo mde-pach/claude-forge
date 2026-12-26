@@ -34,18 +34,12 @@ fn uses(package: &PackageOf, range: Option<&VersionRange>) -> Node {
     Node::Atom(Atom::Dep { packages: vec![on], places: Places::default() })
 }
 
-fn plan(node: Node) -> Condition<Plan> {
-    // dependency atoms are plan-time (03.6)
-    Condition::of(node)
-}
-
 /// The moves a tool file declares: to its `preferred` tool, and from its older releases.
 fn of_tool(tool: &Tool, tools: &BTreeMap<ToolId, Tool>, issues: &mut Issues) -> Vec<Move> {
     let Some(pack) = tool.provenance.owner.pack().cloned() else { return Vec::new() };
     let mut out = Vec::new();
     let mut push = |name: String, from: String, to: String, when: Condition<Plan>, guide: &Guide| {
-        // not gated by the tool's span (06.158): the move is for the releases outside it too
-        let migration = Migration { name, from, to, when, tools: Vec::new(), guide: guide.clone() };
+        let migration = Migration { name, from, to, when, guide: guide.clone() };
         out.push(Move { pack: pack.clone(), migration, provenance: tool.provenance.clone() });
     };
     let declares = tool.preferred.is_some() || tool.releases.as_ref().is_some_and(|r| r.moves().next().is_some());
@@ -66,12 +60,12 @@ fn of_tool(tool: &Tool, tools: &BTreeMap<ToolId, Tool>, issues: &mut Issues) -> 
             None => uses(package, None),
         };
         let name = format!("{}-to-{}", tool.id, p.tool);
-        push(name, tool.id.to_string(), p.tool.to_string(), plan(when), &p.guide);
+        push(name, tool.id.to_string(), p.tool.to_string(), Condition::of(when), &p.guide);
     }
     let Some(releases) = &tool.releases else { return out };
     let Some(newest) = releases.sources.keys().next_back() else { return out };
     for (from, to, guide) in releases.moves() {
-        let when = plan(uses(package, Some(&VersionRange::span(from, Some(to)))));
+        let when = Condition::of(uses(package, Some(&VersionRange::span(from, Some(to)))));
         let (name, old) = match from {
             Some(from) => (label(from), format!("{} {from} to before {to}", tool.id)),
             None => (format!("before-{}", to.major()), format!("{} before {to}", tool.id)),
@@ -146,7 +140,8 @@ pub(crate) fn desugar(
                     m.to,
                 ),
                 when: m.when,
-                tools: m.tools,
+                // not gated by the tool's span (06.158): the move is for the releases outside it too
+                tools: Vec::new(),
             });
         }
     }

@@ -10,22 +10,6 @@ pub(crate) use forge_tests::report::{
 };
 use forge_tests::{Project, Value, json};
 
-/// The bundled tool `id` without what only a bundled one may say (its pin and its servers), nor its operations' `served`
-/// (which name them): what a project pack may hold to replace it.
-pub(crate) fn bundled_for_a_project(id: &str) -> Value {
-    let mut tool = bundled_tool(id);
-    let fields = tool.as_object_mut().expect("a tool is a map");
-    for bundled_only in ["pin", "on_path_when", "installer", "language_server", "mcp"] {
-        fields.remove(bundled_only);
-    }
-    for op in fields.get_mut("operations").and_then(Value::as_object_mut).into_iter().flat_map(|o| o.values_mut()) {
-        if let Some(op) = op.as_object_mut() {
-            op.remove("served");
-        }
-    }
-    tool
-}
-
 /// ruff's replacement whose code S307 is listed since 99.0.0, a release newer than any installed.
 pub(crate) fn ruff_s307_too_new() -> Value {
     let mut ruff = bundled_for_a_project(RUFF);

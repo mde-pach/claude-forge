@@ -40,14 +40,14 @@ impl Eval<'_> {
     pub(super) fn must(&mut self, c: &Check, must: &Must, missing_fails: bool) {
         let tree = self.tree;
         let now = self.fails(c, must, missing_fails, Side::Now);
-        let base = if tree.whole() { Vec::new() } else { self.fails(c, must, missing_fails, Side::Base) };
+        let base = if tree.exec.whole() { Vec::new() } else { self.fails(c, must, missing_fails, Side::Base) };
         // where one file is chosen, the base may have chosen another
         let each = matches!(self.settings.places, Places::Files(_));
         let key = |(file, what, _): &Failed| (each.then(|| file.clone()), what.clone());
         let before: BTreeSet<_> = base.iter().map(key).collect();
         for f in now {
             let placed = f.2.location.as_ref().map_or("", |l| l.path.as_str());
-            if tree.whole() || tree.exec.coverage.created(placed) || !before.contains(&key(&f)) {
+            if tree.exec.whole() || tree.exec.coverage.created(placed) || !before.contains(&key(&f)) {
                 self.findings.push(f.2);
             }
         }
@@ -210,7 +210,7 @@ fn lasts(value: &Value, unit: Option<u64>, text: bool) -> Option<u64> {
 /// The names `listed` lists in `docs`, each with the key path that lists it, the first in order.
 fn names(listed: &ListedIn, docs: &[Value]) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
-    for doc in docs.iter().filter(|doc| !listed.unless.as_ref().is_some_and(|w| w.holds(doc))) {
+    for doc in docs {
         for key in &listed.keys {
             for m in key.matches(doc) {
                 for name in listed_names(key, &m) {

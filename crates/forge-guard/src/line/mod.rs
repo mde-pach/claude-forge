@@ -199,15 +199,10 @@ pub struct SimpleCommand {
     /// How deep in nested scripts it is (0: the line itself).
     pub depth: u32,
     /// The command its wrappers run: the last wrapper position, before any runner.
-    pub(crate) effective: Option<usize>,
+    pub effective: Option<usize>,
 }
 
 impl SimpleCommand {
-    /// The command its wrappers run (the last wrapper position, before any runner).
-    pub fn effective(&self) -> Option<usize> {
-        self.effective
-    }
-
     /// The basename of the word at `i` (`/usr/bin/git` → `git`).
     pub fn name_at(&self, i: usize) -> &str {
         self.words.get(i).map_or("", |w| name_of(&w.text))

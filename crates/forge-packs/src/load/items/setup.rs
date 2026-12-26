@@ -18,14 +18,14 @@ use crate::model::setup::{AddLines, SetValues, ValuePath};
 use crate::wire::call::Call;
 use crate::wire::{capability as wc, setup as ws};
 
-pub(super) fn capability(id: CapabilityId, f: &Found, w: wc::CapabilityFile, ctx: &mut Ctx<'_>) -> Option<Capability> {
+pub(super) fn capability(id: CapabilityId, f: &Found, w: wc::CapabilityFile, ctx: &mut Ctx<'_>) -> Capability {
     let file = &f.file.file.clone();
     let when = ctx.plan(w.when.as_ref(), file, "/when".into(), Site::Capability);
     let mut yields_to = Vec::new();
     for (i, y) in w.yields_to.iter().flatten().enumerate() {
         yields_to.extend(ctx.resolve::<CapabilityId>(y, file, ptr("/yields_to", i)));
     }
-    Some(Capability {
+    Capability {
         offer: Offer {
             id,
             description: w.description,
@@ -39,10 +39,10 @@ pub(super) fn capability(id: CapabilityId, f: &Found, w: wc::CapabilityFile, ctx
         when,
         replaces: w.replaces.iter().flatten().filter_map(|r| CapabilityId::parse(r).ok()).collect(),
         moves: None,
-    })
+    }
 }
 
-pub(super) fn setup(id: SetupId, (f, w): (&Found, ws::SetupFile), env: &Env<'_>, ctx: &mut Ctx<'_>) -> Option<Setup> {
+pub(super) fn setup(id: SetupId, (f, w): (&Found, ws::SetupFile), env: &Env<'_>, ctx: &mut Ctx<'_>) -> Setup {
     let file = &f.file.file;
     let here = Here { owner: &f.owner, file, env };
     let when = ctx.run(w.when.as_ref(), file, "/when".into(), Site::Setup);
@@ -73,7 +73,7 @@ pub(super) fn setup(id: SetupId, (f, w): (&Found, ws::SetupFile), env: &Env<'_>,
         };
         ctx.issues.error(file, ptr(&ptr("/actions", i), "add"), why);
     }
-    Some(Setup {
+    Setup {
         id,
         provenance: f.provenance(),
         title: w.title,
@@ -84,7 +84,7 @@ pub(super) fn setup(id: SetupId, (f, w): (&Found, ws::SetupFile), env: &Env<'_>,
         templates: templates(f, ctx),
         replaces: w.replaces.iter().flatten().filter_map(|r| SetupId::parse(r).ok()).collect(),
         adds_to,
-    })
+    }
 }
 
 /// `adds_to`, its ecosystem known.

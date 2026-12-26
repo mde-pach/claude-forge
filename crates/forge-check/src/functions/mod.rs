@@ -10,7 +10,6 @@ use forge_packs::Catalog;
 use forge_packs::model::code::{Builtin, Reads};
 use forge_sdk::Registry;
 use forge_sdk::action::{ActionRequest, ActionResponse, Candidate, Change, Coverage, Location, Nowhere, Severity};
-use forge_sdk::files::FileView;
 
 pub use tests::{ApprovedTests, TestBlocks, TestEdit, TestEditKind};
 
@@ -79,57 +78,6 @@ pub fn register(registry: &mut Registry) {
         };
         (*name, Builtin::Function { reads, review: *review == Review::Yes })
     }));
-}
-
-/// What a function reads of the change: each path unit-relative, its base copy, whether it is still there.
-pub(crate) struct Moments<'r> {
-    request: &'r ActionRequest,
-}
-
-impl<'r> Moments<'r> {
-    fn of(request: &'r ActionRequest) -> Moments<'r> {
-        Moments { request }
-    }
-
-    fn change(&self) -> Option<&'r Change> {
-        match &self.request.change {
-            Coverage::Whole => None,
-            Coverage::Change(c) => Some(c),
-        }
-    }
-
-    /// The unit's files now.
-    fn tree(&self) -> FileView {
-        FileView::new(self.request.unit_dir())
-    }
-
-    /// Its text now.
-    fn now(&self, path: &str) -> Option<String> {
-        match self.change() {
-            Some(c) => c.text_now(&self.request.unit_dir(), path),
-            None => forge_core::fs::read_lossy(&self.tree().path(path).ok()?),
-        }
-    }
-
-    /// Whether it exists now.
-    fn exists(&self, path: &str) -> bool {
-        self.tree().is_file(path)
-    }
-
-    /// Its text at the base, when the base had it; `None` in the full report.
-    fn base(&self, path: &str) -> Option<String> {
-        self.change()?.text_at_base(&self.request.unit_dir(), path)
-    }
-
-    /// Whether the base had it: a changed path the base had, or an unchanged path that exists.
-    fn existed(&self, path: &str) -> bool {
-        self.change().map_or_else(|| self.exists(path), |c| c.existed(&self.request.unit_dir(), path))
-    }
-
-    /// Whether the change changed it.
-    fn changed(&self, path: &str) -> bool {
-        self.change().is_some_and(|c| c.is_changed(path))
-    }
 }
 
 /// A candidate about `file` (unit-relative) as a whole.

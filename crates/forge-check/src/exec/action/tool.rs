@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use forge_core::ids::ToolId;
-use forge_core::output::{Finding, Note, NoteKind};
+use forge_core::output::{Note, NoteKind};
 use forge_core::relpath::{dir_of, name_of};
 use forge_packs::ids::EcosystemId;
 use forge_packs::model::items::Takes;
@@ -16,33 +16,28 @@ use forge_tools::ops::code_on_release;
 use forge_tools::{BoundOp, OpCall};
 
 use super::once::One;
-use super::{Budget, Ended, Keyed, Performed};
+use super::{Budget, Ended, Performed, Readout};
 use crate::exec::{Codes, Exec, Job, ScratchCheck};
 use crate::outcome::Skip;
 
 /// The files of one run of an operation, and the directory it runs from, unit-relative (`""`: the unit's).
 type Group = (Vec<String>, String);
 
-pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, takes: &Takes, budget: Budget<'_>) -> Performed {
+pub(super) fn tool_op(
+    exec: &Exec<'_>,
+    job: &Job<'_>,
+    call: &OpCall,
+    takes: &Takes,
+    budget: Budget<'_>,
+) -> Result<Performed, Skip> {
     let Budget { files, timeout, own } = budget;
-    let bound = match exec.tools.bind(&job.unit.dir, call) {
-        Ok(b) => b,
-        Err(refusal) => return Performed::ended(Ended::Skipped(Skip::Unavailable(refusal.note()))),
-    };
+    let bound = exec.tools.bind(&job.unit.dir, call).map_err(|refusal| Skip::Unavailable(refusal.note()))?;
     let work = exec.scratch_dir(&format!("{}/{}/{}", job.rule.id, call.tool, call.op), &job.unit.dir);
-    let state_dir = match bound.keeps_state().then(|| super::super::shell::state_dir(exec, job)).transpose() {
-        Ok(dir) => dir,
-        Err(skip) => return Performed::ended(Ended::Skipped(skip)),
-    };
-    if bound.reads_base()
-        && let Err(skip) = exec.base_copies()
-    {
-        return Performed::ended(Ended::Skipped(skip));
+    let state_dir = bound.keeps_state().then(|| super::super::shell::state_dir(exec, job)).transpose()?;
+    if bound.reads_base() {
+        exec.base_copies()?;
     }
-    let config = match scratch_config(exec, &bound, &work) {
-        Ok(config) => config,
-        Err(why) => return Performed::ended(Ended::Skipped(Skip::ByAction(why))),
-    };
+    let config = scratch_config(exec, &bound, &work).map_err(Skip::ByAction)?;
     // what the resolution says of the tool in the unit: a declared tool not installed, a provider that gave nothing
     // (06.20, 06.151)
     let about = |t: &String| Note::new(NoteKind::Machine, t.clone()).about(&job.rule.id);
@@ -50,7 +45,7 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, takes: &Tak
     // 06.161: an operation that reads files, with none of them, has nothing to read; run with none, the tool would read
     // the whole tree itself or refuse the command
     let Some(groups) = groups(job, call, bound.decl(), files) else {
-        return Performed { ended: Ended::NothingToRead, command: String::new(), notes };
+        return Ok(Performed { ended: Ended::NothingToRead, command: String::new(), notes });
     };
     let runs: Vec<(Ended, String)> = groups
         .into_iter()
@@ -74,11 +69,7 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, takes: &Tak
     let mut ended = runs.into_iter().map(|(e, _)| e).reduce(Ended::then).unwrap_or(Ended::NothingToRead);
     // Only an operation whose findings say `uninstalled` (a type checker's, 06.82) drops any.
     if let Ended::Read(r) = &mut ended {
-        let machine = drop_uninstalled(exec, job, &bound, &mut r.findings, r.keyed.as_mut());
-        // Every finding was the machine's: the tool's failing exit was theirs too, so the run passes (08.45).
-        if machine.is_some() && r.findings.is_empty() {
-            r.status = 0;
-        }
+        let machine = drop_uninstalled(exec, job, &bound, r);
         notes.append(&mut r.notes);
         notes.extend(machine);
     }
@@ -91,7 +82,7 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, takes: &Tak
         }
     }
     notes.shrink_to_fit();
-    Performed { ended, command, notes }
+    Ok(Performed { ended, command, notes })
 }
 
 /// What is said of the codes the project's config leaves without their plugin (06.60), and whether the rule runs no
@@ -156,45 +147,30 @@ fn groups(job: &Job<'_>, call: &OpCall, op: &Operation, given: &[String]) -> Opt
 
 /// 08.45: a type check's import of a module (06.82) a declared dependency of its tool's ecosystem provides is
 /// the machine's state: it is dropped, and one `machine` note names them.
-fn drop_uninstalled(
-    exec: &Exec<'_>,
-    job: &Job<'_>,
-    bound: &BoundOp,
-    findings: &mut Vec<Finding>,
-    keyed: Option<&mut Keyed>,
-) -> Option<Note> {
+fn drop_uninstalled(exec: &Exec<'_>, job: &Job<'_>, bound: &BoundOp, r: &mut Readout) -> Option<Note> {
     let uninstalled = bound.decl().findings.as_ref()?.uninstalled.as_ref()?;
     let mut dropped: Vec<(String, String)> = Vec::new();
-    let keep: Vec<bool> = findings
-        .iter()
-        .map(|f| {
-            let Some(module) = uninstalled.named(&f.message, "module") else {
-                return true;
+    r.retain(|f| {
+        let Some(module) = uninstalled.named(&f.message, "module") else {
+            return true;
+        };
+        let root = module.split('.').next().unwrap_or(module);
+        let provider = |eco: &EcosystemId| {
+            let eco = eco.as_str();
+            let own = exec.engine.manifests().normalise(eco, root);
+            let modules = exec.catalog.ecosystems().ecosystems.get(eco).map(|e| &e.import_names);
+            let provides = |dist: &&String| match modules.and_then(|m| m.get(*dist)) {
+                Some(modules) => modules.iter().any(|m| m == root),
+                None => **dist == own,
             };
-            let root = module.split('.').next().unwrap_or(module);
-            let provider = |eco: &EcosystemId| {
-                let eco = eco.as_str();
-                let own = exec.engine.manifests().normalise(eco, root);
-                let modules = exec.catalog.ecosystems().ecosystems.get(eco).map(|e| &e.import_names);
-                let provides = |dist: &&String| match modules.and_then(|m| m.get(*dist)) {
-                    Some(modules) => modules.iter().any(|m| m == root),
-                    None => **dist == own,
-                };
-                job.unit.dependencies.get(eco)?.keys().find(provides).cloned()
-            };
-            let Some(dist) = bound.spec().package.as_ref().and_then(|p| provider(&p.ecosystem)) else {
-                return true;
-            };
-            dropped.push((dist, module.to_owned()));
-            false
-        })
-        .collect();
-    let mut kept = keep.iter();
-    findings.retain(|_| kept.next().copied().unwrap_or(true));
-    if let Some(k) = keyed {
-        let mut kept = keep.iter();
-        k.keys.retain(|_| kept.next().copied().unwrap_or(true));
-    }
+            job.unit.dependencies.get(eco)?.keys().find(provides).cloned()
+        };
+        let Some(dist) = bound.spec().package.as_ref().and_then(|p| provider(&p.ecosystem)) else {
+            return true;
+        };
+        dropped.push((dist, module.to_owned()));
+        false
+    });
     dropped.sort();
     dropped.dedup();
     (!dropped.is_empty()).then(|| {

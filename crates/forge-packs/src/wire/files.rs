@@ -117,8 +117,8 @@ pub(crate) struct Forbidden {
     pub(crate) copy_of: Option<CopyOf>,
     /// Where a finding is placed; absent: at the file.
     pub(crate) at: Option<Placement>,
-    /// Files whose change asks the set's files below their directory.
-    pub(crate) depends_on: Option<Vec<String>>,
+    /// A name beside each file, which git does not ignore: the finding is there.
+    pub(crate) unignored_sibling: Option<LiteralPath>,
 }
 
 /// `related` (04.63).
@@ -127,8 +127,6 @@ pub(crate) struct Forbidden {
 pub(crate) struct Related {
     /// Globs and `@role`s; absent: the rule's files.
     pub(crate) files: Option<Vec<String>>,
-    /// Name globs.
-    pub(crate) named: Option<Vec<String>>,
     /// How names are read.
     pub(crate) names: Names,
     /// The related files.
@@ -137,10 +135,6 @@ pub(crate) struct Related {
     pub package: Option<Vec<LiteralPath>>,
     /// The file's mention its related files hold, instead of its names.
     pub(crate) mention: Option<String>,
-    /// The mention is asked only where the first related file names another file of the set.
-    pub(crate) established: Option<True>,
-    /// Comment lines of the related files left out.
-    pub(crate) comments: Option<True>,
 }
 
 /// The related files of a file: path templates, or the set's files sharing a template's value.

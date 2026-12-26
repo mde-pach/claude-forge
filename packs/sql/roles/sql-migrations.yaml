@@ -1,31 +1,3 @@
 description: plain SQL migrations
-files: ["db/migration/**/*.sql", "supabase/migrations/*.sql", "db/migrations/*.sql"]
-config:
-  # Flyway's filesystem: locations replace its default
-  - from:
-      first_existing:
-        # flyway.locations' comma-separated locations, trimmed (blank ones left out)
-        - {file: flyway.conf, steps: [{capture: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}, {capture: '[^,\s](?:[^,]*[^,\s])?'}]}
-        - {file: conf/flyway.conf, steps: [{capture: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}, {capture: '[^,\s](?:[^,]*[^,\s])?'}]}
-        - {file: flyway.toml, key: flyway.locations}
-    values:
-      dirs:
-        # a filesystem: location
-        steps: [{keep: '^filesystem:'}, {replace: ['^filesystem:', '']}]
-        path: repo
-        note: "{source}: location {value} is not a directory of the repository (set files: sql-migrations in forge.yaml)"
-    needs: [dirs]
-    patterns: ["{dirs}/**/*.sql"]
-    otherwise: ["db/migration/**/*.sql"]
-  # Supabase, dbmate
-  - patterns: ["supabase/migrations/*.sql", "db/migrations/*.sql"]
-  # Sqitch: deploy scripts under core.top_dir
-  - from: {exists: sqitch.plan}
-    values:
-      top: {from: {file: sqitch.conf, key: core}, key: top_dir, path: repo, default: ""}
-    patterns: ["{top}/deploy/**/*.sql"]
-  # Atlas: each migration dir
-  - from: atlas.hcl
-    values:
-      dirs: {steps: [{capture: '\bdir\s*=\s*"file://([^"?]+)'}], path: repo, default: [migrations]}
-    patterns: ["{dirs}/*.sql"]
+# Supabase, dbmate; the roles flyway-migrations, sqitch-migrations and atlas-migrations are part of it
+files: ["supabase/migrations/*.sql", "db/migrations/*.sql"]

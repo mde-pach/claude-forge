@@ -193,6 +193,22 @@ pub fn bundled_tool(id: &str) -> Value {
     tool.map(|t| t["value"].clone()).unwrap_or_else(|| panic!("no bundled tool {id}"))
 }
 
+/// The bundled tool `id` without what only a bundled one may say (its pin and its servers), nor its operations' `served`
+/// (which name them): what a project pack may hold to replace it.
+pub fn bundled_for_a_project(id: &str) -> Value {
+    let mut tool = bundled_tool(id);
+    let fields = tool.as_object_mut().expect("a tool is a map");
+    for bundled_only in ["pin", "on_path_when", "installer", "language_server", "mcp"] {
+        fields.remove(bundled_only);
+    }
+    for op in fields.get_mut("operations").and_then(Value::as_object_mut).into_iter().flat_map(|o| o.values_mut()) {
+        if let Some(op) = op.as_object_mut() {
+            op.remove("served");
+        }
+    }
+    tool
+}
+
 /// The pin (`pin.version`) of the bundled tool `id`.
 pub fn bundled_pin(id: &str) -> String {
     let tool = bundled_tool(id);

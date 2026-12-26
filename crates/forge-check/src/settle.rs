@@ -131,11 +131,6 @@ pub struct Settlement {
 }
 
 impl Settlement {
-    /// The findings the agent reads, in run order.
-    pub fn shown(&self) -> impl Iterator<Item = &Finding> {
-        self.settled.iter().filter(|s| s.disposition.shown()).map(|s| &s.finding)
-    }
-
     /// The run status (08.53), before the run policy maps `advice-only`.
     pub fn status(&self) -> RunStatus {
         if self.settled.iter().any(|s| s.disposition == Disposition::Blocks) {

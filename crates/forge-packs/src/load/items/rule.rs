@@ -12,7 +12,6 @@ use crate::model::condition::Site;
 use crate::model::items::{
     Action, Enforcement, Fix, Phase, Rule, RuleCase, RuleTests, Scope, ScopeFiles, Scratch, Takes,
 };
-use crate::model::support::Operation;
 use crate::model::tool_findings::Prepared;
 use crate::model::values::{FilePattern, Polarity};
 use crate::wire::rule as wr;
@@ -25,7 +24,7 @@ pub(super) fn rule(
     env: &Env<'_>,
     setup_refs: &mut Vec<SetupRef>,
     ctx: &mut Ctx<'_>,
-) -> Option<Rule> {
+) -> Rule {
     let file = &f.file.file;
     let here = Here { owner: &f.owner, file, env };
     let scope = scope(w.scope.as_ref(), file, ctx);
@@ -66,7 +65,7 @@ pub(super) fn rule(
     if !missing.is_empty() {
         ctx.issues.error(file, "/tools", crate::load::checks::unnamed_issue(&missing));
     }
-    Some(rule)
+    rule
 }
 
 /// A rule's `scope`: its language, files and whether it judges scratch files.
@@ -93,7 +92,9 @@ fn enforcement(
         wr::Enforcement::AstGrep(a) => ast_grep(a, ptr(&p, "ast-grep"), here, scope, ctx).map(Enforcement::AstGrep),
         wr::Enforcement::Grep(g) => Some(Enforcement::Grep(Box::new(grep(g, ptr(&p, "grep"), here.file, ctx)))),
         wr::Enforcement::Tool(t) => tool_check(t, ptr(&p, "tool"), here, ctx).map(Enforcement::Tool),
-        wr::Enforcement::Settings(s) => settings(s, &p, here.file, setup_refs, ctx).map(Enforcement::Settings),
+        wr::Enforcement::Settings(s) => {
+            settings(s, &p, (here.file, here.env.tools), setup_refs, ctx).map(Enforcement::Settings)
+        }
         wr::Enforcement::Files(f) => {
             super::files::files(f, &ptr(&p, "files"), here.file, ctx).map(|f| Enforcement::Files(Box::new(f)))
         }
@@ -116,23 +117,26 @@ fn stand_ins_stand_in(enforce: &[wr::Enforcement], file: &FileRef, ctx: &mut Ctx
 }
 
 /// A rule's `fix` (04.78): none when its action does not resolve.
-fn fix(fx: &wr::Fix, enforce: &[Enforcement], here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<Fix> {
-    let mut apply = action(&fx.action, here, "/fix", ctx)?;
-    let reports = fx.reports.is_some();
-    if let Action::Tool { tool, op, takes, .. } = &mut apply {
-        let untold = |o: &Operation| !o.prepares.values().any(Prepared::names_a_code);
-        if takes.codes.is_some() && !reports && declared(tool, op, here).is_some_and(untold) {
+fn fix(fx: &wr::Action, enforce: &[Enforcement], here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<Fix> {
+    let mut apply = action(fx, here, "/fix", ctx)?;
+    let mut reports = false;
+    if let Action::Tool { tool, op, takes, .. } = &mut apply
+        && let Some(does) = declared(tool, op, here)
+    {
+        // its result is the lint's, what is new taken as there (04.81)
+        let lint = enforce.iter().filter_map(Enforcement::run).filter(|r| r.phase == Phase::Lint);
+        if let Some(Action::Tool { tool: lints, takes: lint, .. }) = lint.filter_map(|r| r.on_files.as_ref()).next()
+            && lints == tool
+            && does.findings.is_some()
+        {
+            reports = true;
+            *takes = Takes { codes: takes.codes.take(), ..lint.clone() };
+        }
+        if takes.codes.is_some() && !reports && !does.prepares.values().any(Prepared::names_a_code) {
             let why = format!(
-                "{tool}/{op} is not told the codes it fixes, and only a fix with `reports: true` has findings to choose from (04.78)"
+                "{tool}/{op} is not told the codes it fixes, and what it finds is not the result of a lint of the rule (04.68)"
             );
             ctx.issues.error(here.file, "/fix/codes", why);
-        }
-        // its result is the lint's: new ones are taken as there (04.81)
-        let lint = enforce.iter().filter_map(Enforcement::run).filter(|r| r.phase == Phase::Lint);
-        if let Some(Action::Tool { takes: lint, .. }) = lint.filter_map(|r| r.on_files.as_ref()).next()
-            && reports
-        {
-            *takes = Takes { codes: takes.codes.take(), ..lint.clone() };
         }
     }
     Some(Fix { apply, reports })
@@ -169,9 +173,9 @@ fn rule_tests(t: &wr::RuleTests, scope: &Scope, file: &FileRef, ctx: &mut Ctx<'_
         };
         match c {
             wr::Case::Text(t) => text(t, ctx),
-            wr::Case::Fixture(fx) => Some(RuleCase::Fixture {
-                head: fx.head.clone().unwrap_or_default().into_iter().collect(),
-                files: fx.files.clone().into_iter().collect(),
+            wr::Case::Fixture { head, files } => Some(RuleCase::Fixture {
+                head: head.clone().unwrap_or_default().into_iter().collect(),
+                files: files.clone().into_iter().collect(),
             }),
         }
     };

@@ -266,15 +266,6 @@ pub(crate) struct Preferred {
     pub(crate) guide: Guide,
 }
 
-/// Where a rule's `tool` enforcement writes into the tool's config (04.43, 04.127, 06.145, 06.146).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct CodePlaces {
-    /// Whether it declares where codes are switched on (`config.codes`); else a rule cannot write them.
-    pub(crate) codes: bool,
-    /// Whether it declares where a code's options go (`config.codes[].options_at`); else a rule cannot write them.
-    pub(crate) options: bool,
-}
-
 /// How the tool says that its command line is wrong (06.47).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -297,7 +288,8 @@ pub(crate) enum Stream {
 }
 
 /// How a tool's failure reads (`errors`, 06.73): the stream its errors are on, and the lines that say why.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Errors {
     /// The stream its errors are on.
     pub(crate) stream: Stream,
@@ -479,10 +471,9 @@ impl Tool {
         crate::ids::SetupId::parse(&format!("{pack}/tools/{}", self.id)).ok()
     }
 
-    /// Where a rule's codes and their options go in its config: both read from `config.codes`.
-    pub(crate) fn code_places(&self) -> CodePlaces {
-        let at = self.code_at();
-        CodePlaces { codes: !at.is_empty(), options: at.iter().any(|c| c.options_at.is_some()) }
+    /// Where its config says which codes it selects (06.167).
+    pub fn selects_codes(&self) -> Option<&CodeAt> {
+        self.code_at().iter().find(|c| !c.selected_by.is_empty())
     }
 
     /// The key paths, relative to the tool's settings, where codes are switched on or given options, or that replace
@@ -495,7 +486,7 @@ impl Tool {
     }
 
     /// `config.codes`: where its codes sit in its config.
-    fn code_at(&self) -> &[CodeAt] {
+    pub(crate) fn code_at(&self) -> &[CodeAt] {
         self.config.as_ref().map(|c| c.codes.as_slice()).unwrap_or_default()
     }
 }

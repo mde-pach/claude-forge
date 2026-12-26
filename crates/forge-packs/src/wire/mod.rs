@@ -144,11 +144,6 @@ impl Reader {
         Reader { trust_bundled, ..Reader::default() }
     }
 
-    /// Whether bundled files skip the checks that only find load issues.
-    pub(crate) fn trusts_bundled(&self) -> bool {
-        self.trust_bundled
-    }
-
     /// Strict YAML (02.48) as JSON; a refused text is one issue per problem.
     pub(crate) fn yaml(file: &FileRef, bytes: &[u8], issues: &mut Issues) -> Option<Value> {
         Reader::reported(file, parse(bytes), issues)

@@ -34,8 +34,8 @@ std::process::exit(result.exit_code());
   - `Output` (shown findings and notes);
   - the `Settlement`;
   - every `RuleRunRecord`;
-  - the checked rules and the not-applicable rules;
-  - the files fixes rewrote, and those a formatter rewrote silently;
+  - the not-applicable rules;
+  - the files a formatter rewrote silently;
   - the hints of the rules with a shown finding (04.18), for the caller to show once after their findings;
   - the step timings.
 - Ports:

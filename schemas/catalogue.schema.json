@@ -28,7 +28,7 @@
     "tests": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Case"
+        "$ref": "#/$defs/CatalogueCase"
       },
       "minItems": 1
     },
@@ -441,7 +441,7 @@
       ],
       "description": "What kind of unit a `unit` atom holds in (spec 03 Definitions)."
     },
-    "Case": {
+    "CatalogueCase": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -449,16 +449,19 @@
           "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "description": "The files written, by repository path."
         },
         "at": {
-          "type": "string"
+          "type": "string",
+          "description": "The path whose reach is listed."
         },
         "lists": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The entry names in reach of `at`, in order."
         }
       },
       "required": [
@@ -466,7 +469,7 @@
         "at",
         "lists"
       ],
-      "description": "A test case: files written, a path, and the entry names in reach of it, in order (05.106)."
+      "description": "One test case of a catalogue (05.106)."
     }
   }
 }

@@ -238,8 +238,9 @@ impl fmt::Display for DataEntry {
 }
 
 /// What kind of unit a `unit` atom holds in (spec 03 Definitions).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, strum::Display)]
 #[serde(rename_all = "lowercase")]
+#[strum(serialize_all = "lowercase")]
 #[schemars(transform = crate::fields::words)]
 pub enum UnitIs {
     /// The root unit.
@@ -248,16 +249,6 @@ pub enum UnitIs {
     Project,
     /// A workspace package a project root's declaration names.
     Member,
-}
-
-impl std::fmt::Display for UnitIs {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            UnitIs::Root => "root",
-            UnitIs::Project => "project",
-            UnitIs::Member => "member",
-        })
-    }
 }
 
 /// Where an atom is looked for (spec 03: `in`).

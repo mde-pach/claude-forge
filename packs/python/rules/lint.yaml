@@ -21,7 +21,7 @@ enforce:
     phase: lint
     on_files: {run: ruff/lint}
     config_files: ["**/pyproject.toml"]
-fix: {run: ruff/fix, reports: true}
+fix: {run: ruff/fix}
 tests:
   match:
     - files: {example.py: "import os\n"}

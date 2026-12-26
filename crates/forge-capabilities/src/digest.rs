@@ -164,7 +164,7 @@ fn command_target(command: &str, places: &Places<'_>, limits: &DigestLimits) -> 
 /// argument and is never told: not what a runner runs (`npm run <script>` is `npm run`), nor a program known only
 /// when it runs, whose text may hold anything.
 fn program(c: &SimpleCommand, places: &Places<'_>) -> Option<String> {
-    let at = c.effective().filter(|&i| c.words.get(i).is_some_and(|w| !w.dynamic))?;
+    let at = c.effective.filter(|&i| c.words.get(i).is_some_and(|w| !w.dynamic))?;
     let name = c.name_at(at);
     if name.is_empty() || builtins::SETUP.contains(&name) {
         return None;

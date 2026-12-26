@@ -91,7 +91,7 @@ pub(crate) fn compile(
     let rules = read::<wr::RuleFile, RuleId>(found.rules, Kind::Rule, (&mut replaces, ctx));
     for (id, f, (w, written)) in rules {
         reads_twice(&written, &f.file.file, ctx);
-        items.rules.extend(rule::rule(id.clone(), (&f, w), &env, &mut setup_refs, ctx).map(|r| (id, r)));
+        items.rules.insert(id.clone(), rule::rule(id, (&f, w), &env, &mut setup_refs, ctx));
     }
     let policies = read::<wp::PolicyFile, RuleId>(found.policies, Kind::Policy, (&mut replaces, ctx));
     for (id, f, read) in policies {
@@ -100,14 +100,14 @@ pub(crate) fn compile(
     policy::check_sandbox_keys(&items.policies, ctx);
     let class = Kind::Capability;
     for (id, f, (w, _)) in read::<wc::CapabilityFile, CapabilityId>(found.capabilities, class, (&mut replaces, ctx)) {
-        items.capabilities.extend(setup::capability(id.clone(), &f, w, ctx).map(|c| (id, c)));
+        items.capabilities.insert(id.clone(), setup::capability(id, &f, w, ctx));
     }
     let class = Kind::Catalogue;
     for (id, f, (w, _)) in read::<wk::CatalogueFile, CatalogueId>(found.catalogues, class, (&mut replaces, ctx)) {
         items.catalogues.extend(catalogue::catalogue(id.clone(), &f, w, &env, ctx).map(|c| (id, c)));
     }
     for (id, f, (w, _)) in read::<ws::SetupFile, SetupId>(found.setups, Kind::Setup, (&mut replaces, ctx)) {
-        items.setups.extend(setup::setup(id.clone(), (&f, w), &env, ctx).map(|s| (id, s)));
+        items.setups.insert(id.clone(), setup::setup(id, (&f, w), &env, ctx));
     }
     check_setup_refs(setup_refs, &items.setups, ctx);
     check_replaces(replaces, &items, ctx);
@@ -115,46 +115,11 @@ pub(crate) fn compile(
     items
 }
 
-/// An item file as read: what its `replaces` names.
-trait ItemFile: DeserializeOwned {
-    fn replaces(&self) -> Option<&Vec<String>>;
-}
-
-impl ItemFile for wr::RuleFile {
-    fn replaces(&self) -> Option<&Vec<String>> {
-        self.replaces.as_ref()
-    }
-}
-
-impl ItemFile for wp::PolicyFile {
-    fn replaces(&self) -> Option<&Vec<String>> {
-        self.replaces.as_ref()
-    }
-}
-
-impl ItemFile for wc::CapabilityFile {
-    fn replaces(&self) -> Option<&Vec<String>> {
-        self.replaces.as_ref()
-    }
-}
-
-impl ItemFile for wk::CatalogueFile {
-    fn replaces(&self) -> Option<&Vec<String>> {
-        self.replaces.as_ref()
-    }
-}
-
-impl ItemFile for ws::SetupFile {
-    fn replaces(&self) -> Option<&Vec<String>> {
-        self.replaces.as_ref()
-    }
-}
-
 /// An item file's `replaces`, checked once every item is compiled: its file, owner, kind and targets.
 type Replaces = (FileRef, Owner, Kind, Vec<String>);
 
 /// The files of one kind that read and whose id parses, each with its JSON, its `replaces` noted.
-fn read<W: ItemFile, I: std::str::FromStr>(
+fn read<W: DeserializeOwned, I: std::str::FromStr>(
     found: Vec<Found>,
     kind: Kind,
     (replaces, ctx): (&mut Vec<Replaces>, &mut Ctx<'_>),
@@ -167,7 +132,8 @@ fn read<W: ItemFile, I: std::str::FromStr>(
             continue;
         };
         let Ok(id) = f.id.parse::<I>() else { continue };
-        replaces.push((f.file.file.clone(), f.owner.clone(), kind, w.replaces().cloned().unwrap_or_default()));
+        let named = written["replaces"].as_array().into_iter().flatten().filter_map(Value::as_str);
+        replaces.push((f.file.file.clone(), f.owner.clone(), kind, named.map(str::to_owned).collect()));
         out.push((id, f, (w, written)));
     }
     out

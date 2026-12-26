@@ -52,14 +52,14 @@ macro_rules! code_kinds {
             }
 
             /// A code kind as a type.
-            pub trait Kind: sealed::Sealed + std::fmt::Debug + 'static {
+            pub trait Kind: sealed::Sealed + std::fmt::Debug + Clone + Eq + 'static {
                 /// The kind.
                 const KIND: CodeKind;
             }
 
             $(
                 $(#[$doc])*
-                #[derive(Debug)]
+                #[derive(Debug, Clone, PartialEq, Eq)]
                 pub enum $name {}
                 impl sealed::Sealed for $name {}
                 impl Kind for $name {
@@ -117,7 +117,7 @@ pub struct Locked {
 
 /// A reference from pack data to a pack extension of kind `K`, resolved at load: the entry exists, is of kind
 /// `K`, is compiled into Forge, and its pack is the referencing item's pack or one it composes (02.43, 02.44).
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(bound = "")]
 pub struct CodeRef<K: kind::Kind> {
     name: CodeName,
@@ -147,25 +147,11 @@ impl<K: kind::Kind> CodeRef<K> {
     }
 }
 
-impl<K: kind::Kind> Clone for CodeRef<K> {
-    fn clone(&self) -> CodeRef<K> {
-        CodeRef { name: self.name.clone(), pack: self.pack.clone(), _kind: PhantomData }
-    }
-}
-
 impl<K: kind::Kind> fmt::Debug for CodeRef<K> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "CodeRef<{}>({} of {})", K::KIND, self.name, self.pack)
     }
 }
-
-impl<K: kind::Kind> PartialEq for CodeRef<K> {
-    fn eq(&self, other: &CodeRef<K>) -> bool {
-        self.name == other.name && self.pack == other.pack
-    }
-}
-
-impl<K: kind::Kind> Eq for CodeRef<K> {}
 
 /// What a manifest entry read by a `form` looks like.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]

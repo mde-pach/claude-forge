@@ -11,6 +11,21 @@ use forge_tests::gg::*;
 use forge_tests::{LoadIssues, Pack, Value, json, merge};
 use rstest::rstest;
 
+/// A file whose path contains this, at a JSON pointer starting with the other.
+struct Place<'a>(&'a str, &'a str);
+
+fn in_file<'a>(file: &'a str, pointer: &'a str) -> Place<'a> {
+    Place(file, pointer)
+}
+
+impl Place<'_> {
+    /// Asserts that `pack`, alone beside the bundled ones, is refused there.
+    #[track_caller]
+    fn refuses(self, pack: &Pack) {
+        Load::new().pack(pack).assert_refused_at(self.0, self.1);
+    }
+}
+
 /// 02.47: what is wrong with the code compiled into Forge stops the load, whichever pack a repository loads.
 #[test]
 fn s02_47_a_registry_that_disagrees_with_the_packs_is_refused() {
@@ -58,9 +73,7 @@ fn s02_5_a_rule_and_a_policy_share_one_namespace() {
 }
 #[test]
 fn s02_7_a_project_pack_cannot_take_a_bundled_packs_id() {
-    let p = Load::new();
-    p.pack(&Pack::new("gitlab-ci"));
-    p.assert_refused_at(".forge/packs/gitlab-ci/pack.yaml", "");
+    in_file(".forge/packs/gitlab-ci/pack.yaml", "").refuses(&Pack::new("gitlab-ci"));
 }
 #[test]
 fn s02_69_a_pack_id_cannot_equal_an_item_id() {
@@ -82,40 +95,30 @@ fn s02_15_mirrored_nestings_are_refused() {
 }
 #[test]
 fn s02_6_ids_and_stems_are_lower_kebab_case() {
-    let p = Load::new();
-    p.pack(&marked("Acme"));
-    p.assert_refused_at("Acme", "");
+    in_file("Acme", "").refuses(&marked("Acme"));
 
-    let q = Load::new();
-    q.pack(&Pack::new("acme").rule("No_Mark", marker_rule()));
-    q.assert_refused_at("No_Mark.yaml", "");
+    in_file("No_Mark.yaml", "").refuses(&Pack::new("acme").rule("No_Mark", marker_rule()));
 }
 #[test]
 fn s02_16_a_packs_atom_naming_the_pack_itself_or_its_subtree_is_refused() {
-    let itself = Load::new();
-    itself.pack(&Pack::new("one").when(json!({"packs": ["one"]})));
-    itself.assert_refused_at(".forge/packs/one/pack.yaml", "/when");
+    in_file(".forge/packs/one/pack.yaml", "/when").refuses(&Pack::new("one").when(json!({"packs": ["one"]})));
 
-    let subtree = Load::new();
-    subtree.pack(&Pack::new("one").when(json!({"packs": ["one/sub"]})).child(Pack::new("sub")));
-    subtree.assert_refused_at(".forge/packs/one/pack.yaml", "/when");
+    in_file(".forge/packs/one/pack.yaml", "/when")
+        .refuses(&Pack::new("one").when(json!({"packs": ["one/sub"]})).child(Pack::new("sub")));
 }
 
 // ----- 02: items, layout, data, code binding -----
 
 #[test]
 fn s02_22_a_replacement_names_a_known_item_of_its_kind() {
-    let unknown = Load::new();
-    unknown.pack(&Pack::new("acme").rule("strict-marker", replacing(&["acme/nothing"])));
-    unknown.assert_refused_at(".forge/packs/acme/rules/strict-marker.yaml", "/replaces");
+    in_file(".forge/packs/acme/rules/strict-marker.yaml", "/replaces")
+        .refuses(&Pack::new("acme").rule("strict-marker", replacing(&["acme/nothing"])));
 
-    let other_kind = Load::new();
-    other_kind.pack(
+    in_file(".forge/packs/acme/sub/rules/strict-marker.yaml", "/replaces").refuses(
         &Pack::new("acme")
             .capability("helper", capability("A helper procedure.", "Do it this way.\n"))
             .child(Pack::new("sub").rule("strict-marker", replacing(&["acme/helper"]))),
     );
-    other_kind.assert_refused_at(".forge/packs/acme/sub/rules/strict-marker.yaml", "/replaces");
 
     // rules and policies count as one kind
     let policy = Load::new();
@@ -167,39 +170,29 @@ fn s02_33_a_tool_and_a_command_model_may_share_an_id_but_not_two_models() {
 }
 #[test]
 fn s02_34_a_pack_holds_only_its_file_kinds() {
-    let p = Load::new();
-    p.pack(&Pack::new("acme").file("README.md", "# acme\n"));
-    p.assert_refused_at(".forge/packs/acme/README.md", "");
+    in_file(".forge/packs/acme/README.md", "").refuses(&Pack::new("acme").file("README.md", "# acme\n"));
 }
 #[test]
 fn s02_35_subdirectories_are_child_packs_with_unreserved_names() {
-    let p = Load::new();
-    p.pack(&Pack::new("acme").file("misc/notes.yaml", "a: 1\n"));
-    p.assert_refused_at(".forge/packs/acme/misc", "");
+    in_file(".forge/packs/acme/misc", "").refuses(&Pack::new("acme").file("misc/notes.yaml", "a: 1\n"));
 
-    let q = Load::new();
-    q.pack(&Pack::new("acme").child(Pack::new("rules")));
-    q.assert_refused_at(".forge/packs/acme/rules", "");
+    in_file(".forge/packs/acme/rules", "").refuses(&Pack::new("acme").child(Pack::new("rules")));
 }
 #[test]
 fn s02_38_data_is_read_by_a_consumer_in_its_schema() {
-    let unread = Load::new();
-    unread.pack(&Pack::new("acme").data("orphan", json!({"a": {"b": 1}})));
-    unread.assert_refused_at(".forge/packs/acme/data/orphan.yaml", "");
+    in_file(".forge/packs/acme/data/orphan.yaml", "")
+        .refuses(&Pack::new("acme").data("orphan", json!({"a": {"b": 1}})));
 
     // `config-formats` is engine data (03.56): its entries are formats
-    let malformed = Load::new();
-    malformed.pack(&Pack::new("acme").data("config-formats", json!({"thing": "no-format"})));
-    malformed.assert_refused_at(".forge/packs/acme/data/config-formats.yaml", "/thing");
+    in_file(".forge/packs/acme/data/config-formats.yaml", "/thing")
+        .refuses(&Pack::new("acme").data("config-formats", json!({"thing": "no-format"})));
 }
 #[test]
 fn s02_42_a_project_pack_declares_no_code() {
-    let p = Load::new();
-    p.pack(
+    in_file(".forge/packs/acme/pack.yaml", "/code").refuses(
         &Pack::new("acme")
             .field("code", json!([{"kind": "check", "name": "my-check", "description": "Checks things."}])),
     );
-    p.assert_refused_at(".forge/packs/acme/pack.yaml", "/code");
 }
 #[test]
 fn s02_43_a_code_reference_resolves_to_a_declared_entry_of_its_kind() {
@@ -225,18 +218,14 @@ fn s02_54_a_reference_to_something_unknown_is_refused() {
     pack.pack(&marked("acme").when(json!({"packs": ["nowhere"]})));
     pack.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
 
-    let role = Load::new();
-    role.pack(
+    in_file(".forge/packs/acme/rules/in-role.yaml", "/scope").refuses(
         &Pack::new("acme").rule("in-role", grep_rule_at("No MARK.", "MARK", &["@no-such-role"], "a.txt", "MARK\n")),
     );
-    role.assert_refused_at(".forge/packs/acme/rules/in-role.yaml", "/scope");
 
-    let fact = Load::new();
-    fact.pack(&marked("acme").when(json!({"facts": {"no.such.fact": "x"}})));
-    fact.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
+    in_file(".forge/packs/acme/pack.yaml", "/when")
+        .refuses(&marked("acme").when(json!({"facts": {"no.such.fact": "x"}})));
 
-    let tool = Load::new();
-    tool.pack(&Pack::new("acme").rule(
+    in_file(".forge/packs/acme/rules/tooled.yaml", "/enforce/0").refuses(&Pack::new("acme").rule(
         "tooled",
         json!({
             "description": "Runs a tool nobody defines.",
@@ -244,36 +233,33 @@ fn s02_54_a_reference_to_something_unknown_is_refused() {
             "tests": {"match": [{"files": {"a.txt": "x\n"}}]},
         }),
     ));
-    tool.assert_refused_at(".forge/packs/acme/rules/tooled.yaml", "/enforce/0");
 }
 #[test]
 fn s02_55_bad_regexes_and_ranges_are_refused() {
-    let regex = Load::new();
-    regex.pack(&Pack::new("acme").rule("broken", grep_rule_in("No MARK.", "MARK(", &["**/*.txt"], "MARK(\n")));
-    regex.assert_refused_at(".forge/packs/acme/rules/broken.yaml", "/enforce/0");
+    in_file(".forge/packs/acme/rules/broken.yaml", "/enforce/0")
+        .refuses(&Pack::new("acme").rule("broken", grep_rule_in("No MARK.", "MARK(", &["**/*.txt"], "MARK(\n")));
 
-    let range = Load::new();
-    range.pack(&marked("acme").when(json!({"dep": "npm:react >>>18 nope"})));
-    range.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
+    in_file(".forge/packs/acme/pack.yaml", "/when")
+        .refuses(&marked("acme").when(json!({"dep": "npm:react >>>18 nope"})));
 }
 /// A value its type refuses is reported at its field, not at the file (02.52).
 #[test]
 fn s02_55_a_bad_regex_in_a_role_is_reported_at_its_field() {
     let p = Load::new();
-    let each = json!({"files": ["*.toml"], "matches": "MARK(", "values": {}, "patterns": ["src/**"]});
+    let each = json!({"files": ["*.toml"], "values": {"dirs": {"steps": [{"keep": "MARK("}]}}, "patterns": ["src/**"]});
     p.pack(
         &Pack::new("acme")
             .role("notes", json!({"description": "Notes.", "files": ["notes/**"], "config": [{"each": each}]})),
     );
-    let issue = p.assert_refused_at(".forge/packs/acme/roles/notes.yaml", "/config/0/each/matches");
+    let issue = p.assert_refused_at(".forge/packs/acme/roles/notes.yaml", "/config/0/each/values/dirs/steps/0/keep");
     let message = issue["message"].as_str().unwrap_or_default();
     assert!(message.contains("the regular expression \"MARK(\" does not compile"), "{message}");
 }
 #[test]
 fn s02_68_a_marker_is_true_or_absent() {
-    let p = Load::new();
-    p.pack(&Pack::new("acme").role("notes", json!({"description": "Notes.", "files": ["notes/**"], "prose": false})));
-    p.assert_refused_at(".forge/packs/acme/roles/notes.yaml", "/prose");
+    in_file(".forge/packs/acme/roles/notes.yaml", "/prose").refuses(
+        &Pack::new("acme").role("notes", json!({"description": "Notes.", "files": ["notes/**"], "prose": false})),
+    );
 
     let q = Load::new();
     q.pack(
@@ -291,49 +277,37 @@ fn s02_56_settings_is_one_shape_of_the_subset() {
     ));
     p.assert_loads();
 
-    let q = Load::new();
-    q.pack(
+    in_file(".forge/packs/acme/pack.yaml", "/settings").refuses(
         &Pack::new("acme").field("settings", json!({"type": "object", "properties": {"ratio": {"type": "number"}}})),
     );
-    q.assert_refused_at(".forge/packs/acme/pack.yaml", "/settings");
 
-    let r = Load::new();
-    r.pack(
+    in_file(".forge/packs/acme/pack.yaml", "/settings").refuses(
         &Pack::new("acme")
             .field("settings", json!({"type": "object", "properties": {"a": {"type": "string"}}, "required": ["a"]})),
     );
-    r.assert_refused_at(".forge/packs/acme/pack.yaml", "/settings");
 }
 #[test]
 fn s02_48_yaml_is_plain_core_schema() {
-    let anchors = Load::new();
-    anchors.pack(&Pack::new("acme").rule(
+    in_file(".forge/packs/acme/rules/anchored.yaml", "").refuses(&Pack::new("acme").rule(
         "anchored",
         "description: &d No MARK.\nhint: *d\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
     ));
-    anchors.assert_refused_at(".forge/packs/acme/rules/anchored.yaml", "");
 
-    let tags = Load::new();
-    tags.pack(&Pack::new("acme").rule(
+    in_file(".forge/packs/acme/rules/tagged.yaml", "").refuses(&Pack::new("acme").rule(
         "tagged",
         "description: !custom No MARK.\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
     ));
-    tags.assert_refused_at(".forge/packs/acme/rules/tagged.yaml", "");
 
-    let duplicate = Load::new();
-    duplicate.pack(&Pack::new("acme").rule(
+    in_file(".forge/packs/acme/rules/twice.yaml", "").refuses(&Pack::new("acme").rule(
         "twice",
         "description: No MARK.\ndescription: No MARK again.\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
     ));
-    duplicate.assert_refused_at(".forge/packs/acme/rules/twice.yaml", "");
 
     // core schema: `yes` is a string, so it is not the marker value `true`
-    let yes = Load::new();
-    yes.pack(&Pack::new("acme").rule(
+    in_file(".forge/packs/acme/rules/yes.yaml", "/enforce/0/grep/prose").refuses(&Pack::new("acme").rule(
         "yes",
         "description: No MARK.\nenforce:\n  - grep: {pattern: MARK, prose: yes}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
     ));
-    yes.assert_refused_at(".forge/packs/acme/rules/yes.yaml", "/enforce/0/grep/prose");
 }
 #[test]
 fn s02_49_an_undefined_field_is_refused() {
@@ -364,17 +338,13 @@ fn s03_6_a_plan_time_site_refuses_run_atoms_and_machine_facts() {
 #[test]
 fn s03_7_an_atom_a_site_does_not_allow_is_refused() {
     // `rules` is allowed only in a setup's and a setup action's `when`
-    let p = Load::new();
-    p.pack(&marked_when("acme", json!({"rules": ["acme/marker"]})));
-    p.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
+    in_file(".forge/packs/acme/pack.yaml", "/when").refuses(&marked_when("acme", json!({"rules": ["acme/marker"]})));
 
     // a signal's `when` takes no `packs` atom
-    let q = Load::new();
-    q.pack(&Pack::new("acme").ecosystem(json!({
+    in_file(".forge/packs/acme/ecosystem.yaml", "/signals").refuses(&Pack::new("acme").ecosystem(json!({
         "facts": {"acme.kind": "none"},
         "signals": {"acme.kind": [{"rank": 10, "value": "a", "when": {"packs": ["code"]}}]},
     })));
-    q.assert_refused_at(".forge/packs/acme/ecosystem.yaml", "/signals");
 }
 #[test]
 fn s03_8_a_fact_atom_names_a_value_the_fact_can_take() {
@@ -426,20 +396,16 @@ fn s03_53_an_ecosystem_is_declared_once_and_referenced_declared() {
     twice.pack(&Pack::new("two").ecosystem(json!({"ecosystems": {"acmeeco": {}}})));
     twice.assert_refused_saying("acmeeco");
 
-    let undeclared = Load::new();
-    undeclared.pack(&marked_when("acme", json!({"dep": "nowhere:x"})));
-    undeclared.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
+    in_file(".forge/packs/acme/pack.yaml", "/when").refuses(&marked_when("acme", json!({"dep": "nowhere:x"})));
 }
 #[test]
 fn s03_54_an_ecosystems_code_resolves_to_known_code() {
-    let p = Load::new();
-    p.pack(&Pack::new("acme").ecosystem(json!({"ecosystems": {"acmeeco": {"code": "no-such-code"}}})));
-    p.assert_refused_at(".forge/packs/acme/ecosystem.yaml", "/ecosystems/acmeeco/code");
+    in_file(".forge/packs/acme/ecosystem.yaml", "/ecosystems/acmeeco/code")
+        .refuses(&Pack::new("acme").ecosystem(json!({"ecosystems": {"acmeeco": {"code": "no-such-code"}}})));
 
     // code of another kind is no ecosystem's
-    let form = Load::new();
-    form.pack(&Pack::new("acme").ecosystem(json!({"ecosystems": {"acmeeco": {"code": "requirements"}}})));
-    form.assert_refused_at(".forge/packs/acme/ecosystem.yaml", "/ecosystems/acmeeco/code");
+    in_file(".forge/packs/acme/ecosystem.yaml", "/ecosystems/acmeeco/code")
+        .refuses(&Pack::new("acme").ecosystem(json!({"ecosystems": {"acmeeco": {"code": "requirements"}}})));
 
     // a project pack names python's code
     let q = Load::new();
@@ -452,16 +418,15 @@ fn source(files: &Value, read: &Value) -> Value {
 }
 #[test]
 fn s03_55_forms_and_readers_are_code_of_their_kind() {
-    let p = Load::new();
-    p.pack(&deps_ecosystem(source(&json!("deps.toml"), &json!([{"key": "deps", "read_by": "toml-packages"}]))));
-    p.assert_refused_at("acmedeps/ecosystem.yaml", "/dependencies/0");
+    in_file("acmedeps/ecosystem.yaml", "/dependencies/0")
+        .refuses(&deps_ecosystem(source(&json!("deps.toml"), &json!([{"key": "deps", "read_by": "toml-packages"}]))));
 
-    let q = Load::new();
-    q.pack(&deps_ecosystem(json!({"managers": {"acmepm": {
-        "ecosystem": "acmedeps", "says": "Use acmepm.", "manifest": "deps.toml",
-        "locks": [{"file": "deps.lock", "read_by": "requirements"}],
-    }}})));
-    q.assert_refused_at("acmedeps/ecosystem.yaml", "/managers/acmepm/locks/0/read_by");
+    in_file("acmedeps/ecosystem.yaml", "/managers/acmepm/locks/0/read_by").refuses(&deps_ecosystem(
+        json!({"managers": {"acmepm": {
+            "ecosystem": "acmedeps", "says": "Use acmepm.", "manifest": "deps.toml",
+            "locks": [{"file": "deps.lock", "read_by": "requirements"}],
+        }}}),
+    ));
 }
 #[test]
 fn s03_55_b_a_managers_locks_name_the_manifest_they_derive_from() {
@@ -477,9 +442,7 @@ fn s03_55_b_a_managers_locks_name_the_manifest_they_derive_from() {
     json!("deps.toml"), json!([{"key": "deps", "read_by": "requirements"}, {"read_by": "requirements-file"}]), "/read"
 )]
 fn s03_59_a_dependency_source_reads_files_of_one_format(#[case] files: Value, #[case] read: Value, #[case] at: &str) {
-    let p = Load::new();
-    p.pack(&deps_ecosystem(source(&files, &read)));
-    p.assert_refused_at("acmedeps/ecosystem.yaml", &format!("/dependencies/0{at}"));
+    in_file("acmedeps/ecosystem.yaml", &format!("/dependencies/0{at}")).refuses(&deps_ecosystem(source(&files, &read)));
 
     // a whole text has no format to know
     let q = Load::new();
@@ -488,26 +451,24 @@ fn s03_59_a_dependency_source_reads_files_of_one_format(#[case] files: Value, #[
 }
 #[test]
 fn s03_59_b_a_manifest_or_a_declaration_of_no_known_format_is_refused() {
-    let workspace = Load::new();
-    workspace.pack(
+    in_file(".forge/packs/acme/ecosystem.yaml", "/workspaces/members/0/file").refuses(
         &Pack::new("acme").ecosystem(json!({"workspaces": {"members": [{"file": "ws.acme", "key": "members"}]}})),
     );
-    workspace.assert_refused_at(".forge/packs/acme/ecosystem.yaml", "/workspaces/members/0/file");
 
-    let installed = Load::new();
-    installed.pack(&Pack::new("acme").ecosystem(json!({
-        "ecosystems": {"acmeeco": {"environment": {"bin": "bin", "package_manifest": "package.acme"}}},
-    })));
-    installed.assert_refused_at(".forge/packs/acme/ecosystem.yaml", "/ecosystems/acmeeco/environment/package_manifest");
+    in_file(".forge/packs/acme/ecosystem.yaml", "/ecosystems/acmeeco/environment/package_manifest").refuses(
+        &Pack::new("acme").ecosystem(json!({
+            "ecosystems": {"acmeeco": {"environment": {"bin": "bin", "package_manifest": "package.acme"}}},
+        })),
+    );
 }
 #[test]
 fn s03_36_b_a_signal_says_in_only_of_its_source() {
-    let p = Load::new();
-    p.pack(&Pack::new("acme").ecosystem(json!({
-        "facts": {"acme.kind": "none"},
-        "signals": {"acme.kind": [{"rank": 10, "value": "a", "in": "project", "when": {"files": ["a.flag"]}}]},
-    })));
-    p.assert_refused_at(".forge/packs/acme/ecosystem.yaml", "/signals/acme.kind/0/in");
+    in_file(".forge/packs/acme/ecosystem.yaml", "/signals/acme.kind/0/in").refuses(&Pack::new("acme").ecosystem(
+        json!({
+            "facts": {"acme.kind": "none"},
+            "signals": {"acme.kind": [{"rank": 10, "value": "a", "in": "project", "when": {"files": ["a.flag"]}}]},
+        }),
+    ));
 }
 /// The ecosystem `acmeeco` found by `find`, and its manager `none` with `environment`.
 fn found_by(find: &Value, environment: &Value) -> Load {
@@ -550,44 +511,37 @@ fn s06_21_b_what_an_environment_runs_on_is_a_tool_that_its_launch_runs() {
 fn s06_21_c_what_a_tool_runs_on_is_a_tool() {
     let mut tool = gg();
     tool["runs_on"] = json!(["node", "no-such-tool"]);
-    let p = Load::new();
-    p.pack(&Pack::new("t").tool("gg", tool));
-    p.assert_refused_at(".forge/packs/t/tools/gg.yaml", "/runs_on/1");
+    in_file(".forge/packs/t/tools/gg.yaml", "/runs_on/1").refuses(&Pack::new("t").tool("gg", tool));
 }
 
 // ----- 03: languages and roles -----
 
 #[test]
 fn s03_41_an_unknown_grammar_is_refused() {
-    let p = Load::new();
-    p.pack(&Pack::new("acme").ecosystem(json!({"languages": {
-        "acmelang": {"files": ["*.acme"], "grammar": "no-such-grammar", "parses": ["acme"]},
-    }})));
-    p.assert_refused_at(".forge/packs/acme/ecosystem.yaml", "/languages/acmelang");
+    in_file(".forge/packs/acme/ecosystem.yaml", "/languages/acmelang").refuses(&Pack::new("acme").ecosystem(
+        json!({"languages": {
+            "acmelang": {"files": ["*.acme"], "grammar": "no-such-grammar", "parses": ["acme"]},
+        }}),
+    ));
 }
 #[test]
 fn s03_44_a_roles_patterns_never_name_a_role() {
-    let p = Load::new();
-    p.pack(
+    in_file(".forge/packs/acme/roles/other.yaml", "/files").refuses(
         &Pack::new("acme")
             .role("base", role(json!({"files": ["a/**"]})))
             .role("other", role(json!({"files": ["@base"]}))),
     );
-    p.assert_refused_at(".forge/packs/acme/roles/other.yaml", "/files");
 }
 #[test]
 fn s03_45_part_of_names_a_known_role_without_cycles() {
-    let unknown = Load::new();
-    unknown.pack(&Pack::new("acme").role("part", role(json!({"files": ["a/**"], "part_of": ["nowhere"]}))));
-    unknown.assert_refused_at(".forge/packs/acme/roles/part.yaml", "/part_of");
+    in_file(".forge/packs/acme/roles/part.yaml", "/part_of")
+        .refuses(&Pack::new("acme").role("part", role(json!({"files": ["a/**"], "part_of": ["nowhere"]}))));
 
-    let cycle = Load::new();
-    cycle.pack(
+    in_file(".forge/packs/acme/roles/", "/part_of").refuses(
         &Pack::new("acme")
             .role("one", role(json!({"files": ["a/**"], "part_of": ["two"]})))
             .role("two", role(json!({"files": ["b/**"], "part_of": ["one"]}))),
     );
-    cycle.assert_refused_at(".forge/packs/acme/roles/", "/part_of");
 }
 /// A source is a file or a path that exists, read by its keys only in a format its name has (03.59).
 #[rstest]
@@ -625,15 +579,15 @@ fn s03_44_b_a_placeholder_no_value_gives_is_refused() {
     config(json!({"from": from, "values": {"dir": {"key": "dir", "note": "{file}: no"}}, "patterns": ["{dir}/**"]}))
         .assert_refused_at(file, "/config/0/values/dir/note");
 
-    let p = Load::new();
-    p.pack(&Pack::new("t").ecosystem(json!({
-        "ecosystems": {"acmeeco": {"manager": "acme.pm"}},
-        "facts": {"acme.pm": "none"},
-        "managers": {"none": {
-            "ecosystem": "acmeeco", "says": "Use pm.", "environment": {"launch": ["pm", "run", "{name}"]},
-        }},
-    })));
-    p.assert_refused_at(".forge/packs/t/ecosystem.yaml", "/managers/none/environment/launch/2");
+    in_file(".forge/packs/t/ecosystem.yaml", "/managers/none/environment/launch/2").refuses(&Pack::new("t").ecosystem(
+        json!({
+            "ecosystems": {"acmeeco": {"manager": "acme.pm"}},
+            "facts": {"acme.pm": "none"},
+            "managers": {"none": {
+                "ecosystem": "acmeeco", "says": "Use pm.", "environment": {"launch": ["pm", "run", "{name}"]},
+            }},
+        }),
+    ));
 }
 /// The ecosystem `acmeeco`, its manager fact `acme.pm` taking `none`, and `managers`.
 fn managed(managers: &Value) -> Value {
@@ -654,9 +608,7 @@ fn managed(managers: &Value) -> Value {
     "/managers/none/declare"
 )]
 fn s03_8_a_manager_is_a_value_of_its_ecosystems_manager_fact(#[case] managers: Value, #[case] at: &str) {
-    let p = Load::new();
-    p.pack(&Pack::new("t").ecosystem(managed(&managers)));
-    p.assert_refused_at(".forge/packs/t/ecosystem.yaml", at);
+    in_file(".forge/packs/t/ecosystem.yaml", at).refuses(&Pack::new("t").ecosystem(managed(&managers)));
 }
 #[test]
 fn s03_75_a_manager_is_declared_once_and_a_projects_replaces_the_bundled_one() {
@@ -673,9 +625,8 @@ fn s03_75_a_manager_is_declared_once_and_a_projects_replaces_the_bundled_one() {
 }
 #[test]
 fn s03_51_role_markers_are_a_closed_list() {
-    let p = Load::new();
-    p.pack(&Pack::new("acme").role("gen", role(json!({"files": ["gen/**"], "marks": ["generated"]}))));
-    p.assert_refused_at(".forge/packs/acme/roles/gen.yaml", "/marks/0");
+    in_file(".forge/packs/acme/roles/gen.yaml", "/marks/0")
+        .refuses(&Pack::new("acme").role("gen", role(json!({"files": ["gen/**"], "marks": ["generated"]}))));
 
     let q = Load::new();
     let markers = ["vendored", "excluded", "tests", "prose", "tool_cache", "type_environment", "packaging"];
@@ -866,15 +817,13 @@ fn s04_20_review_is_accepted_only_with_test_edits() {
 
 #[test]
 fn s04_56_a_files_enforcement_holds_exactly_one_form() {
-    let p = Load::new();
-    p.pack(&Pack::new("acme").rule(
+    in_file("acme/rules/two-forms.yaml", "/enforce/0/files").refuses(&Pack::new("acme").rule(
         "two-forms",
         files_rule(
             "Two forms.",
             json!({"says": "{file}", "immutable": {"files": ["a.txt"]}, "forbidden": {"files": ["*.log"]}}),
         ),
     ));
-    p.assert_refused_at("acme/rules/two-forms.yaml", "/enforce/0/files");
 }
 #[test]
 fn s04_65_files_enforcements_share_phase_and_base_and_do_not_mix_forbidden() {
@@ -892,12 +841,10 @@ fn s04_65_files_enforcements_share_phase_and_base_and_do_not_mix_forbidden() {
 }
 #[test]
 fn s04_68_an_action_is_exactly_one_kind() {
-    let p = Load::new();
-    p.pack(&Pack::new("acme").rule(
+    in_file("acme/rules/lint.yaml", "/enforce/0").refuses(&Pack::new("acme").rule(
         "lint",
         rule_with("Two actions in one.", json!({"shell": "true", "run": "forge/lock-sync", "phase": "lint"}), "x\n"),
     ));
-    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0");
 }
 
 /// What stands beside `run` is of a tool's operation or of Forge's own code, and `tools` of a shell command.
@@ -938,8 +885,7 @@ fn s04_68_c_what_does_nothing_in_a_place(#[case] given: Value, #[case] at: &str,
 
 #[test]
 fn s04_69_a_files_action_must_receive_files() {
-    let p = Load::new();
-    p.pack(&Pack::new("acme").rule(
+    in_file("acme/rules/lint.yaml", "/enforce/0/on_files").refuses(&Pack::new("acme").rule(
         "lint",
         rule_with(
             "No files placeholder.",
@@ -947,18 +893,15 @@ fn s04_69_a_files_action_must_receive_files() {
             "x\n",
         ),
     ));
-    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/on_files");
 }
 #[test]
 fn s04_71_an_extension_must_be_a_check_bound_in_a_composed_pack() {
-    let p = Load::new();
-    p.pack(
+    in_file("acme/rules/ext.yaml", "/enforce/0/run").refuses(
         &Pack::new("acme").rule(
             "ext",
             rule_with("Unknown extension.", json!({"run": "forge/no-such-check", "phase": "lint"}), "x\n"),
         ),
     );
-    p.assert_refused_at("acme/rules/ext.yaml", "/enforce/0/run");
 }
 #[test]
 fn s04_73_b_a_setting_placeholder_names_a_key_the_packs_settings_declare() {
@@ -969,40 +912,22 @@ fn s04_73_b_a_setting_placeholder_names_a_key_the_packs_settings_declare() {
     };
     Load::new().pack(&pack().rule("lint", shell("echo {setting.lint.level}"))).assert_loads();
 
-    let p = Load::new();
-    p.pack(&pack().rule("lint", shell("echo {setting.lint.other}")));
-    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/shell");
+    in_file("acme/rules/lint.yaml", "/enforce/0/shell")
+        .refuses(&pack().rule("lint", shell("echo {setting.lint.other}")));
 
-    let p = Load::new();
-    p.pack(&Pack::new("acme").rule("lint", shell("echo {setting.level}")));
-    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/shell");
+    in_file("acme/rules/lint.yaml", "/enforce/0/shell")
+        .refuses(&Pack::new("acme").rule("lint", shell("echo {setting.level}")));
 }
 #[test]
 fn s04_72_a_function_names_an_engine_function() {
-    let p = Load::new();
-    p.pack(
+    in_file("acme/rules/fn.yaml", "/enforce/0/run").refuses(
         &Pack::new("acme")
             .rule("fn", rule_with("Unknown function.", json!({"run": "forge/make-coffee", "phase": "lint"}), "x\n")),
     );
-    p.assert_refused_at("acme/rules/fn.yaml", "/enforce/0/run");
 }
 
 // ----- 04: fixes and tests -----
 
-#[test]
-fn s04_81_reports_needs_a_lint_files_action() {
-    let p = Load::new();
-    p.pack(&Pack::new("acme").rule(
-        "marks",
-        json!({
-            "description": "No MARK.",
-            "enforce": [{"shell": "true", "phase": "test"}],
-            "fix": {"shell": SED_FIX, "reports": true},
-            "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]},
-        }),
-    ));
-    p.assert_refused_at("acme/rules/marks.yaml", "/fix");
-}
 #[test]
 fn s04_82_tests_are_required_but_for_tool_only_rules() {
     let p = Load::new();
@@ -1078,16 +1003,13 @@ fn s04_83_a_tests_package_is_of_one_version(#[case] deps: Value) {
 
 #[test]
 fn s04_27_where_refuses_ratchets_and_needs_requires_where() {
-    let p = Load::new();
-    p.pack(
+    in_file("acme/rules/no-print.yaml", "/enforce/0").refuses(
         &Pack::new("acme")
             .rule("no-print", print_rule(json!({"mode": "no-increase", "where": {"A": {"type": {"name": "str"}}}}))),
     );
-    p.assert_refused_at("acme/rules/no-print.yaml", "/enforce/0");
 
-    let p = Load::new();
-    p.pack(&Pack::new("acme").rule("no-print", print_rule(json!({"needs": ["pypi:attrs"]}))));
-    p.assert_refused_at("acme/rules/no-print.yaml", "/enforce/0");
+    in_file("acme/rules/no-print.yaml", "/enforce/0")
+        .refuses(&Pack::new("acme").rule("no-print", print_rule(json!({"needs": ["pypi:attrs"]}))));
 }
 #[test]
 fn s04_29_a_rule_has_at_most_one_ast_grep_enforcement() {
@@ -1145,9 +1067,8 @@ fn s04_41_grep_shape_is_checked_at_load() {
 
 #[test]
 fn s04_43_a_tool_enforcement_needs_a_tool_with_an_audit() {
-    let p = Load::new();
-    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(&["X1"], json!({"tool": "ast-grep"}))));
-    p.assert_refused_at("acme/rules/no-eval.yaml", "/enforce/0");
+    in_file("acme/rules/no-eval.yaml", "/enforce/0")
+        .refuses(&Pack::new("acme").rule("no-eval", ruff_rule(&["X1"], json!({"tool": "ast-grep"}))));
 
     let p = Load::new();
     p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(&["S307"], json!({}))));
@@ -1163,12 +1084,10 @@ fn s04_44_a_rule_has_one_tool_enforcement_per_tool() {
 }
 #[test]
 fn s04_46_codes_are_never_switched_on_through_settings() {
-    let p = Load::new();
-    p.pack(
+    in_file("acme/rules/no-eval.yaml", "/enforce/0/tool/settings").refuses(
         &Pack::new("acme")
             .rule("no-eval", ruff_rule(&["S307"], json!({"settings": {"lint": {"extend-select": ["S102"]}}}))),
     );
-    p.assert_refused_at("acme/rules/no-eval.yaml", "/enforce/0/tool/settings");
 }
 #[test]
 fn s04_50_b_the_other_file_of_a_check_is_one_path() {
@@ -1203,26 +1122,22 @@ fn s04_50_c_an_ini_files_key_is_one_section() {
         })
     };
     Load::new().pack(&Pack::new("acme").rule("strict", rule("mypy"))).assert_loads();
-    let p = Load::new();
-    p.pack(&Pack::new("acme").rule("strict", rule("tool.mypy")));
-    p.assert_refused_at("acme/rules/strict.yaml", "/enforce/0/settings/0/key");
+    in_file("acme/rules/strict.yaml", "/enforce/0/settings/0/key")
+        .refuses(&Pack::new("acme").rule("strict", rule("tool.mypy")));
 }
 #[test]
 fn s04_127_options_go_with_codes_of_tools_that_place_them() {
     // A code in `options` that is not in `codes`.
-    let p = Load::new();
-    p.pack(
+    in_file("acme/rules/no-console.yaml", "/enforce/0/tool/options").refuses(
         &Pack::new("acme").rule(
             "no-console",
             ruff_rule(&["no-console"], json!({"tool": "eslint", "options": {"eqeqeq": ["always"]}})),
         ),
     );
-    p.assert_refused_at("acme/rules/no-console.yaml", "/enforce/0/tool/options");
 
     // Options for a tool that places no options (no `options_at` in `config.codes`).
-    let p = Load::new();
-    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(&["S307"], json!({"options": {"S307": true}}))));
-    p.assert_refused_at("acme/rules/no-eval.yaml", "/enforce/0/tool/options");
+    in_file("acme/rules/no-eval.yaml", "/enforce/0/tool/options")
+        .refuses(&Pack::new("acme").rule("no-eval", ruff_rule(&["S307"], json!({"options": {"S307": true}}))));
 }
 
 // ----- 06: config -----
@@ -1273,6 +1188,10 @@ fn s06_149_a_written_config_whose_name_does_not_say_its_dialect_is_refused() {
                                  "/config/codes/0/hidden_by")]
 #[case::unquoted(json!({"extends": {"key": "extend"}, "on_when": "error", "codes": [{"on_at": "rules.a*{code}"}]}),
                  "/config/codes/0/on_at")]
+#[case::selected_by_default_without_a_selection(json!({"extends": {"key": "extend"}, "codes": [{"on_at": "select+", "by_default": ["E4"]}]}),
+                                                "/config/codes/0/by_default")]
+#[case::a_word_for_all_without_a_selection(json!({"extends": {"key": "extend"}, "codes": [{"on_at": "select+", "all": "ALL"}]}),
+                                           "/config/codes/0/all")]
 fn s06_145_c_a_place_for_codes_forge_cannot_write_at_is_refused(#[case] config: Value, #[case] pointer: &str) {
     let p = Load::new();
     let mut tool = gg();
@@ -1572,7 +1491,7 @@ fn refused(enforcement: Value, pointer: &str, says: &str) {
 #[case::unknown_field("says", json!({"pattern": "{key}", "rows": {"kind": "x"}, "says": "{colour}"}), "colour")]
 #[case::field_without_value("says", json!({"pattern": "{key}", "rows": {"kind": "x"}, "says": "{none}"}), "none")]
 #[case::unknown_group("says", json!({"pattern": "(M)ARK", "says": "{2}"}), "{2}")]
-#[case::unless_group("unless", json!({"pattern": "(M)ARK", "unless": {"group": 2}}), "group 2")]
+#[case::unless_group("unless_key", json!({"pattern": "(M)ARK", "unless_key": 2}), "group 2")]
 fn s04_37_a_table_entry(#[case] field: &str, #[case] entry: Value, #[case] says: &str) {
     let grep = json!({"grep": {"table": "acme-data", "patterns": [entry]}});
     refused(grep, &format!("grep/patterns/0/{field}"), says);
@@ -1580,12 +1499,8 @@ fn s04_37_a_table_entry(#[case] field: &str, #[case] entry: Value, #[case] says:
 
 #[test]
 fn s04_40_an_installs_message() {
-    let installs = json!({"which": "unlocked", "says": {"packages": "{command}: {options}"}});
-    refused(
-        json!({"grep": {"records": "dockerfile", "installs": installs}}),
-        "grep/installs/says/packages",
-        "{options}",
-    );
+    let installs = json!({"packages": "{command}: {locked}"});
+    refused(json!({"grep": {"records": "dockerfile", "installs": installs}}), "grep/installs/packages", "{locked}");
 }
 
 #[rstest]
@@ -1688,7 +1603,7 @@ fn s04_76_when_changed_excludes_nothing() {
 #[case::value_at_of_a_must(json!({"must": "be_set", "value_at": "x"}), "value_at", "value_at says nothing")]
 #[case::matches_without_only(json!({"never": "add", "entries": "matches"}), "entries", "matches stands alone")]
 #[case::matches_with_a_cut(json!({"never": "add", "entries": ["words", "matches"], "only": "x"}), "entries", "matches stands alone")]
-#[case::no_selection(json!({"never": "add", "only_if": "was_selected"}), "only_if", "selection")]
+#[case::no_selection(json!({"never": "add", "only_if": "was_selected"}), "only_if", "selected_by")]
 #[case::listed_in_of_another(json!({"must": "be_set", "listed_in": {"file": "b.toml", "key": "b"}}), "listed_in", "listed_in says nothing")]
 #[case::listed_in_without_a_name(json!({"must": {"matches": "x"}, "missing": "allowed", "listed_in": {"file": "b.toml", "key": "b"}}), "listed_in", "wildcard")]
 #[case::other_format(json!({"must": {"be_in_range_of": {"file": "b.zzz", "key": "b"}}, "missing": "allowed"}), "must/be_in_range_of/file", "b.zzz")]
@@ -1707,7 +1622,6 @@ fn s04_49_a_check_of_settings(#[case] check: Value, #[case] field: &str, #[case]
 #[case::unknown_tool("settings", json!({"settings": "nope"}), "nope")]
 #[case::no_format("settings/0", json!({"settings": ["a.zzz"]}), "config-formats")]
 #[case::missing_file_of_a_must("missing_file", json!({"settings": ["a.toml"], "missing_file": "empty"}), "goes with never")]
-#[case::selection_unused("selection", json!({"settings": ["a.toml"], "selection": {"prefixes_in": "a"}}), "goes with only_if")]
 #[case::no_setup_action("new_file_gets", json!({"settings": ["a.toml"], "new_file_gets": "acme/cfg"}), "<setup id>#<action id>")]
 fn s04_50_a_settings_files(#[case] at: &str, #[case] mut settings: Value, #[case] says: &str) {
     settings["check"] = json!([{"key": "a", "must": "be_set", "says": "x"}]);
@@ -1719,7 +1633,7 @@ fn s04_50_a_settings_files(#[case] at: &str, #[case] mut settings: Value, #[case
 #[case::remove("remove", "was_selected", "no_longer_selected")]
 fn s04_52_only_if_asks_of_the_side_that_counts(#[case] never: &str, #[case] only_if: &str, #[case] takes: &str) {
     let check = json!([{"key": "a", "never": never, "only_if": only_if, "says": "x"}]);
-    let settings = json!({"settings": ["a.toml"], "selection": {"prefixes_in": "select"}, "check": check});
+    let settings = json!({"settings": "ruff", "check": check});
     refused(settings, "check/0/only_if", takes);
 }
 
@@ -1732,9 +1646,15 @@ fn s04_49_b_a_regex_of_a_key_is_written_in_quotes() {
 }
 
 #[test]
-fn s04_36_unless_reads_a_table() {
-    let grep = json!({"grep": {"patterns": [{"pattern": "(M)ARK", "unless": {"group": 1}}]}});
-    refused(grep, "grep/patterns/0/unless", "table");
+fn s04_52_b_only_if_asks_of_a_tool_whose_file_says_what_selects_a_code() {
+    let check = json!([{"key": "rules.*", "never": "remove", "only_if": "no_longer_selected", "says": "x"}]);
+    refused(json!({"settings": "ty", "check": check}), "check/0/only_if", "selected_by");
+}
+
+#[test]
+fn s04_36_unless_key_reads_a_table() {
+    let grep = json!({"grep": {"patterns": [{"pattern": "(M)ARK", "unless_key": 1}]}});
+    refused(grep, "grep/patterns/0/unless_key", "table");
 }
 
 #[rstest]

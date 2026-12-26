@@ -5,11 +5,12 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::pattern::Captures;
-use forge_core::template::{Hole, Template, one_of};
+use forge_core::template::{Hole, Template};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::model::holes::holes;
 use crate::model::items::PatternMode;
 use crate::model::values::Pattern;
 
@@ -36,7 +37,7 @@ pub struct GrepPattern {
     /// The record of the table it was written for.
     pub(crate) row: Row,
     /// The matches it leaves out.
-    pub(crate) unless: Option<Unless>,
+    pub(crate) unless_key: Option<UnlessKey>,
 }
 
 /// A record of a table: its key and its scalar fields, as text.
@@ -46,11 +47,11 @@ pub(crate) struct Row {
     pub(crate) fields: BTreeMap<String, String>,
 }
 
-/// A match is left out when the group is one of the values (`unless`, 04.36).
+/// A match is left out when the group is a key of the table (`unless_key`, 04.36).
 #[derive(Debug, Clone)]
-pub(crate) struct Unless {
+pub(crate) struct UnlessKey {
     pub(crate) group: usize,
-    pub(crate) values: BTreeSet<String>,
+    pub(crate) keys: BTreeSet<String>,
 }
 
 /// What a grep's `says` holds (04.35).
@@ -85,9 +86,9 @@ impl GrepPattern {
         }))
     }
 
-    /// Whether `unless` leaves the match `caps` out (04.36).
+    /// Whether `unless_key` leaves the match `caps` out (04.36).
     pub fn leaves_out(&self, caps: &Captures<'_>) -> bool {
-        self.unless.as_ref().is_some_and(|u| caps.get(u.group).is_some_and(|m| u.values.contains(m.as_str())))
+        self.unless_key.as_ref().is_some_and(|u| caps.get(u.group).is_some_and(|m| u.keys.contains(m.as_str())))
     }
 }
 
@@ -101,86 +102,31 @@ pub struct RecordAfter {
     pub pattern: Pattern,
 }
 
-/// Which installs `installs` reports (04.40).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-#[schemars(transform = crate::wire::words)]
-pub enum InstallsWhich {
-    /// The record's first install of the project's dependencies.
-    Any,
-    /// Each install that does not take the lock as it is.
-    Unlocked,
-}
-
-/// `installs: {which, says}` (04.40).
+/// The installs reported, each kind with its message (04.40).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(extend("minProperties" = 1))]
 pub struct Installs {
-    /// Which installs.
-    pub which: InstallsWhich,
-    /// The message of each kind of finding.
-    pub says: InstallsSays,
-}
-
-/// The message of each kind of install; a kind without one is not reported.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct InstallsSays {
-    /// `any`: an install of a requirements file.
-    pub requirements: Option<Template<CommandHole>>,
-    /// `any`: an install of the project's dependencies.
-    pub sync: Option<Template<CommandHole>>,
-    /// `unlocked`: an install of packages the command names.
+    /// The record's first install of the project's dependencies.
+    pub any: Option<Template<CommandHole>>,
+    /// An install that does not take the lock as it is.
+    pub unlocked: Option<Template<UnlockedHole>>,
+    /// An install of packages the command names.
     pub packages: Option<Template<CommandHole>>,
-    /// `unlocked`: an install whose command has options that make it take the lock.
-    pub option: Option<Template<OptionHole>>,
-    /// `unlocked`: an install another subcommand does from the lock.
-    pub instead: Option<Template<InsteadHole>>,
 }
 
-/// What the message of an install holds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString, strum::VariantNames)]
-#[strum(serialize_all = "lowercase")]
-pub enum CommandHole {
-    /// The command.
-    Command,
-}
-
-impl Hole for CommandHole {
-    fn parse(name: &str) -> Result<CommandHole, String> {
-        one_of(name)
+holes! {
+    /// What the message of an install holds.
+    CommandHole {
+        /// The command.
+        Command,
     }
-}
-
-/// What the `option` message holds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString, strum::VariantNames)]
-#[strum(serialize_all = "lowercase")]
-pub enum OptionHole {
-    /// The command.
-    Command,
-    /// The options that make it take the lock.
-    Options,
-}
-
-impl Hole for OptionHole {
-    fn parse(name: &str) -> Result<OptionHole, String> {
-        one_of(name)
-    }
-}
-
-/// What the `instead` message holds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString, strum::VariantNames)]
-#[strum(serialize_all = "lowercase")]
-pub enum InsteadHole {
-    /// The command.
-    Command,
-    /// The subcommand that takes the lock.
-    Instead,
-}
-
-impl Hole for InsteadHole {
-    fn parse(name: &str) -> Result<InsteadHole, String> {
-        one_of(name)
+    /// What the message of an install that does not take the lock holds.
+    UnlockedHole {
+        /// The command.
+        Command,
+        /// The form of it that takes the lock.
+        Locked,
     }
 }
 

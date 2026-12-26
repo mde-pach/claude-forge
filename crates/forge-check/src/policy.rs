@@ -8,7 +8,7 @@ use forge_packs::model::items::Phase;
 pub use forge_packs::model::items::Step;
 pub use forge_sdk::action::{Area, Downloads, Trigger};
 
-/// Whether the phases run as after an edit (their [`PhaseTraits::in_edit`]) or as in any other run.
+/// Whether the phases run as after an edit (their [`PhaseTraits::alone`]) or as in any other run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PhaseMode {
     /// As after an edit.
@@ -385,17 +385,6 @@ pub enum BaseComparison {
     None,
 }
 
-/// How a phase runs in an after-edit run, where the run policy runs it at all (08.24, 08.39).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum InEdit {
-    /// Its files action runs silently, in place: its rewrites are the change, its failures say nothing.
-    Silently,
-    /// Fixes apply first, then its files action runs.
-    FixesFirst,
-    /// As in any other run.
-    AsElsewhere,
-}
-
 /// What a phase means to a run (08.24).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PhaseTraits {
@@ -405,9 +394,8 @@ pub struct PhaseTraits {
     pub by_file: ByFile,
     /// How findings only elsewhere are compared.
     pub elsewhere: BaseComparison,
-    /// How it runs in an after-edit run.
-    pub in_edit: InEdit,
-    /// Whether its actions run alone, one at a time (they rewrite the files in place).
+    /// Whether its actions rewrite the files in place: they run alone, one at a time, and after an edit silently, their
+    /// rewrites the change and their failures unsaid.
     pub alone: bool,
     /// The most lines of an excerpt.
     pub excerpt_lines: usize,
@@ -419,28 +407,23 @@ const TEST_EXCERPT: usize = 25;
 
 /// The traits of `phase`: its row of 08.24.
 pub fn traits(phase: Phase) -> PhaseTraits {
-    let row = |header, by_file, elsewhere, in_edit, excerpt_lines| PhaseTraits {
+    let row = |header, by_file, elsewhere, alone, excerpt_lines| PhaseTraits {
         header,
         by_file,
         elsewhere,
-        in_edit,
-        alone: in_edit == InEdit::Silently,
+        alone,
         excerpt_lines,
     };
     match phase {
         Phase::Format => {
-            row("The formatting check failed:", ByFile::WhenWholeRan, BaseComparison::Lines, InEdit::Silently, EXCERPT)
+            row("The formatting check failed:", ByFile::WhenWholeRan, BaseComparison::Lines, true, EXCERPT)
         }
-        Phase::Lint => row("The lint check failed:", ByFile::Yes, BaseComparison::Lines, InEdit::FixesFirst, EXCERPT),
+        Phase::Lint => row("The lint check failed:", ByFile::Yes, BaseComparison::Lines, false, EXCERPT),
         Phase::Codegen => {
-            row("The generated code is not up to date:", ByFile::No, BaseComparison::None, InEdit::AsElsewhere, EXCERPT)
+            row("The generated code is not up to date:", ByFile::No, BaseComparison::None, false, EXCERPT)
         }
-        Phase::Typecheck => {
-            row("The type check failed:", ByFile::Yes, BaseComparison::Diagnostics, InEdit::AsElsewhere, EXCERPT)
-        }
-        Phase::Migration => {
-            row("The migration check failed:", ByFile::No, BaseComparison::None, InEdit::AsElsewhere, EXCERPT)
-        }
-        Phase::Test => row("Tests failed:", ByFile::No, BaseComparison::None, InEdit::AsElsewhere, TEST_EXCERPT),
+        Phase::Typecheck => row("The type check failed:", ByFile::Yes, BaseComparison::Diagnostics, false, EXCERPT),
+        Phase::Migration => row("The migration check failed:", ByFile::No, BaseComparison::None, false, EXCERPT),
+        Phase::Test => row("Tests failed:", ByFile::No, BaseComparison::None, false, TEST_EXCERPT),
     }
 }

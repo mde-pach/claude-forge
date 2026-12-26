@@ -196,10 +196,11 @@ enforce:
     phase: lint
     on_files: {run: ruff/lint}
     config_files: ["**/pyproject.toml"]
-fix: {run: ruff/fix, reports: true}
+fix: {run: ruff/fix}
 ```
 
-`reports: true` makes the fix's result the rule's lint result after an edit, so the lint action does not run twice.
+Where the fix's operation has `findings` (`ruff/fix` does) and the rule's lint `on_files` is the same tool's, the fix's
+result is the rule's lint result after an edit, so the lint action does not run twice.
 
 ## Tests
 

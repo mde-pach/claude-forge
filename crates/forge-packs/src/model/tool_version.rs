@@ -16,32 +16,21 @@ pub enum VersionFrom {
     Package,
 }
 
-fn version_args() -> Vec<String> {
-    vec!["--version".to_owned()]
-}
-
-fn yes() -> bool {
-    true
-}
-
 /// The `version` section.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, default)]
 pub struct VersionRead {
     /// Where it is read.
-    #[serde(default)]
     pub from: VersionFrom,
     /// The words that print the version (`--version` by default).
-    #[serde(default = "version_args")]
     pub args: Vec<String>,
     /// Whether the answer is kept in `<state>/facts/` while the executable's identity holds (06.12, 06.13); else
     /// it is asked once per run.
-    #[serde(default = "yes")]
     pub cached: bool,
 }
 
 impl Default for VersionRead {
     fn default() -> VersionRead {
-        VersionRead { from: VersionFrom::Output, args: version_args(), cached: true }
+        VersionRead { from: VersionFrom::Output, args: vec!["--version".to_owned()], cached: true }
     }
 }

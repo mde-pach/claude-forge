@@ -6,11 +6,8 @@ enforce:
       key: [RUN]
       # what the package managers' command models say (06, commands/)
       installs:
-        which: unlocked
-        says:
-          option: "{command}: add {options}"
-          instead: "{command}: use {instead}"
-          packages: "{command}: add dependencies to the project's manifest and lock file, not in the image"
+        unlocked: "{command}: use {locked}"
+        packages: "{command}: add dependencies to the project's manifest and lock file, not in the image"
 tests:
   match:
     - files:

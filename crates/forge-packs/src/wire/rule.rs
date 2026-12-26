@@ -34,7 +34,8 @@ pub(crate) struct RuleFile {
     /// How the rule is checked; at least one.
     #[schemars(length(min = 1))]
     pub(crate) enforce: Vec<Enforcement>,
-    pub(crate) fix: Option<Fix>,
+    /// The action that repairs what the rule finds.
+    pub(crate) fix: Option<Action>,
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub(crate) hint: Option<String>,
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
@@ -159,8 +160,9 @@ pub(crate) struct GrepPattern {
     pub(crate) rows: Option<Rows>,
     /// Its message.
     pub(crate) says: Option<String>,
-    /// A group whose match leaves the finding out.
-    pub(crate) unless: Option<GrepUnless>,
+    /// A group of the pattern: a match where its text is a key of the table is left out.
+    #[schemars(range(min = 1))]
+    pub(crate) unless_key: Option<u32>,
 }
 
 /// The records of a table whose fields pass every test (04.34).
@@ -168,32 +170,14 @@ pub(crate) type Rows = IndexMap<String, RowTest>;
 
 /// A record selector: a value (equal), a list (one of them), `{present: bool}`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
+#[serde(untagged, deny_unknown_fields)]
 pub(crate) enum RowTest {
     /// The field is present, or absent.
-    Present(RowPresent),
+    Present { present: bool },
     /// The field is one of these.
     OneOf(Vec<Value>),
     /// The field is this.
     Equals(Value),
-}
-
-/// `{present: bool}`.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct RowPresent {
-    /// Whether the field is present.
-    pub(crate) present: bool,
-}
-
-/// An entry's `unless` (04.36): the finding is left out when its group is the key of a record `rows` selects.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct GrepUnless {
-    /// The group.
-    pub(crate) group: u32,
-    /// The records whose keys the group may be.
-    pub(crate) rows: Option<Rows>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -320,16 +304,6 @@ pub(crate) enum NewFile {
     Advice,
 }
 
-/// The action that repairs what the rule finds.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[schemars(deny_unknown_fields)]
-pub(crate) struct Fix {
-    #[serde(flatten, deserialize_with = "crate::fields::flat")]
-    pub(crate) action: Action,
-    /// What it finds is the rule's lint result after an edit.
-    pub(crate) reports: Option<True>,
-}
-
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct RuleTests {
@@ -354,16 +328,12 @@ pub(crate) struct FailCase {
 
 /// A rule test case: a file's text, or a fixture (`head` committed first, `files` written over it).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
+#[serde(untagged, deny_unknown_fields)]
 pub(crate) enum Case {
     Text(String),
-    Fixture(Fixture),
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Fixture {
-    pub(crate) head: Option<IndexMap<String, String>>,
-    #[schemars(extend("minProperties" = 1))]
-    pub(crate) files: IndexMap<String, String>,
+    Fixture {
+        head: Option<IndexMap<String, String>>,
+        #[schemars(extend("minProperties" = 1))]
+        files: IndexMap<String, String>,
+    },
 }

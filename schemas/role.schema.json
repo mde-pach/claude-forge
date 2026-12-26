@@ -88,13 +88,6 @@
           },
           "description": "It applies only when one of these values was read non-empty."
         },
-        "otherwise": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The patterns when it does not apply."
-        },
         "each": {
           "anyOf": [
             {
@@ -143,7 +136,7 @@
           "description": "A part of a file, or a path that is there."
         }
       ],
-      "description": "Where a part or a value reads: a file, or a path whose presence is what is read."
+      "description": "Where a part reads: a file, or a path whose presence is what is read."
     },
     "RoleSourcePart": {
       "type": "object",
@@ -183,17 +176,6 @@
             null
           ],
           "description": "A missing key reads as an empty table."
-        },
-        "is": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ValueKind"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The kind the value must be."
         }
       },
       "description": "A source written as a mapping."
@@ -252,18 +234,6 @@
       ],
       "description": "One step an item goes through."
     },
-    "ValueKind": {
-      "type": "string",
-      "enum": [
-        "string",
-        "list",
-        "table",
-        "bool",
-        "number",
-        "null"
-      ],
-      "description": "The kind of a value a `key` atom tests (`is`)."
-    },
     "FirstSource": {
       "type": "object",
       "additionalProperties": false,
@@ -291,17 +261,6 @@
             "null"
           ],
           "description": "The key path (`*` every entry, `a|b` the first present); absent: the source's value."
-        },
-        "from": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/RoleSource"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Its own source."
         },
         "steps": {
           "type": "array",
@@ -401,26 +360,12 @@
           },
           "description": "The file templates."
         },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The expression a file's path matches."
-        },
         "values": {
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/RoleValue"
           },
           "description": "The values read from each file."
-        },
-        "needs": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "It gives patterns only when one of these values was read non-empty."
         },
         "patterns": {
           "type": "array",

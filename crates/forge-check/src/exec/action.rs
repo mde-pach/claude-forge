@@ -14,10 +14,10 @@ use std::time::Duration;
 use forge_core::output::{Finding, Note, NoteKind};
 use forge_core::relpath::relative_to;
 use forge_packs::model::items::Action;
-use forge_sdk::action::{Attribution, BaseRun};
+use forge_sdk::action::Attribution;
 use forge_tools::config::says::LayerSays;
 
-use super::{Exec, Job, shell};
+use super::{Exec, Job, Keyed, shell};
 use crate::outcome::Skip;
 
 pub(crate) use self::check::{attribute_by_key, excerpt, run_check};
@@ -93,15 +93,22 @@ pub(crate) struct Readout {
     pub(crate) notes: Vec<Note>,
 }
 
-/// The attribution keys of a tool's findings (`only_new`, 06.83) or a response's (08.71), in the findings'
-/// order; `None`: it is not compared, it counts.
-#[derive(Debug, Clone)]
-pub(crate) struct Keyed {
-    pub(crate) keys: Vec<Option<String>>,
-    /// Whether one about a file the base did not have is advice.
-    pub(crate) new_file_advice: bool,
-    /// Where the run on the base is made.
-    pub(crate) base: BaseRun,
+impl Readout {
+    /// Keeps the findings `keep` holds for, with their keys. Without the last one the run passed: its failing exit was
+    /// that of the findings left out (08.45, 08.67).
+    pub(crate) fn retain(&mut self, keep: impl FnMut(&Finding) -> bool) {
+        let kept: Vec<bool> = self.findings.iter().map(keep).collect();
+        let left_out = kept.contains(&false);
+        let mut of_findings = kept.iter();
+        self.findings.retain(|_| of_findings.next().is_some_and(|k| *k));
+        if let Some(k) = &mut self.keyed {
+            let mut of_keys = kept.iter();
+            k.keys.retain(|_| of_keys.next().is_some_and(|k| *k));
+        }
+        if left_out && self.findings.is_empty() {
+            self.status = 0;
+        }
+    }
 }
 
 /// Who read an action's output.
@@ -137,15 +144,16 @@ pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[
         return shared_run(exec, job, shared, action, own);
     }
     let budget = Budget { files, timeout, own };
-    match action {
+    let performed = match action {
         Action::Tool { tool, op, args, takes } => {
             let call = forge_tools::OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() };
             tool::tool_op(exec, job, &call, takes, budget)
         }
         Action::Shell(script) => shell::run(exec, job, script, budget),
-        Action::Function { function, with } => code::function(exec, job, function, with, budget),
-        Action::Extension { code, with, .. } => code::extension(exec, job, code, with, budget),
-    }
+        Action::Function { function, with } => Ok(code::function(exec, job, function, with, budget)),
+        Action::Extension { code, with, .. } => Ok(code::extension(exec, job, code, with, budget)),
+    };
+    performed.unwrap_or_else(|skip| Performed::ended(Ended::Skipped(skip)))
 }
 
 /// A tool or extension run shared by several units (08.67): run once, from the shared directory, as its unit's
@@ -168,22 +176,10 @@ fn shared_run(
     });
     let mut own = all;
     if let Ended::Read(r) = &mut own.ended {
-        let had = !r.findings.is_empty();
-        let mine = |f: &Finding| match &f.location {
+        r.retain(|f| match &f.location {
             Some(l) => shared.owner(&l.path) == Some(job.unit.dir.as_str()),
             None => job.unit.dir == shared.dir,
-        };
-        let keep: Vec<bool> = r.findings.iter().map(mine).collect();
-        let mut it = keep.iter();
-        r.findings.retain(|_| *it.next().unwrap_or(&false));
-        if let Some(k) = r.keyed.as_mut() {
-            let mut it = keep.iter();
-            k.keys.retain(|_| *it.next().unwrap_or(&false));
-        }
-        // its failing exit was the other units' findings: this unit's part passed
-        if had && r.findings.is_empty() {
-            r.status = 0;
-        }
+        });
     }
     own
 }

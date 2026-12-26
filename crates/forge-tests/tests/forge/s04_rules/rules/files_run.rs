@@ -215,7 +215,7 @@ fn s04_63_related_files_name_what_a_file_declares() {
             "Each new command is documented.",
             json!({"says": "{file} declares a command its docs do not name", "related": {
                 "files": ["src/*.txt"],
-                "names": {"first": [{"pattern": "^command (\\w+)"}], "new": true},
+                "names": {"first": [{"pattern": "^command (\\w+)"}]},
                 "related": {"templates": ["docs/{stem}.md"]},
             }}),
         ),
@@ -233,6 +233,35 @@ fn s04_63_related_files_name_what_a_file_declares() {
     // `$` is a sign before a name (shell, PHP), not a part of it
     p.file("docs/cli.md", "start: starts it\n$stop: stops it\n").stage_all();
     p.check_changed().no_finding("acme/documented");
+}
+
+/// 04.63: a comment names nothing, and a name the base had is not asked again.
+#[test]
+fn s04_63_b_a_mention_is_asked_of_new_names_where_the_convention_is_in_use() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule(
+        "registered",
+        files_rule(
+            "Each part is registered.",
+            json!({"says": "{name} is not in {related}", "related": {
+                "files": ["parts/*.py", "!**/index.py"],
+                "names": {"first": [{"pattern": "^part (\\w+)"}]},
+                "mention": "{stem}",
+                "related": {"templates": ["{dir}/index.py"]},
+            }}),
+        ),
+    ));
+    let found = || p.check_changed().finding_messages("acme/registered");
+    p.file("parts/index.py", "# one two\n").file("parts/one.py", "part a\n").commit("base");
+    // only a comment names the parts here: they are registered some other way
+    p.file("parts/two.py", "part b\n").stage_all();
+    assert!(found().is_empty(), "{:?}", found());
+
+    p.file("parts/index.py", "use one\n# two three\n").file("parts/three.py", "part c\n").stage_all();
+    assert_eq!(found(), ["c is not in parts/index.py", "b is not in parts/index.py"]);
+    p.commit("three");
+    p.file("parts/three.py", "part c\n\n").stage_all();
+    assert!(found().is_empty(), "{:?}", found());
 }
 
 #[test]

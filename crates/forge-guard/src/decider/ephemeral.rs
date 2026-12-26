@@ -27,7 +27,7 @@ enum Seen<'a> {
 
 pub(super) fn decide(inputs: &Inputs<'_>) -> Option<String> {
     inputs.commands.iter().find_map(|cmd| {
-        let e = cmd.effective().filter(|&e| cmd.words[e].dynamic);
+        let e = cmd.effective.filter(|&e| cmd.words[e].dynamic);
         e.and_then(|e| dynamic_name(cmd, e, inputs)).or_else(|| {
             let mut seen = Vec::new();
             for &s in cmd.positions.iter().filter(|&&s| !cmd.words[s].dynamic) {

@@ -92,9 +92,7 @@ struct AstGrepCheck {
 /// Compiles every collected ast-grep rule on every core; one that does not compile is a load issue (04.22).
 fn check_ast_grep(ctx: &mut Ctx<'_>) {
     let mut checks = std::mem::take(&mut ctx.ast_grep_checks);
-    if ctx.reader.trusts_bundled() {
-        checks.retain(|c| c.file.origin() != Origin::Bundled);
-    }
+    checks.retain(|c| !ctx.reader.trusts(&c.file));
     let inventory = ctx.inventory;
     let results: Vec<_> = checks.par_iter().map(|c| inventory.check_ast_grep(&c.rule)).collect();
     for (c, result) in checks.iter().zip(results) {

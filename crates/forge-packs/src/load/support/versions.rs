@@ -98,8 +98,11 @@ pub(super) fn check_releases(w: &wt::ToolFile, file: &crate::issues::FileRef, ct
             op.args.changes().map(move |(from, _)| (ptr(&ptr("/operations", name), "args"), from))
         });
     let config = w.config.iter().flat_map(|c| c.changes().map(|(from, _)| ("/config".to_owned(), from)));
+    let codes = w.config.iter().flat_map(|c| c.values()).flat_map(|c| &c.codes);
+    let selected = codes.flat_map(|c| c.by_default.changes());
+    let selected = selected.map(|(from, _)| ("/config/codes/by_default".to_owned(), from));
     let migration = releases.migration.changes().map(|(from, _)| ("/releases/migration".to_owned(), from));
-    let changes = ops.chain(config).chain(migration).filter_map(|(at, from)| Some((at, from?)));
+    let changes = ops.chain(config).chain(selected).chain(migration).filter_map(|(at, from)| Some((at, from?)));
     for (at, from) in changes.filter(|(_, from)| !releases.sources.contains_key(from)) {
         ctx.issues.error(file, ptr(&at, from), format!("releases.sources says no changelog for {from} (06.33)"));
     }

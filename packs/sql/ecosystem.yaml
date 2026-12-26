@@ -88,7 +88,7 @@ signals:
             content: "^[ \\t]*url[ \\t]*=[ \\t]*[\"']jdbc:postgresql:"
     - {rank: 21, value: other, when: {files: [flyway.conf, conf/flyway.conf, flyway.toml]}}
     - {rank: 30, value: postgresql, when: {files: [sqitch.conf], content: '^[ \t]*engine[ \t]*=[ \t]*pg[ \t]*$'}}
-    - {rank: 31, value: other, when: {files: [sqitch.plan]}}
+    - {rank: 31, value: other, when: {files: [sqitch.conf, sqitch.plan]}}
     - rank: 40
       value: postgresql
       when:
