@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use super::{McpConfig, write_settings};
 use crate::child::{Child, Framing, Spawn, Stderr};
 use crate::error::ServiceError;
-use crate::lifecycle::{Event as Life, Refusal, Runtime, State, Supervisor};
+use crate::lifecycle::{Event as Life, Runtime, State, Supervisor};
 use crate::policy::{Supervision, Waits};
 
 /// The id of a replayed `initialize`, whose answer Claude Code must not see.
@@ -105,22 +105,6 @@ impl Runtime for Proxy<'_, '_> {
     }
 }
 
-fn send(w: &mut (impl Write + ?Sized), line: &str) {
-    let _ = w.write_all(line.as_bytes()).and_then(|()| w.write_all(b"\n")).and_then(|()| w.flush());
-}
-
-/// Why the server is not running after a drive: the refusal the lifecycle decided, else the state its start
-/// ended in.
-fn ended(config: &McpConfig, driven: Result<(), Refusal>, state: &State) -> ServiceError {
-    let label = config.label.clone();
-    match (driven, state) {
-        (Err(refusal), _) => ServiceError::refused(refusal, &label),
-        (Ok(()), State::GaveUp { why }) => ServiceError::GaveUp { label, why: why.clone() },
-        (Ok(()), State::Failed { why, .. }) => ServiceError::Failed { label, why: why.clone() },
-        (Ok(()), other) => ServiceError::Failed { label, why: other.to_string() },
-    }
-}
-
 /// Claude Code's lines, each an event, until stdin closes.
 fn read_stdin(tx: Sender<Event>) {
     std::thread::spawn(move || {
@@ -201,7 +185,7 @@ fn restart(
     }
     for id in session.in_flight.drain(..) {
         let why = format!("{} restarted; make the call again.", proxy.config.label);
-        send(out, &JsonRpc::error(&id, &why).to_string());
+        let _ = Framing::Line.write(out, &JsonRpc::error(&id, &why).to_string());
     }
     let event = match sup.state {
         State::Starting => Life::StartFailed("it exited while starting".to_owned()),
@@ -209,7 +193,7 @@ fn restart(
     };
     let driven = sup.drive(event, proxy.world.clock, proxy.world.supervision, proxy);
     let Some(server) = &proxy.server else {
-        return Err(ended(proxy.config, driven, &sup.state));
+        return Err(ServiceError::ended(driven, &sup.state, &proxy.config.label));
     };
     session.replay(server);
     Ok(())
@@ -234,7 +218,7 @@ pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> 
     let fingerprint = crate::server::Fingerprint::of(&json!({"command": config.command}));
     let driven = sup.drive(Life::StartRequested, clock, policy, &mut proxy);
     if proxy.server.is_none() {
-        return Err(ended(config, driven, &sup.state));
+        return Err(ServiceError::ended(driven, &sup.state, &config.label));
     }
     let mut session = Session::default();
     while let Ok(ev) = rx.recv() {
@@ -252,7 +236,7 @@ pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> 
                     let _ = sup.drive(Life::ReadyCheckPassed(fingerprint.clone()), clock, policy, &mut proxy);
                 }
                 if session.passes(answered.as_ref()) {
-                    send(&mut out, &line);
+                    let _ = Framing::Line.write(&mut out, &line);
                 }
             }
             Event::ServerClosed(g) if g == proxy.generation => restart(&mut sup, &mut proxy, &mut session, &mut out)?,

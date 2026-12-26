@@ -6,7 +6,7 @@
 //! language server (under its own [`Supervisor`]) and answers its questions in order; with nothing to do it loads
 //! the files its server's code names (`preload`).
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -19,7 +19,7 @@ use forge_core::world::proc::Proc;
 use forge_packs::model::tool_serve::language_id;
 use forge_sdk::types::{LanguageClients, ServerError, ServerLaunch, TypeServer, verdicts};
 
-use super::config::TypesConfig;
+use super::config::Instanced;
 use super::{Failure, Request, Response, added};
 use crate::error::ServiceError;
 use crate::lifecycle::{Event, Refusal, Runtime, State, Supervisor};
@@ -67,8 +67,8 @@ pub struct ServiceWorld<'a> {
 enum Job {
     /// A request, its answer's channel, and whether its asker stopped waiting (06.162).
     Ask(Request, Sender<Response>, Arc<AtomicBool>),
-    /// An LSP client is relayed to the server in this slot (06.133).
-    RelayOpen(u64, String, Out, Sender<Response>),
+    /// An LSP client is relayed to the server (06.133).
+    RelayOpen(u64, Out, Sender<Response>),
     /// One of its messages.
     Relay(u64, serde_json::Value),
     /// It left.
@@ -81,30 +81,15 @@ enum Job {
     Start,
 }
 
-/// One language's server and its lifecycle.
-struct Slot {
-    supervisor: Supervisor,
-    server: Option<Box<dyn TypeServer>>,
-}
-
-impl Slot {
-    /// Why its server is not running, when its supervisor failed or gave up.
-    fn failure(&self) -> Option<&str> {
-        match (&self.server, &self.supervisor.state) {
-            (None, State::Failed { why, .. } | State::GaveUp { why }) => Some(why),
-            _ => None,
-        }
-    }
-}
-
 /// One instance: a server and the units' questions to it (06.124).
 struct Service<'w> {
-    config: TypesConfig,
+    config: Instanced,
+    supervisor: Supervisor,
+    server: Option<Box<dyn TypeServer>>,
     shared: Arc<Shared>,
     state: Arc<InstanceState>,
     world: ServiceWorld<'w>,
-    slots: BTreeMap<String, Slot>,
-    preload: VecDeque<(String, PathBuf)>,
+    preload: VecDeque<PathBuf>,
     relays: Relays,
     log: Log,
     log_path: PathBuf,
@@ -117,8 +102,8 @@ impl Service<'_> {
 
     /// Runs until the host stops it (its channel closes, or a `stop`).
     fn run(&mut self, rx: &Receiver<Job>) {
-        // The configured languages start at once, so the first question finds them ready (06.125).
-        self.start_all();
+        // It starts at once, so the first question finds it ready (06.125).
+        self.start_wanted();
         loop {
             let wait = if self.preload.is_empty() { self.world.supervision.orphan_check } else { Duration::ZERO };
             match rx.recv_timeout(wait) {
@@ -137,7 +122,7 @@ impl Service<'_> {
     fn on_job(&mut self, job: Job) -> bool {
         match job {
             Job::Ask(Request::Stop, tx, _) => {
-                self.stop_all();
+                self.end();
                 let _ = tx.send(Response { stopping: true, ..Response::default() });
                 false
             }
@@ -146,8 +131,8 @@ impl Service<'_> {
                 let _ = tx.send(r);
                 true
             }
-            Job::RelayOpen(client, slot, out, tx) => {
-                self.relay_open(client, slot, out);
+            Job::RelayOpen(client, out, tx) => {
+                self.relay_open(client, out);
                 let _ = tx.send(Response::default());
                 true
             }
@@ -162,37 +147,28 @@ impl Service<'_> {
             }
             Job::Session(session) => {
                 let (now, policy) = (self.now(), self.world.supervision);
-                for slot in self.slots.values_mut() {
-                    slot.supervisor.step(Event::Session(session.clone()), now, policy);
-                }
+                self.supervisor.step(Event::Session(session), now, policy);
                 self.publish();
                 true
             }
             Job::Reset => {
-                self.log.line("the type environment changed: restarting the servers");
-                self.stop_all();
-                self.start_all();
+                self.log.line("the type environment changed: restarting the server");
+                self.end();
+                self.start_wanted();
                 true
             }
             Job::Start => {
-                self.config.languages.values_mut().for_each(|l| l.lazy = false);
-                self.start_all();
+                self.config.language.lazy = false;
+                self.start_wanted();
                 true
             }
         }
     }
 
-    /// Starts every configured language's server but those only relayed clients use, unless one is relayed to.
-    fn start_all(&mut self) {
-        let langs: Vec<String> = self
-            .config
-            .languages
-            .iter()
-            .filter(|(slot, l)| !l.lazy || self.relayed(slot))
-            .map(|(slot, _)| slot.clone())
-            .collect();
-        for lang in &langs {
-            let _ = self.server(lang);
+    /// Starts the server, unless only relayed clients use it and none is relayed to it.
+    fn start_wanted(&mut self) {
+        if !self.config.language.lazy || self.relayed() {
+            let _ = self.server();
         }
     }
 
@@ -200,80 +176,54 @@ impl Service<'_> {
         let Ok(mut s) = self.state.view.lock() else {
             return;
         };
-        let slots = || self.slots.iter().map(|(lang, slot)| (lang.clone(), slot));
-        s.servers = slots().filter_map(|(lang, slot)| Some((lang, slot.server.as_ref()?.describe()))).collect();
-        s.failed = slots().filter_map(|(lang, slot)| Some((lang, slot.failure()?.to_owned()))).collect();
-        let mut loading: Vec<String> = self.preload.iter().map(|p| p.0.clone()).collect();
-        loading.dedup();
-        s.loading = loading;
-    }
-
-    fn note(&mut self, note: Note) {
-        self.log.line(&note.text);
-        if let Ok(mut s) = self.state.view.lock() {
-            forge_core::output::record(&mut s.notes, note);
-        }
-    }
-
-    /// The running server of `lang`, started (again) when it is not, as its supervisor decides.
-    fn server(&mut self, lang: &str) -> Result<&mut Box<dyn TypeServer>, String> {
-        let Some(language) = self.config.languages.get(lang) else {
-            return Err(format!("the type service has no {lang} language"));
+        s.server = self.server.as_ref().map(|s| s.describe());
+        s.failed = match (&self.server, &self.supervisor.state) {
+            (None, State::Failed { why, .. } | State::GaveUp { why }) => Some(why.clone()),
+            _ => None,
         };
-        let label = language.label.clone();
-        let refused = self.supervise(lang, &label);
+        s.loading = !self.preload.is_empty();
+    }
+
+    /// The running server, started (again) when it is not, as its supervisor decides.
+    fn server(&mut self) -> Result<&mut Box<dyn TypeServer>, String> {
+        let driven = self.supervise();
         self.publish();
-        if let Some(refusal) = refused {
-            return Err(ServiceError::refused(refusal, &label).to_string());
-        }
-        match self.slots.get_mut(lang) {
-            Some(Slot { server: Some(s), .. }) => Ok(s),
-            Some(slot) => Err(match &slot.supervisor.state {
-                State::GaveUp { why } => ServiceError::GaveUp { label, why: why.clone() }.to_string(),
-                State::Failed { why, .. } => ServiceError::Failed { label, why: why.clone() }.to_string(),
-                state => format!("{label} is {state}"),
-            }),
-            None => Err(format!("{label} has no slot")),
+        match (&mut self.server, driven) {
+            (Some(server), Ok(())) => Ok(server),
+            (_, driven) => {
+                Err(ServiceError::ended(driven, &self.supervisor.state, &self.config.language.label).to_string())
+            }
         }
     }
 
-    /// Steps `lang`'s supervisor when its server is not running (it exited, or never started), performing its
-    /// effects; why it refused, when it did.
-    fn supervise(&mut self, lang: &str, label: &str) -> Option<Refusal> {
-        let slot = self
-            .slots
-            .entry(lang.to_owned())
-            .or_insert_with(|| Slot { supervisor: Supervisor::new(label.to_owned()), server: None });
-        let event = match &slot.server {
-            Some(s) if s.alive() => return None,
+    /// Steps the supervisor when the server is not running (it exited, or never started), performing its effects;
+    /// `Err` when it refused.
+    fn supervise(&mut self) -> Result<(), Refusal> {
+        let event = match &self.server {
+            Some(s) if s.alive() => return Ok(()),
             Some(_) => {
-                slot.server = None;
+                self.server = None;
                 Event::Exited("its server exited".to_owned())
             }
             None => Event::StartRequested,
         };
-        // the supervisor is out of its slot while the service performs its effects
-        let mut supervisor = std::mem::replace(&mut slot.supervisor, Supervisor::new(label.to_owned()));
-        let (clock, policy) = (self.world.clock, self.world.supervision);
-        let result = supervisor.drive(event, clock, policy, &mut SlotRun { service: self, lang });
-        if let Some(slot) = self.slots.get_mut(lang) {
-            slot.supervisor = supervisor;
-        }
-        result.err()
+        // the supervisor is out of the service while the service performs its effects
+        let label = self.config.language.label.clone();
+        let mut supervisor = std::mem::replace(&mut self.supervisor, Supervisor::new(label));
+        let result = supervisor.drive(event, self.world.clock, self.world.supervision, self);
+        self.supervisor = supervisor;
+        result
     }
 
-    /// Starts `lang`'s server through its code: the event that ends `starting`.
-    fn start(&mut self, lang: &str) -> Event {
-        let Some(language) = self.config.languages.get(lang) else {
-            return Event::StartFailed("no such language".to_owned());
-        };
-        let launched = match &language.launch {
+    /// Starts the server through its code: the event that ends `starting`.
+    fn start(&mut self) -> Event {
+        let launched = match &self.config.language.launch {
             Ok(l) => l.clone(),
             Err(why) => return Event::StartFailed(why.clone()),
         };
         let launch = ServerLaunch {
             root: self.config.root.clone(),
-            folder: self.config.root.join(&self.config.folder),
+            folder: self.config.root.join(&self.config.language.folder),
             unit: self.config.unit.clone(),
             command: launched.command,
             env: launched.env,
@@ -302,42 +252,25 @@ impl Service<'_> {
             }
         };
         self.log.line(&format!("started {} in {} ms", server.describe(), t.elapsed().as_millis()));
-        self.preload.retain(|p| p.0 != lang);
-        self.preload.extend(server.preload().into_iter().map(|f| (lang.to_owned(), f)));
-        if let Some(slot) = self.slots.get_mut(lang) {
-            slot.server = Some(server);
-        }
-        self.relay_restarted(lang);
-        Event::ReadyCheckPassed(self.config.fingerprint.clone())
+        self.preload = server.preload().into();
+        self.server = Some(server);
+        self.relay_restarted();
+        Event::ReadyCheckPassed(self.config.language.key.clone())
     }
 
-    fn stop(&mut self, lang: &str) {
-        if let Some(slot) = self.slots.get_mut(lang)
-            && let Some(mut s) = slot.server.take()
-        {
-            s.stop();
-        }
-        self.preload.retain(|p| p.0 != lang);
-    }
-
-    fn stop_all(&mut self) {
-        let langs: Vec<String> = self.slots.keys().cloned().collect();
-        let now = self.now();
-        for lang in langs {
-            self.stop(&lang);
-            if let Some(slot) = self.slots.get_mut(&lang) {
-                slot.supervisor.step(Event::Stopped, now, self.world.supervision);
-            }
-        }
+    /// Stops the server on request.
+    fn end(&mut self) {
+        self.stop();
+        self.supervisor.step(Event::Stopped, self.now(), self.world.supervision);
         self.publish();
     }
 
     fn preload_one(&mut self) {
-        let Some((lang, file)) = self.preload.pop_front() else {
+        let Some(file) = self.preload.pop_front() else {
             return;
         };
         let t = Instant::now();
-        if let Some(Slot { server: Some(s), .. }) = self.slots.get_mut(&lang) {
+        if let Some(s) = &mut self.server {
             s.warm(&file);
         }
         self.log.line(&format!("loaded the project of {} in {} ms", file.display(), t.elapsed().as_millis()));
@@ -358,28 +291,28 @@ impl Service<'_> {
                 Response::default()
             }
             Request::Restart => {
-                self.stop_all();
+                self.end();
                 Response::default()
             }
-            Request::Types { lang, matches } => {
+            Request::Types { matches, .. } => {
                 let state = self.state.clone();
-                match self.server(&lang) {
-                    Err(e) => self.unavailable(&lang, e),
+                match self.server() {
+                    Err(e) => Response::failed(Failure::Failed, e),
                     Ok(s) => types_by_file(s, &matches, &state.answered, gone),
                 }
             }
-            Request::Diagnostics { lang, files } => match self.server(&lang) {
-                Err(e) => self.unavailable(&lang, e),
+            Request::Diagnostics { files, .. } => match self.server() {
+                Err(e) => Response::failed(Failure::Failed, e),
                 Ok(s) => s.diagnose(&files).map_or_else(server_failure, |per_file| {
                     let d = per_file.iter().flat_map(added).collect();
                     Response { diagnostics: Some(d), ..Response::default() }
                 }),
             },
-            Request::Served { slot, by, .. } if self.not_by(&slot, &by).is_some() => {
-                Response::failed(Failure::Failed, self.not_by(&slot, &by).unwrap_or_default())
+            Request::Served { by, .. } if self.not_by(&by).is_some() => {
+                Response::failed(Failure::Failed, self.not_by(&by).unwrap_or_default())
             }
-            Request::Served { slot, asked, .. } => match self.server(&slot) {
-                Err(e) => self.unavailable(&slot, e),
+            Request::Served { asked, .. } => match self.server() {
+                Err(e) => Response::failed(Failure::Failed, e),
                 Ok(s) => s
                     .served(&asked)
                     .map_or_else(server_failure, |files| Response { served: Some(files), ..Response::default() }),
@@ -398,58 +331,42 @@ impl Service<'_> {
         r
     }
 
-    /// Why `slot`'s server is not the one named `by`, when it is not: it is another, or none can run.
-    fn not_by(&self, slot: &str, by: &str) -> Option<String> {
-        match self.config.languages.get(slot).map(|l| (&l.label, &l.launch)) {
-            None => Some(format!("the type service has no {slot} server")),
-            Some((_, Ok(l))) if l.server.name == by => None,
-            Some((_, Ok(l))) => Some(format!("the {slot} server is {}, not {by}", l.server.name)),
-            Some((label, Err(why))) => Some(format!("{label} cannot run: {why}")),
+    /// Why the server is not the one named `by`, when it is not: it is another, or it cannot run.
+    fn not_by(&self, by: &str) -> Option<String> {
+        let language = &self.config.language;
+        match &language.launch {
+            Ok(l) if l.server.name == by => None,
+            Ok(l) => Some(format!("the {} server is {}, not {by}", self.config.slot, l.server.name)),
+            Err(why) => Some(format!("{} cannot run: {why}", language.label)),
         }
     }
 
-    fn unavailable(&self, lang: &str, why: String) -> Response {
-        if self.config.languages.contains_key(lang) {
-            Response::failed(Failure::Failed, why)
-        } else {
-            Response::failed(Failure::UnknownLanguage, why)
-        }
-    }
-
-    /// Files changed (06.128): one of the `type_environment` roles restarts the servers; a source file is re-sent
-    /// to the servers that read it, by its extension.
+    /// Source files changed (06.128): each is re-sent to the server when it reads it, by its extension.
     fn changed(&mut self, paths: &[String]) {
-        let root = self.config.root.clone();
-        for (lang, slot) in &mut self.slots {
-            let Some(server) = slot.server.as_mut() else {
-                continue;
-            };
-            let launched = self.config.languages.get(lang).and_then(|l| l.launch.as_ref().ok());
-            let read = |p: &str| launched.is_some_and(|l| language_id(&l.server.language_ids, p.as_ref()).is_some());
-            for p in paths.iter().filter(|p| read(p)) {
-                server.changed(&root.join(p));
-            }
+        let (Some(server), Ok(launched)) = (self.server.as_mut(), &self.config.language.launch) else { return };
+        for p in paths.iter().filter(|p| language_id(&launched.server.language_ids, p.as_ref()).is_some()) {
+            server.changed(&self.config.root.join(p));
         }
     }
 }
 
-/// The service performing the effects of one language's supervisor.
-struct SlotRun<'s, 'w> {
-    service: &'s mut Service<'w>,
-    lang: &'s str,
-}
-
-impl Runtime for SlotRun<'_, '_> {
+impl Runtime for Service<'_> {
     fn spawn(&mut self) -> Option<Event> {
-        Some(self.service.start(self.lang))
+        Some(self.start())
     }
 
     fn stop(&mut self) {
-        self.service.stop(self.lang);
+        if let Some(mut server) = self.server.take() {
+            server.stop();
+        }
+        self.preload.clear();
     }
 
     fn note(&mut self, note: Note) {
-        self.service.note(note);
+        self.log.line(&note.text);
+        if let Ok(mut s) = self.state.view.lock() {
+            forge_core::output::record(&mut s.notes, note);
+        }
     }
 }
 

@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use forge_core::world::proc::ProcError;
 
-use crate::lifecycle::Refusal;
+use crate::lifecycle::{Refusal, State};
 
 /// Why a server could not be started, served or reached.
 #[derive(Debug, thiserror::Error)]
@@ -42,16 +42,6 @@ pub enum ServiceError {
     /// Another starter holds the server's supervision record for longer than the start wait (06.115).
     #[error("another process is still starting {0}")]
     Locked(String),
-    /// The server did not pass its ready check within the start wait.
-    #[error("{label} was {}", not_ready(*.secs, .log))]
-    NotReady {
-        /// The server.
-        label: String,
-        /// The wait.
-        secs: u64,
-        /// Its log.
-        log: PathBuf,
-    },
     /// A process could not be run.
     #[error(transparent)]
     Proc(#[from] ProcError),
@@ -80,11 +70,19 @@ pub(crate) fn not_ready(secs: u64, log: &std::path::Path) -> String {
 }
 
 impl ServiceError {
-    /// The error a lifecycle refusal is, for the server named `label`.
-    pub fn refused(refusal: Refusal, label: &str) -> ServiceError {
+    /// Why the server named `label` does not run after its supervisor was driven: the refusal, else the state its start
+    /// ended in.
+    pub(crate) fn ended(driven: Result<(), Refusal>, state: &State, label: &str) -> ServiceError {
+        let refusal = match (driven, state) {
+            (Err(refusal), _) => refusal,
+            (Ok(()), State::GaveUp { why }) => Refusal::GaveUp(why.clone()),
+            (Ok(()), State::Failed { why, .. }) => Refusal::Failed(why.clone()),
+            (Ok(()), other) => Refusal::Failed(other.to_string()),
+        };
+        let label = label.to_owned();
         match refusal {
-            Refusal::GaveUp(why) => ServiceError::GaveUp { label: label.to_owned(), why },
-            Refusal::Failed(why) => ServiceError::Failed { label: label.to_owned(), why },
+            Refusal::GaveUp(why) => ServiceError::GaveUp { label, why },
+            Refusal::Failed(why) => ServiceError::Failed { label, why },
         }
     }
 

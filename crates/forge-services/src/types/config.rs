@@ -81,6 +81,21 @@ pub struct TypesConfig {
     pub fingerprint: Fingerprint,
 }
 
+/// What one instance runs (06.124): the server in one slot, opening its language's folder.
+#[derive(Debug, Clone)]
+pub struct Instanced {
+    /// The repository, absolute.
+    pub root: PathBuf,
+    /// The unit it was started for, repository-relative.
+    pub unit: String,
+    /// The slot.
+    pub slot: String,
+    /// Its language.
+    pub language: Language,
+    /// The unit's files, repository-relative.
+    pub files: Vec<String>,
+}
+
 /// Globs as their written patterns.
 fn patterns<S: Serializer>(globs: &Globs, s: S) -> Result<S::Ok, S::Error> {
     s.collect_seq(globs.patterns())
@@ -196,21 +211,5 @@ pub fn prepare(mut input: TypesInput<'_, '_>) -> TypesConfig {
         environment: input.environment_files,
         files: input.files,
         fingerprint,
-    }
-}
-
-impl TypesConfig {
-    /// What the instance of its language in `slot` runs with: that language alone, opening its own folder (06.124).
-    pub fn instance(&self, slot: &str) -> Option<TypesConfig> {
-        let language = self.languages.get(slot)?.clone();
-        Some(TypesConfig {
-            root: self.root.clone(),
-            unit: self.unit.clone(),
-            folder: language.folder.clone(),
-            fingerprint: language.key.clone(),
-            languages: BTreeMap::from([(slot.to_owned(), language)]),
-            environment: Globs::default(),
-            files: self.files.clone(),
-        })
     }
 }

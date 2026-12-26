@@ -55,8 +55,9 @@ fn block_of(block: &ManagerBlock) -> (BlockForm, Vec<String>) {
     }
 }
 
-/// Adds to `out` the commit-time check this repository gets, if any: git's hook or a manager's block. It is a proposal until recorded: the caller keeps or drops
-/// its change by the person's answer, a terminal, `--yes` (git's hook) or `--pre-commit` (a block) (10.43).
+/// Adds to `out` the commit-time check this repository gets, if any: git's hook or a manager's block. It is a
+/// proposal until recorded: the caller keeps or drops its change by the person's answer, a terminal, `--yes` (git's
+/// hook) or `--pre-commit` (a block) (10.43).
 pub(crate) fn artifact(catalog: &Catalog, actual: &Actual, hooks: &HooksDir, out: &mut Desired) {
     let HooksDir::Inside(dir) = hooks else { return };
     let mut managers: Vec<(&String, &HookManager)> = catalog.engine().hook_managers.iter().collect();

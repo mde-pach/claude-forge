@@ -17,11 +17,12 @@ use super::connections::{HostJob, InstanceState, Shared, UnitView, accept};
 use super::relay::Relays;
 use super::{Job, LanguageCode, Service, ServiceWorld};
 use crate::error::ServiceError;
+use crate::lifecycle::Supervisor;
 use crate::policy::{Supervision, Waits};
 use crate::server::{Fingerprint, Log, Place};
 use crate::socket::Bound;
 use crate::start::save_ended;
-use crate::types::config::TypesConfig;
+use crate::types::config::{Instanced, TypesConfig};
 use crate::types::{Failure, Request, Response};
 
 /// What the host needs from the World.
@@ -171,15 +172,15 @@ impl<'scope, 'env> Host<'scope, 'env> {
                 true
             }
             HostJob::RelayOpen(client, language, config, out, tx) => {
-                let served = config.languages.iter().next().map(|(slot, l)| (slot.clone(), l.key.clone()));
+                let served = config.languages.values().next().map(|l| l.key.clone());
                 if self.clients.get(&language).is_none_or(|c| c.fingerprint != config.fingerprint) {
                     self.log.line(&format!("relaying {language}"));
                     self.clients.insert(language.clone(), *config);
                     self.sync();
                 }
-                match served.and_then(|(slot, key)| Some((self.instances.get(&key)?, slot, key))) {
-                    Some((instance, slot, key)) => {
-                        if instance.jobs.send(Job::RelayOpen(client, slot, out, tx)).is_ok() {
+                match served.and_then(|key| Some((self.instances.get(&key)?, key))) {
+                    Some((instance, key)) => {
+                        if instance.jobs.send(Job::RelayOpen(client, out, tx)).is_ok() {
                             self.relayed.insert(client, key);
                         }
                     }
@@ -293,18 +294,18 @@ impl<'scope, 'env> Host<'scope, 'env> {
     /// waiting for a relayed client that a unit now wants at once (06.125), stops those none uses, and publishes the
     /// units.
     fn sync(&mut self) {
-        let mut wanted: BTreeMap<Fingerprint, (TypesConfig, bool)> = BTreeMap::new();
+        let mut wanted: BTreeMap<Fingerprint, Instanced> = BTreeMap::new();
         for config in self.configs() {
             for (slot, language) in &config.languages {
+                let instanced = || Instanced {
+                    root: config.root.clone(),
+                    unit: config.unit.clone(),
+                    slot: slot.clone(),
+                    language: language.clone(),
+                    files: config.files.clone(),
+                };
                 let entry = wanted.entry(language.key.clone());
-                match entry {
-                    std::collections::btree_map::Entry::Occupied(mut e) => e.get_mut().1 &= language.lazy,
-                    std::collections::btree_map::Entry::Vacant(e) => {
-                        if let Some(instance) = config.instance(slot) {
-                            e.insert((instance, language.lazy));
-                        }
-                    }
-                }
+                entry.and_modify(|i| i.language.lazy &= language.lazy).or_insert_with(instanced);
             }
         }
         let gone: Vec<Fingerprint> = self.instances.keys().filter(|k| !wanted.contains_key(*k)).cloned().collect();
@@ -312,17 +313,14 @@ impl<'scope, 'env> Host<'scope, 'env> {
             self.instances.remove(&key);
             self.relayed.retain(|_, k| *k != key);
         }
-        for (key, (mut config, lazy)) in wanted {
+        for (key, config) in wanted {
             if let Some(instance) = self.instances.get_mut(&key) {
-                if instance.lazy && !lazy && instance.jobs.send(Job::Start).is_ok() {
+                if instance.lazy && !config.language.lazy && instance.jobs.send(Job::Start).is_ok() {
                     instance.lazy = false;
                 }
                 continue;
             }
-            if let Some(language) = config.languages.values_mut().next() {
-                language.lazy = lazy;
-            }
-            let instance = self.spawn(config, lazy);
+            let instance = self.spawn(config);
             self.instances.insert(key, instance);
         }
         let units: BTreeMap<String, UnitView> = self
@@ -343,11 +341,11 @@ impl<'scope, 'env> Host<'scope, 'env> {
     }
 
     /// Starts an instance on a thread of its own.
-    fn spawn(&mut self, config: TypesConfig, lazy: bool) -> Instance {
+    fn spawn(&mut self, config: Instanced) -> Instance {
         let (jobs, rx) = mpsc::channel::<Job>();
-        let state = Arc::new(InstanceState { folder: config.folder.clone(), ..InstanceState::default() });
-        let label = config.languages.keys().next().cloned().unwrap_or_default();
-        self.log.line(&format!("instance {label} on {}/", config.folder));
+        let (slot, folder, lazy) = (config.slot.clone(), config.language.folder.clone(), config.language.lazy);
+        self.log.line(&format!("instance {slot} on {folder}/"));
+        let state = Arc::new(InstanceState { slot, folder, ..InstanceState::default() });
         let (world, shared, st, log_path) = (self.world, self.shared.clone(), state.clone(), self.log_path.clone());
         self.scope.spawn(move || {
             let world = ServiceWorld {
@@ -358,18 +356,19 @@ impl<'scope, 'env> Host<'scope, 'env> {
                 waits: world.waits,
             };
             let mut service = Service {
+                supervisor: Supervisor::new(config.language.label.clone()),
+                server: None,
                 config,
                 shared,
                 state: st,
                 world,
-                slots: BTreeMap::new(),
                 preload: VecDeque::new(),
                 relays: Relays::default(),
                 log: Log::open(&log_path),
                 log_path,
             };
             service.run(&rx);
-            service.stop_all();
+            service.end();
         });
         Instance { jobs, state, lazy }
     }

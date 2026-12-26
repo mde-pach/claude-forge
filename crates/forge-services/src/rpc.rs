@@ -4,7 +4,7 @@
 //! language's `start`.
 
 use std::collections::HashMap;
-use std::io::{BufRead, Write};
+use std::io::BufRead;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
@@ -49,22 +49,6 @@ pub fn read_body(r: &mut impl BufRead) -> std::io::Result<Option<Vec<u8>>> {
 /// `null`.
 pub fn read_frame(r: &mut impl BufRead) -> std::io::Result<Option<Value>> {
     Ok(read_body(r)?.map(|b| serde_json::from_slice(&b).unwrap_or(Value::Null)))
-}
-
-/// Writes one `Content-Length` framed message.
-pub fn write_frame(w: &mut (impl Write + ?Sized), msg: &Value) -> std::io::Result<()> {
-    let body = serde_json::to_vec(msg)?;
-    write!(w, "Content-Length: {}\r\n\r\n", body.len())?;
-    w.write_all(&body)?;
-    w.flush()
-}
-
-/// Writes one message as a JSON line.
-pub fn write_line(w: &mut (impl Write + ?Sized), msg: &Value) -> std::io::Result<()> {
-    let mut body = serde_json::to_vec(msg)?;
-    body.push(b'\n');
-    w.write_all(&body)?;
-    w.flush()
 }
 
 type Waiting = Arc<Mutex<HashMap<i64, Sender<Result<Value, String>>>>>;

@@ -209,16 +209,9 @@ impl<'a> Starter<'a> {
                 StateError::Lock(LockError::Locked { .. }) => ServiceError::Locked(label.to_owned()),
                 e => ServiceError::state(&place.record, e),
             })?;
-        result.map_err(|r| ServiceError::refused(r, label))?;
-        match &sup.state {
-            State::Ready { .. } => Ok(Running { socket, notes }),
-            State::Failed { why, .. } => Err(ServiceError::Failed { label: label.to_owned(), why: why.clone() }),
-            State::GaveUp { why } => Err(ServiceError::GaveUp { label: label.to_owned(), why: why.clone() }),
-            State::Absent | State::Starting => Err(ServiceError::NotReady {
-                label: label.to_owned(),
-                secs: self.supervision.start_wait.as_secs(),
-                log: place.log.clone(),
-            }),
+        match (result, &sup.state) {
+            (Ok(()), State::Ready { .. }) => Ok(Running { socket, notes }),
+            (result, state) => Err(ServiceError::ended(result, state, label)),
         }
     }
 
