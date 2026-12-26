@@ -6,7 +6,6 @@
 //! file tflint cannot parse is reported at its line.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
 
 use forge_core::pattern::{Pattern, PatternError, escape};
 use forge_core::template::{Hole, Template, one_of};
@@ -16,7 +15,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::support::text::{ancestors, dir_of, join};
-use crate::support::{Answer, Call, ExtError};
+use crate::support::{Answer, Call, ExtError, create_dir};
 
 /// The data the code reads.
 pub(crate) const DATA: &str = "tflint";
@@ -140,8 +139,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
     }
     let data: TflintData = call.data(DATA)?;
     let locks = lock_texts(call, &dirs)?;
-    let work = call.req.tmp.join("tflint");
-    let plugins = work.join("plugins");
+    let plugins = call.req.tmp.join("tflint/plugins");
     create_dir(&plugins)?;
     // tflint looks for an installed ruleset's plugin under the config's plugin_dir
     let mut hcl = format!("config {{\n  plugin_dir = {:?}\n}}\n{}", plugins.display().to_string(), data.config);
@@ -152,8 +150,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         forge_core::fs::symlink(&link, program).map_err(|source| ExtError::Write { path: link, source })?;
         hcl.push_str(&ruleset.fill(&data.plugin.block));
     }
-    let config = work.join("tflint.hcl");
-    std::fs::write(&config, hcl).map_err(|source| ExtError::Write { path: config.clone(), source })?;
+    let config = call.write_tmp("tflint/tflint.hcl", hcl)?;
     let mut found = Vec::new();
     for d in dirs {
         // `lint`: --chdir {1} --config {2}; tflint prints paths relative to the directory it lints
@@ -198,9 +195,4 @@ fn used<'d>(call: &Call<'_>, data: &'d TflintData, locks: &[String]) -> Result<V
         out.push(Ruleset { name, provider, version });
     }
     Ok(out)
-}
-
-/// Creates `dir` and its parents.
-fn create_dir(dir: &Path) -> Result<(), ExtError> {
-    std::fs::create_dir_all(dir).map_err(|source| ExtError::Write { path: PathBuf::from(dir), source })
 }

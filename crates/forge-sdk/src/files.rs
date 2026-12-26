@@ -38,11 +38,6 @@ impl FileView {
         FileView { root: root.into() }
     }
 
-    /// The directory viewed.
-    pub fn root(&self) -> &Path {
-        &self.root
-    }
-
     /// The path of `rel` under the root; `""` is the root. An absolute path or one with `..` is refused.
     pub fn path(&self, rel: &str) -> Result<PathBuf, SdkError> {
         let p = Path::new(rel);

@@ -246,16 +246,6 @@ impl DiagSeverity {
             _ => DiagSeverity::Error,
         }
     }
-
-    /// As LSP writes it.
-    pub fn lsp(self) -> u8 {
-        match self {
-            DiagSeverity::Error => 1,
-            DiagSeverity::Warning => 2,
-            DiagSeverity::Info => 3,
-            DiagSeverity::Hint => 4,
-        }
-    }
 }
 
 /// One diagnostic of the server.
