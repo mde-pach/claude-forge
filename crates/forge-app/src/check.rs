@@ -13,9 +13,9 @@ use forge_core::ids::RuleId;
 use forge_core::output::{Finding, Location, Note};
 use forge_core::world::env::Caller;
 use forge_core::world::home::RepoId;
-use forge_project::Stages;
 use forge_project::model::{AcceptBy, Decisions, Plan};
 use forge_project::packs::ids::PackId;
+use forge_project::{ProjectError, Stages};
 use forge_tools::ToolTable;
 use forge_tools::runner::ToolRunner;
 use serde_json::{Value, json};
@@ -24,7 +24,6 @@ use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::project::{Opened, PROJECT, opened};
 use crate::report::note_lines;
-use crate::servers::ProjectServers;
 use crate::status::pretty;
 use crate::wiring::{FactsUnits, WithEnvironments, machine};
 use forge_project::{PROJECT_FILE, PackHost, Runtime};
@@ -117,7 +116,7 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
             // 06.126: the type service, started when none answers, with the plan's type units loaded, held by this
             // check as a session of its own and left when it ends
             let holder = format!("check-{}", ctx.world.unique_name());
-            let (started, held) = c.servers().ensure_types(Some(Holder::Held(&holder)));
+            let (started, held) = c.ensure_types(Some(Holder::Held(&holder)));
             let mut result =
                 c.run(&request, only.as_ref()).unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
             drop(held);
@@ -156,16 +155,18 @@ fn reported(ctx: &Context<'_>, flags: &CheckFlags, o: &Opened<'_>, mut result: R
 /// A level made ready: its plan, decisions, tools and units, built once per command by [`ready`]. `forge check`
 /// checks through it, and so do `forge pack test` for each case project (04.84), `forge serve`, the setup
 /// commands' analysis and the session's runs.
-pub(crate) struct Checker<'a, 'f, 'c> {
+pub(crate) struct Checker<'a, 'c> {
     pub(crate) ctx: &'a Context<'a>,
     /// The stages the level is read from.
     pub(crate) stages: Stages<'c, 'c>,
     /// The plan.
-    pub(crate) plan: &'a Plan<'f, 'c>,
+    pub(crate) plan: &'a Plan<'c, 'c>,
     /// The decisions the plan was built with.
     pub(crate) decisions: &'a Decisions<'c>,
-    settings: &'a BTreeMap<PackId, Value>,
-    repo: Option<&'a RepoId>,
+    /// The packs' settings.
+    pub(crate) settings: &'a BTreeMap<PackId, Value>,
+    /// The id of the repository; `None` at user level.
+    pub(crate) repo: Option<&'a RepoId>,
     /// The Project's tool table.
     pub(crate) tools: &'a ToolTable<'a>,
     /// The units, as forge-tools resolves in them.
@@ -180,87 +181,50 @@ pub(crate) struct Checker<'a, 'f, 'c> {
     pub(crate) runtime: Runtime<'a>,
 }
 
-/// What a level is read into before it is made ready: its plan and decisions (a command's, or the session's cached
-/// ones), its packs' settings, its Project's tool table, pack host and runtime, the id of its
-/// repository (`None` at user level) and its base.
-pub(crate) struct Level<'a, 'f, 'c> {
-    pub(crate) stages: Stages<'c, 'c>,
-    pub(crate) plan: &'a Plan<'f, 'c>,
-    pub(crate) decisions: &'a Decisions<'c>,
-    pub(crate) settings: &'a BTreeMap<PackId, Value>,
-    pub(crate) tools: &'a ToolTable<'a>,
-    pub(crate) repo: Option<&'a RepoId>,
-    pub(crate) root: &'a Path,
-    pub(crate) host: &'a PackHost<'a>,
-    pub(crate) runtime: Runtime<'a>,
-}
-
-/// Makes `level` ready (its units' environments found) and hands it to `f`.
-pub(crate) fn ready<'f, 'c, R>(
+/// Reads the level of `stages` at `root` (facts, plan, decisions, tool table), makes it ready (its units' environments
+/// found) and hands it to `f`.
+pub(crate) fn ready<'c, R>(
     ctx: &Context<'_>,
-    level: &Level<'_, 'f, 'c>,
-    f: impl FnOnce(&Checker<'_, 'f, 'c>) -> R,
-) -> R {
-    let world = ctx.world;
-    let here = machine(world, level.root);
-    let units = FactsUnits::of(level.plan, level.root, &here, (world, level.host), level.tools);
-    let ecosystems = &level.plan.facts().catalog().ecosystems().ecosystems;
+    stages: Stages<'c, 'c>,
+    root: &Path,
+    f: impl FnOnce(&Checker<'_, 'c>) -> R,
+) -> Result<R, ProjectError> {
+    let (world, project) = (ctx.world, stages.project());
+    let (plan, decisions, tools) = (stages.plan()?, stages.decisions()?, stages.tools()?);
+    let (settings, host) = (&project.config()?.settings, project.host());
+    let here = machine(world, root);
+    let units = FactsUnits::of(plan, root, &here, (world, host), tools);
+    let ecosystems = &plan.facts().catalog().ecosystems().ecosystems;
     let here = WithEnvironments { here, units: &units, ecosystems };
     let out = f(&Checker {
         ctx,
-        stages: level.stages,
-        plan: level.plan,
-        decisions: level.decisions,
-        settings: level.settings,
-        repo: level.repo,
-        tools: level.tools,
+        stages,
+        plan,
+        decisions,
+        settings,
+        repo: project.repository().map(|r| &r.id),
+        tools,
         units: &units,
         machine: &here,
-        root: level.root,
-        host: level.host,
-        runtime: level.runtime,
+        root,
+        host,
+        runtime: project.runtime(ctx.exe),
     });
     // 06.12: the versions read in this run are kept for the next.
-    level.tools.finish();
-    out
+    tools.finish();
+    Ok(out)
 }
 
-/// Reads `opened`'s level (facts, plan, decisions, tool table) and makes it ready for `f`.
+/// [`ready`] on `opened`'s level.
 pub(crate) fn checking<'s, R>(
     ctx: &Context<'_>,
     opened: &Opened<'s>,
-    f: impl FnOnce(&Checker<'_, 's, 's>) -> R,
+    f: impl FnOnce(&Checker<'_, 's>) -> R,
 ) -> Result<R, AppError> {
-    let stages = opened.stages;
-    let (plan, decisions, tools) = (stages.plan()?, stages.decisions()?, stages.tools()?);
-    let settings = &stages.project().config()?.settings;
-    let (host, runtime) = (stages.project().host(), stages.project().runtime(ctx.exe));
-    let level =
-        Level { stages, plan, decisions, settings, tools, repo: opened.repo(), root: opened.base(), host, runtime };
-    Ok(ready(ctx, &level, f))
+    Ok(ready(ctx, opened.stages, opened.base(), f)?)
 }
 
-impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
-    /// The project's servers, prepared from its plan and the Project's tool table.
-    pub(crate) fn servers(&self) -> ProjectServers<'a, 'f, 'c> {
-        ProjectServers {
-            world: self.ctx.world,
-            stages: self.stages,
-            plan: self.plan,
-            root: self.root,
-            tools: self.tools,
-            units: self.units,
-            machine: self.machine,
-            forge: self.ctx.exe,
-            runtime: self.runtime,
-        }
-    }
-
-    /// Starts the type service when none answers, with the plan's type units loaded (06.126); what starting noted.
-    pub(crate) fn start_types(&self) -> Vec<Note> {
-        self.servers().ensure_types(None).0
-    }
-
+impl Checker<'_, '_> {
     /// One run on `request` of the active rules, or of `only` (active or not), outside a session.
     pub(crate) fn run(&self, request: &Request, only: Option<&BTreeSet<RuleId>>) -> Result<RunResult, CheckError> {
         self.run_in(request, only, &ApprovedTests::new(), &AdviceLedger::new())

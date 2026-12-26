@@ -125,7 +125,7 @@ pub(super) fn session_start(ctx: &Ctx<'_>, source: StartSource) -> Decision {
     };
     let compacted = match source {
         StartSource::Compact => ctx.state.told.after_compaction(),
-        StartSource::Startup | StartSource::Resume | StartSource::Clear => None,
+        StartSource::Other => None,
     };
     let path_lines = match ctx.ports.session_plan() {
         Ok(plan) => session_env(ctx, plan, &mut effects),

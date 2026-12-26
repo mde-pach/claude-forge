@@ -301,10 +301,8 @@ impl Call {
 pub(crate) enum Ended {
     /// It ran.
     Ran,
-    /// It failed.
-    Failed,
-    /// It was interrupted.
-    Interrupted,
+    /// It failed, or was interrupted.
+    NotRan,
 }
 
 /// Who made a call (spec 09 "Actor").
@@ -352,14 +350,10 @@ pub(crate) enum Prompt {
 /// How a session started (SessionStart's matcher values).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum StartSource {
-    /// A new session.
-    Startup,
-    /// A resumed one.
-    Resume,
-    /// After `/clear`.
-    Clear,
     /// After a compaction.
     Compact,
+    /// Any other way: a new session, a resumed one, after `/clear`.
+    Other,
 }
 
 /// Whether a Stop continues one Forge blocked (`stop_hook_active`).

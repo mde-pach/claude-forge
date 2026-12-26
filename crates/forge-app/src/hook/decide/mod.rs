@@ -15,7 +15,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use forge_capabilities::{HookCall, LogEntry, TriggerOutcome};
-use forge_check::{AdviceLedger, ApprovedTests, TestEdit, TreeState, TurnFiles, TurnStart};
+use forge_check::{Area, TestEdit, TreeState, TurnFiles, TurnStart};
 use forge_core::fs::HeldDir;
 use forge_core::ids::RuleId;
 use forge_core::output::Note;
@@ -24,6 +24,7 @@ use forge_core::world::git::WrittenTree;
 use forge_guard::line::Start;
 use forge_guard::{File, Judged, Line, ToolCall};
 
+use crate::activate::Activations;
 use crate::hook::budgets::Budgets;
 use crate::hook::error::HookError;
 use crate::hook::event::{Call, EditChange, Envelope, HookEvent, Reading, Tool, ToolUseId};
@@ -61,11 +62,11 @@ pub(crate) trait Ports {
     /// The files added or modified between two trees.
     fn changed(&self, before: &str, after: &str) -> Result<Vec<String>, HookError>;
     /// An after-edit run of `files` (repository-relative) against the turn's base.
-    fn after_edit(&self, files: &[String], turn: TurnView<'_>) -> Result<RunSummary, HookError>;
+    fn after_edit(&self, files: &[String], turn: &Turn) -> Result<RunSummary, HookError>;
     /// An after-edit run of a file the session wrote outside the repository (09.60), against its previous copy.
-    fn outside_edit(&self, file: &Outside<'_>, turn: TurnView<'_>) -> Result<RunSummary, HookError>;
+    fn outside_edit(&self, file: &Outside<'_>, turn: &Turn) -> Result<RunSummary, HookError>;
     /// A turn-end run against the turn's base (every uncommitted change without one).
-    fn turn_end(&self, turn: TurnView<'_>) -> Result<RunSummary, HookError>;
+    fn turn_end(&self, turn: &Turn) -> Result<RunSummary, HookError>;
     /// The tests of a repository file that existed at the turn's base (HEAD without one) and that the text after
     /// `change` of the file as it is now changes or removes; `None` when no rule running `test-edits` in effect in its
     /// unit judges the file, or when the text after cannot be told (09.50).
@@ -87,7 +88,7 @@ pub(crate) trait Ports {
     /// Whether Claude Code reads this session's input as a stream (09.68).
     fn streaming_input(&self) -> bool;
     /// Where a file outside the repository is: in the session's temporary directories, or elsewhere (09.60).
-    fn outside_area(&self, path: &Path) -> OutsideArea;
+    fn outside_area(&self, path: &Path) -> Area;
     /// What a call gives at its capability triggers, the session's memory of them changed.
     fn trigger(&self, call: &HookCall<'_>) -> TriggerOutcome;
     /// The capability loads a Bash line makes (05.60).
@@ -111,80 +112,15 @@ pub(crate) trait Ports {
     fn activations(&self) -> Activations;
 }
 
-/// What the agent's shell activates (09.114).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct Activations {
-    /// Each environment activated.
-    pub active: Vec<crate::activate::Activated>,
-    /// The ecosystems the root unit uses, with an activatable environment, and none found.
-    pub missing: Vec<String>,
-    /// The line that activates them again before each command (09.115); none without an activatable ecosystem.
-    pub each_command: Option<String>,
-}
-
-impl Activations {
-    /// The export lines and the context lines; `given`: a `CLAUDE_ENV_FILE` runs the line of 09.115 before each
-    /// command.
-    pub(crate) fn lines(&self, given: bool) -> (Vec<String>, Vec<String>) {
-        let exports = match (&self.each_command, given) {
-            (Some(line), true) => vec![line.clone()],
-            _ => self.active.iter().flat_map(crate::activate::Activated::exports).collect(),
-        };
-        let mut told = Vec::new();
-        for a in &self.active {
-            told.push(format!(
-                "The project's environment `{}` is activated in the shell (PATH and {}).",
-                a.place, a.var
-            ));
-        }
-        let later =
-            if given { " Once one holds the project, the shell activates it before the next command." } else { "" };
-        for ecosystem in &self.missing {
-            told.push(format!(
-                "No environment with this project's {ecosystem} packages installed was found: ask the user before \
-                 creating one or installing into one.{later}"
-            ));
-        }
-        (exports, told)
-    }
-}
-
-/// What a run reads of the turn: its base, its advice ledger, its approved test edits.
-#[derive(Debug, Clone)]
-pub(crate) struct TurnView<'a> {
-    /// The base, when a turn has one.
-    pub base: Option<&'a TurnStart>,
-    /// The advice shown.
-    pub advice: AdviceLedger,
-    /// The test edits approved (09.51).
-    pub approved: ApprovedTests,
-}
-
-impl<'a> TurnView<'a> {
-    /// What a run reads of `turn`.
-    pub(crate) fn of(turn: &'a Turn) -> TurnView<'a> {
-        TurnView { base: turn.base(), advice: turn.advice(), approved: turn.approved() }
-    }
-}
-
 /// A file the session wrote outside the repository, as an after-edit run judges it (09.60).
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Outside<'a> {
     /// Its absolute path.
     pub path: &'a Path,
-    /// Where it is.
-    pub area: OutsideArea,
+    /// Where it is: a scratch file, or outside (chapter 08 "Area").
+    pub area: Area,
     /// Its previous copy in the mirror; `None`: not mirrored this turn.
     pub previous: Option<&'a Mirrored>,
-}
-
-/// Where a file outside the repository is (chapter 08 "Area").
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum OutsideArea {
-    /// In the session's temporary directories: a scratch file.
-    Scratch,
-    /// Anywhere else.
-    Elsewhere,
 }
 
 /// The test edits of one file, and the rule that judges them.
@@ -231,7 +167,7 @@ pub(crate) enum Internal {
 
 /// The settings a session reads from the environment, once (spec 11 "Environment", chapter 09's rows).
 #[derive(Debug, Clone)]
-pub struct Settings {
+pub(crate) struct Settings {
     /// `FORGE_ASK_REVIEW`.
     pub ask_review: Forced,
     /// `FORGE_EDIT_TYPECHECK` (09.68).
@@ -250,7 +186,7 @@ pub struct Settings {
 
 /// The terminal's notification sequence (09.101).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Terminal {
+pub(crate) enum Terminal {
     /// OSC 9.
     Osc9,
     /// OSC 777.
@@ -259,7 +195,7 @@ pub enum Terminal {
 
 /// How Claude Code runs an asynchronous (`asyncRewake`) hook (09.68).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Rewake {
+pub(crate) enum Rewake {
     /// In the background.
     Background,
     /// `claude -p` (`sdk-cli`): in the foreground, every edit waiting for it, unless the input is streamed.
@@ -268,7 +204,7 @@ pub enum Rewake {
 
 /// Whether SessionStart was given an environment file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EnvFile {
+pub(crate) enum EnvFile {
     /// Given.
     Given,
     /// Not given: the variables go into the context (09.28).

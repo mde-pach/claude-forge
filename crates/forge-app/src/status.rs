@@ -12,7 +12,7 @@ use crate::exit::{AppError, Exit};
 use crate::hook::NoteStore;
 use crate::project::{HOT_PATH, Opened, Target, opened};
 use crate::report::Report;
-use crate::report::sources::{Sources, build};
+use crate::report::sources::{Sources, build, changes};
 use crate::writing::diff_text;
 use forge_project::{Project, ProjectError};
 
@@ -38,8 +38,8 @@ pub(crate) enum HookNotes {
 
 /// The notes a report shows beyond the plan's: recorded by hooks (as `hooks` says), ids that name nothing, setups
 /// that could not be judged.
-fn extra_notes(a: &Analysis<'_, '_, '_>, hooks: HookNotes) -> Result<Vec<Note>, AppError> {
-    let store = NoteStore::of(&a.ctx.world.home, a.opened.repo());
+fn extra_notes(a: &Analysis<'_, '_>, hooks: HookNotes) -> Result<Vec<Note>, AppError> {
+    let store = NoteStore::of(&a.level.ctx.world.home, a.opened.repo());
     let hooks = match hooks {
         HookNotes::Take => store.taken(),
         HookNotes::Read => store.read(),
@@ -47,42 +47,24 @@ fn extra_notes(a: &Analysis<'_, '_, '_>, hooks: HookNotes) -> Result<Vec<Note>, 
     };
     let unknown = a.opened.stages.project().unknown_ids()?;
     // 03.72
-    let unread = a.plan.facts().notes().into_iter().map(|n| format!("{}: {}", n.file, n.message));
+    let unread = a.level.plan.facts().notes().into_iter().map(|n| format!("{}: {}", n.file, n.message));
     let config = unknown.iter().map(ToString::to_string).chain(unread).chain(a.setup_notes.iter().cloned());
-    let all = (a.ctx.launcher.cloned().into_iter())
+    Ok((a.level.ctx.launcher.cloned().into_iter())
         .chain(hooks)
         .chain(config.map(|t| Note::new(NoteKind::Config, t)))
-        .chain(crate::pipeline::env_notes(a.ctx.world))
-        .chain(crate::pipeline::os_notes(a.plan))
-        .chain(a.runner.host.failures());
-    let mut notes = Vec::new();
-    for n in all {
-        forge_core::output::record(&mut notes, n);
-    }
-    Ok(notes)
+        .chain(crate::pipeline::env_notes(a.level.ctx.world))
+        .chain(crate::pipeline::os_notes(a.level.plan))
+        .chain(a.level.host.failures())
+        .collect())
 }
 
 /// The report of one analysed level.
 pub(crate) fn report_of(
-    a: &Analysis<'_, '_, '_>,
+    a: &Analysis<'_, '_>,
     hooks: HookNotes,
     audits: &crate::audit::Audits,
 ) -> Result<Report, AppError> {
-    Ok(build(Sources {
-        ctx: a.ctx,
-        opened: a.opened,
-        plan: a.plan,
-        decisions: a.decisions,
-        prepared: &a.prepared,
-        table: a.table,
-        servers: &a.servers,
-        specs: a.tools.specs(),
-        setups: &a.setups,
-        notes: extra_notes(a, hooks)?,
-        audits,
-        environments: a.runner.units.environment_lines(),
-        machine: a.machine,
-    }))
+    Ok(build(&Sources { a, notes: extra_notes(a, hooks)?, audits }))
 }
 
 fn print_report(ctx: &Context<'_>, report: &Report, render: Render) -> Result<(), AppError> {
@@ -111,19 +93,17 @@ pub fn status(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit,
 /// `forge diff`: the `changes` and `drift` sections (11.23); exit 1 when there is either (11.24). Writes nothing.
 /// Ids in `forge.yaml` that name nothing stop it (07.13).
 pub fn diff(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit, AppError> {
-    let (report, text, differs) = opened(ctx, (target, HOT_PATH), |o| {
+    opened(ctx, (target, HOT_PATH), |o| {
         o.stages.project().refuse_unknown_ids()?;
         analyse(ctx, o, |a| {
             let cs = &a.prepared.changes;
-            let differs = !cs.changes().is_empty() || !cs.drift().is_empty();
-            Ok((report_of(&a, HookNotes::Leave, &crate::audit::Audits::new())?.diff(), diff_text(cs), differs))
+            match render {
+                Render::Text => ctx.out.print(&diff_text(cs))?,
+                Render::Json => print_report(ctx, &Report(changes(cs).into()), render)?,
+            }
+            Ok(Exit::no_when(!cs.changes().is_empty() || !cs.drift().is_empty()))
         })
-    })?;
-    match render {
-        Render::Text => ctx.out.print(&text)?,
-        Render::Json => print_report(ctx, &report, render)?,
-    }
-    Ok(Exit::no_when(differs))
+    })
 }
 
 /// What `id` names in `catalog`, and the file it comes from.

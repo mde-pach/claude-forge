@@ -1,17 +1,16 @@
 //! The runs the session asks for (after-edit, turn-end), composed over forge-check. Tools resolve per process.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use forge_check::{Area, Edited, Request, RuleRun, RunResult, RunStatus, Skip};
 use forge_core::output::NoteKind;
 
 use super::Live;
-use crate::check::{Level, ready};
-use crate::hook::decide::{Outside, OutsideArea, TurnView};
+use crate::check::ready;
+use crate::hook::decide::Outside;
 use crate::hook::error::HookError;
 use crate::hook::store::Mirrored;
-use crate::hook::turn::RunSummary;
+use crate::hook::turn::{RunSummary, Turn};
 
 /// What a run is asked.
 pub(crate) enum Asked<'a> {
@@ -23,43 +22,20 @@ pub(crate) enum Asked<'a> {
     TurnEnd,
 }
 
-/// The run's request and what it reads of the turn.
-pub(crate) struct RunAsk<'a> {
-    pub(crate) asked: Asked<'a>,
-    pub(crate) turn: TurnView<'a>,
-    /// The session's `mirror/` directory (the outside mirror's copies).
-    pub(crate) mirror: &'a Path,
-}
-
-/// Runs a check of this project and reads its result as the session does.
-pub(crate) fn run(live: &Live<'_>, ask: &RunAsk<'_>) -> Result<RunSummary, HookError> {
+/// Runs a check of this project on what `asked` names, and reads its result as the session does. The tool table
+/// downloads as the hook's trigger allows (06.96: an after-edit run takes tools from the cache).
+pub(crate) fn run(live: &Live<'_>, asked: Asked<'_>, turn: &Turn) -> Result<RunSummary, HookError> {
     let Some(project) = live.scope.project.as_ref() else {
         return Err(HookError::NoPlan);
     };
-    let config = live.stages.project().config()?;
-    // 06.96: the tool table downloads as the hook's trigger allows (an after-edit run takes tools from the cache).
-    let level = Level {
-        stages: live.stages,
-        plan: live.stages.plan()?,
-        decisions: live.stages.decisions()?,
-        settings: &config.settings,
-        tools: live.stages.tools()?,
-        repo: Some(&project.repo),
-        root: project.root.as_path(),
-        host: live.stages.project().host(),
-        runtime: live.stages.project().runtime(live.ctx.exe),
-    };
-    let turn = ask.turn.base.cloned();
-    let request = match ask.asked {
+    let base = turn.base().cloned();
+    let request = match asked {
         Asked::Outside(file) => Request::AfterEdit {
-            area: match file.area {
-                OutsideArea::Scratch => Area::Scratch,
-                OutsideArea::Elsewhere => Area::Outside,
-            },
+            area: file.area,
             files: vec![Edited {
                 path: file.path.to_string_lossy().into_owned(),
                 previous: match file.previous {
-                    Some(Mirrored::Copied { copy }) => Some(ask.mirror.join(copy)),
+                    Some(Mirrored::Copied { copy }) => Some(live.scope.store.mirror_dir().join(copy)),
                     Some(Mirrored::Absent | Mirrored::NotCopied) | None => None,
                 },
             }],
@@ -68,11 +44,12 @@ pub(crate) fn run(live: &Live<'_>, ask: &RunAsk<'_>) -> Result<RunSummary, HookE
         Asked::AfterEdit(files) => Request::AfterEdit {
             area: Area::Repo,
             files: files.iter().map(|f| Edited { path: f.clone(), previous: None }).collect(),
-            turn,
+            turn: base,
         },
-        Asked::TurnEnd => Request::TurnEnd { turn },
+        Asked::TurnEnd => Request::TurnEnd { turn: base },
     };
-    let result = ready(&live.ctx, &level, |c| c.run_in(&request, None, &ask.turn.approved, &ask.turn.advice))?;
+    let result =
+        ready(&live.ctx, live.stages, &project.root, |c| c.run_in(&request, None, &turn.approved(), &turn.advice()))??;
     Ok(summary(result))
 }
 

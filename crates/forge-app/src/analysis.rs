@@ -6,29 +6,21 @@ use forge_apply::desired::formatters;
 use forge_apply::setup::{Proposer, SetupProposal, propose, propose_again};
 use forge_core::ids::SetupId;
 use forge_project::ProjectServer;
-use forge_project::model::{Decisions, Plan};
+use forge_tools::Resolutions;
 use forge_tools::format::Formatters;
-use forge_tools::{Resolutions, ToolTable};
 
-use crate::check::checking;
+use crate::check::{Checker, checking};
 use crate::context::Context;
 use crate::exit::AppError;
-use crate::pipeline::{AppSetupRunner, MachineSide, Prepared, coverings, plan_tools, prepare};
+use crate::pipeline::{Prepared, coverings, plan_tools, prepare};
 use crate::project::{Opened, Target};
-use crate::wiring::HostSandbox;
 
 /// A level, read once.
-pub(crate) struct Analysis<'a, 'f, 'c> {
-    /// The command's context.
-    pub(crate) ctx: &'a Context<'a>,
+pub(crate) struct Analysis<'a, 'c> {
+    /// The level made ready: its plan, decisions and tools; it runs the setups' actions.
+    pub(crate) level: &'a Checker<'a, 'c>,
     /// The level as opened.
     pub(crate) opened: &'a Opened<'c>,
-    /// Its plan.
-    pub(crate) plan: &'a Plan<'f, 'c>,
-    /// The decisions the plan was built with.
-    pub(crate) decisions: &'a Decisions<'c>,
-    /// The Project's tool table.
-    pub(crate) tools: &'a ToolTable<'a>,
     /// The plan's tools (its rules' and formatters'), resolved through the table.
     pub(crate) table: &'a Resolutions<'a>,
     /// The desired state, the record and the change set.
@@ -39,19 +31,16 @@ pub(crate) struct Analysis<'a, 'f, 'c> {
     pub(crate) setups: Vec<SetupProposal>,
     /// What judging the setups noted.
     pub(crate) setup_notes: Vec<String>,
-    /// What runs the setups' actions.
-    pub(crate) runner: &'a AppSetupRunner<'a, 'f, 'c>,
     /// What formats the files setups write.
     format: &'a Formatters<'a, 'a>,
-    /// This machine, which judges run atoms (the setups', 05.67; the report's).
-    pub(crate) machine: &'a crate::wiring::WithEnvironments<'a>,
 }
 
-impl Analysis<'_, '_, '_> {
+impl Analysis<'_, '_> {
     /// `setup` proposed again on the files as they are now, after an accepted setup changed them (05.74).
     pub(crate) fn propose_again(&self, setup: &SetupId) -> Option<SetupProposal> {
-        let judge = self.plan.judge_at_run(self.machine);
-        let by = Proposer { plan: self.plan, judge: &judge, runner: self.runner, format: self.format };
+        let Checker { plan, machine, .. } = self.level;
+        let judge = plan.judge_at_run(*machine);
+        let by = Proposer { plan, judge: &judge, runner: self.level, format: self.format };
         propose_again(&by, setup, &Actual::new(self.opened.bases.clone()))
     }
 }
@@ -60,10 +49,10 @@ impl Analysis<'_, '_, '_> {
 pub(crate) fn analyse<'s, R>(
     ctx: &Context<'_>,
     opened: &Opened<'s>,
-    f: impl FnOnce(Analysis<'_, 's, 's>) -> Result<R, AppError>,
+    f: impl FnOnce(Analysis<'_, 's>) -> Result<R, AppError>,
 ) -> Result<R, AppError> {
-    checking(ctx, opened, |c| {
-        let (plan, tools, units) = (c.plan, c.tools, c.units);
+    checking(ctx, opened, |level| {
+        let (plan, tools, units) = (level.plan, level.tools, level.units);
         let mut table = plan_tools(plan, tools, units);
         let actives = match opened.target {
             Target::Project(_) => formatters(plan, tools.specs()),
@@ -71,36 +60,17 @@ pub(crate) fn analyse<'s, R>(
         };
         let covering = coverings(plan, &actives, &mut table, units);
         let format = Formatters::new(tools.specs(), tools.runner(), covering);
-        let servers = c.servers().mcp()?;
-        let side = MachineSide::read(ctx, opened, plan, c.servers().desired(&servers, tools.specs()))?;
-        let sandbox = HostSandbox { host: c.host, catalog: opened.stages.catalog()? };
+        let servers = level.mcp_servers()?;
         // 06.54: the release each tool resolves to at the root, so codes are written under the names it uses.
         let versions = table
             .iter()
             .filter(|(_, unit, _)| unit.is_empty())
             .filter_map(|(tool, _, r)| r.as_ref().ok().and_then(|t| Some((tool.clone(), t.version.clone()?))))
             .collect();
-        let inputs = side.inputs(tools.specs(), opened.target.settings(), &sandbox, &versions);
-        let prepared = prepare((plan, c.decisions), opened, &inputs, &format)?;
-        let config = opened.stages.project().config()?;
-        let runner = AppSetupRunner { plan, opened, config, tools, units, machine: c.machine, host: c.host };
-        let judge = plan.judge_at_run(c.machine);
-        let by = Proposer { plan, judge: &judge, runner: &runner, format: &format };
+        let prepared = prepare(level, opened, (&servers, &versions), &format)?;
+        let judge = plan.judge_at_run(level.machine);
+        let by = Proposer { plan, judge: &judge, runner: level, format: &format };
         let (setups, setup_notes) = propose(&by, &Actual::new(opened.bases.clone()));
-        f(Analysis {
-            ctx,
-            opened,
-            plan,
-            decisions: c.decisions,
-            tools,
-            table: &table,
-            prepared,
-            servers,
-            setups,
-            setup_notes,
-            runner: &runner,
-            format: &format,
-            machine: c.machine,
-        })
+        f(Analysis { level, opened, table: &table, prepared, servers, setups, setup_notes, format: &format })
     })?
 }

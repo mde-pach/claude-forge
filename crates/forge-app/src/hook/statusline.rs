@@ -7,14 +7,14 @@ use forge_core::PROGRAM;
 use forge_core::output::NoteKind;
 use forge_core::world::World;
 
-use crate::hook::scope::{Level, resolve_at};
+use crate::hook::scope::{Level, resolve};
 use crate::hook::turn::LastStop;
 
 /// The segment for Claude Code's status line input `input` (its `session_id` and `workspace.current_dir`); empty
 /// outside a project Forge applied.
 pub fn statusline(world: &World, input: &[u8]) -> String {
     let (cwd, session) = crate::host::wire::statusline(input);
-    let scope = resolve_at(world, cwd, &session, Level::Project);
+    let scope = resolve(world, cwd, &session, Level::Project);
     if !scope.applied() {
         return String::new();
     }

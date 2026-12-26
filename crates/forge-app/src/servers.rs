@@ -9,25 +9,23 @@ use forge_core::glob::{GlobEntry, Globs};
 use forge_core::ids::PathComponent;
 use forge_core::output::Note;
 use forge_core::template::Template;
-use forge_core::world::World;
 use forge_core::yaml;
-use forge_project::model::{By, Plan, ProjectFacts, UnitId};
+use forge_project::model::{By, UnitId};
 use forge_project::packs::model::support::{RoleMarker, Tool};
 use forge_project::packs::model::tool_serve::{Mcp, McpFileHole};
-use forge_project::{ProjectError, ProjectServer, Runtime, Stages};
+use forge_project::{ProjectError, ProjectServer};
 use forge_services::mcp::{self, McpConfig, McpInput};
 use forge_services::types::client::{self, Held, Holder};
 use forge_services::types::config::{self as types_config, TypesConfig, TypesInput};
 use forge_services::{ServeTarget, ServiceError};
 use forge_tools::serve::Places;
 use forge_tools::unit::UnitView;
-use forge_tools::{ToolSpecs, ToolTable};
 use serde_json::json;
 
+use crate::check::Checker;
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::project::{PROJECT, opened};
-use crate::wiring::{FactsUnits, WithEnvironments};
 
 /// `forge serve <words>` (hidden): runs the server the words name until it ends, or (`start types`) starts the type
 /// service. A server is handed what it runs with: the type service by its starters (06.124), an MCP server once, as
@@ -46,7 +44,7 @@ pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
         // (06.126)
         ServeTarget::StartTypes { session } => opened(ctx, at, |o| {
             crate::check::checking(ctx, o, |c| {
-                let started = c.servers().start_types(session.as_deref().map(Holder::Session))?;
+                let started = c.start_types(session.as_deref().map(Holder::Session))?;
                 started.notes.into_iter().for_each(notes);
                 Ok::<_, AppError>(())
             })?
@@ -54,14 +52,14 @@ pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
         // 06.133: the plan's every type unit loaded (06.126), then the client relayed to its language's server
         ServeTarget::LspProxy { language } => opened(ctx, at, |o| {
             crate::check::checking(ctx, o, |c| {
-                let started = c.servers().start_types(None)?;
+                let started = c.start_types(None)?;
                 started.notes.into_iter().for_each(notes);
-                client::relay(&started.socket, language.as_str(), c.servers().relayed(language.as_str())?)?;
+                client::relay(&started.socket, language.as_str(), c.relayed_config(language.as_str())?)?;
                 Ok::<_, AppError>(())
             })?
         })?,
         ServeTarget::Mcp { server } => opened(ctx, at, |o| {
-            let config = crate::check::checking(ctx, o, |c| c.servers().mcp_config(&server))??;
+            let config = crate::check::checking(ctx, o, |c| c.mcp_config(&server))??;
             o.stages.project().runtime(ctx.exe).run_mcp(&config, &notes)?;
             Ok(())
         })?,
@@ -69,34 +67,19 @@ pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
     Ok(Exit::Done)
 }
 
-/// What a project's servers are prepared from: its plan, its units and the Project's tool table; and the Project's
-/// runtime, which starts them.
-pub(crate) struct ProjectServers<'a, 'f, 'c> {
-    pub(crate) world: &'a World,
-    pub(crate) stages: Stages<'c, 'c>,
-    pub(crate) plan: &'a Plan<'f, 'c>,
-    pub(crate) root: &'a Path,
-    pub(crate) tools: &'a ToolTable<'a>,
-    pub(crate) units: &'a FactsUnits,
-    pub(crate) machine: &'a WithEnvironments<'a>,
-    pub(crate) forge: &'a Path,
-    pub(crate) runtime: Runtime<'a>,
-}
-
-impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
-    fn facts(&self) -> &'f ProjectFacts<'c> {
-        self.plan.facts()
-    }
-
+/// The level's servers, prepared from its plan, its units and the Project's tool table, and started by the Project's
+/// runtime.
+impl<'c> Checker<'_, 'c> {
     /// Starts the type service when none answers, registers `holder` with it, and loads every type unit of the plan
     /// with the configuration prepared here (06.124, 06.126: every starter loads them all, so a service restarted
     /// after it idled or crashed runs every unit again).
     pub(crate) fn start_types(&self, holder: Option<Holder<'_>>) -> Result<client::Started, ServiceError> {
-        let configs: Vec<TypesConfig> = self.plan.type_units(|_| true).iter().map(|unit| self.types(unit)).collect();
+        let configs: Vec<TypesConfig> =
+            self.plan.type_units(|_| true).iter().map(|unit| self.types_config(unit)).collect();
         self.runtime.start_types(&configs, holder)
     }
 
-    /// [`ProjectServers::start_types`] as `forge check` and pack tests ask it: what starting said, and the hold; with
+    /// [`Checker::start_types`] as `forge check` and pack tests ask it: what starting said, and the hold; with
     /// servers off, nothing (06.119); with no type unit in the plan, nothing is started (06.126).
     pub(crate) fn ensure_types(&self, holder: Option<Holder<'_>>) -> (Vec<Note>, Option<Held>) {
         if self.plan.type_units(|_| true).is_empty() {
@@ -112,15 +95,15 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     /// Where a server's program is looked for in the unit at `dir`: the Project's tool table, the unit's installed
     /// packages (06.18, 06.24).
     fn places(&self, dir: &str) -> Places<'_, '_> {
-        let ecosystems = &self.facts().catalog().ecosystems().ecosystems;
+        let ecosystems = &self.plan.facts().catalog().ecosystems().ecosystems;
         Places { table: self.tools, unit: self.units.at(dir), ecosystems }
     }
 
     /// A unit's type service: the tools whose `language_server` its active rules ask, the packages their questions
     /// need, its environment and the files that restart it (06.125, 06.128).
-    pub(crate) fn types(&self, unit: &str) -> TypesConfig {
-        let catalog = self.facts().catalog();
-        let id = self.facts().units().of_path(unit);
+    fn types_config(&self, unit: &str) -> TypesConfig {
+        let catalog = self.plan.facts().catalog();
+        let id = self.plan.facts().units().of_path(unit);
         let mut tools: Vec<&Tool> = Vec::new();
         for rule in self.plan.rules() {
             for u in rule.units.iter().filter(|u| u.unit == id) {
@@ -131,22 +114,22 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                 }
             }
         }
-        self.prepared(id, tools, false)
+        self.types_of(id, tools, false)
     }
 
     /// What the server an LSP client asks for `language` runs with (06.133): the root unit's, of the tool an
     /// MCP server's `languages` gives it, whether or not a rule asks that tool.
-    fn relayed(&self, language: &str) -> Result<TypesConfig, ServiceError> {
-        let catalog = self.facts().catalog();
+    fn relayed_config(&self, language: &str) -> Result<TypesConfig, ServiceError> {
+        let catalog = self.plan.facts().catalog();
         let given = catalog.tools().filter_map(|t| t.mcp.as_ref()?.languages.get(language)?.server.as_ref()).next();
         let tool = given.and_then(|server| catalog.tool(server));
         let tool = tool.ok_or_else(|| ServiceError::Unavailable(format!("no tool serves {language}")))?;
-        Ok(self.prepared(UnitId::ROOT, vec![tool], true))
+        Ok(self.types_of(UnitId::ROOT, vec![tool], true))
     }
 
     /// What `tools`' servers run with in the unit `id`; `lazy`: they wait for a relayed client.
-    fn prepared(&self, id: UnitId, tools: Vec<&Tool>, lazy: bool) -> TypesConfig {
-        let units = self.facts().units();
+    fn types_of(&self, id: UnitId, tools: Vec<&Tool>, lazy: bool) -> TypesConfig {
+        let units = self.plan.facts().units();
         let unit = units.get(id);
         let dir = unit.dir();
         // the project root's directory when the unit runs in its environments, else its own (06.124)
@@ -167,36 +150,37 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
 
     /// An MCP server (06.138), with the languages that hold in the project (06.141).
     fn mcp_config(&self, server: &PathComponent) -> Result<McpConfig, ServiceError> {
-        let tool = mcp::tool_for(self.facts().catalog().tools(), server.as_str())
+        let tool = mcp::tool_for(self.plan.facts().catalog().tools(), server.as_str())
             .ok_or_else(|| ServiceError::Unknown(server.to_string()))?;
-        let servers = self.mcp().map_err(|e| ServiceError::Unavailable(e.to_string()))?;
+        let servers = self.mcp_servers().map_err(|e| ServiceError::Unavailable(e.to_string()))?;
         let holding = servers.into_iter().filter(|s| s.tool.id == tool.id).flat_map(|s| s.languages).collect();
         mcp::prepare(McpInput {
             root: self.root,
             tool,
             holding: &holding,
-            forge: self.forge,
-            home: self.world.home.server_home(&tool.id),
+            forge: self.ctx.exe,
+            home: self.ctx.world.home.server_home(&tool.id),
             places: self.places(""),
         })
     }
 
     /// The MCP servers the project has.
-    pub(crate) fn mcp(&self) -> Result<Vec<ProjectServer<'c>>, ProjectError> {
+    pub(crate) fn mcp_servers(&self) -> Result<Vec<ProjectServer<'c>>, ProjectError> {
         self.stages.servers(self.machine)
     }
 
     /// `servers` as apply sets them up (10.32): their `.mcp.json` entry, files and plugin conflicts. A server whose
     /// name cannot name its state files (`forge serve mcp <server>`) has none.
-    pub(crate) fn desired(&self, servers: &[ProjectServer<'_>], specs: &ToolSpecs) -> Vec<Server> {
+    pub(crate) fn desired_servers(&self, servers: &[ProjectServer<'_>]) -> Vec<Server> {
         // 10.33: a shared file holds nothing of this clone's: not the name of its directory
-        let name =
-            std::cell::LazyCell::new(|| self.world.git.repo(self.root).name().unwrap_or_else(|| "project".to_owned()));
+        let name = std::cell::LazyCell::new(|| {
+            self.ctx.world.git.repo(self.root).name().unwrap_or_else(|| "project".to_owned())
+        });
         let server = |s: &ProjectServer<'_>| {
             Some(Server {
                 tool: s.tool.id.clone(),
                 name: s.tool.id.to_string(),
-                entry: mcp::entry(&s.tool.id, s.serves, specs).ok()?,
+                entry: mcp::entry(&s.tool.id, s.serves, self.tools.specs()).ok()?,
                 files: project_files(s.serves, self.root, &|| name.clone(), &s.languages),
                 // 10.33 (176): the folders it writes while it runs (`state`).
                 runtime: s.serves.state.clone(),
@@ -209,7 +193,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     /// The files of the roles marked `type_environment` (03.51), as globs from the repository root: a change to one
     /// restarts the unit's servers (06.128).
     fn environment_files(&self, unit: &str) -> Globs {
-        let facts = self.facts();
+        let facts = self.plan.facts();
         let entries = (facts.roles().marked(RoleMarker::TypeEnvironment).flat_map(|r| r.patterns()))
             .map(|p| GlobEntry {
                 polarity: p.pattern.polarity,

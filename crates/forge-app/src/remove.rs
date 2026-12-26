@@ -15,9 +15,7 @@ use forge_tools::format::Unformatted;
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::project::{Target, claude_dir, places, project};
-use crate::writing::{
-    Confirmed, Outcome, PLANS, cancelled, confirm, diffs, notice_lines, settle_stopped, write_changes,
-};
+use crate::writing::{Outcome, PLANS, confirm, diffs, notice_lines, settle_stopped, write_changes};
 
 /// What `forge remove` was asked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -126,7 +124,7 @@ fn plan(ctx: &Context<'_>, flags: RemoveFlags, bases: &Bases, so_far: &mut Remov
     }
     let actual = Actual::new(bases.clone());
     let empty = Desired::empty(bases.level());
-    let cs = diff(&empty, &actual, &record, &Unformatted).map_err(|e| AppError::Desired(e.to_string()))?;
+    let cs = diff(&empty, &actual, &record, &Unformatted).map_err(|e| AppError::Other(e.to_string()))?;
     let reviewer = claude_dir(ctx.world)?.join(REVIEWER_FILE);
     let kept = cs.changes().iter().any(|c| bases.abs(&c.path) == reviewer) && reviewer_is_used(ctx, bases)?;
     let cs = cs.release(|c| kept && bases.abs(&c.path) == reviewer);
@@ -147,13 +145,9 @@ fn plan(ctx: &Context<'_>, flags: RemoveFlags, bases: &Bases, so_far: &mut Remov
         return Ok(Ended::Exit(Exit::Done));
     }
     so_far.begun = true;
-    match confirm(ctx, &cs, &mut so_far.confirmed, flags.yes, "Remove forge's entries from")? {
-        Confirmed::Yes => {}
-        Confirmed::No => {
-            cancelled(ctx, so_far.made > 0);
-            return Ok(Ended::Exit(Exit::No));
-        }
-        Confirmed::Unasked => return Ok(Ended::Exit(Exit::No)),
+    let given = (flags.yes, so_far.made > 0);
+    if !confirm(ctx, &cs, &mut so_far.confirmed, given, "Remove forge's entries from")? {
+        return Ok(Ended::Exit(Exit::No));
     }
     let made = match write_changes(ctx, bases, &cs, flags.force)? {
         Outcome::Written(made) => made,

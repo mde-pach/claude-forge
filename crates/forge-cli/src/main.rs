@@ -160,7 +160,7 @@ fn render(ctx: &Context<'_>, result: Result<Exit, AppError>) -> u8 {
     match result {
         Ok(exit) => exit.code(),
         Err(e) => {
-            if !matches!(e, AppError::StdoutClosed) {
+            if !matches!(e, AppError::StdoutClosed(_)) {
                 ctx.out.tell(&e.to_string());
             }
             e.exit().code()

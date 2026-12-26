@@ -20,7 +20,7 @@ use forge_capabilities::{
     Capabilities, DeliveryBudget, DigestLimits, HookCall, LogEntry, Places, SelectorHere, TriggerOutcome, TriggerScope,
     Triggers, at_trigger,
 };
-use forge_check::{Before, OTHER_WORKTREES, TestBlocks, TreeState, TurnFiles, TurnStart};
+use forge_check::{Area, Before, OTHER_WORKTREES, TestBlocks, TreeState, TurnFiles, TurnStart};
 use forge_core::fs::HeldDir;
 use forge_core::is_forge;
 use forge_core::output::{Note, NoteKind};
@@ -39,16 +39,14 @@ use forge_project::packs::ids::{FactName, RoleName};
 use forge_project::{Exposed, PersonalLayer, ProjectError, Session, Snapshot, Stages};
 
 use self::checks::Asked;
+use crate::activate::Activations;
 use crate::hook::budgets::Budgets;
-use crate::hook::decide::{
-    Activations, CatalogueAnswer, Fresh, Internal, Outside, OutsideArea, Ports, RepoSummary, TestEdits, TurnView,
-    TypeAnswer,
-};
+use crate::hook::decide::{CatalogueAnswer, Fresh, Internal, Outside, Ports, RepoSummary, TestEdits, TypeAnswer};
 use crate::hook::error::{HookError, failure};
 use crate::hook::event::{EditChange, Envelope, ToolUseId, unix_lines};
 use crate::hook::scope::{Level, Project, Scope};
 use crate::hook::store::{BashSnap, SessionState};
-use crate::hook::turn::RunSummary;
+use crate::hook::turn::{RunSummary, Turn};
 
 /// How often `post-tool-types` looks whether `post-tool` collected a call's files.
 const COLLECT_POLL: Duration = Duration::from_millis(50);
@@ -375,15 +373,15 @@ impl Ports for Live<'_> {
         Ok(self.bash_trees()?.changed(before, after)?)
     }
 
-    fn after_edit(&self, files: &[String], turn: TurnView<'_>) -> Result<RunSummary, HookError> {
+    fn after_edit(&self, files: &[String], turn: &Turn) -> Result<RunSummary, HookError> {
         self.run(Asked::AfterEdit(files), turn)
     }
 
-    fn outside_edit(&self, file: &Outside<'_>, turn: TurnView<'_>) -> Result<RunSummary, HookError> {
+    fn outside_edit(&self, file: &Outside<'_>, turn: &Turn) -> Result<RunSummary, HookError> {
         self.run(Asked::Outside(file), turn)
     }
 
-    fn turn_end(&self, turn: TurnView<'_>) -> Result<RunSummary, HookError> {
+    fn turn_end(&self, turn: &Turn) -> Result<RunSummary, HookError> {
         types::before_stop(self);
         self.run(Asked::TurnEnd, turn)
     }
@@ -473,11 +471,11 @@ impl Ports for Live<'_> {
         false
     }
 
-    fn outside_area(&self, path: &Path) -> OutsideArea {
+    fn outside_area(&self, path: &Path) -> Area {
         let env = &self.world.env;
         let under =
             |dir: &PathBuf| path.starts_with(dir) || dir.canonicalize().is_ok_and(|d| placed(path).starts_with(&d));
-        if env.temp_dirs().iter().any(under) { OutsideArea::Scratch } else { OutsideArea::Elsewhere }
+        if env.temp_dirs().iter().any(under) { Area::Scratch } else { Area::Outside }
     }
 
     fn trigger(&self, call: &HookCall<'_>) -> TriggerOutcome {
@@ -541,10 +539,7 @@ impl Ports for Live<'_> {
         if self.scope.project.is_none() || self.snapshot().is_err() {
             return Activations::default();
         }
-        let found = crate::activate::found(&self.ctx, &self.stages);
-        let each_command = (!found.active.is_empty() || !found.missing.is_empty())
-            .then(|| crate::activate::each_command(self.ctx.exe));
-        Activations { active: found.active, missing: found.missing, each_command }
+        crate::activate::found(&self.ctx, &self.stages)
     }
 
     fn launch_dirs(&self, tools: &[Exposed]) -> Vec<PathBuf> {

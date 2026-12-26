@@ -5,7 +5,7 @@ use forge_core::output::{Note, NoteKind};
 
 /// Something Forge could not do in a hook.
 #[derive(Debug, thiserror::Error)]
-pub enum HookError {
+pub(crate) enum HookError {
     /// A file of the session store or the state root could not be read or written.
     #[error(transparent)]
     Path(#[from] forge_core::fs::PathError),
@@ -24,9 +24,6 @@ pub enum HookError {
     /// git failed.
     #[error(transparent)]
     Git(#[from] forge_core::world::git::GitError),
-    /// A process could not run.
-    #[error(transparent)]
-    Proc(#[from] forge_core::world::proc::ProcError),
     /// The Project or one of its stages could not be made: the packs do not load, `forge.yaml` or the personal file
     /// is refused, git cannot list the files (09.22), as every command says it.
     #[error(transparent)]

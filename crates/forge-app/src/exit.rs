@@ -41,8 +41,8 @@ impl Exit {
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
     /// stdout closed early.
-    #[error("stdout is closed")]
-    StdoutClosed,
+    #[error(transparent)]
+    StdoutClosed(#[from] StdoutClosed),
     /// The Project could not be opened or a stage built: outside a git repository (11.36), git missing (12.7), the
     /// packs not loading (02.53), `forge.yaml` or the personal file refused (07.3), ids naming nothing (07.13).
     #[error(transparent)]
@@ -56,9 +56,6 @@ pub enum AppError {
     /// Another apply or remove is writing here (10.89).
     #[error("{0}")]
     Busy(JournalError),
-    /// The desired state could not be built.
-    #[error("{0}")]
-    Desired(String),
     /// A file Forge reads or finds.
     #[error(transparent)]
     Io(#[from] PathError),
@@ -89,7 +86,7 @@ impl AppError {
     /// The exit code (11.31): 141 for a closed stdout, 1 while another command writes, else 2.
     pub fn exit(&self) -> Exit {
         match self {
-            AppError::StdoutClosed => Exit::StdoutClosed,
+            AppError::StdoutClosed(_) => Exit::StdoutClosed,
             AppError::Busy(_) => Exit::No,
             _ => Exit::CouldNotRun,
         }
@@ -102,11 +99,5 @@ impl From<JournalError> for AppError {
             JournalError::Busy => AppError::Busy(e),
             e => AppError::Other(e.to_string()),
         }
-    }
-}
-
-impl From<StdoutClosed> for AppError {
-    fn from(_: StdoutClosed) -> AppError {
-        AppError::StdoutClosed
     }
 }

@@ -128,49 +128,31 @@ impl FactsUnits {
         (world, host): (&World, &PackHost<'_>),
         tools: &ToolTable<'_>,
     ) -> FactsUnits {
+        let facts = plan.facts();
         let judge = plan.judge_at_run(machine);
-        let finder = Finder { facts: plan.facts(), judge: &judge, world, host, tools, root, read: Default::default() };
-        let (environments, missing) = finder.all();
-        let mut units = FactsUnits::build(plan.facts(), &judge, root, environments);
-        for unit in plan.facts().units().all() {
-            if let Some(u) = units.units.iter_mut().find(|u| u.dir == unit.dir()) {
-                u.lacking = lacking(plan, unit.id(), u, host);
-            }
-        }
-        units.read = finder.read.into_inner();
-        let units_of = plan.facts().units();
-        units.missing =
-            missing.into_iter().map(|(u, eco)| (units_of.get(u).dir().to_owned(), eco.to_string())).collect();
-        units
-    }
-
-    fn build<'c>(
-        facts: &ProjectFacts<'c>,
-        judge: &Judge<'_, 'c>,
-        root: &Path,
-        mut environments: BTreeMap<UnitId, Vec<EnvironmentRecord>>,
-    ) -> FactsUnits {
-        let catalog = facts.catalog();
-        let eco = catalog.ecosystems();
-        let packaged: BTreeMap<EcosystemId, Ecosystem> = (eco.ecosystems.iter())
+        let finder = Finder { facts, judge: &judge, world, host, tools, root, read: Default::default() };
+        let (mut environments, missing) = finder.all();
+        let packaged: BTreeMap<EcosystemId, Ecosystem> = (facts.catalog().ecosystems().ecosystems.iter())
             .filter(|(_, e)| e.package_manifest.is_some())
             .map(|(id, e)| (id.clone(), e.clone()))
             .collect();
-        let units = facts
-            .units()
-            .all()
-            .iter()
-            .map(|unit| FactsUnit {
+        let mut units = Vec::new();
+        for unit in facts.units().all() {
+            let mut made = FactsUnit {
                 root: root.to_path_buf(),
                 dir: unit.dir().to_owned(),
                 environments: environments.remove(&unit.id()).unwrap_or_default(),
                 declared: declared(facts, unit.id()),
-                holds: substitutes_hold(facts, judge, unit.id()),
+                holds: substitutes_hold(facts, &judge, unit.id()),
                 lacking: Vec::new(),
                 packaged: packaged.clone(),
-            })
-            .collect();
-        FactsUnits { units, missing: Vec::new(), read: Default::default() }
+            };
+            made.lacking = lacking(plan, unit.id(), &made, host);
+            units.push(made);
+        }
+        let dir = |unit| facts.units().get(unit).dir().to_owned();
+        let missing = missing.into_iter().map(|(unit, eco)| (dir(unit), eco.to_string())).collect();
+        FactsUnits { units, missing, read: finder.read.into_inner() }
     }
 
     /// What `forge status` says of the units' environments (03.70): per unit and ecosystem, where it is and the way

@@ -91,7 +91,7 @@ pub(crate) enum AskPolicy {
 
 /// Whether a person can answer an ask in this session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Attendance {
+pub(crate) enum Attendance {
     /// A person is there.
     Attended,
     /// Claude Code runs from the SDK or a CI action.
@@ -103,7 +103,7 @@ const UNATTENDED: &[&str] = &["sdk-cli", "sdk-ts", "sdk-py", "claude-code-github
 
 impl Attendance {
     /// From `CLAUDE_CODE_ENTRYPOINT`.
-    pub fn of(entrypoint: Option<&str>) -> Attendance {
+    pub(crate) fn of(entrypoint: Option<&str>) -> Attendance {
         if entrypoint.is_some_and(|e| UNATTENDED.contains(&e)) { Attendance::Unattended } else { Attendance::Attended }
     }
 }

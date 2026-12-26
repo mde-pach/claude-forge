@@ -8,7 +8,7 @@ use forge_capabilities::triggers::TriggerEntry;
 use forge_project::packs::hook::KnownServer;
 use forge_project::packs::model::items::Level;
 use forge_project::packs::model::permission::FileTool;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use strum::IntoEnumIterator as _;
 
 use super::{AGENT, HANDBACK, MESSAGE, REVIEWER, SHELL, TOOL_FAILED};
@@ -192,28 +192,19 @@ fn spinner(hook: EventName) -> Option<&'static str> {
 }
 
 fn group(level: Level, event_matcher: Option<String>, hook: EventName, timeout: Duration, extra: Extra) -> Value {
-    let mut h = Map::new();
-    h.insert("type".into(), json!("command"));
-    h.insert("command".into(), json!(wrapper(level, hook)));
-    h.insert("timeout".into(), json!(timeout.as_secs()));
+    let mut h = json!({ "type": "command", "command": wrapper(level, hook), "timeout": timeout.as_secs() });
     if let Some(text) = spinner(hook) {
-        h.insert("statusMessage".into(), json!(text));
+        h["statusMessage"] = json!(text);
     }
     match extra {
         Extra::None => {}
-        Extra::FailClosed => {
-            h.insert("onFailure".into(), json!("block"));
-        }
-        Extra::AsyncRewake => {
-            h.insert("asyncRewake".into(), json!(true));
-        }
+        Extra::FailClosed => h["onFailure"] = json!("block"),
+        Extra::AsyncRewake => h["asyncRewake"] = json!(true),
     }
-    let mut g = Map::new();
-    if let Some(m) = event_matcher {
-        g.insert("matcher".into(), json!(m));
+    match event_matcher {
+        Some(m) => json!({ "matcher": m, "hooks": [h] }),
+        None => json!({ "hooks": [h] }),
     }
-    g.insert("hooks".into(), Value::Array(vec![Value::Object(h)]));
-    Value::Object(g)
 }
 
 /// A level's matcher groups, each `(Claude Code event, group)`: spec 09's rows for the level, then (project level)

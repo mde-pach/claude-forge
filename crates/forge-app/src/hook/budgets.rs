@@ -9,7 +9,7 @@ use crate::host::hooks::{POST_TOOL_TIMEOUT, PRE_TOOL_TIMEOUT};
 
 /// A cap on text the agent reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TextCap {
+pub(crate) struct TextCap {
     /// Lines.
     pub lines: usize,
     /// Characters, when capped.
@@ -18,7 +18,7 @@ pub struct TextCap {
 
 impl TextCap {
     /// `text` cut to the cap; `(<n> more lines)` last when lines were cut.
-    pub fn apply(&self, text: &str) -> String {
+    pub(crate) fn apply(&self, text: &str) -> String {
         let lines: Vec<&str> = text.lines().collect();
         let mut out: Vec<&str> = Vec::new();
         let mut used = 0usize;
@@ -40,7 +40,7 @@ impl TextCap {
 
 /// The session's budgets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Budgets {
+pub(crate) struct Budgets {
     /// Stop blocks per turn.
     pub stop_blocks: u32,
     /// Files judged per call.
@@ -96,7 +96,7 @@ const REVIEW_MARGIN: Duration = Duration::from_secs(10);
 
 impl Budgets {
     /// Spec 09's table.
-    pub const SPEC: Budgets = Budgets {
+    pub(crate) const SPEC: Budgets = Budgets {
         stop_blocks: 3,
         edit_files: 20,
         edit_lines: TextCap { lines: 20, chars: None },

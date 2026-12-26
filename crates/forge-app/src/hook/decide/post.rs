@@ -8,7 +8,7 @@ use forge_core::world::env::Forced;
 use forge_guard::File;
 
 use super::events::{applied_project, hook_call, machine, outside_path, repo_path};
-use super::{Ctx, Decision, Effect, Fresh, Outside, Rewake, TurnView, answered, capability_effects, failed};
+use super::{Ctx, Decision, Effect, Fresh, Outside, Rewake, answered, capability_effects, failed};
 use crate::hook::event::{AgentKind, Call, Ended, Reading, Tool, ToolUseId};
 use crate::hook::response::Response;
 use crate::hook::review::{self, texts};
@@ -136,9 +136,8 @@ fn outside_edit(ctx: &Ctx<'_>, call: &Call, file: &File, caps: Option<String>) -
         return Decision::of(Response::context(caps));
     };
     let key = path.to_string_lossy().into_owned();
-    let view = TurnView::of(&ctx.state.turn);
     let file = Outside { path, area: ctx.ports.outside_area(path), previous: ctx.state.mirror.get(&key) };
-    match ctx.ports.outside_edit(&file, view) {
+    match ctx.ports.outside_edit(&file, &ctx.state.turn) {
         Ok(run) => {
             let (response, effects) = give(ctx, call, &[key], run, caps);
             Decision::of(response).with(effects)
@@ -187,14 +186,13 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
     let cats = ctx.ports.catalogues(&files, turn.base(), &turn.catalogues());
     effects.extend(cats.notes.into_iter().map(Effect::Note));
     let caps = paragraphs([caps, catalogues(ctx, cats.texts, &mut effects)].into_iter().flatten());
-    let mut view = TurnView::of(turn);
+    let mut turn = turn.clone();
     // a call that ran approved the test edits it was found to make (09.51)
-    let ran = call.id.as_ref().filter(|_| ended == Ended::Ran);
-    if let Some((id, found)) = ran.and_then(|id| Some((id, turn.compared(id)?))) {
-        found.tests.iter().for_each(|test| view.approved.approve(&found.path, test));
+    if let Some(id) = call.id.as_ref().filter(|id| ended == Ended::Ran && turn.compared(id).is_some()) {
+        turn.approve(id);
         effects.push(Effect::Approve(id.clone()));
     }
-    let run = match ctx.ports.after_edit(&files, view) {
+    let run = match ctx.ports.after_edit(&files, &turn) {
         Ok(r) => r,
         Err(e) => {
             effects.push(failed(&e, "The after-edit check could not run"));

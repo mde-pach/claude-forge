@@ -8,10 +8,9 @@ use forge_project::packs::ids::ActionId;
 use forge_project::packs::model::items::Setup;
 
 use super::Live;
-use super::checks::{self, Asked, RunAsk};
-use crate::hook::decide::TurnView;
+use super::checks::{self, Asked};
 use crate::hook::error::HookError;
-use crate::hook::turn::RunSummary;
+use crate::hook::turn::{RunSummary, Turn};
 
 /// Each setup action a `settings` enforcement in effect names (`new_file_gets`), with the unit it is in effect in, once.
 fn named_actions<'c>(
@@ -37,13 +36,13 @@ fn named_actions<'c>(
 }
 
 impl Live<'_> {
-    pub(super) fn run(&self, asked: Asked<'_>, turn: TurnView<'_>) -> Result<RunSummary, HookError> {
+    pub(super) fn run(&self, asked: Asked<'_>, turn: &Turn) -> Result<RunSummary, HookError> {
         let written = match asked {
-            Asked::AfterEdit(files) => self.setup_edits(Some(files), turn.base)?,
-            Asked::TurnEnd => self.setup_edits(None, turn.base)?,
+            Asked::AfterEdit(files) => self.setup_edits(Some(files), turn.base())?,
+            Asked::TurnEnd => self.setup_edits(None, turn.base())?,
             Asked::Outside(_) => Vec::new(),
         };
-        let mut summary = checks::run(self, &RunAsk { asked, turn, mirror: &self.scope.store.mirror_dir() })?;
+        let mut summary = checks::run(self, asked, turn)?;
         summary.written = written.iter().map(|w| (w.file.clone(), w.advice())).collect();
         Ok(summary)
     }

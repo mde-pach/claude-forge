@@ -27,16 +27,14 @@ use forge_core::world::World;
 use crate::Context;
 use forge_core::world::env::Forced;
 
-pub use crate::hook::budgets::{Budgets, TextCap};
-pub use crate::hook::decide::{EnvFile, Rewake, Settings, Terminal};
-pub use crate::hook::error::HookError;
 pub use crate::hook::event::EventName;
 pub use crate::hook::notes::NoteStore;
 pub use crate::hook::scope::Level;
 pub use crate::hook::statusline::statusline;
 pub use crate::host::wire::Emitted;
 
-use crate::hook::decide::{Ctx, Fixed, STORE, decide, failed};
+use crate::hook::budgets::Budgets;
+use crate::hook::decide::{Ctx, EnvFile, Fixed, Rewake, STORE, Settings, Terminal, decide, failed};
 use crate::hook::event::{Actor, AgentKind, Envelope, HookEvent};
 use crate::hook::response::Response;
 use crate::hook::review::Attendance;
@@ -53,7 +51,7 @@ const OSC9_TERMINALS: &[&str] = &["iTerm.app", "WezTerm"];
 
 impl Settings {
     /// The settings in `world`'s environment, with the version launcher's note when it gave one (09.30).
-    pub fn of(world: &World, launcher: Option<&Note>) -> Settings {
+    fn of(world: &World, launcher: Option<&Note>) -> Settings {
         let env = &world.env;
         Settings {
             ask_review: env.ask_review().unwrap_or(Forced::Auto),
@@ -85,7 +83,7 @@ pub fn run(ctx: Context<'_>, level: Level, event: &str, stdin: &[u8]) -> Emitted
         return Emitted::default();
     };
     let envelope = crate::host::wire::parse(name, stdin);
-    let scope = scope::resolve(world, &envelope, level);
+    let scope = scope::resolve(world, envelope.cwd.clone(), &envelope.session, level);
     let budgets = Budgets::SPEC;
     let settings = Settings::of(world, ctx.launcher);
     let fixed = Fixed { settings: &settings, budgets: &budgets, now: world.clock.since_epoch().as_secs() };

@@ -97,7 +97,8 @@ enum Round {
     Again,
 }
 
-/// What the Rules stage decided.
+/// Decisions to record: what the Rules stage decided, or the setups declined.
+#[derive(Default)]
 struct Decided {
     /// The project's entries.
     entries: Vec<Entry>,
@@ -136,8 +137,8 @@ fn rounds(
             })
         });
         // 05.77: a no is recorded whatever way the round ended
-        let declined = totals.newly_declined();
-        record_decisions(ctx, root.as_deref(), &declined, totals)?;
+        let declined = Decided { entries: totals.newly_declined(), ..Decided::default() };
+        record_answers(ctx, root.as_deref(), &declined, totals)?;
         match round? {
             Round::Decided(decided) => record_answers(ctx, root.as_deref(), &decided, totals)?,
             Round::Ended(ending) => return Ok(ending),
@@ -158,36 +159,37 @@ fn rounds(
 /// ends there.
 fn review_rules(
     ctx: &Context<'_>,
-    a: &Analysis<'_, '_, '_>,
+    a: &Analysis<'_, '_>,
     tour: &mut Option<Box<dyn Tour + '_>>,
     totals: &Totals,
 ) -> Option<Round> {
     let recorded = a.prepared.changes.record_before().meta.as_ref().map(|m| &m.rules);
     let Some(t) = tour else {
-        review_new_rules(ctx, a.plan, recorded);
+        review_new_rules(ctx, a.level.plan, recorded);
         return None;
     };
-    let stage = tour::rules_stage(a.plan, a.decisions, recorded)?;
+    let stage = tour::rules_stage(a.level.plan, a.level.decisions, recorded)?;
     let Some(answered) = t.rules(stage) else {
         cancelled(ctx, totals.wrote());
         return Some(Round::Ended(Ending::Stopped));
     };
-    let decided = tour::answers(&answered, a.decisions, a.plan.facts().catalog());
+    let decided = tour::answers(&answered, a.level.decisions, a.level.plan.facts().catalog());
     (!decided.entries.is_empty()).then_some(Round::Decided(decided))
 }
 
-/// Records what the Rules stage decided, in forge.yaml and in this person's own file, or in neither: a person asked who
-/// a rule binds gets the whole answer (07.27).
+/// Records `decided` in forge.yaml, which is then to commit (10.74), and in this person's own file, or in neither: a
+/// person asked who a rule binds gets the whole answer (07.27). A file with nothing to record in it is not read.
 fn record_answers(
     ctx: &Context<'_>,
     root: Option<&Path>,
     decided: &Decided,
     totals: &mut Totals,
 ) -> Result<(), AppError> {
-    let Some(root) = root else { return Ok(()) };
+    let Some(root) = root.filter(|_| !decided.entries.is_empty()) else { return Ok(()) };
     let read = |file: &str| forge_core::fs::read_optional_text(&root.join(file));
     let project = record(read(PROJECT_FILE)?.as_deref(), &decided.entries);
-    let own = read(PERSONAL_FILE)?;
+    let has_own = !decided.personal.is_empty() || !decided.untaken.is_empty();
+    let own = if has_own { read(PERSONAL_FILE)? } else { None };
     let personal = record(own.as_deref(), &decided.personal)
         .and_then(|text| decided.untaken.iter().try_fold(text, |text, id| forget(&text, id)));
     let Some((project, personal)) = project.zip(personal) else {
@@ -198,7 +200,7 @@ fn record_answers(
     };
     write_within(root, &root.join(PROJECT_FILE), project.as_bytes(), Mode::Keep)?;
     totals.to_commit.push(PROJECT_FILE.to_owned());
-    if !decided.personal.is_empty() || !decided.untaken.is_empty() {
+    if has_own {
         write_within(root, &root.join(PERSONAL_FILE), personal.as_bytes(), Mode::Keep)?;
     }
     Ok(())
@@ -215,39 +217,20 @@ fn by_hand(ctx: &Context<'_>, file: &str, lines: impl Iterator<Item = String>) {
     }
 }
 
-/// Records the project's decisions, in forge.yaml, which is then to commit (10.74).
-fn record_decisions(
-    ctx: &Context<'_>,
-    root: Option<&Path>,
-    entries: &[Entry],
-    totals: &mut Totals,
-) -> Result<(), AppError> {
-    let Some(root) = root.filter(|_| !entries.is_empty()) else { return Ok(()) };
-    let path = root.join(PROJECT_FILE);
-    match record(forge_core::fs::read_optional_text(&path)?.as_deref(), entries) {
-        Some(text) => {
-            write_within(root, &path, text.as_bytes(), Mode::Keep)?;
-            totals.to_commit.push(PROJECT_FILE.to_owned());
-        }
-        None => by_hand(ctx, PROJECT_FILE, entries.iter().map(Entry::line)),
-    }
-    Ok(())
-}
-
 /// 06.98, 06.99: installs the pins of the tools the rules in effect run and of those the MCP servers run on.
-fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, tour: Option<&mut (dyn Tour + '_)>) {
-    if a.tools.downloads() == forge_check::Downloads::Forbidden {
+fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_>, tour: Option<&mut (dyn Tour + '_)>) {
+    if a.level.tools.downloads() == forge_check::Downloads::Forbidden {
         ctx.out.note(&Note::new(
             NoteKind::Machine,
             "Forge's tools were not installed: downloads are turned off (FORGE_NO_DOWNLOAD)",
         ));
         return;
     }
-    let by_rules = a.plan.tools_run(|binds| binds != Audience::Nobody);
-    let catalog = a.plan.facts().catalog();
+    let by_rules = a.level.plan.tools_run(|binds| binds != Audience::Nobody);
+    let catalog = a.level.plan.facts().catalog();
     let run_by_servers: Vec<ToolId> = a.servers.iter().flat_map(|s| s.runs_on(catalog)).collect();
     let tools: Vec<_> = by_rules.iter().chain(&run_by_servers).collect();
-    let provisioner = a.tools.provisioner();
+    let provisioner = a.level.tools.provisioner();
     // 10.84: the tour shows each pinned tool as it is looked for and installed.
     let pinned = provisioner.pinned(tools.iter().copied());
     let mut tour = tour.filter(|_| !pinned.is_empty());
@@ -268,14 +251,14 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, tour: Option<&mut (dyn
 }
 
 /// The notes of this apply: those hooks recorded (taken, 11.9), the desired state's warnings, the setups'.
-fn print_notes(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>) {
+fn print_notes(ctx: &Context<'_>, a: &Analysis<'_, '_>) {
     for n in NoteStore::of(&ctx.world.home, a.opened.repo()).taken() {
         ctx.out.note(&n);
     }
     for w in a.prepared.built.warnings.iter().chain(&a.setup_notes) {
         ctx.out.note(&Note::new(NoteKind::Config, w.clone()));
     }
-    for n in crate::pipeline::env_notes(ctx.world).chain(crate::pipeline::os_notes(a.plan)) {
+    for n in crate::pipeline::env_notes(ctx.world).chain(crate::pipeline::os_notes(a.level.plan)) {
         ctx.out.note(&n);
     }
 }

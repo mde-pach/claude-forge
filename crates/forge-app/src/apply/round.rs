@@ -11,10 +11,11 @@ use crate::context::Context;
 use crate::exit::AppError;
 use crate::port::Tour;
 use crate::project::Target;
-use crate::writing::{Confirmed, Outcome, cancelled, confirm, diff_text, notice_lines, setup_text, write_changes};
+use crate::report::sources::Sources;
+use crate::writing::{Outcome, cancelled, confirm, diff_text, notice_lines, setup_text, write_changes};
 
 /// Asks the tour for what no answer covers yet (10.83); whether the person goes on.
-fn ask(tour: &mut (dyn Tour + '_), a: &Analysis<'_, '_, '_>, totals: &mut Totals) -> bool {
+fn ask(tour: &mut (dyn Tour + '_), a: &Analysis<'_, '_>, totals: &mut Totals) -> bool {
     let (steps, asks): (Vec<_>, Vec<Asks>) = file_steps(a, &totals.answers).into_iter().unzip();
     if steps.is_empty() {
         return true;
@@ -39,12 +40,13 @@ fn answered_by_flags(flags: ApplyFlags, cs: &ChangeSet, totals: &mut Totals) {
 
 /// The change set without the changes a proposal of which is not accepted. Without the tour nobody is there to ask for
 /// an include: its setup is said incomplete (05.72).
-fn consented(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, toured: bool, totals: &mut Totals) -> ChangeSet {
+fn consented(ctx: &Context<'_>, a: &Analysis<'_, '_>, toured: bool, totals: &mut Totals) -> ChangeSet {
     let cs = &a.prepared.changes;
     for (p, mut files) in cs.proposals() {
         files.retain(|file| totals.answers.proposal(&p, file).is_none());
         if let (Proposal::Include(setup), false, false) = (&p, toured, files.is_empty()) {
-            let title = a.plan.facts().catalog().setup(setup).map_or_else(|| setup.to_string(), |s| s.title.clone());
+            let title =
+                a.level.plan.facts().catalog().setup(setup).map_or_else(|| setup.to_string(), |s| s.title.clone());
             let files: Vec<String> = files.iter().map(ToString::to_string).collect();
             incomplete(ctx, &title, &format!("add forge's include to {}", files.join(", ")), totals);
             totals.undone = true;
@@ -66,20 +68,16 @@ fn incomplete(ctx: &Context<'_>, title: &str, what: &str, totals: &mut Totals) {
 fn write(
     ctx: &Context<'_>,
     flags: ApplyFlags,
-    a: &Analysis<'_, '_, '_>,
+    a: &Analysis<'_, '_>,
     cs: &ChangeSet,
     totals: &mut Totals,
 ) -> Result<Option<Round>, AppError> {
     if cs.is_up_to_date() {
         return Ok(None);
     }
-    match confirm(ctx, cs, &mut totals.answers.confirmed, flags.yes, "Write forge's entries to")? {
-        Confirmed::Yes => {}
-        Confirmed::No => {
-            cancelled(ctx, totals.wrote());
-            return Ok(Some(Round::Ended(Ending::Stopped)));
-        }
-        Confirmed::Unasked => return Ok(Some(Round::Ended(Ending::Stopped))),
+    let given = (flags.yes, totals.wrote());
+    if !confirm(ctx, cs, &mut totals.answers.confirmed, given, "Write forge's entries to")? {
+        return Ok(Some(Round::Ended(Ending::Stopped)));
     }
     let bases = &a.opened.bases;
     Ok(match write_changes(ctx, bases, cs, flags.force)? {
@@ -109,7 +107,7 @@ enum Ran {
 fn setups(
     ctx: &Context<'_>,
     flags: ApplyFlags,
-    a: &Analysis<'_, '_, '_>,
+    a: &Analysis<'_, '_>,
     toured: bool,
     totals: &mut Totals,
 ) -> Result<Ran, AppError> {
@@ -134,7 +132,7 @@ fn setups(
             }
             continue;
         }
-        match accept(ctx.world, p, &a.opened.bases, a.runner) {
+        match accept(ctx.world, p, &a.opened.bases, a.level) {
             Ok(Accepted::Changed(files)) => {
                 ran = Ran::Changed;
                 totals.failed.remove(&p.setup);
@@ -155,7 +153,7 @@ fn setups(
 pub(super) fn round(
     ctx: &Context<'_>,
     flags: ApplyFlags,
-    a: Analysis<'_, '_, '_>,
+    a: Analysis<'_, '_>,
     (totals, mut tour): (&mut Totals, Option<&mut (dyn Tour + '_)>),
 ) -> Result<Round, AppError> {
     if flags.dry_run {
@@ -165,8 +163,8 @@ pub(super) fn round(
     }
     if flags.asks(ctx) {
         // 10.76: the report's own count, audits as this apply's plan judges them.
-        let report = crate::status::report_of(&a, crate::status::HookNotes::Leave, &crate::audit::run(&a))?;
-        totals.not_enforced = report.not_enforced();
+        let sources = Sources { a: &a, notes: Vec::new(), audits: &crate::audit::run(&a) };
+        totals.not_enforced = sources.rules().1.not_enforced;
     }
     let toured = tour.is_some();
     answered_by_flags(flags, &a.prepared.changes, totals);

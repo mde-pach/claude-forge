@@ -10,7 +10,6 @@ use forge_core::world::git::GitRepo;
 use forge_core::world::home::RepoId;
 pub use forge_project::packs::model::items::Level;
 
-use crate::hook::event::Envelope;
 use crate::hook::notes::NoteStore;
 use crate::hook::store::SessionStore;
 
@@ -36,21 +35,6 @@ pub(crate) enum Applied {
     No,
 }
 
-/// Which level answers the duties (spec 09 "Duty", "Deferral rule"): the internals refusal, the command-line
-/// refusal, ask review and the reviewer lifecycle.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Duties {
-    /// The level holding them.
-    pub holder: Level,
-}
-
-impl Duties {
-    /// The user level when it is applied on this machine, else the project level.
-    pub(crate) fn of(user_level: Applied) -> Duties {
-        Duties { holder: if user_level == Applied::Yes { Level::User } else { Level::Project } }
-    }
-}
-
 /// The scope of one hook process.
 #[derive(Debug, Clone)]
 pub(crate) struct Scope {
@@ -58,8 +42,9 @@ pub(crate) struct Scope {
     pub level: Level,
     /// The project of the call, when there is one.
     pub project: Option<Project>,
-    /// The duties.
-    pub duties: Duties,
+    /// The level answering the duties (spec 09 "Duty", "Deferral rule": the internals refusal, the command-line refusal,
+    /// ask review and the reviewer lifecycle): the user level when it is applied on this machine, else the project level.
+    pub holder: Level,
     /// The session store.
     pub store: SessionStore,
     /// Where notes go.
@@ -71,14 +56,14 @@ pub(crate) struct Scope {
 impl Scope {
     /// Whether this level answers the duties.
     pub(crate) fn holds_duties(&self) -> bool {
-        self.duties.holder == self.level
+        self.holder == self.level
     }
 
     /// Whether this level's record exists: without one, the level has no opinion (09.21).
     pub(crate) fn applied(&self) -> bool {
         match self.level {
             Level::Project => self.project.as_ref().is_some_and(|p| p.applied == Applied::Yes),
-            Level::User => self.duties.holder == Level::User,
+            Level::User => self.holder == Level::User,
         }
     }
 
@@ -88,13 +73,9 @@ impl Scope {
     }
 }
 
-/// Resolves the scope of `envelope` at `level` (09.17), once.
-pub(crate) fn resolve(world: &World, envelope: &Envelope, level: Level) -> Scope {
-    resolve_at(world, envelope.cwd.clone(), &envelope.session, level)
-}
-
-/// The scope of a session `session` run from `cwd` (else Claude Code's project directory, else the process's).
-pub(crate) fn resolve_at(world: &World, cwd: Option<PathBuf>, session: &SessionId, level: Level) -> Scope {
+/// The scope, at `level` (09.17), of a session `session` run from `cwd` (else Claude Code's project directory, else the
+/// process's).
+pub(crate) fn resolve(world: &World, cwd: Option<PathBuf>, session: &SessionId, level: Level) -> Scope {
     let cwd = cwd
         .or_else(|| world.env.claude_project_dir())
         .or_else(|| world.env.cwd().map(Path::to_path_buf))
@@ -111,12 +92,12 @@ pub(crate) fn resolve_at(world: &World, cwd: Option<PathBuf>, session: &SessionI
         };
         Some(Project { git: world.git.repo(&root), root, repo, applied })
     });
-    let user = match world.env.claude_config_dir() {
-        Some(d) if d.join(USER_RECORD).is_file() => Applied::Yes,
-        _ => Applied::No,
+    let holder = match world.env.claude_config_dir() {
+        Some(d) if d.join(USER_RECORD).is_file() => Level::User,
+        _ => Level::Project,
     };
     let repo = project.as_ref().map(|p| &p.repo);
     let store = SessionStore::at(&world.home, world.home.session_dir(repo, session));
     let notes = NoteStore::of(&world.home, repo);
-    Scope { level, project, duties: Duties::of(user), store, notes, cwd }
+    Scope { level, project, holder, store, notes, cwd }
 }
