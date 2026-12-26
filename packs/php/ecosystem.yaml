@@ -2,6 +2,24 @@
 ecosystems:
   composer:
     manager: php.pm
+    ranges:
+      # the stability or the commit asked for (`^1.0@dev`, `dev-main#c0ffee`)
+      - replace: ['[@#]\S+', '']
+      - replace: ['\s*\|\|?\s*', ' || ']
+      - replace: ['\s*,\s*', ' ']
+      - replace: ['([<>=~^])\s+', '$1']
+      # `~` lets the last number written grow: of two, the minor
+      - replace: ['~(\d+)\.(\d+)(?=\s|$)', '>=$1.$2.0 $1.x']
+      # what is left out of a version is 0, never "any" as npm reads it, but in `1.0 - 2.0`, which both read alike
+      - replace: ['(^|(?<!-)\s|[<>=])(\d+)(?=\s(?!-)|$)', '$1$2.0.0']
+      - replace: ['(^|(?<!-)\s|[<>=])(\d+\.\d+)(?=\s(?!-)|$)', '$1$2.0']
+    test_manifest:
+      file: composer.json
+      start: |
+        {
+          "name": "forge/test"
+        }
+      add: {require: {"{name}": "{version}"}}
     environment:
       find: [{dir: vendor}]
       holds: [autoload.php]
@@ -21,7 +39,13 @@ managers:
     exec: composer exec
     manifest: composer.json
     locks:
-      - {file: composer.lock, made_by: composer update --lock}
+      - {file: composer.lock, made_by: composer update --lock, read: {key: "{packages,packages-dev}.*"}}
+dependencies:
+  - rank: 10
+    ecosystem: composer
+    files: composer.json
+    # a name without a slash is PHP or one of its extensions
+    read: {key: '{require,require-dev}."re:/"', fields: {name: "{key}", version: .}}
 languages:
   php:
     files: ["*.php"]

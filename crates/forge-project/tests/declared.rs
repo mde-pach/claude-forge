@@ -198,3 +198,31 @@ fn s03_77_gems(#[case] versions: &str, #[case] inside: &str, #[case] outside: &s
 fn s03_77_gems_unreadable(#[case] line: &str) {
     unreadable("Gemfile", &format!("{line}\n"));
 }
+
+#[rstest]
+#[case("^10.0", "10.9.0", "11.0.0")]
+#[case("^10.0|^11.0", "11.2.0", "12.0.0")]
+#[case("~1.2", "1.9.0", "2.0.0")]
+#[case("~0.2", "0.9.0", "1.0.0")]
+#[case("~1.2.3", "1.2.9", "1.3.0")]
+#[case("1.0.*", "1.0.9", "1.1.0")]
+#[case("1.0 - 2.0", "2.0.9", "2.1.0")]
+#[case(">=1.0, <2.0", "1.9.0", "2.0.0")]
+#[case::alone_is_exact("1.2", "1.2.0", "1.2.1")]
+#[case::above("> 1.2", "1.2.1", "1.2.0")]
+#[case::up_to("<=1.2", "1.2.0", "1.2.1")]
+#[case::stability("^1.0@dev", "1.9.0", "2.0.0")]
+fn s03_77_composer(#[case] constraint: &str, #[case] inside: &str, #[case] outside: &str) {
+    let manifest = format!(r#"{{"require": {{"php": ">=8.2", "ext-json": "*", "acme/left": "{constraint}"}}}}"#);
+    allows("composer.json", &manifest, inside, outside);
+}
+
+#[rstest]
+#[case("dev-main")]
+#[case("dev-main#c0ffee")]
+#[case("self.version")]
+#[case("dev-fix as 1.0.x-dev")]
+#[case(">=1.0 !=1.5")]
+fn s03_77_composer_unreadable(#[case] constraint: &str) {
+    unreadable("composer.json", &format!(r#"{{"require-dev": {{"acme/left": "{constraint}"}}}}"#));
+}
