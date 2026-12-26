@@ -116,7 +116,7 @@ actions:
       add: lint-staged
       unless: '\blint-staged\b'
     what: run lint-staged before each commit ({files})
-  - run: husky/install
-    creates: .husky/_/h
+  - when: {not: {files: [.husky/_/h], on_disk: true}}
+    run: husky/install
     what: point git at .husky with `husky` (core.hooksPath)
     failed: run `npx husky` yourself, from the directory holding .git

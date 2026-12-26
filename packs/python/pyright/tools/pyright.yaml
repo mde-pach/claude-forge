@@ -1,5 +1,5 @@
-# Pyright: the project's npm package, else Forge's pin. A project that installs PyPI's `pyright` has its own file,
-# pyright-python, which stands in here.
+# Pyright: the project's npm package, else Forge's pin, also where a project installs PyPI's `pyright`, a wrapper that
+# downloads npm's.
 #
 # - Exit 0 is no error (warnings alone leave 0), 1 errors, 2 a crash, 3 a config it cannot read (it then checks with its
 #   defaults and prints a report all the same: not read), 4 a command line it refuses (verified 1.1.414).
@@ -9,8 +9,6 @@
 description: "Pyright, the project's own, else Forge's pin"
 source: [project, pinned]
 package: npm:pyright
-substitutes:
-  - {tool: pyright-python, when: {installed: pypi:pyright}}
 preferred:
   tool: ty
   guide: |
