@@ -27,7 +27,7 @@ pub(super) type DataSet = BTreeMap<DataName, BTreeMap<String, Value>>;
 pub(super) fn read_data(layout: &Layout, ctx: &mut Ctx<'_>) -> (DataSet, DataFiles) {
     let mut merged: BTreeMap<DataName, BTreeMap<String, (Value, FileRef)>> = BTreeMap::new();
     let mut files = DataFiles::new();
-    let in_packs = layout.packs.values().flat_map(|dir| dir.items.get(&Kind::Data).into_iter().flatten());
+    let in_packs = layout.packs.values().flat_map(|dir| dir.items.by_kind.get(&Kind::Data).into_iter().flatten());
     for (stem, file) in in_packs {
         let Some((name, map)) = read_file(stem, file, &mut files, ctx) else { continue };
         let slot = merged.entry(name.clone()).or_default();
@@ -40,7 +40,7 @@ pub(super) fn read_data(layout: &Layout, ctx: &mut Ctx<'_>) -> (DataSet, DataFil
             slot.insert(k, (v, file.file.clone()));
         }
     }
-    for (stem, file) in layout.layer.items.get(&Kind::Data).into_iter().flatten() {
+    for (stem, file) in layout.layer.by_kind.get(&Kind::Data).into_iter().flatten() {
         let Some((name, map)) = read_file(stem, file, &mut files, ctx) else { continue };
         merged.entry(name).or_default().extend(map.into_iter().map(|(k, v)| (k, (v, file.file.clone()))));
     }

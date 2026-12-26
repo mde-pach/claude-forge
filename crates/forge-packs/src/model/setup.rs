@@ -4,7 +4,7 @@
 use std::fmt;
 
 use forge_core::keypath::{KeyPath, Segments, scalar};
-use forge_core::template::{Hole, Template, one_of};
+use forge_core::template::Template;
 use forge_core::toml_doc;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -12,6 +12,7 @@ use serde_json::Value;
 
 use crate::fields::{OneOrMany, one_or_many};
 use crate::ids::RoleName;
+use crate::model::holes::holes;
 use crate::model::values::{DataFormat, Pattern};
 
 /// `set`: values a config file lacks (05.81).
@@ -128,46 +129,22 @@ fn role<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<RoleName>, D::E
     name.and_then(|n| RoleName::parse(n).map_err(|e| e.to_string())).map(Some).map_err(serde::de::Error::custom)
 }
 
-/// What the file of `lines` holds, with `each` (05.93).
-#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
-#[strum(serialize_all = "snake_case")]
-pub enum LinesHole {
-    /// `{path}`: the role file's path.
-    Path,
-    /// `{dir}`: its directory, a `/` after it.
-    Dir,
-}
-
-/// What an action's `what` and `failed` hold.
-#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
-#[strum(serialize_all = "snake_case")]
-pub enum ActionHole {
-    /// `{files}`: the files it changes.
-    Files,
-}
-
-/// What a setup's `why` holds.
-#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
-#[strum(serialize_all = "snake_case")]
-pub enum WhyHole {
-    /// `{why}`: its actions' `why`, joined.
-    Why,
-}
-
-impl Hole for LinesHole {
-    fn parse(name: &str) -> Result<LinesHole, String> {
-        one_of(name)
+holes! {
+    /// What the file of `lines` holds, with `each` (05.93).
+    LinesHole {
+        /// `{path}`: the role file's path.
+        Path,
+        /// `{dir}`: its directory, a `/` after it.
+        Dir,
     }
-}
-
-impl Hole for ActionHole {
-    fn parse(name: &str) -> Result<ActionHole, String> {
-        one_of(name)
+    /// What an action's `what` and `failed` hold.
+    ActionHole {
+        /// `{files}`: the files it changes.
+        Files,
     }
-}
-
-impl Hole for WhyHole {
-    fn parse(name: &str) -> Result<WhyHole, String> {
-        one_of(name)
+    /// What a setup's `why` holds.
+    WhyHole {
+        /// `{why}`: its actions' `why`, joined.
+        Why,
     }
 }

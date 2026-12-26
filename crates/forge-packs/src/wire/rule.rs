@@ -170,22 +170,14 @@ pub(crate) type Rows = IndexMap<String, RowTest>;
 
 /// A record selector: a value (equal), a list (one of them), `{present: bool}`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
+#[serde(untagged, deny_unknown_fields)]
 pub(crate) enum RowTest {
     /// The field is present, or absent.
-    Present(RowPresent),
+    Present { present: bool },
     /// The field is one of these.
     OneOf(Vec<Value>),
     /// The field is this.
     Equals(Value),
-}
-
-/// `{present: bool}`.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct RowPresent {
-    /// Whether the field is present.
-    pub(crate) present: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -336,16 +328,12 @@ pub(crate) struct FailCase {
 
 /// A rule test case: a file's text, or a fixture (`head` committed first, `files` written over it).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
+#[serde(untagged, deny_unknown_fields)]
 pub(crate) enum Case {
     Text(String),
-    Fixture(Fixture),
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Fixture {
-    pub(crate) head: Option<IndexMap<String, String>>,
-    #[schemars(extend("minProperties" = 1))]
-    pub(crate) files: IndexMap<String, String>,
+    Fixture {
+        head: Option<IndexMap<String, String>>,
+        #[schemars(extend("minProperties" = 1))]
+        files: IndexMap<String, String>,
+    },
 }

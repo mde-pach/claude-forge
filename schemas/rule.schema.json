@@ -1924,7 +1924,16 @@
     "RowTest": {
       "anyOf": [
         {
-          "$ref": "#/$defs/RowPresent",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "present": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "present"
+          ],
           "description": "The field is present, or absent."
         },
         {
@@ -1937,20 +1946,6 @@
         }
       ],
       "description": "A record selector: a value (equal), a list (one of them), `{present: bool}`."
-    },
-    "RowPresent": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "present": {
-          "type": "boolean",
-          "description": "Whether the field is present."
-        }
-      },
-      "required": [
-        "present"
-      ],
-      "description": "`{present: bool}`."
     },
     "RecordAfter": {
       "type": "object",
@@ -2898,35 +2893,32 @@
           "type": "string"
         },
         {
-          "$ref": "#/$defs/Fixture"
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "head": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "files": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "minProperties": 1
+            }
+          },
+          "required": [
+            "files"
+          ]
         }
       ],
       "description": "A rule test case: a file's text, or a fixture (`head` committed first, `files` written over it)."
-    },
-    "Fixture": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "head": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": {
-            "type": "string"
-          }
-        },
-        "files": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "minProperties": 1
-        }
-      },
-      "required": [
-        "files"
-      ]
     },
     "FailCase": {
       "type": "object",

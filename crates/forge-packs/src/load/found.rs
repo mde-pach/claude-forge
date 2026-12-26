@@ -17,7 +17,7 @@ pub(super) fn gather(layout: &Layout, kind: Kind, issues: &mut Issues) -> Vec<Fo
     let packs = [Origin::Bundled, Origin::Project]
         .into_iter()
         .flat_map(|origin| layout.packs.iter().filter(move |(_, d)| d.origin == origin))
-        .flat_map(|(pack, dir)| dir.files(kind).into_iter().map(move |f| (pack, f)));
+        .flat_map(|(pack, dir)| dir.items.files(kind).into_iter().map(move |f| (pack, f)));
     for (pack, (stem, file, templates)) in packs {
         let id = if scoped { format!("{pack}/{stem}") } else { stem.clone() };
         let templates = templates.cloned().unwrap_or_default();

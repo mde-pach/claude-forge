@@ -24,7 +24,7 @@ pub(super) fn rule(
     env: &Env<'_>,
     setup_refs: &mut Vec<SetupRef>,
     ctx: &mut Ctx<'_>,
-) -> Option<Rule> {
+) -> Rule {
     let file = &f.file.file;
     let here = Here { owner: &f.owner, file, env };
     let scope = scope(w.scope.as_ref(), file, ctx);
@@ -65,7 +65,7 @@ pub(super) fn rule(
     if !missing.is_empty() {
         ctx.issues.error(file, "/tools", crate::load::checks::unnamed_issue(&missing));
     }
-    Some(rule)
+    rule
 }
 
 /// A rule's `scope`: its language, files and whether it judges scratch files.
@@ -173,9 +173,9 @@ fn rule_tests(t: &wr::RuleTests, scope: &Scope, file: &FileRef, ctx: &mut Ctx<'_
         };
         match c {
             wr::Case::Text(t) => text(t, ctx),
-            wr::Case::Fixture(fx) => Some(RuleCase::Fixture {
-                head: fx.head.clone().unwrap_or_default().into_iter().collect(),
-                files: fx.files.clone().into_iter().collect(),
+            wr::Case::Fixture { head, files } => Some(RuleCase::Fixture {
+                head: head.clone().unwrap_or_default().into_iter().collect(),
+                files: files.clone().into_iter().collect(),
             }),
         }
     };

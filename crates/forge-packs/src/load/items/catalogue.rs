@@ -2,11 +2,10 @@
 
 use super::{Env, patterns};
 use crate::ids::CatalogueId;
-use crate::issues::ptr;
 use crate::load::{Ctx, Found};
 use crate::model::ast::AstRule;
 use crate::model::condition::Site;
-use crate::model::items::{Catalogue, CatalogueCase, EntryRule, Scope, ScopeFiles, Scratch};
+use crate::model::items::{Catalogue, EntryRule, Scope, ScopeFiles, Scratch};
 use crate::wire::catalogue as wk;
 
 pub(super) fn catalogue(
@@ -32,11 +31,6 @@ pub(super) fn catalogue(
     if !rule.names(&w.entry.name) {
         ctx.issues.error(file, "/entry/name", format!("${} is not a metavariable of entry.rule (05.96)", w.entry.name));
     }
-    let tests =
-        w.tests.into_iter().map(|c| CatalogueCase { files: c.files, at: c.at, lists: c.lists }).collect::<Vec<_>>();
-    if tests.is_empty() {
-        ctx.issues.error(file, ptr("/tests", 0), "a catalogue has at least one test case (05.106)");
-    }
     Some(Catalogue {
         id,
         provenance: f.provenance(),
@@ -45,7 +39,7 @@ pub(super) fn catalogue(
         entry: EntryRule { rule, name: w.entry.name },
         reach: w.reach,
         when,
-        tests,
+        tests: w.tests,
         replaces: w.replaces.iter().flatten().filter_map(|r| CatalogueId::parse(r).ok()).collect(),
     })
 }

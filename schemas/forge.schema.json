@@ -136,43 +136,41 @@
       "description": "`file`, `text` or both: the loader says so when neither is given (07.29)."
     },
     "RoleChange": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "add": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "minItems": 1
-        },
-        "set": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "minItems": 1
-        }
-      },
-      "description": "`{add: [glob]}` or `{set: [glob]}`.",
       "oneOf": [
         {
+          "type": "object",
+          "properties": {
+            "add": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          },
           "required": [
             "add"
-          ]
+          ],
+          "additionalProperties": false
         },
         {
+          "type": "object",
+          "properties": {
+            "set": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          },
           "required": [
             "set"
-          ]
+          ],
+          "additionalProperties": false
         }
-      ]
+      ],
+      "description": "`{add: [glob]}` or `{set: [glob]}`."
     }
   }
 }

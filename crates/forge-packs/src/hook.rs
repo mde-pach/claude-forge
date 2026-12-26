@@ -105,7 +105,7 @@ pub struct ProgramPlace {
 
 /// Every command model, found by command name and alias, with what the guard reads of the ecosystems they install
 /// from.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct CommandModels {
     read: ModelsRead,
     names: HashMap<String, CommandId>,
@@ -185,12 +185,6 @@ impl CommandModels {
 /// The alias that stands for every version of the command `base`.
 fn versions_of(base: &str) -> String {
     format!("{base}{VERSION}")
-}
-
-impl PartialEq for CommandModels {
-    fn eq(&self, other: &CommandModels) -> bool {
-        self.read == other.read
-    }
 }
 
 impl Serialize for CommandModels {

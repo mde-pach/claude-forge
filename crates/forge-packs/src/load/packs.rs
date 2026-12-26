@@ -77,7 +77,6 @@ fn compile_pack(id: PackId, w: PackFile, dir: &PackDir, ctx: &mut Ctx<'_>) -> Pa
             from: m.from.clone(),
             to: m.to.clone(),
             when: ctx.plan(Some(&m.when), file, ptr(&ptr("/migrations", i), "when"), Site::Norm),
-            tools: Vec::new(),
             guide: crate::model::tool_release::Guide { guide: m.guide.clone(), sources: m.sources.clone() },
         })
         .collect();

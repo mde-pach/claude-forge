@@ -2,37 +2,19 @@
 //! loader's types generate them. When they differ this test writes the generated ones there and fails: commit them.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
-
-fn committed(dir: &Path) -> BTreeMap<String, String> {
-    fn walk(root: &Path, dir: &Path, out: &mut BTreeMap<String, String>) {
-        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                walk(root, &path, out);
-            } else if let Ok(text) = std::fs::read_to_string(&path) {
-                let rel = path.strip_prefix(root).expect("below the root").to_string_lossy().replace('\\', "/");
-                out.insert(rel, text);
-            }
-        }
-    }
-    let mut out = BTreeMap::new();
-    walk(dir, dir, &mut out);
-    out
-}
+use std::path::PathBuf;
 
 #[test]
 fn s02_50_the_committed_schemas_are_the_generated_ones() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../schemas");
-    let generated: BTreeMap<String, String> = forge_packs::schemas()
+    let generated: BTreeMap<String, Vec<u8>> = forge_packs::schemas()
         .into_iter()
         .map(|(name, schema)| {
             let text = serde_json::to_string_pretty(&schema).expect("a schema is JSON");
-            (format!("{name}.schema.json"), format!("{text}\n"))
+            (format!("{name}.schema.json"), format!("{text}\n").into_bytes())
         })
         .collect();
-    let committed = committed(&dir);
-    if committed == generated {
+    if forge_tests::files::tree(&dir, &[]) == generated {
         return;
     }
     let _ = std::fs::remove_dir_all(&dir);

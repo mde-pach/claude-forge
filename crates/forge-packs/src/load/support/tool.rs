@@ -13,7 +13,7 @@ use crate::load::{Ctx, Found};
 use crate::model::condition::Site;
 use crate::model::ecosystem::EnvEntry;
 use crate::model::package::{Package, PackageOf};
-use crate::model::support::{Errors, FromTool, Operation, Source, Substitute, Tool};
+use crate::model::support::{FromTool, Operation, Source, Substitute, Tool};
 use crate::model::tool_audit::Audit;
 use crate::model::tool_config::{Config, Within};
 use crate::model::tool_pin::{Pin, PinSource};
@@ -227,8 +227,7 @@ fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
     check_values(w.values.as_ref(), &file, ctx);
     let audit = w.audit.take().map(|a| audit(a, &operations, &file, ctx));
     // 06.73: a tool that runs says how its failure reads
-    let errors = w.errors.take().map(|e| Errors { stream: e.stream, lines: e.lines });
-    if errors.is_none() && !operations.is_empty() {
+    if w.errors.is_none() && !operations.is_empty() {
         ctx.issues.error(
             &file,
             "",
@@ -276,7 +275,7 @@ fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
         releases: w.releases.take(),
         operations,
         usage: w.usage.take(),
-        errors,
+        errors: w.errors.take(),
         env: w.env.take().into_iter().flatten().collect(),
         codes: Codes { added: std::mem::take(&mut w.codes), renamed: std::mem::take(&mut w.renamed) },
         config: newest,

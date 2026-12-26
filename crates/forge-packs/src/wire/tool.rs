@@ -46,7 +46,7 @@ pub(crate) struct ToolFile {
     pub(crate) operations: Option<IndexMap<String, Operation>>,
     pub(crate) usage: Option<Usage>,
     /// The lines of its output that say why it failed (06.73).
-    pub(crate) errors: Option<Errors>,
+    pub(crate) errors: Option<crate::model::support::Errors>,
     pub(crate) env: Option<IndexMap<String, String>>,
     /// The codes each release added, under their name of today.
     #[serde(default)]
@@ -127,12 +127,4 @@ pub(crate) struct Preferred {
 pub(crate) struct Substitute {
     pub(crate) tool: String,
     pub(crate) when: Condition,
-}
-
-/// How a failure reads: the pattern of the lines that say why.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Errors {
-    pub(crate) stream: crate::model::support::Stream,
-    pub(crate) lines: Option<crate::model::values::Pattern>,
 }

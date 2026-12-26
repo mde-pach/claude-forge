@@ -206,7 +206,7 @@ fn selected<'t>(table: &'t Table, rows: &wr::Rows) -> impl Iterator<Item = (&'t 
         rows.iter().all(|(field, test)| {
             let v = record.get(field).unwrap_or(&Value::Null);
             match test {
-                wr::RowTest::Present(p) => p.present != v.is_null(),
+                wr::RowTest::Present { present } => *present != v.is_null(),
                 wr::RowTest::OneOf(items) => items.contains(v),
                 wr::RowTest::Equals(other) => other == v,
             }

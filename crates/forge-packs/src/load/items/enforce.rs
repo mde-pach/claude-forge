@@ -70,8 +70,8 @@ pub(super) fn tool_check(t: &wr::ToolEnforcement, p: String, here: &Here<'_>, ct
         let why = format!("{tool}'s config extends no file, so Forge has none to write settings in (04.46)");
         ctx.issues.error(file, ptr(&p, "settings"), why);
     }
-    let places = spec.map(Tool::code_places);
-    if !codes.is_empty() && places.is_some_and(|c| !c.codes) {
+    let places = spec.map(Tool::code_at);
+    if !codes.is_empty() && places.is_some_and(<[_]>::is_empty) {
         ctx.issues.error(
             file,
             ptr(&p, "codes"),
@@ -85,7 +85,9 @@ pub(super) fn tool_check(t: &wr::ToolEnforcement, p: String, here: &Here<'_>, ct
             format!("{code} is not one of the enforcement's codes (04.127)"),
         );
     }
-    if t.options.as_ref().is_some_and(|o| !o.is_empty()) && places.is_some_and(|c| !c.options) {
+    if t.options.as_ref().is_some_and(|o| !o.is_empty())
+        && places.is_some_and(|at| at.iter().all(|c| c.options_at.is_none()))
+    {
         ctx.issues.error(
             file,
             ptr(&p, "options"),

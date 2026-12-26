@@ -1249,19 +1249,21 @@
       "additionalProperties": false,
       "properties": {
         "stream": {
-          "$ref": "#/$defs/Stream"
+          "$ref": "#/$defs/Stream",
+          "description": "The stream its errors are on."
         },
         "lines": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The lines that say why it failed; `None`: that stream's last lines."
         }
       },
       "required": [
         "stream"
       ],
-      "description": "How a failure reads: the pattern of the lines that say why."
+      "description": "How a tool's failure reads (`errors`, 06.73): the stream its errors are on, and the lines that say why."
     },
     "Stream": {
       "oneOf": [

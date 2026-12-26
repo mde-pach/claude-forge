@@ -32,17 +32,17 @@ mod sealed {
 }
 
 /// The time a [`Condition`] may be judged at, as a type.
-pub trait Time: sealed::Sealed + fmt::Debug + 'static {
+pub trait Time: sealed::Sealed + fmt::Debug + Clone + 'static {
     /// The latest time an atom of such a condition may need.
     const LATEST: EvalTime;
 }
 
 /// Plan time: the condition reads only the repository and the plan.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum Plan {}
 
 /// Run time: the condition may read the machine.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum Run {}
 
 impl sealed::Sealed for Plan {}
@@ -57,16 +57,10 @@ impl Time for Run {
 }
 
 /// A compiled condition. An absent `when` is [`Condition::always`] (03.2).
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Condition<T: Time> {
     node: Node,
     _time: PhantomData<fn() -> T>,
-}
-
-impl<T: Time> Clone for Condition<T> {
-    fn clone(&self) -> Condition<T> {
-        Condition { node: self.node.clone(), _time: PhantomData }
-    }
 }
 
 impl<T: Time> Condition<T> {
@@ -251,7 +245,13 @@ pub struct DepOn {
 }
 
 /// One leaf of a condition (spec 03, Formats "Condition").
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, strum::EnumDiscriminants)]
+#[strum_discriminants(
+    name(AtomKind),
+    doc = "The atom keys of a condition.",
+    derive(Hash, strum::IntoStaticStr),
+    strum(serialize_all = "snake_case")
+)]
 pub enum Atom {
     /// A file matches the list (a glob ending in `/` matches a directory holding a file).
     Files {
@@ -263,6 +263,7 @@ pub enum Atom {
         places: Places,
     },
     /// One of these files is on this machine, git-ignored or not (`on_disk`, run time).
+    #[strum_discriminants(strum(serialize = "on_disk"))]
     LocalFiles {
         /// The files.
         files: Vec<LiteralPath>,
@@ -281,6 +282,7 @@ pub enum Atom {
         places: Places,
     },
     /// The fact has one of the values in the unit. One atom per fact: a `facts` map of several is their `all`.
+    #[strum_discriminants(strum(serialize = "facts"))]
     Fact {
         /// The fact.
         fact: FactName,
@@ -328,51 +330,8 @@ impl Atom {
 
     /// The atom's key as written in a condition.
     pub fn kind(&self) -> AtomKind {
-        match self {
-            Atom::Files { .. } => AtomKind::Files,
-            Atom::Key(_) => AtomKind::Key,
-            Atom::Dep { .. } => AtomKind::Dep,
-            Atom::Fact { .. } => AtomKind::Facts,
-            Atom::Packs(_) => AtomKind::Packs,
-            Atom::Rules(_) => AtomKind::Rules,
-            Atom::Configured(_) => AtomKind::Configured,
-            Atom::Env { .. } => AtomKind::Env,
-            Atom::LocalFiles { .. } => AtomKind::OnDisk,
-            Atom::Environment(_) => AtomKind::Environment,
-            Atom::Installed { .. } => AtomKind::Installed,
-            Atom::Unit(_) => AtomKind::Unit,
-        }
+        self.into()
     }
-}
-
-/// The atom keys of a condition.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, strum::IntoStaticStr)]
-#[strum(serialize_all = "snake_case")]
-pub enum AtomKind {
-    /// `files`.
-    Files,
-    /// `key`.
-    Key,
-    /// `dep`.
-    Dep,
-    /// `facts`.
-    Facts,
-    /// `packs`.
-    Packs,
-    /// `rules`.
-    Rules,
-    /// `configured`.
-    Configured,
-    /// `env` (run).
-    Env,
-    /// `on_disk` (run).
-    OnDisk,
-    /// `environment` (run).
-    Environment,
-    /// `installed` (run).
-    Installed,
-    /// `unit`.
-    Unit,
 }
 
 impl AtomKind {
@@ -384,7 +343,7 @@ impl AtomKind {
     /// When an atom of this kind is judged; a fact, when its own signals are.
     pub(crate) fn time(self) -> EvalTime {
         match self {
-            AtomKind::Env | AtomKind::OnDisk | AtomKind::Environment | AtomKind::Installed => EvalTime::Run,
+            AtomKind::Env | AtomKind::LocalFiles | AtomKind::Environment | AtomKind::Installed => EvalTime::Run,
             _ => EvalTime::Plan,
         }
     }

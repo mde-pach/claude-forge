@@ -38,13 +38,10 @@ pub(crate) struct Accept {
 
 /// `{add: [glob]}` or `{set: [glob]}`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(extend("oneOf" = [{"required": ["add"]}, {"required": ["set"]}]))]
-pub(crate) struct RoleChange {
-    #[schemars(length(min = 1))]
-    pub(crate) add: Option<Vec<String>>,
-    #[schemars(length(min = 1))]
-    pub(crate) set: Option<Vec<String>>,
+#[serde(rename_all = "lowercase")]
+pub(crate) enum RoleChange {
+    Add(#[schemars(length(min = 1))] Vec<String>),
+    Set(#[schemars(length(min = 1))] Vec<String>),
 }
 
 /// One person's own decisions: what they take, and what they leave out of a pack they take.

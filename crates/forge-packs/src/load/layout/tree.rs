@@ -63,7 +63,7 @@ pub(super) fn read_packs(
     let Placing { layout, issues, setup_files, .. } = placing;
     for (id, setup) in setup_files {
         if let Some(entry) = layout.packs.get_mut(&id) {
-            place_setups(setup, false, &mut entry.setups, issues);
+            place_setups(setup, false, &mut entry.items.setups, issues);
         }
     }
     for (dir, file) in packs.dirs.iter().filter(|(dir, _)| !packs.is_graft(dir)) {
@@ -179,7 +179,7 @@ impl Placing<'_, '_> {
         }
         let message = match (rest, rest.first().and_then(|name| yaml_stem(name))) {
             ([_], Some(stem)) if is_segment(stem) => {
-                entry.items.entry(kind).or_default().insert(stem.to_owned(), file.clone());
+                entry.items.by_kind.entry(kind).or_default().insert(stem.to_owned(), file.clone());
                 return;
             }
             ([_], Some(stem)) => format!("the file stem {stem:?} must match [a-z][a-z0-9-]* (02.6)"),

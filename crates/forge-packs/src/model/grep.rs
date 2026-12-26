@@ -5,11 +5,12 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::pattern::Captures;
-use forge_core::template::{Hole, Template, one_of};
+use forge_core::template::{Hole, Template};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::model::holes::holes;
 use crate::model::items::PatternMode;
 use crate::model::values::Pattern;
 
@@ -114,33 +115,18 @@ pub struct Installs {
     pub packages: Option<Template<CommandHole>>,
 }
 
-/// What the message of an install holds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString, strum::VariantNames)]
-#[strum(serialize_all = "lowercase")]
-pub enum CommandHole {
-    /// The command.
-    Command,
-}
-
-impl Hole for CommandHole {
-    fn parse(name: &str) -> Result<CommandHole, String> {
-        one_of(name)
+holes! {
+    /// What the message of an install holds.
+    CommandHole {
+        /// The command.
+        Command,
     }
-}
-
-/// What the message of an install that does not take the lock holds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString, strum::VariantNames)]
-#[strum(serialize_all = "lowercase")]
-pub enum UnlockedHole {
-    /// The command.
-    Command,
-    /// The form of it that takes the lock.
-    Locked,
-}
-
-impl Hole for UnlockedHole {
-    fn parse(name: &str) -> Result<UnlockedHole, String> {
-        one_of(name)
+    /// What the message of an install that does not take the lock holds.
+    UnlockedHole {
+        /// The command.
+        Command,
+        /// The form of it that takes the lock.
+        Locked,
     }
 }
 
