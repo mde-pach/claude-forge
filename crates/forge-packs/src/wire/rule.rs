@@ -159,8 +159,9 @@ pub(crate) struct GrepPattern {
     pub(crate) rows: Option<Rows>,
     /// Its message.
     pub(crate) says: Option<String>,
-    /// A group whose match leaves the finding out.
-    pub(crate) unless: Option<GrepUnless>,
+    /// A group of the pattern: a match where its text is a key of the table is left out.
+    #[schemars(range(min = 1))]
+    pub(crate) unless_key: Option<u32>,
 }
 
 /// The records of a table whose fields pass every test (04.34).
@@ -184,16 +185,6 @@ pub(crate) enum RowTest {
 pub(crate) struct RowPresent {
     /// Whether the field is present.
     pub(crate) present: bool,
-}
-
-/// An entry's `unless` (04.36): the finding is left out when its group is the key of a record `rows` selects.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct GrepUnless {
-    /// The group.
-    pub(crate) group: u32,
-    /// The records whose keys the group may be.
-    pub(crate) rows: Option<Rows>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

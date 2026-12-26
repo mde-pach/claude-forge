@@ -1955,16 +1955,14 @@
           ],
           "description": "Its message."
         },
-        "unless": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/GrepUnless"
-            },
-            {
-              "type": "null"
-            }
+        "unless_key": {
+          "type": [
+            "integer",
+            "null"
           ],
-          "description": "A group whose match leaves the finding out."
+          "format": "uint32",
+          "minimum": 1,
+          "description": "A group of the pattern: a match where its text is a key of the table is left out."
         }
       },
       "required": [
@@ -2003,32 +2001,6 @@
       ],
       "description": "`{present: bool}`."
     },
-    "GrepUnless": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "group": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0,
-          "description": "The group."
-        },
-        "rows": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": {
-            "$ref": "#/$defs/RowTest"
-          },
-          "description": "The records whose keys the group may be."
-        }
-      },
-      "required": [
-        "group"
-      ],
-      "description": "An entry's `unless` (04.36): the finding is left out when its group is the key of a record `rows` selects."
-    },
     "RecordAfter": {
       "type": "object",
       "additionalProperties": false,
@@ -2055,70 +2027,30 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "which": {
-          "$ref": "#/$defs/InstallsWhich",
-          "description": "Which installs."
-        },
-        "says": {
-          "$ref": "#/$defs/InstallsSays",
-          "description": "The message of each kind of finding."
-        }
-      },
-      "required": [
-        "which",
-        "says"
-      ],
-      "description": "`installs: {which, says}` (04.40)."
-    },
-    "InstallsWhich": {
-      "type": "string",
-      "enum": [
-        "any",
-        "unlocked"
-      ],
-      "description": "Which installs `installs` reports (04.40)."
-    },
-    "InstallsSays": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "requirements": {
+        "any": {
           "type": [
             "string",
             "null"
           ],
-          "description": "`any`: an install of a requirements file."
+          "description": "The record's first install of the project's dependencies."
         },
-        "sync": {
+        "unlocked": {
           "type": [
             "string",
             "null"
           ],
-          "description": "`any`: an install of the project's dependencies."
+          "description": "An install that does not take the lock as it is."
         },
         "packages": {
           "type": [
             "string",
             "null"
           ],
-          "description": "`unlocked`: an install of packages the command names."
-        },
-        "option": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "`unlocked`: an install whose command has options that make it take the lock."
-        },
-        "instead": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "`unlocked`: an install another subcommand does from the lock."
+          "description": "An install of packages the command names."
         }
       },
-      "description": "The message of each kind of install; a kind without one is not reported."
+      "description": "The installs reported, each kind with its message (04.40).",
+      "minProperties": 1
     },
     "ToolEnforcement": {
       "type": "object",

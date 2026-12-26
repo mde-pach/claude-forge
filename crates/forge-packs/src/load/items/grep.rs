@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use crate::issues::{FileRef, ptr};
 use crate::load::Ctx;
-use crate::model::grep::{Grep, GrepPattern, RecordSyntax, Records, Row, SaysHole, Unless};
+use crate::model::grep::{Grep, GrepPattern, RecordSyntax, Records, Row, SaysHole, UnlessKey};
 use crate::model::values::Pattern;
 use crate::wire::rule as wr;
 
@@ -57,7 +57,7 @@ pub(super) fn grep(g: &wr::Grep, p: String, file: &FileRef, ctx: &mut Ctx<'_>) -
         let at = At { p: p.clone(), file, ignore_case, table: table.as_ref(), keyed: false };
         let pattern = at.no_placeholder(source).and_then(|()| at.compile(source));
         match pattern {
-            Ok(pattern) => patterns.push(GrepPattern { pattern, says: None, row: Row::default(), unless: None }),
+            Ok(pattern) => patterns.push(GrepPattern { pattern, says: None, row: Row::default(), unless_key: None }),
             Err((field, why)) => ctx.issues.error(file, ptr(&p, field), why),
         }
     }
@@ -124,28 +124,26 @@ impl At<'_> {
     fn entry(&self, entry: &wr::GrepPattern) -> Result<Vec<GrepPattern>, Refused> {
         let says = entry.says.as_deref().map(Template::<SaysHole>::parse).transpose();
         let says = says.map_err(|e| ("says", e.to_string()))?;
-        if entry.unless.is_some() && self.table.is_none() {
-            return Err((
-                "unless",
-                "unless reads the records of a table, which the grep does not name (04.36)".to_owned(),
-            ));
-        }
-        let unless = entry.unless.as_ref().map(|u| Unless {
-            group: usize::try_from(u.group).unwrap_or(usize::MAX),
-            values: self
-                .table
-                .map(|t| selected(t, u.rows.as_ref()).map(|(k, _)| k.clone()).collect())
-                .unwrap_or_default(),
-        });
+        let unless_key = match (entry.unless_key, self.table) {
+            (None, _) => None,
+            (Some(_), None) => {
+                let why = "unless_key asks for a key of a table, which the grep does not name (04.36)";
+                return Err(("unless_key", why.to_owned()));
+            }
+            (Some(group), Some(table)) => {
+                let group = usize::try_from(group).unwrap_or(usize::MAX);
+                Some(UnlessKey { group, keys: table.keys().cloned().collect() })
+            }
+        };
         let checked = |pattern: Pattern, row: Row| {
             let groups = pattern.group_count();
-            if let Some(u) = unless.as_ref().filter(|u| u.group > groups) {
-                return Err(("unless", format!("the pattern has no group {} (04.36)", u.group)));
+            if let Some(u) = unless_key.as_ref().filter(|u| u.group > groups) {
+                return Err(("unless_key", format!("the pattern has no group {} (04.36)", u.group)));
             }
             for hole in says.iter().flat_map(Template::holes) {
                 self.said(hole, &row, groups, entry.rows.is_some())?;
             }
-            Ok(GrepPattern { pattern, says: says.clone(), row, unless: unless.clone() })
+            Ok(GrepPattern { pattern, says: says.clone(), row, unless_key: unless_key.clone() })
         };
         let Some(rows) = &entry.rows else {
             self.no_placeholder(&entry.pattern)?;
@@ -167,7 +165,7 @@ impl At<'_> {
                 return Err((field, format!("{{{name}}}: no record has the field {name} (04.37)")));
             }
         }
-        selected(table, Some(rows))
+        selected(table, rows)
             .map(|(key, record)| {
                 let fields = record.as_object().into_iter().flatten();
                 let fields = fields.filter_map(|(k, v)| Some((k.clone(), scalar(v)?))).collect();
@@ -203,9 +201,9 @@ fn unvalued(field: &str, key: &str) -> String {
 }
 
 /// The records of `table` whose fields pass every test of `rows` (04.34); every one without `rows`.
-fn selected<'t>(table: &'t Table, rows: Option<&wr::Rows>) -> impl Iterator<Item = (&'t String, &'t Value)> {
+fn selected<'t>(table: &'t Table, rows: &wr::Rows) -> impl Iterator<Item = (&'t String, &'t Value)> {
     table.iter().filter(move |(_, record)| {
-        rows.into_iter().flatten().all(|(field, test)| {
+        rows.iter().all(|(field, test)| {
             let v = record.get(field).unwrap_or(&Value::Null);
             match test {
                 wr::RowTest::Present(p) => p.present != v.is_null(),

@@ -137,12 +137,12 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   field is non-null or null).
 - **04.35** An entry's `says` is its finding's message (`{key}` and `{<field>}` the record's, `{<n>}` the match's group
   `n`); without `says` the message is the description. A line gives one finding per distinct message.
-- **04.36** An entry's `unless: {group, rows?}` drops a match when its group `group` equals the key of a record of
-  `table` that `rows` selects (absent: any record); without `table` it is refused at load. A match to leave out by its own text is written in the pattern
+- **04.36** An entry's `unless_key: <group>` drops a match where the text of that group is a key of `table`; without
+  `table` it is refused at load. A match to leave out by its own text is written in the pattern
   (a look-ahead or look-behind, 03.61).
 - **04.37** A `table` naming an unknown data name, a `{<field>}` no record has, or a placeholder in an entry without
-  `rows`, is refused at load, and so is a pattern that does not compile with a record's fields, or a `{<n>}` or a
-  `group` its pattern has not; the data file is part of the rule's content hash (chapter 10).
+  `rows`, is refused at load, and so is a pattern that does not compile with a record's fields, or a `{<n>}` or an
+  `unless_key` its pattern has not; the data file is part of the rule's content hash (chapter 10).
 - **04.38** `records: <name>` reads logical records instead of lines, with the record syntax `data/<name>.yaml`
   gives: `continued` (a line it matches goes on with the next, the matched part dropped, joined by a space),
   `comment` (a line it matches is left out), `head` (a record's start; group 1 its key, the rest its body), `stage`
@@ -150,12 +150,12 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.39** With `records`, `key` keeps records of these keys; `after: {key, pattern}` keeps only records after a
   record of the same stage whose key is one of these and whose body `pattern` matches; a finding is at the line the
   match starts; `{key}` in `says` is the record's key.
-- **04.40** With `records`, `installs: {which, says}` reads each record body's commands as the guard parses
-  them (04.98) and reports installs: `which: any`, the record's first install of the project's dependencies (kinds
-  `requirements`, from a requirements file, and `sync`);
-  `which: unlocked`, each install that does not take the lock as it is (kinds `packages`, `option`, `instead`, from
-  the command models' `locked` options and `sync` subcommands). `says` gives each kind's message, and a kind without one
-  is not reported; `{command}`, `{options}`, `{instead}`.
+- **04.40** With `records`, `installs` reads each record body's commands as the guard parses them (04.98) and reports
+  installs, each key saying which, its value their message: `any`, the record's first install of the project's
+  dependencies, a requirements file's included; `unlocked`, each that names no package and does not take the lock as it
+  is, by the command models; `packages`, each of packages the command names. `{command}` is the command, and in
+  `unlocked` `{locked}` the form of it that takes the lock: with one of its `locked` options
+  (`uv sync --locked or --frozen`), or the `sync` subcommand that takes it by itself (`npm ci`).
 - **04.41** A rule has at most one `grep` enforcement; a grep with both `pattern` and `patterns`, or with none of
   `pattern`, `patterns`, `table` and `records`, is refused.
 - **04.42** `stand_in: true` (an `ast-grep` enforcement) makes it apply only in units where none of the rule's
@@ -647,17 +647,17 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 | `needs` | ✓ | | list of package without versions: what the type service needs (04.27) |
 | `pattern` | | ✓ | one regex (03.61) |
 | `ignore_case` | | ✓ | `true` |
-| `patterns` | | ✓ | `[{pattern, rows?, says?, unless?}]` (below) |
+| `patterns` | | ✓ | `[{pattern, rows?, says?, unless_key?}]` (below) |
 | `table` | | ✓ | a data name: a map of records (04.33) |
 | `prose` | | ✓ | `true`: read prose files (04.32) |
 | `records` | | ✓ | a data name: the record syntax (04.38) |
 | `key` | | ✓ | list of record keys (04.39) |
 | `after` | | ✓ | `{key: [record key], pattern}` (04.39) |
-| `installs` | | ✓ | `{which: any \| unlocked, says: {<kind>: text}}` (04.40) |
+| `installs` | | ✓ | `{any?, unlocked?, packages?}`, each a message (04.40) |
 | `stand_in` | ✓ | | `true` (04.42) |
 
 A `patterns` entry: `pattern` (required; `{key}`, `{<field>}` with `table`), `rows` (map field → selector: a value, a
-list of values, `{present: true | false}`; 04.34), `says`, `unless` (`{group, rows?}`, 04.36).
+list of values, `{present: true | false}`; 04.34), `says`, `unless_key` (a group of the pattern, 04.36).
 
 A `where` test, keyed by the metavariable's name without `$` (`M` for `$M`):
 

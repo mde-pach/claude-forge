@@ -1532,7 +1532,7 @@ fn refused(enforcement: Value, pointer: &str, says: &str) {
 #[case::unknown_field("says", json!({"pattern": "{key}", "rows": {"kind": "x"}, "says": "{colour}"}), "colour")]
 #[case::field_without_value("says", json!({"pattern": "{key}", "rows": {"kind": "x"}, "says": "{none}"}), "none")]
 #[case::unknown_group("says", json!({"pattern": "(M)ARK", "says": "{2}"}), "{2}")]
-#[case::unless_group("unless", json!({"pattern": "(M)ARK", "unless": {"group": 2}}), "group 2")]
+#[case::unless_group("unless_key", json!({"pattern": "(M)ARK", "unless_key": 2}), "group 2")]
 fn s04_37_a_table_entry(#[case] field: &str, #[case] entry: Value, #[case] says: &str) {
     let grep = json!({"grep": {"table": "acme-data", "patterns": [entry]}});
     refused(grep, &format!("grep/patterns/0/{field}"), says);
@@ -1540,12 +1540,8 @@ fn s04_37_a_table_entry(#[case] field: &str, #[case] entry: Value, #[case] says:
 
 #[test]
 fn s04_40_an_installs_message() {
-    let installs = json!({"which": "unlocked", "says": {"packages": "{command}: {options}"}});
-    refused(
-        json!({"grep": {"records": "dockerfile", "installs": installs}}),
-        "grep/installs/says/packages",
-        "{options}",
-    );
+    let installs = json!({"packages": "{command}: {locked}"});
+    refused(json!({"grep": {"records": "dockerfile", "installs": installs}}), "grep/installs/packages", "{locked}");
 }
 
 #[rstest]
@@ -1692,9 +1688,9 @@ fn s04_49_b_a_regex_of_a_key_is_written_in_quotes() {
 }
 
 #[test]
-fn s04_36_unless_reads_a_table() {
-    let grep = json!({"grep": {"patterns": [{"pattern": "(M)ARK", "unless": {"group": 1}}]}});
-    refused(grep, "grep/patterns/0/unless", "table");
+fn s04_36_unless_key_reads_a_table() {
+    let grep = json!({"grep": {"patterns": [{"pattern": "(M)ARK", "unless_key": 1}]}});
+    refused(grep, "grep/patterns/0/unless_key", "table");
 }
 
 #[rstest]
