@@ -1,0 +1,26 @@
+# `go help <command>`, Go 1.27.5: single-dash long options, and -C first
+ecosystem: go
+options: {<dir>: [-C]}
+options_combine: false
+subcommands:
+  - names: [get]
+    does: add
+    options:
+      <dir>: [-C]
+      <value>: [-p, -mod, -modfile, -overlay, -tags, -toolexec]
+  - names: [install]
+    does: tool-install
+    options:
+      <dir>: [-C]
+      <value>: [-p, -mod, -modfile, -overlay, -tags, -toolexec, -ldflags, -gcflags, -asmflags, -buildmode, -pkgdir]
+  - names: [run]
+    does: exec
+    # a path or a package of the module is its own; `<package>@<version>` is fetched
+    downloads: ["*@*"]
+    options:
+      <dir>: [-C]
+      <value>: [-p, -mod, -modfile, -overlay, -tags, -toolexec, -ldflags, -gcflags, -asmflags, -buildmode, -pkgdir, -exec]
+    operands: [<program>]
+  - {names: [mod download], does: sync, options: {<dir>: [-C]}}
+  - {names: [mod tidy], does: change, options: {<dir>: [-C], <value>: [-go, -compat], no-op: [-diff]}}
+  - {names: [tool], does: run, options: {<dir>: [-C], <value>: [-modfile]}}

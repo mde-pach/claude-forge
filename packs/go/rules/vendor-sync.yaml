@@ -1,0 +1,19 @@
+description: "vendor/ holds the modules go.mod asks for; `go mod vendor` updates it."
+when: {files: [vendor/modules.txt]}
+enforce:
+  - run: go/vendor-check
+    phase: codegen
+    when_changed: ["**/go.mod", "**/vendor/modules.txt"]
+tests:
+  match:
+    - head:
+        go.mod: "module example.com/shop\n\ngo 1.23\n"
+        shop.go: "package shop\n"
+        vendor/modules.txt: "# github.com/google/uuid v1.6.0\n## explicit\ngithub.com/google/uuid\n"
+      files: {go.mod: "module example.com/shop\n\ngo 1.23\n\nrequire github.com/google/uuid v1.5.0\n"}
+  no_match:
+    - head:
+        go.mod: "module example.com/shop\n\ngo 1.23\n"
+        shop.go: "package shop\n"
+        vendor/modules.txt: "# github.com/google/uuid v1.5.0\n## explicit\ngithub.com/google/uuid\n"
+      files: {go.mod: "module example.com/shop\n\ngo 1.23\n\nrequire github.com/google/uuid v1.5.0\n"}

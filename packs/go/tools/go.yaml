@@ -1,0 +1,53 @@
+# go, the project's toolchain, found on PATH. What Forge asks of it: are go.mod and go.sum what the
+# code imports (`tidy-check`), and does vendor/ hold what go.mod says (`vendor-check`). It never runs `go mod tidy`
+# itself: that adds whatever module an import names. What changed between releases, for that:
+#
+# - 1.23 added `go mod tidy -diff`, which changes nothing, prints a unified diff and exits 1 when one is needed
+#   (go.dev/doc/go1.23). It exits 1 too when it could not tell (a module it cannot fetch offline, a go.mod it
+#   cannot read, a checksum mismatch): then it prints no diff, only `go: ...` lines on stderr (verified 1.27.5),
+#   so an offline run is never "out of date".
+# - from 1.14 a vendor/ that go.mod does not agree with is the error `go: inconsistent vendoring in <dir>:` of any
+#   command reading packages, exit 1 (go.dev/ref/mod#vendoring; verified 1.27.5).
+# - an unknown flag is `flag provided but not defined: -x`, exit 2.
+
+description: go, the project's toolchain, found on PATH
+source: [path]
+# the go command runs the toolchain the module's go line asks for (go.dev/doc/toolchain): one executable, several versions
+version: {args: [version], cached: false}
+releases:
+  covers: 1.16.0
+  tested: 1.27.5
+  sources:
+    1.16.0: "go.dev/doc/go1.16: build commands no longer change go.mod and go.sum"
+    1.23.0: "go.dev/doc/go1.23: go mod tidy -diff"
+operations:
+  tidy-check:
+    args:
+      1.23.0: [mod, tidy, -diff]
+    findings:
+      # a go.sum line that is not the module's checksum: a hand edit, or a module changed at its origin
+      lines:
+        - '^diff current/(?P<path>go\.(?:mod|sum)) tidy/go\.(?:mod|sum)$'
+        - '^verifying (?P<module>\S+): (?P<message>checksum mismatch)$'
+      message:
+        by: message
+        cases:
+          "": "{path} is not what the module's imports need: run `go mod tidy`."
+          "*": "go.sum does not hold the checksum of {module} ({message}): put its line back as it was, never write one by hand."
+      exits: {ok: [0], found: [1]}
+  # beside each go.mod of the run: a run in a module never reads the modules below it, and Forge takes the units under
+  # another one as covered by the run made there
+  tidy-check-modules:
+    args:
+      1.23.0: [mod, tidy, -diff]
+    reads: [go.mod]
+    in_each_directory: true
+    findings: tidy-check
+  vendor-check:
+    args: [list, -mod=vendor, ./...]
+    findings:
+      lines: ['^go: (?P<message>inconsistent vendoring) in .*:$']
+      message: "vendor/ does not hold what go.mod asks for ({message}): run `go mod vendor`."
+      exits: {ok: [0], found: [1]}
+usage: {exit: [2], pattern: "^flag provided but not defined: "}
+errors: {stream: stderr, lines: '^(go: |go\.mod:|\s+\S+: cannot find module |\S+\.go:[0-9]+)'}

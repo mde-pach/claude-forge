@@ -1,0 +1,29 @@
+# Go modules: a go.mod is a module, and go.sum its checksums.
+ecosystems:
+  go:
+    manager: go.pm
+facts:
+  # what manages the place's Go packages: Go's own modules (go.mod)
+  go.pm: none
+signals:
+  go.pm:
+    - {rank: 10, value: modules, when: {files: [go.mod], in: [unit, project]}}
+managers:
+  modules:
+    ecosystem: go
+    says: "This project uses Go modules: `go get <module>@<version>` (`go get -tool <package>` for a developer tool, Go 1.24), then `go mod tidy`."
+    add: go get
+    sync: go mod download
+    manifest: go.mod
+    locks:
+      - {file: go.sum, made_by: go mod tidy}
+workspaces:
+  # each module is a unit, the ones a go.work joins included
+  packages: [go.mod]
+  # test data: what the go command itself never reads (`go help packages`)
+  skip: [testdata]
+languages:
+  go:
+    files: ["*.go"]
+    comments: ["//"]
+    ecosystem: go
