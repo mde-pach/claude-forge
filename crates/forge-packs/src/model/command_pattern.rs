@@ -77,8 +77,6 @@ pub struct CommandMatcher {
     pub word: Option<Pattern>,
     /// The same, or what the command reads on its input (`word_or_stdin`).
     pub word_or_stdin: Option<Pattern>,
-    /// Its last word that is no option (`last_word`).
-    pub last_word: Option<Pattern>,
 }
 
 impl CommandMatcher {
@@ -98,8 +96,6 @@ pub(crate) struct CommandFields {
     word: Option<String>,
     /// The same, or what the command is given on its input matches (a heredoc, a here-string).
     word_or_stdin: Option<String>,
-    /// A regular expression the last word that is no option matches.
-    last_word: Option<String>,
     /// The options that are not given: with one of them, the command is left alone.
     without: Option<OneOrMany<String>>,
 }
@@ -110,7 +106,6 @@ impl CommandFields {
         let given = [
             ("word", self.word.is_some()),
             ("word_or_stdin", self.word_or_stdin.is_some()),
-            ("last_word", self.last_word.is_some()),
             ("without", self.without.is_some()),
         ];
         given.into_iter().filter_map(|(key, given)| given.then_some(key))
@@ -131,7 +126,6 @@ impl CommandFields {
         };
         read.word = regex("word", &self.word)?;
         read.word_or_stdin = regex("word_or_stdin", &self.word_or_stdin)?;
-        read.last_word = regex("last_word", &self.last_word)?;
         for option in self.without.iter().flat_map(OneOrMany::as_slice) {
             let token = Token::read(option).map_err(|why| refused_at(&format!("{at}/without"), why))?;
             if !token.is_option() {

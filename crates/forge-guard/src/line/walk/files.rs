@@ -15,7 +15,7 @@ impl Walker<'_> {
         // what a wrapper or a runner is given
         for (i, w) in words[..at].iter().enumerate() {
             if !positions.contains(&i) && !is_option(&w.text) {
-                self.word_names(w, &w.text, Touch::Unknown, dirs);
+                self.word_names(w, &w.text, (Touch::Unknown, Named::Word), dirs);
             }
         }
         let models = self.models;
@@ -24,7 +24,7 @@ impl Walker<'_> {
             return self.arguments(words, &args::tokens(words, at + 1, &unread), Touch::Unknown, dirs);
         };
         for (value, word) in call.pre.iter().filter_map(|o| Some((o.value?, words.get(o.next - 1)?))) {
-            self.word_names(word, value, Touch::Unknown, dirs);
+            self.word_names(word, value, (Touch::Unknown, Named::Word), dirs);
         }
         let home = self.start.home.as_deref();
         let dirs = dirs.map(|dir| call.runs_in(words, dir, home));
@@ -52,13 +52,13 @@ impl Walker<'_> {
             }
         }
         for (word, path) in written {
-            self.word_names(word, path, Touch::Changes, &dirs);
+            self.word_names(word, path, (Touch::Changes, Named::File), &dirs);
             // into a directory, each file takes its own name
             if call.operands().output() == Some("") {
                 for arg in &read {
                     if let Arg::Positional(i) = arg {
                         let put = format!("{}/{}", path.trim_end_matches('/'), name_of(&words[*i].text));
-                        self.word_names(word, &put, Touch::Changes, &dirs);
+                        self.word_names(word, &put, (Touch::Changes, Named::Word), &dirs);
                     }
                 }
             }
@@ -68,12 +68,13 @@ impl Walker<'_> {
 
     /// The files `args` name: the positional words, and the options' values.
     fn arguments(&mut self, words: &[Word], args: &[Arg<'_>], touch: Touch, dirs: &Dirs) {
+        let named = (touch, Named::Word);
         for arg in args {
             match arg {
-                Arg::Positional(i) => self.word_names(&words[*i], &words[*i].text, touch, dirs),
+                Arg::Positional(i) => self.word_names(&words[*i], &words[*i].text, named, dirs),
                 Arg::Opt(o) => {
                     if let (Some(value), Some(word)) = (o.value, words.get(o.next - 1)) {
-                        self.word_names(word, value, touch, dirs);
+                        self.word_names(word, value, named, dirs);
                     }
                 }
                 Arg::End(_) => {}
@@ -96,13 +97,13 @@ impl Walker<'_> {
     }
 
     /// The files the text `path` of the word `w` names, each alternative of its braces one.
-    fn word_names(&mut self, w: &Word, path: &str, touch: Touch, dirs: &Dirs) {
+    fn word_names(&mut self, w: &Word, path: &str, named: (Touch, Named), dirs: &Dirs) {
         let mut each = vec![path.to_owned()];
         if !w.quoted {
             each = expand_braces(path);
         }
         for path in each {
-            self.names(&path, w.dynamic, (touch, Named::Word), dirs);
+            self.names(&path, w.dynamic, named, dirs);
         }
     }
 

@@ -1,0 +1,10 @@
+options:
+  <value>:
+    [--address, -B, --block-size, --bwlimit, --cc, --checksum-choice, --checksum-seed, --chmod, --chown, --compare-dest,
+     --compress-choice, --compress-level, --contimeout, --copy-as, --copy-dest, --debug, --early-input, --exclude,
+     --exclude-from, --files-from, -f, --filter, --groupmap, --iconv, --include, --include-from, --info, --link-dest,
+     --log-file, --log-file-format, -M, --remote-option, --max-alloc, --max-delete, --max-size, --min-size,
+     --modify-window, -@, --only-write-batch, --out-format, --outbuf, --partial-dir, --password-file, --port, --protocol,
+     --read-batch, -e, --rsh, --rsync-path, --skip-compress, --sockopts, --stderr, --stop-after, --stop-at, --suffix,
+     -T, --temp-dir, --timeout, --usermap, --write-batch, --zc, --zl]
+operands: [<path>..., <output>]

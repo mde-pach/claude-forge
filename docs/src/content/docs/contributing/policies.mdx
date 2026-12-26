@@ -70,8 +70,6 @@ deny:
   - {command: '{source,.}', word: '(^|/)bin/activate$'}
   # a word, or the text a heredoc feeds it
   - {command: psql, word_or_stdin: '(?i)\bdrop\s+table\b'}
-  # the last word that is no option
-  - {command: '{cp,mv}', last_word: '(^|/)uv\.lock$'}
   # none of these options is given
   - {command: git clean, without: [-n, --dry-run]}
 ```

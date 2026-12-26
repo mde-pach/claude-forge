@@ -725,7 +725,6 @@ fn holds(entry: &Value, lines: &[(&str, bool)]) {
 #[case::a_word_and_the_input(json!({"command": "psql", "word": "^prod$", "word_or_stdin": "drop"}), &[
     ("psql prod <<< 'drop x'", true), ("psql dev <<< 'drop x'", false), ("psql prod", false),
 ])]
-#[case::the_last_word(json!({"command": "cp", "last_word": "\\.lock$"}), &[("cp a a.lock", true), ("cp a.lock a", false), ("cp a a.lock -v", true)])]
 #[case::the_input(json!({"command": "psql", "word_or_stdin": "(?i)drop table"}), &[
     ("psql -c 'DROP TABLE x'", true), ("psql <<< 'drop table x'", true), ("psql -c 'select 1'", false),
 ])]

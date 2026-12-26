@@ -78,7 +78,7 @@ fn pipes(m: &CommandMatcher, cmd: &SimpleCommand, line: &Line, models: &CommandM
 
 /// Whether `m` says something of the command's words.
 fn needs_command(m: &CommandMatcher) -> bool {
-    let keys = [&m.word, &m.word_or_stdin, &m.last_word];
+    let keys = [&m.word, &m.word_or_stdin];
     keys.into_iter().any(Option::is_some)
         || !(m.words.is_empty() && m.options.is_empty() && m.without.is_empty() && m.later.is_none())
 }
@@ -113,7 +113,6 @@ fn args_hold(m: &CommandMatcher, words: &[WordPattern], cmd: &SimpleCommand, p: 
     [
         words.iter().zip(first).all(|(word, text)| word.matches(text)),
         m.later.as_ref().is_none_or(|word| later.iter().any(|text| word.matches(text))),
-        m.last_word.as_ref().is_none_or(|re| positionals.last().is_some_and(|text| re.is_match(text))),
         m.options.iter().all(|one_of| one_of.iter().any(given)),
         !m.without.iter().any(given),
     ]

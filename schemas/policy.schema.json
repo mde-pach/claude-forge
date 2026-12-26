@@ -160,13 +160,6 @@
           ],
           "description": "The same, or what the command is given on its input matches (a heredoc, a here-string)."
         },
-        "last_word": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A regular expression the last word that is no option matches."
-        },
         "without": {
           "anyOf": [
             {
@@ -397,13 +390,6 @@
           ],
           "description": "The same, or what the command is given on its input matches (a heredoc, a here-string)."
         },
-        "last_word": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A regular expression the last word that is no option matches."
-        },
         "without": {
           "anyOf": [
             {
@@ -507,13 +493,6 @@
             "null"
           ],
           "description": "The same, or what the command is given on its input matches (a heredoc, a here-string)."
-        },
-        "last_word": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A regular expression the last word that is no option matches."
         },
         "without": {
           "anyOf": [

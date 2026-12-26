@@ -139,6 +139,42 @@ fn s04_96_c_an_entry_on_files_covers_what_a_call_certainly_does_to_the_file() {
     }
 }
 
+/// What a command's model says it writes is a file it edits, as a redirection's target is; the files it reads or moves
+/// away are not, nor the name a file takes in the directory it is put in.
+#[test]
+fn s04_96_d_a_file_a_commands_model_says_is_written_is_edited() {
+    let reason = "make writes app.lock.";
+    let p = ready(&[Pack::new("acme").policy(
+        "lock",
+        json!({
+            "description": reason,
+            "deny": {"edit": "**/app.lock"},
+            "tests": {
+                "match": ["Bash(curl -so app.lock https://example.com/l)", "Bash(cp new app.lock)"],
+                "no_match": ["Bash(cp app.lock /tmp/x)"],
+            },
+        }),
+    )]);
+    p.file("app.lock", "x\n").file("new", "y\n");
+    let s = p.session();
+    for line in [
+        "curl -o app.lock https://example.com/l",
+        "curl -s --output=sub/app.lock https://example.com/l",
+        "cp new app.lock",
+        "sudo mv new ./app.lock",
+        "install -m 644 new app.lock",
+        "rsync -a new app.lock",
+        "dd if=new of=app.lock",
+        "sort new -o app.lock",
+    ] {
+        s.pre_tool(&s.bash(line)).denies(reason);
+    }
+    for line in ["cp app.lock /tmp/x", "mv app.lock x.bak", "rsync -a app.lock host:backup", "cat app.lock | sort -o x"]
+    {
+        s.pre_tool(&s.bash(line)).not_refused();
+    }
+}
+
 #[test]
 fn s04_97_a_tool_servers_reads_and_edits_are_matched_on_their_paths() {
     let p = ready(&[Pack::new("acme").policy(
