@@ -198,14 +198,11 @@ fn s05_10_the_user_level_writes_no_norms_file() {
 
 #[test]
 fn s05_11_a_pack_that_became_active_in_the_session_tells_its_norms_once() {
-    let p = Project::new();
-    p.pack(&packaging_role(&["late"]))
-        .pack(&Pack::new("late").when(json!({"files": ["late.toml"]})).norm("Late is now true."));
-    p.commit("init");
-    p.apply();
-    let s = p.session();
-    s.session_start("startup");
-    s.prompt("add late.toml");
+    let p = ready(&[
+        packaging_role(&["late"]),
+        Pack::new("late").when(json!({"files": ["late.toml"]})).norm("Late is now true."),
+    ]);
+    let s = p.session().started().prompted("add late.toml");
 
     let first = told(&s.write_through("late.toml", "x = 1\n"));
     let second = told(&s.write_through("late.toml", "x = 2\n"));
@@ -218,14 +215,11 @@ fn s05_11_a_pack_that_became_active_in_the_session_tells_its_norms_once() {
 
 #[test]
 fn s05_11_b_two_hooks_at_once_tell_a_packs_norms_once() {
-    let p = Project::new();
-    p.pack(&packaging_role(&["late"]))
-        .pack(&Pack::new("late").when(json!({"files": ["late.toml"]})).norm("Late is now true."));
-    p.commit("init");
-    p.apply();
-    let s = p.session();
-    s.session_start("startup");
-    s.prompt("add late.toml");
+    let p = ready(&[
+        packaging_role(&["late"]),
+        Pack::new("late").when(json!({"files": ["late.toml"]})).norm("Late is now true."),
+    ]);
+    let s = p.session().started().prompted("add late.toml");
     let (a, b) = (s.write("a.txt", "x\n"), s.write("b.txt", "x\n"));
     for c in [&a, &b] {
         s.pre_tool(c);
@@ -251,9 +245,7 @@ fn s05_12_norms_that_stopped_holding_are_retracted_once() {
         );
     p.file("gone.toml", "x = 1\n").commit("init");
     p.apply();
-    let s = p.session();
-    s.session_start("startup");
-    s.prompt("drop gone.toml");
+    let s = p.session().started().prompted("drop gone.toml");
 
     let first = told(&s.bash_through("rm gone.toml"));
     let second = told(&s.write_through("other.txt", "x\n"));
@@ -271,9 +263,7 @@ fn s05_13_retractions_come_before_newly_active_packs() {
         .pack(&Pack::new("late").when(json!({"files": ["late.toml"]})).norm("Late is here."));
     p.file("gone.toml", "x = 1\n").commit("init");
     p.apply();
-    let s = p.session();
-    s.session_start("startup");
-    s.prompt("swap the manifests");
+    let s = p.session().started().prompted("swap the manifests");
 
     let text = told(&s.bash_through("rm gone.toml && echo 'x = 1' > late.toml"));
 
@@ -290,9 +280,7 @@ fn s05_14_no_hook_writes_a_norms_file() {
     p.file("gone.toml", "x = 1\n").commit("init");
     p.apply();
     let before = p.read(".claude/rules/forge-gone.md");
-    let s = p.session();
-    s.session_start("startup");
-    s.prompt("drop gone.toml");
+    let s = p.session().started().prompted("drop gone.toml");
 
     s.bash_through("rm gone.toml");
     s.stop();

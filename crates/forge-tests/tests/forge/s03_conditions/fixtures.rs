@@ -6,9 +6,7 @@ use forge_tests::fixtures::*;
 
 /// The marker rule with a rule-level `when` (a run-time site).
 pub(crate) fn marker_when(condition: Value) -> Value {
-    let mut rule = marker_rule();
-    rule["when"] = condition;
-    rule
+    forge_tests::merge(marker_rule(), json!({"when": condition}))
 }
 
 /// A `deps.toml` declaring `requirements`.

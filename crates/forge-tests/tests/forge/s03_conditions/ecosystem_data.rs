@@ -97,9 +97,7 @@ fn s03_59_config_formats_give_a_settings_file_its_format() {
                 "tests": {"match": [{"files": {"settings.acme": "other = 1\n"}}]},
             })),
     );
-    p.file("settings.acme", "other = 1\n").commit("init");
-    p.file("settings.acme", "other = 2\n").stage(&["settings.acme"]);
-    p.check_changed().no_finding("acme/named");
+    p.check_edit("settings.acme", "other = 1\n", "other = 2\n").no_finding("acme/named");
 
     // a condition's `key` reads the file in the same format
     let c = Project::new();
@@ -159,8 +157,7 @@ fn s03_63_test_blocks_find_a_test_files_tests() {
     );
     p.commit("init");
     p.apply();
-    let s = p.session();
-    s.prompt("tidy the tests");
+    let s = p.session().prompted("tidy the tests");
 
     // the python entry of `test-blocks` finds `test_add`: changing it asks, naming it
     let changed = s.pre_tool(&s.edit("tests/test_math.py", "assert 1 + 1 == 2", "assert True"));

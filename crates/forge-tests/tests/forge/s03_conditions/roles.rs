@@ -106,16 +106,14 @@ fn s03_43_b_a_role_set_gives_the_hook_and_check_the_same_test_files() {
     p.forge_yaml(json!({"roles": {"test-files": {"set": ["checks/**"]}}}));
     p.commit("init");
     p.apply();
-    let s = p.session();
-    s.prompt("tidy the tests");
+    let s = p.session().prompted("tidy the tests");
 
     // the hook: a file of the set role asks; one only the pack's globs named does not
     s.pre_tool(&s.edit("checks/math_test.py", "assert 1 + 1 == 2", "assert True")).asks("test_add");
     s.pre_tool(&s.edit("tests/test_math.py", "assert 1 + 1 == 2", "assert True")).not_refused();
 
     // check, at Stop: the same files, changed without an ask (one answered yes is approved, 09.50)
-    let s = p.session();
-    s.prompt("tidy the tests");
+    let s = p.session().prompted("tidy the tests");
     let changed = "def test_add():\n    assert 1 + 2 == 3\n";
     p.file("checks/math_test.py", changed).file("tests/test_math.py", changed);
     s.stop()
@@ -133,8 +131,7 @@ fn s04_72_the_tests_of_a_deleted_test_file_are_reported() {
     );
     p.file("tests/test_math.py", "def test_add():\n    assert 1 + 1 == 2\n").commit("init");
     p.apply();
-    let s = p.session();
-    s.prompt("tidy the tests");
+    let s = p.session().prompted("tidy the tests");
     p.remove("tests/test_math.py");
 
     s.stop().blocks("tests/test_math.py test \"test_add\" was removed");
@@ -169,15 +166,21 @@ fn configured_role(invalid: &str) -> Value {
     }))
 }
 
-#[test]
-fn s03_46_a_tool_config_is_read_as_data() {
+/// A project of the rule `acme/in-configured`, over [`configured_role`]'s files, whose `acme.toml` says `dirs`.
+fn configured_project(invalid: &str, dirs: &str) -> Project {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
-            .role("configured", configured_role("drop"))
+            .role("configured", configured_role(invalid))
             .rule("in-configured", in_role("configured", "default/a.txt")),
     );
-    p.file("acme.toml", "[acme]\ndirs = [\"spec\", \"checks\"]\n");
+    p.file("acme.toml", &format!("[acme]\ndirs = {dirs}\n"));
+    p
+}
+
+#[test]
+fn s03_46_a_tool_config_is_read_as_data() {
+    let p = configured_project("drop", r#"["spec", "checks"]"#);
     for dir in ["spec", "checks", "default", "other"] {
         p.file(&format!("{dir}/a.txt"), "MARK\n");
     }
@@ -187,13 +190,7 @@ fn s03_46_a_tool_config_is_read_as_data() {
 
 #[test]
 fn s03_47_a_value_outside_the_repository_is_dropped_or_fails_its_part() {
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .role("configured", configured_role("drop"))
-            .rule("in-configured", in_role("configured", "default/a.txt")),
-    );
-    p.file("acme.toml", "[acme]\ndirs = [\"/etc\", \"../elsewhere\", \"spec\"]\n");
+    let p = configured_project("drop", r#"["/etc", "../elsewhere", "spec"]"#);
     p.file("spec/a.txt", "MARK\n").file("default/a.txt", "MARK\n");
     assert_eq!(p.check().finding_paths("acme/in-configured"), ["spec/a.txt"]);
     let status = p.status_json();
@@ -207,26 +204,14 @@ fn s03_47_a_value_outside_the_repository_is_dropped_or_fails_its_part() {
     let said = json!({"kind": "config", "about": null, "text": "/etc is not in the repository"});
     assert!(role["notes"].as_array().is_some_and(|notes| notes.contains(&said)), "{role:#}");
 
-    let q = Project::new();
-    q.pack(
-        &Pack::new("acme")
-            .role("configured", configured_role("fail"))
-            .rule("in-configured", in_role("configured", "default/a.txt")),
-    );
-    q.file("acme.toml", "[acme]\ndirs = [\"/etc\", \"spec\"]\n");
+    let q = configured_project("fail", r#"["/etc", "spec"]"#);
     q.file("spec/a.txt", "MARK\n").file("default/a.txt", "MARK\n");
     assert_eq!(q.check().finding_paths("acme/in-configured"), ["default/a.txt"]);
 }
 
 #[test]
 fn s03_64_kept_roles_follow_new_and_deleted_files_and_changed_definitions() {
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .role("configured", configured_role("drop"))
-            .rule("in-configured", in_role("configured", "default/a.txt")),
-    );
-    p.file("acme.toml", "[acme]\ndirs = [\"spec\"]\n");
+    let p = configured_project("drop", r#"["spec"]"#);
     p.file("spec/a.txt", "MARK\n").file("other/a.txt", "MARK\n");
     assert_eq!(p.check().finding_paths("acme/in-configured"), ["spec/a.txt"]);
 
