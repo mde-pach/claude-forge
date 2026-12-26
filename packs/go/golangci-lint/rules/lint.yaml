@@ -1,0 +1,28 @@
+description: The Go packages a change touches pass golangci-lint, with the project's linters.
+# go.mod: where the whole run is made, once in each module
+scope: {files: ["**/*.go", "**/go.mod", "!**/testdata/**"]}
+enforce:
+  - run: golangci-lint/lint
+    phase: lint
+    on_files: {run: golangci-lint/lint-packages}
+fix: {run: golangci-lint/fix}
+tests:
+  match:
+    - head: {.golangci.yml: "version: \"2\"\n", go.mod: "module example.com/shop\n\ngo 1.23\n"}
+      files: {files/rm.go: "package files\n\nimport \"os\"\n\nfunc Remove() {\n\tos.Remove(\"x\")\n}\n"}
+    # two packages, in a module below the root
+    - head: {.golangci.yml: "version: \"2\"\n", go.mod: "module example.com/shop\n\ngo 1.23\n", svc/go.mod: "module example.com/svc\n\ngo 1.23\n"}
+      files:
+        svc/a/a.go: "package a\n\nimport \"os\"\n\nfunc Remove() {\n\tos.Remove(\"x\")\n}\n"
+        svc/b/b.go: "package b\n"
+    # it does not compile
+    - head: {.golangci.yml: "version: \"2\"\n", go.mod: "module example.com/shop\n\ngo 1.23\n"}
+      files: {n/n.go: "package n\n\nfunc N() int {\n\treturn \"a\"\n}\n"}
+  no_match:
+    - head: {.golangci.yml: "version: \"2\"\n", go.mod: "module example.com/shop\n\ngo 1.23\n"}
+      files: {files/rm.go: "package files\n\nimport \"os\"\n\nfunc Remove() error {\n\tif err := os.Remove(\"x\"); err != nil {\n\t\treturn err\n\t}\n\treturn nil\n}\n"}
+  fails:
+    # a v1 config, which v2 refuses
+    - head: {.golangci.yml: "linters:\n  enable: [errcheck]\n", go.mod: "module example.com/shop\n\ngo 1.23\n"}
+      files: {a.go: "package shop\n"}
+      says: "unsupported version of the configuration"
