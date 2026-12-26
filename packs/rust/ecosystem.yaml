@@ -1,0 +1,12 @@
+# Cargo packages: a Cargo.toml is one, its workspace's root says which it holds.
+workspaces:
+  packages: [Cargo.toml]
+  # build output, and test data (the crates a crate's tests build)
+  skip: [target, tests, testdata, fixtures]
+  members:
+    - {file: Cargo.toml, key: workspace.members}
+    - {file: Cargo.toml, key: workspace.exclude, exclude: true}
+languages:
+  rust:
+    files: ["*.rs"]
+    comments: ["//"]
