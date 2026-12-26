@@ -8,9 +8,6 @@ lefthook:
   rank: 2
   detect: [lefthook.yml, lefthook.yaml, .lefthook.yml]
   block:
-    yaml:
-      map: [pre-commit, commands]
-      key: forge-check
-      entry: |
-        run: {check}
-      unless: [jobs]
+    at: pre-commit.commands.forge-check
+    entry: "run: {check}"
+    unless: pre-commit.jobs

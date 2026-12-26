@@ -10,7 +10,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
-use crate::fields::{OneOrMany, True, marker, one_or_many, part};
+use crate::fields::{OneOrMany, True, adding, marker, one_or_many, part};
 use crate::ids::OpName;
 use crate::model::holes::names;
 use crate::model::values::{DataFormat, Pattern};
@@ -192,8 +192,7 @@ pub struct CodePath {
 impl CodePath {
     #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
     fn parse(text: &str) -> Result<CodePath, String> {
-        let text = text.trim();
-        let (path, adds) = text.strip_suffix('+').map_or((text, false), |path| (path, true));
+        let (path, adds) = adding(text);
         let names = names_of(path)?.iter().map(|n| Template::parse(n)).collect::<Result<_, TemplateError>>();
         Ok(CodePath { names: names.map_err(|e| e.to_string())?, adds })
     }

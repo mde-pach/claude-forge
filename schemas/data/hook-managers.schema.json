@@ -49,7 +49,7 @@
           "description": "A shell hook."
         },
         {
-          "$ref": "#/$defs/Yaml",
+          "$ref": "#/$defs/YamlBlock",
           "description": "An entry of a YAML file."
         }
       ],
@@ -65,90 +65,31 @@
       ],
       "description": "`shell`."
     },
-    "Yaml": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "yaml": {
-          "$ref": "#/$defs/YamlBlock",
-          "description": "Where and what."
-        }
-      },
-      "required": [
-        "yaml"
-      ],
-      "description": "`{yaml}`: an entry of a YAML file."
-    },
     "YamlBlock": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "map": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The mapping path the entry goes under."
-        },
-        "list": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The list the entry goes in."
-        },
-        "key": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The entry's key."
+        "at": {
+          "type": "string",
+          "description": "The key path of the entry (`pre-commit.commands.forge-check`); written with `+` at its end, the path of the\nlist the entry is added to (`repos+`)."
         },
         "entry": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": "string",
           "description": "The entry."
         },
-        "item": {
+        "unless": {
           "type": [
             "string",
             "null"
           ],
-          "description": "A list item."
-        },
-        "unless": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Keys whose presence leaves the file alone."
+          "description": "The key path of what makes the manager ignore the entry: a file that has it is left alone."
         }
       },
-      "description": "Where a YAML hook block goes and what it is."
-    },
-    "OneOrMany": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
+      "required": [
+        "at",
+        "entry"
       ],
-      "description": "One value or a list of them."
+      "description": "An entry of a YAML file: where it goes and what it is."
     }
   }
 }

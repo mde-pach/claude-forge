@@ -424,4 +424,4 @@ to a list).
 | `rank` | integer | yes | Lower is looked for first. |
 | `detect` | list of path | yes | Files or directories at the root that show the manager is used. |
 | `file` | path | no | The file Forge's block goes in, when not one of `detect`. |
-| `block` | `shell` \| `{yaml: {map \| list, key?, entry \| item, unless?}}` | yes | Forge's block: shell lines, or a YAML entry under the map path `map` at `key`, or an item appended to the list `list`; `{check}` is the commit check's command; not added where one of `unless` is present. |
+| `block` | `shell` \| `{at, entry, unless?}` | yes | Forge's block: shell lines, or the YAML `entry` at the key path `at`, or added to the list there when `at` ends in `+` (`repos+`); `{check}` is the commit check's command; not added where the file has the key path `unless`. |

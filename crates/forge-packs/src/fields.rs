@@ -94,6 +94,12 @@ pub(crate) fn some_one_or_many<'de, D: Deserializer<'de>, T: DeserializeOwned>(
     Option::<OneOrMany<T>>::deserialize(d).map(|o| o.map(OneOrMany::into_vec))
 }
 
+/// The key path `text` writes, and whether `+` at its end says it is of a list added to (`lint.extend-select+`).
+pub(crate) fn adding(text: &str) -> (&str, bool) {
+    let text = text.trim();
+    text.strip_suffix('+').map_or((text, false), |path| (path, true))
+}
+
 /// A field left out or empty (`null`), read as the default.
 pub(crate) fn or_default<'de, D: Deserializer<'de>, T: Deserialize<'de> + Default>(d: D) -> Result<T, D::Error> {
     Option::<T>::deserialize(d).map(Option::unwrap_or_default)

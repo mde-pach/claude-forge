@@ -48,9 +48,9 @@ fn render(form: &BlockForm, indent: &str, lines: &[String]) -> Vec<String> {
     let mut out = vec![format!("{indent}{}", *BEGIN)];
     for (i, l) in lines.iter().enumerate() {
         out.push(match form {
-            BlockForm::YamlList { .. } if i == 0 => format!("{indent}- {l}"),
-            BlockForm::YamlList { .. } => format!("{indent}  {l}"),
-            BlockForm::Shell | BlockForm::YamlMap { .. } => format!("{indent}{l}"),
+            BlockForm::Yaml { item: true, .. } if i == 0 => format!("{indent}- {l}"),
+            BlockForm::Yaml { item: true, .. } => format!("{indent}  {l}"),
+            BlockForm::Shell | BlockForm::Yaml { .. } => format!("{indent}{l}"),
         });
     }
     out.push(format!("{indent}{END}"));
@@ -70,15 +70,10 @@ pub(crate) fn insert(text: Option<&str>, form: &BlockForm, lines: &[String]) -> 
     let block = render(form, "", lines);
     match form {
         BlockForm::Shell => Some(splice(text, usize::MAX..usize::MAX, &block)),
-        BlockForm::YamlList { list } => append(text, std::slice::from_ref(list), &block),
-        BlockForm::YamlMap { map, unless } => {
+        BlockForm::Yaml { within, unless, .. } => {
             let docs = forge_core::yaml::parse_lenient(text).ok()?;
-            let beside = |doc: &serde_json::Value| {
-                let (_, parents) = map.split_last()?;
-                let holder = parents.iter().try_fold(doc, |at, key| at.get(key))?;
-                unless.iter().find(|key| holder.get(key).is_some()).cloned()
-            };
-            if docs.iter().any(|doc| beside(doc).is_some()) { None } else { append(text, map, &block) }
+            let ignored = unless.as_ref().is_some_and(|key| docs.iter().any(|doc| key.get(doc).is_some()));
+            if ignored { None } else { append(text, within.segments(), &block) }
         }
     }
 }
@@ -86,9 +81,8 @@ pub(crate) fn insert(text: Option<&str>, form: &BlockForm, lines: &[String]) -> 
 /// What a person adds to a manager's file Forge cannot edit: the block's lines and the key they go under.
 pub(crate) fn by_hand(form: &BlockForm, lines: &[String]) -> String {
     let under = match form {
-        BlockForm::Shell => String::new(),
-        BlockForm::YamlList { list } => format!("under {list}, "),
-        BlockForm::YamlMap { map, .. } => format!("under {}, ", map.join(".")),
+        BlockForm::Yaml { within, .. } if !within.is_empty() => format!("under {within}, "),
+        BlockForm::Shell | BlockForm::Yaml { .. } => String::new(),
     };
     let block = render(form, "", lines);
     format!("{under}\n  {}", block[1..block.len() - 1].join("\n  "))

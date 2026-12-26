@@ -1793,9 +1793,13 @@ fn s04_54_a_settings_rule_names_a_setup_action_that_sets_values() {
     p.assert_refused_at(".forge/packs/acme/rules/set.yaml", "/enforce/0/new_file_gets");
 }
 
-#[test]
-fn s03_60_a_hook_managers_block() {
-    let block = json!({"yaml": {"map": ["hooks"], "key": "forge", "entry": "run: {chek}"}});
+#[rstest]
+#[case::an_unknown_hole(json!({"at": "hooks.forge", "entry": "run: {chek}"}))]
+#[case::no_entry(json!({"at": "hooks.forge"}))]
+#[case::no_place(json!({"entry": "run: {check}"}))]
+#[case::no_key(json!({"at": "+", "entry": "run: {check}"}))]
+#[case::several_keys(json!({"at": "hooks.*", "entry": "run: {check}"}))]
+fn s03_60_a_hook_managers_block(#[case] block: Value) {
     let p = Load::new();
     p.items(Pack::new("").data("hook-managers", json!({"acme": {"rank": 1, "detect": [".acme"], "block": block}})));
     p.assert_refused_at("data/hook-managers.yaml", "/acme");
