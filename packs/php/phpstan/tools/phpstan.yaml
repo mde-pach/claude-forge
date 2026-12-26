@@ -1,0 +1,41 @@
+# PHPStan, the project's own, else Forge's pin (PHPStan's own phar, run by the machine's php).
+#
+# - `--error-format=gitlab` is read, not `json`: `json` gives each file's errors under the file's path, as the key of an
+#   object, and no field of an error says the path. gitlab is a list whose items hold path, line and identifier.
+# - Without arguments it analyses the `paths` of the config at its `level`: the whole project, from its result cache.
+# - Exit 1 is errors, a config it refuses, and no path to analyse alike: only errors print a list on stdout
+#   (verified 2.4.1), the rest a text on stderr.
+# - Code it cannot parse is the identifier `phpstan.parse`, and then nothing else is reported.
+
+description: PHPStan, the project's own, else Forge's pin
+source: [project, pinned]
+package: composer:phpstan/phpstan
+releases:
+  covers: 2.0.0
+  tested: 2.4.1
+  sources:
+    2.0.0: "github.com/phpstan/phpstan/releases/tag/2.0.0; phpstan.org/user-guide/output-format"
+operations:
+  analyse:
+    args: [analyse, --error-format=gitlab, --no-progress, --memory-limit=1G, "{args}"]
+    findings:
+      json: "*"
+      fields: {path: location.path, line: location.lines.begin, code: check_name, message: description}
+      message:
+        by: code
+        cases: {"": "{message}", "*": "{message} ({code})"}
+      unreadable: {code: phpstan.parse}
+      exits: {ok: [0], found: [1]}
+usage: {exit: [1], pattern: '^\s*The "-.+" option does not (exist|accept a value)'}
+errors: {stream: stderr}
+config:
+  files: [phpstan.neon, phpstan.neon.dist, phpstan.dist.neon]
+# https://github.com/phpstan/phpstan/releases/tag/2.4.1: one file for every platform
+pin:
+  version: 2.4.1
+  url: https://github.com/phpstan/phpstan/releases/download/{version}/
+  assets:
+    Linux-x86_64: {file: phpstan.phar, sha256: cffaef13a39181cf196706da6540a9a987430306716044860cb04677d5406690}
+    Linux-aarch64: {file: phpstan.phar, sha256: cffaef13a39181cf196706da6540a9a987430306716044860cb04677d5406690}
+    Darwin-arm64: {file: phpstan.phar, sha256: cffaef13a39181cf196706da6540a9a987430306716044860cb04677d5406690}
+    Darwin-x86_64: {file: phpstan.phar, sha256: cffaef13a39181cf196706da6540a9a987430306716044860cb04677d5406690}

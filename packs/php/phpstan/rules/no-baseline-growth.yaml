@@ -1,0 +1,17 @@
+description: "PHPStan's baseline gains no entry: an error is fixed in the code, not added to the errors PHPStan ignores."
+scope: {files: ["**/phpstan-baseline.neon", "**/phpstan.neon", "**/phpstan.neon.dist", "**/phpstan.dist.neon"]}
+tools: [phpstan]
+enforce:
+  - grep:
+      mode: no-increase
+      # an entry of ignoreErrors: a map with its message, or a bare pattern
+      pattern: '^\s*(-\s+)?(message|messages|rawMessage|identifier|identifiers):|^\s*-\s+[''"]?#'
+tests:
+  match:
+    - head: {phpstan.neon: "includes:\n\t- phpstan-baseline.neon\n", phpstan-baseline.neon: "parameters:\n\tignoreErrors: []\n"}
+      files: {phpstan-baseline.neon: "parameters:\n\tignoreErrors:\n\t\t-\n\t\t\tmessage: '#^Call to an undefined method A\\:\\:nope\\(\\)\\.$#'\n\t\t\tidentifier: method.notFound\n\t\t\tcount: 1\n\t\t\tpath: src/b.php\n"}
+    - head: {phpstan.neon: "parameters:\n\tlevel: 3\n"}
+      files: {phpstan.neon: "parameters:\n\tlevel: 3\n\tignoreErrors:\n\t\t- '#undefined method#'\n"}
+  no_match:
+    - head: {phpstan.neon: "includes:\n\t- phpstan-baseline.neon\n", phpstan-baseline.neon: "parameters:\n\tignoreErrors:\n\t\t-\n\t\t\tmessage: '#^Call to an undefined method A\\:\\:nope\\(\\)\\.$#'\n\t\t\tcount: 1\n\t\t\tpath: src/b.php\n"}
+      files: {phpstan-baseline.neon: "parameters:\n\tignoreErrors: []\n"}

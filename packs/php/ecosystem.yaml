@@ -1,0 +1,29 @@
+# Composer packages, in the project's vendor/ directory.
+ecosystems:
+  composer:
+    manager: php.pm
+    environment:
+      find: [{dir: vendor}]
+      holds: [autoload.php]
+      folder: vendor
+      bin: bin
+facts:
+  php.pm: none
+signals:
+  php.pm:
+    - {rank: 10, value: composer, when: {files: [composer.json], in: [unit, project]}}
+managers:
+  composer:
+    ecosystem: composer
+    says: "This project uses Composer: `composer require <vendor>/<package>` (`--dev` for tooling)."
+    add: composer require
+    sync: composer install
+    exec: composer exec
+    manifest: composer.json
+    locks:
+      - {file: composer.lock, made_by: composer update --lock}
+languages:
+  php:
+    files: ["*.php"]
+    comments: ["//", "#", "/*", "*"]
+    ecosystem: composer

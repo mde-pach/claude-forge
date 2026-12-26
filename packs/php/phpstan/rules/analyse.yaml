@@ -1,0 +1,26 @@
+description: The project passes PHPStan, with the paths and the level of its config.
+scope: {language: php}
+enforce:
+  - run: phpstan/analyse
+    phase: typecheck
+tests:
+  match:
+    - head: {phpstan.neon: "parameters:\n\tlevel: 3\n\tpaths:\n\t\t- src\n"}
+      files: {src/f.php: "<?php\n\nfunction f(): int\n{\n    return 'a';\n}\n"}
+    # a file the change breaks without touching it
+    - head:
+        phpstan.neon: "parameters:\n\tlevel: 5\n\tpaths:\n\t\t- src\n"
+        src/a.php: "<?php\n\nfunction f(int $x): int\n{\n    return $x;\n}\n"
+        src/b.php: "<?php\n\necho f(1);\n"
+      files: {src/a.php: "<?php\n\nfunction f(string $x): int\n{\n    return (int) $x;\n}\n"}
+    # it does not parse
+    - head: {phpstan.neon: "parameters:\n\tlevel: 3\n\tpaths:\n\t\t- src\n"}
+      files: {src/f.php: "<?php\n\nfunction (\n"}
+  no_match:
+    - head: {phpstan.neon: "parameters:\n\tlevel: 3\n\tpaths:\n\t\t- src\n"}
+      files: {src/f.php: "<?php\n\nfunction f(): int\n{\n    return 1;\n}\n"}
+  fails:
+    # exit 1 too, and no finding
+    - head: {phpstan.neon: "parameters:\n\tnope: 3\n\tpaths:\n\t\t- src\n"}
+      files: {src/f.php: "<?php\n\nfunction f(): int\n{\n    return 'a';\n}\n"}
+      says: "Unexpected item"

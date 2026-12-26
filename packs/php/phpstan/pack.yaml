@@ -1,0 +1,7 @@
+description: PHPStan, the project's static analyser.
+when:
+  files: [phpstan.neon, phpstan.neon.dist, phpstan.dist.neon]
+norms:
+  - tools: [phpstan]
+    text: |
+      PHP is analysed with PHPStan, with the paths and the level of the project's config: an error is fixed in the code, never ignored (`@phpstan-ignore`, `ignoreErrors`) nor added to the baseline.
