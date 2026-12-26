@@ -1696,6 +1696,8 @@ fn s02_38_a_data_file(#[case] name: &str, #[case] data: Value, #[case] pointer: 
 #[case::what("what", json!("in {file}"), "/actions/0/what", "{file}")]
 #[case::failed("failed", json!("{why}"), "/actions/0/failed", "{why}")]
 #[case::lines("lines", json!({"file": "{dir}.gitignore", "add": "x"}), "/actions/0/lines/file", "`each`")]
+#[case::added("lines", json!({"file": ".gitignore", "add": ["*.{js,ts}", "{dir}x"]}), "/actions/0/lines/add", "{dir}")]
+#[case::header("lines", json!({"file": ".gitignore", "add": "x", "header": "# {what}"}), "/actions/0/lines/header", "{what}")]
 fn s05_67_a_setups_text(#[case] field: &str, #[case] value: Value, #[case] pointer: &str, #[case] says: &str) {
     let mut action = json!({"lines": {"file": ".gitignore", "add": "x"}, "what": "ignore x"});
     action[field] = value;

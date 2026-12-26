@@ -437,8 +437,9 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   written unless the file has it); a file whose text one of the regexes `unless` matches is left alone. The file is one
   of the unit: the first of `file` that exists, else the last, created. With `each: "@<role>"` it is done for each file
   of that role in the unit, and `file` is relative to the repository: `{path}` is the role file's path, `{dir}` its
-  directory with a trailing `/`, empty at the root. `{path}` or `{dir}` without `each`, a role that is not loaded, and
-  an empty `file` or `add` are refused at load.
+  directory with a trailing `/`, empty at the root. `{path}` or `{dir}` without `each`, a role that is not loaded, an
+  empty `file` or `add`, and a `{name}` in a line or the `header`, where no placeholder stands, are refused at load;
+  `*.{js,ts}` and `${HOME}` are text, and `\{name}` writes `{name}`.
 
 ## Formats
 

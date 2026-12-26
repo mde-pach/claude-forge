@@ -4,7 +4,7 @@
 use std::fmt;
 
 use forge_core::keypath::{KeyPath, Segments, scalar};
-use forge_core::template::Template;
+use forge_core::template::{Braces, Hole, Template};
 use forge_core::toml_doc;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -111,15 +111,51 @@ pub struct AddLines {
     #[schemars(with = "Option<String>", regex(pattern = "^@"))]
     pub each: Option<RoleName>,
     /// The comment line written before the lines, unless the file has it.
-    pub header: Option<String>,
+    pub header: Option<Line>,
     /// The lines.
     #[serde(deserialize_with = "one_or_many")]
     #[schemars(with = "OneOrMany<String>")]
-    pub add: Vec<String>,
+    pub add: Vec<Line>,
     /// Regexes: a file whose text one of them matches is left alone.
     #[serde(default, deserialize_with = "one_or_many")]
     #[schemars(with = "Option<OneOrMany<String>>")]
     pub unless: Vec<Pattern>,
+}
+
+/// A line `lines` writes: a text of the file's own language, where no placeholder stands. A `{name}` meant as one is
+/// refused; `*.{js,ts}`, `${HOME}` and `\{name}` are text.
+#[derive(Debug, Clone, JsonSchema)]
+#[schemars(with = "String", inline, description = "")]
+pub struct Line(String);
+
+/// The placeholder no line has.
+enum NoHole {}
+
+impl Hole for NoHole {
+    fn parse(_: &str) -> Result<NoHole, String> {
+        Err("a line has none".to_owned())
+    }
+
+    fn is_text(before: &str, _name: &str) -> bool {
+        before.ends_with('$')
+    }
+
+    const ESCAPED: bool = true;
+}
+
+impl<'de> Deserialize<'de> for Line {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Line, D::Error> {
+        let text = String::deserialize(d)?;
+        let line = Template::<NoHole>::read(&text, Braces::Alternatives).map_err(serde::de::Error::custom)?;
+        Ok(Line(line.fill(|hole| match *hole {})))
+    }
+}
+
+impl Line {
+    /// The line.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 /// `"@<role>"`.

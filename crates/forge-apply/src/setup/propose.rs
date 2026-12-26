@@ -8,7 +8,7 @@ use forge_core::template::Template;
 use forge_model::{Judge, Plan, ProjectFacts, UnitId};
 use forge_packs::ids::ActionId;
 use forge_packs::model::items::{DependencyRole, Setup, SetupAction, SetupStep};
-use forge_packs::model::setup::{ActionHole, AddLines, LinesHole, WhyHole};
+use forge_packs::model::setup::{ActionHole, AddLines, Line, LinesHole, WhyHole};
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use forge_tools::format::Format;
 
@@ -84,7 +84,7 @@ impl Overlay<'_> {
 }
 
 /// `text` with the `missing` lines added at its end, under `header` when it lacks it.
-fn with_lines(text: &str, header: Option<&str>, missing: &[&String]) -> String {
+fn with_lines(text: &str, header: Option<&str>, missing: &[&str]) -> String {
     let mut new = text.to_owned();
     if !new.is_empty() && !new.ends_with('\n') {
         new.push('\n');
@@ -179,9 +179,9 @@ impl Doing<'_, '_> {
         for file in self.lines_files(e) {
             let text = self.overlay.get(&file)?.unwrap_or_default();
             let have: BTreeSet<&str> = text.lines().map(str::trim).collect();
-            let missing: Vec<&String> = e.add.iter().filter(|l| !have.contains(l.as_str())).collect();
+            let missing: Vec<&str> = e.add.iter().map(Line::as_str).filter(|l| !have.contains(l)).collect();
             if !missing.is_empty() && !e.unless.iter().any(|u| u.is_match(&text)) {
-                self.put(file, with_lines(&text, e.header.as_deref(), &missing))?;
+                self.put(file, with_lines(&text, e.header.as_ref().map(Line::as_str), &missing))?;
             }
         }
         Ok(())
