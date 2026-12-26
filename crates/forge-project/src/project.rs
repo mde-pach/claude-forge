@@ -119,7 +119,7 @@ impl<'w> Project<'w> {
     /// (08.69: a command not named there).
     pub fn packs_dir(world: &'w World, code: Built<'w>, dir: &Path) -> Project<'w> {
         let trigger = Trigger::AfterEdit { area: forge_check::Area::Repo };
-        Project::loading(world, code, (Inputs::none(), trigger), Packs::Dir(dir.to_path_buf()))
+        Project::loading(world, code, (Inputs::bundled(Level::Project), trigger), Packs::Dir(dir.to_path_buf()))
     }
 
     /// A hook's: the level of its call, with the repository its scope resolved at project level (09 "Project of a
@@ -137,7 +137,8 @@ impl<'w> Project<'w> {
     /// A pack test case's git repository (04.84), over the test's catalog, under `full-report` (08.69:
     /// `forge pack test`).
     pub fn case(world: &'w World, code: Built<'w>, catalog: &'w Catalog, repository: &Repository) -> Project<'w> {
-        Project::of(world, code, (Inputs::case(repository), Trigger::FullReport), CatalogCell::Lent(catalog))
+        let inputs = Inputs::project(Ground::Git(repository.clone()));
+        Project::of(world, code, (inputs, Trigger::FullReport), CatalogCell::Lent(catalog))
     }
 
     /// A pack test case's directory at `dir` holding the files `written` and nothing else (a policy's or a
@@ -149,7 +150,7 @@ impl<'w> Project<'w> {
         dir: &Path,
         written: Vec<String>,
     ) -> Result<Project<'w>, ProjectError> {
-        let inputs = Inputs::written_case(dir, written)?;
+        let inputs = Inputs::project(Ground::Written(Repository::at(dir.to_path_buf())?, written));
         Ok(Project::of(world, code, (inputs, Trigger::FullReport), CatalogCell::Lent(catalog)))
     }
 

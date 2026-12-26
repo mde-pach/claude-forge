@@ -24,30 +24,6 @@ use crate::error::ProjectError;
 use crate::project::Project;
 use crate::stages::Stages;
 
-/// Where an item is in effect: every unit, or these units' directories.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum Placed {
-    Everywhere,
-    Units(Vec<String>),
-}
-
-impl Placed {
-    fn of(w: &Where, plan: &Plan<'_, '_>) -> Placed {
-        match w {
-            Where::Everywhere => Placed::Everywhere,
-            Where::Units(_) => Placed::Units(w.dirs(plan.facts().units())),
-        }
-    }
-}
-
-/// A policy or a rule in effect, and where.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-struct InEffect {
-    id: RuleId,
-    at: Placed,
-}
-
 /// A tool on the agent's PATH: Forge's launcher under each of its executables' names (06.101, 06.102).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Exposed {
@@ -142,8 +118,8 @@ pub struct Snapshot {
     pub packs: HookPacks,
     /// The names the agent uses for the capabilities and catalogues in effect (05.57, 05.100).
     pub names: AgentNames,
-    /// Where each policy in effect for someone is.
-    policies: Vec<InEffect>,
+    /// The policies in effect for someone, each with its units' directories; `None`: every unit.
+    policies: BTreeMap<RuleId, Option<Vec<String>>>,
     /// The rules in effect for someone whose enforcement in effect runs `test-edits` (09.50).
     test_edits: Vec<TestEditRule>,
     /// The units where an active rule needs the type service (09.29, `Plan::type_units`).
@@ -170,23 +146,12 @@ impl Snapshot {
         self.paths.unit_dir(path)
     }
 
-    /// The key of what it was built from: the same while every answer is, so what is kept under it holds as it does.
-    pub fn key(&self) -> String {
-        self.built.key()
-    }
-
-    /// Whether `at` holds the unit of `path`.
-    fn covers(&self, at: &Placed, path: &str) -> bool {
-        match at {
-            Placed::Everywhere => true,
-            Placed::Units(dirs) => dirs.iter().any(|d| d == self.unit_of(path)),
-        }
-    }
-
     /// The policies in effect in the unit holding `path`, with what they judge calls by (09.41).
     pub fn policies_at(&self, path: &str) -> impl Iterator<Item = (&RuleId, &Saved<Judges>)> {
-        let here = self.policies.iter().filter(move |p| self.covers(&p.at, path));
-        here.filter_map(|p| self.packs.policies.get_key_value(&p.id))
+        let unit = self.unit_of(path);
+        let here =
+            self.policies.iter().filter(move |(_, dirs)| dirs.as_ref().is_none_or(|d| d.iter().any(|d| d == unit)));
+        here.filter_map(|(id, _)| self.packs.policies.get_key_value(id))
     }
 
     /// The first rule running `test-edits` that judges the test file `path` (09.50); `None` for any other file.
@@ -337,10 +302,9 @@ impl Stages<'_, '_> {
         let binds = |b: &forge_model::Binding| b.audience() != Audience::Nobody;
         let in_effect: Vec<&forge_model::PlannedPolicy<'_>> =
             plan.policies().filter(|p| binds(&p.binding) && p.is_active()).collect();
-        let policies: Vec<InEffect> = in_effect
-            .iter()
-            .filter_map(|p| Some(InEffect { id: p.policy.id.clone(), at: Placed::of(p.placement.at()?, plan) }))
-            .collect();
+        let dirs = |at: &Where| (*at != Where::Everywhere).then(|| at.dirs(facts.units()));
+        let policies: BTreeMap<RuleId, Option<Vec<String>>> =
+            in_effect.iter().filter_map(|p| Some((p.policy.id.clone(), dirs(p.placement.at()?)))).collect();
         let capabilities: Vec<_> = plan.capabilities_in_effect().map(|c| &c.offer.id).collect();
         // the roles the counted calls' file patterns name (04.123)
         let named: BTreeSet<&RoleName> = in_effect
@@ -377,7 +341,7 @@ impl Stages<'_, '_> {
         }
         let mut snapshot = Snapshot {
             paths: facts.path_rules(),
-            packs: catalog.hook_packs(&policies.iter().map(|p| &p.id).collect(), &capabilities),
+            packs: catalog.hook_packs(&policies.keys().collect(), &capabilities),
             names: plan.agent_names(),
             policies,
             test_edits,

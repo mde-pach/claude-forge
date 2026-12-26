@@ -957,6 +957,7 @@ dependencies = [
  "forge-sdk",
  "forge-services",
  "forge-tools",
+ "rstest",
  "serde",
  "serde_json",
  "tempfile",

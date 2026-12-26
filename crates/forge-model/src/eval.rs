@@ -70,8 +70,6 @@ pub enum Reason<'c> {
     Atom {
         /// The atom as the catalog holds it.
         atom: &'c Atom,
-        /// The unit it was judged in.
-        unit: UnitId,
         /// What was observed.
         seen: Seen,
     },
@@ -297,7 +295,7 @@ impl<'a, 'c> Judge<'a, 'c> {
             }
             Node::Atom(atom) => {
                 let (truth, seen) = self.atom(atom, unit);
-                Verdict { truth, reason: Reason::Atom { atom, unit, seen } }
+                Verdict { truth, reason: Reason::Atom { atom, seen } }
             }
         }
     }

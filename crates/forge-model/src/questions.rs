@@ -135,12 +135,8 @@ struct Walked {
 /// What was asked, as it is recorded.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Asked {
-    pub(crate) reads: BTreeMap<String, Option<String>>,
-    pub(crate) lines: BTreeMap<String, BTreeMap<String, LineAnswer>>,
-    pub(crate) on_disk: BTreeMap<String, bool>,
-    pub(crate) listed: BTreeMap<String, bool>,
-    /// The directories of the inner repositories, when they were asked for.
-    pub(crate) inner: Option<Vec<String>>,
+    /// The questions over files and paths, with their answers (none over the listing).
+    pub(crate) given: Answers,
     /// Each question over the listing, with the units it was asked in (`None`: everywhere).
     walks: BTreeMap<Walk, Option<BTreeSet<String>>>,
 }
@@ -166,14 +162,7 @@ impl Asked {
             let units = units.as_ref().filter(|u| !every(u)).cloned();
             Some(Walked { found: Found::of(walk.found(&listing, units.as_ref())?), walk: walk.clone(), units })
         });
-        Answers {
-            reads: self.reads.clone(),
-            lines: self.lines.clone(),
-            on_disk: self.on_disk.clone(),
-            listed: self.listed.clone(),
-            inner: self.inner.clone(),
-            walks: walks.collect(),
-        }
+        Answers { walks: walks.collect(), ..self.given.clone() }
     }
 }
 

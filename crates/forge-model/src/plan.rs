@@ -252,13 +252,6 @@ impl<'c> RuleInUnit<'c> {
         }
     }
 
-    /// Whether it needs its unit's type service (06.126, 09.29): an enforcement in effect here that asks a code
-    /// question (an `ast-grep` `where`), or a `typecheck` run of a language a type-service tool serves.
-    pub fn asks_types(&self) -> bool {
-        let served = self.scope.language().is_some_and(|l| l.types.is_some());
-        self.enforcements.iter().any(|e| e.in_effect() && e.enforcement.asks_types(served))
-    }
-
     /// The tools whose type service it needs here, by its enforcements in effect (06.126, 06.155).
     pub fn type_tools(&self, catalog: &'c forge_packs::Catalog) -> Vec<&'c ToolId> {
         let in_effect: Vec<_> = self.enforcements.iter().filter(|e| e.in_effect()).map(|e| e.enforcement).collect();
@@ -316,8 +309,6 @@ impl PlannedPolicy<'_> {
 pub struct PlannedNorm<'c> {
     /// Its pack.
     pub pack: &'c Pack,
-    /// Its index in the pack's `norms:`.
-    pub index: usize,
     /// The norm.
     pub norm: &'c Norm,
     /// Where it holds (05.1, 05.2).
@@ -450,11 +441,11 @@ impl<'f, 'c> Plan<'f, 'c> {
         let judge = facts.judge(Moment::Plan, &state);
         let mut norms = Vec::new();
         for pack in catalog.packs() {
-            for (index, norm) in pack.norms.iter().enumerate() {
+            for norm in &pack.norms {
                 let mut placement = placer.place(&Owner::Pack(pack.id.clone()), &norm.when, &judge);
                 // 06.158: not where a tool it is about is outside its span
                 within_spans(facts, &mut placement, &norm.tools.iter().collect::<Vec<_>>());
-                norms.push(PlannedNorm { pack, index, norm, placement });
+                norms.push(PlannedNorm { pack, norm, placement });
             }
         }
         let items: Vec<Item<'c>> = catalog
@@ -544,16 +535,6 @@ impl<'f, 'c> Plan<'f, 'c> {
         self.policies.values()
     }
 
-    /// A policy.
-    pub fn policy(&self, id: &RuleId) -> Option<&PlannedPolicy<'c>> {
-        self.policies.get(id)
-    }
-
-    /// Every norm, by pack id then `norms:` order, holding or not.
-    pub fn norms(&self) -> &[PlannedNorm<'c>] {
-        &self.norms
-    }
-
     /// The norms that hold, as the norms files give them (05.3–05.9): each with its trimmed text, an empty text left
     /// out and each text once, kept by the first active pack holding it (pack id order, then `norms:` order).
     pub fn holding_norms(&self) -> Vec<(&PlannedNorm<'c>, String)> {
@@ -583,11 +564,6 @@ impl<'f, 'c> Plan<'f, 'c> {
         AgentNames::of(capabilities.chain(self.catalogues_in_effect().map(|c| c.id.as_str())))
     }
 
-    /// A capability.
-    pub fn capability(&self, id: &CapabilityId) -> Option<&PlannedCapability<'c>> {
-        self.capabilities.get(id)
-    }
-
     /// Every catalogue, by id, active or not.
     pub fn catalogues(&self) -> impl Iterator<Item = &PlannedCatalogue<'c>> {
         self.catalogues.values()
@@ -608,11 +584,6 @@ impl<'f, 'c> Plan<'f, 'c> {
     /// Every setup, by id, placed or not.
     pub fn setups(&self) -> impl Iterator<Item = &PlannedSetup<'c>> {
         self.setups.values()
-    }
-
-    /// What the `packs` and `rules` atoms read in this plan.
-    pub fn state(&self) -> &PlanState {
-        &self.state
     }
 
     /// A plan-time judge with this plan's state: for setup actions' `when` (05), `on_path_when` (06),
@@ -860,11 +831,17 @@ fn leave_formatted<'c>(rules: &mut BTreeMap<RuleId, PlannedRule<'c>>) {
 /// `placement` without the units where one of `tools` is outside its span (06.158); inactive, with the first miss,
 /// when none is left.
 fn within_spans<'c>(facts: &ProjectFacts<'c>, placement: &mut Placement<'c>, tools: &[&'c ToolId]) {
+    without_missing(facts, placement, |u| tools.iter().find_map(|t| outside_span(facts, t, u)));
+}
+
+/// `placement` without the units `miss` says something of; inactive, with the first miss, when none is left.
+fn without_missing<'c>(
+    facts: &ProjectFacts<'c>,
+    placement: &mut Placement<'c>,
+    miss: impl Fn(UnitId) -> Option<SpanMiss<'c>>,
+) {
     let Placement::Active { at, .. } = placement else { return };
-    let missed: Vec<(UnitId, SpanMiss<'c>)> = at
-        .units(facts.units())
-        .filter_map(|u| tools.iter().find_map(|t| outside_span(facts, t, u)).map(|m| (u, m)))
-        .collect();
+    let missed: Vec<(UnitId, SpanMiss<'c>)> = at.units(facts.units()).filter_map(|u| miss(u).map(|m| (u, m))).collect();
     let Some((_, first)) = missed.first() else { return };
     let out = Where::Units(missed.iter().map(|(u, _)| *u).collect());
     match at.minus(&out, facts.units()) {
@@ -908,7 +885,6 @@ fn within_codes<'c>(
     placement: &mut Placement<'c>,
     rule: &'c forge_packs::model::items::Rule,
 ) {
-    let Placement::Active { at, .. } = placement else { return };
     let checks: Vec<_> = rule.enforce.iter().map(|e| e.tool_check()).collect();
     if checks.is_empty() || checks.iter().any(Option::is_none) {
         return;
@@ -936,11 +912,5 @@ fn within_codes<'c>(
         }
         found
     };
-    let missed: Vec<(UnitId, SpanMiss<'c>)> = at.units(facts.units()).filter_map(|u| miss(u).map(|m| (u, m))).collect();
-    let Some((_, first)) = missed.first() else { return };
-    let out = Where::Units(missed.iter().map(|(u, _)| *u).collect());
-    match at.minus(&out, facts.units()) {
-        Some(left) => *at = left,
-        None => *placement = Placement::Inactive(Inactivity::OutsideSpan(first.clone())),
-    }
+    without_missing(facts, placement, miss);
 }
