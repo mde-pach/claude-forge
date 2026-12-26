@@ -148,6 +148,46 @@ fn s08_22_g_in_the_full_report_a_pattern_with_no_file_to_read_passed_nothing() {
     p.check_all().ran("t/lint").ran(RULE);
 }
 
+/// The rule `t/no-todo`, due for text files and `gg.cfg`, whose operation reads the text files alone.
+fn reads_the_texts() -> Project {
+    let mut tool = gg_out("printf 'app.txt:1:found\\n'", Some(out_findings()));
+    tool["operations"]["out"]["reads"] = json!(["*.txt"]);
+    tool["operations"]["out"]["in_each_directory"] = json!(true);
+    let mut rule = run_rule("gg", "out");
+    rule["enforce"][0]["when_changed"] = json!(["**/*.txt", "gg.cfg"]);
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", rule));
+    p.file("README.md", "r\n").commit("init");
+    p
+}
+
+#[test]
+fn s08_22_h_an_operation_with_nothing_to_read_has_not_run_and_a_change_that_wanted_it_says_so() {
+    let p = reads_the_texts();
+
+    // nothing here is the rule's
+    let all = p.check_all();
+    p.file("gg.cfg", "x\n").stage(&["gg.cfg"]);
+    let changed = p.check_changed();
+
+    all.success().not_ran(RULE);
+    assert_eq!(note_texts(&all, "not-enforced"), Vec::<String>::new(), "{all:?}");
+    changed.success().not_ran(RULE);
+    assert_note_starts(&changed, "not-enforced", "not checked: gg/out reads *.txt, and the change holds none");
+}
+
+#[test]
+fn s08_22_i_a_deleted_file_leaves_nothing_to_check() {
+    let p = reads_the_texts();
+    p.file("a/one.txt", "x\n").commit("a text file");
+    p.remove("a/one.txt").stage(&["a/one.txt"]);
+
+    let run = p.check_changed();
+
+    run.success().not_ran(RULE);
+    assert_eq!(note_texts(&run, "not-enforced"), Vec::<String>::new(), "{run:?}");
+}
+
 #[test]
 fn s08_23_a_files_action_gets_the_changed_files_in_scope() {
     let p = one_rule(files_rule("lint", r#"for f in {files}; do echo "$f:1 judged"; done; exit 1"#));

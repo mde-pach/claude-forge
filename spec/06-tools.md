@@ -528,7 +528,7 @@ ordered, and the first one there is is used.
 - **06.71** An operation that reads files (its template names `{file}` or `{files}`, or it has `copies` or
   `in_each_directory`) is given those the run has for it, else the rule's in the unit; when the call's own arguments
   say what to read (`{args}`), none but those. `reads` keeps of them the ones whose name matches. With none left, it
-  does not run and nothing is said. It runs once per file (`{file}`), once in each directory of its files
+  does not run, and the rule did not run by it (08.22). It runs once per file (`{file}`), once in each directory of its files
   (`in_each_directory: true`), else once.
 - **06.168** An operation with `in_each_project: <manifest>` checks one project, the one of the manifest beside which it
   runs. It runs once in the directory of each project (03.76) the run is about, whether or not that directory is a unit

@@ -58,6 +58,7 @@ impl<'c> Check<'_, '_, 'c> {
                         reported: None,
                         shared: None,
                         places: Places::unit(),
+                        wanted: false,
                     };
                     filters.push((job, *action));
                 }

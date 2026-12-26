@@ -25,7 +25,7 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
     let output = match p.ended {
         Ended::Read(r) => r.output,
         Ended::TimedOut { output, .. } => output,
-        Ended::NothingToRead => String::new(),
+        Ended::NothingToRead => return Done { notes, ..Done::of(RuleRun::NotDue) },
         Ended::Skipped(s) => return Done { notes, ..Done::skipped(s) },
         Ended::Failed(n) => {
             notes.push(n);

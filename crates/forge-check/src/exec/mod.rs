@@ -277,6 +277,8 @@ pub(crate) struct Job<'c> {
     pub(crate) files: Vec<String>,
     /// Which diagnostics of its tool are candidates.
     pub(crate) codes: Codes,
+    /// Whether the change holds a file it is due for: with none its operation reads, it says so (08.29).
+    pub(crate) wanted: bool,
     /// What its rule's fix reported, when that stands for its own action (04.81): it runs nothing.
     pub(crate) reported: Option<action::Performed>,
     /// The run it shares with the same rule's jobs in other units (08.67): one run from their common directory.

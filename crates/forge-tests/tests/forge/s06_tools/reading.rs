@@ -31,7 +31,7 @@ fn s06_71_a_an_operation_with_none_of_the_files_it_reads_does_not_run() {
 
     let run = p.check_all();
 
-    run.success().no_finding(RULE);
+    run.success().no_finding(RULE).not_ran(RULE);
 }
 
 #[test]

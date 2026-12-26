@@ -94,7 +94,7 @@ impl<'c> Check<'_, '_, 'c> {
             .min_by_key(|st| Step::ORDER.iter().position(|o| o == st))
             .unwrap_or(Step::Phase(Phase::Lint));
         let files = self.without_links(&unit.files);
-        let (places, elsewhere) = self.places(unit.ru.unit, &fix.apply, Some(&files));
+        let (places, elsewhere) = self.places(unit.ru.unit, &fix.apply, Some((&files, &[])));
         let done = given(&files).or(elsewhere);
         let job = KindJob { places, ..KindJob::of(Work::Fix(fix), files, done) };
         Some(unit.planned(Part::Fix, step, job))
@@ -181,8 +181,15 @@ impl<'c> Check<'_, '_, 'c> {
         };
         let in_scope = (dir, files.as_slice(), deleted.as_slice());
         let (mode, voice, mut files, touched) = self.run_mode(at.policy, at.coverage, r, in_scope);
-        let (places, elsewhere) =
-            self.places(unit.ru.unit, mode.action(r), at.coverage.change().map(|_| touched.as_slice()));
+        // what the change holds of what makes it due; after one edit, what else it holds is not known
+        let there: Vec<&String> = match at.coverage.change() {
+            Some(c) if at.policy.phase_mode != PhaseMode::AfterEdit => {
+                touched.iter().filter(|f| c.existing.contains(*f)).collect()
+            }
+            _ => Vec::new(),
+        };
+        let touched_there = at.coverage.change().map(|_| (touched.as_slice(), there.as_slice()));
+        let (places, elsewhere) = self.places(unit.ru.unit, mode.action(r), touched_there);
         let mut done = due(at.coverage, !touched.is_empty()).or(elsewhere);
         if mode == ActionMode::Files {
             if let FilesVia::Data(_, rules) = &r.files_via {
@@ -193,12 +200,19 @@ impl<'c> Check<'_, '_, 'c> {
                 files.clear();
             }
         }
-        KindJob { places, ..KindJob::of(Work::Run { check: r, mode, voice }, files, done) }
+        let wanted = !there.is_empty();
+        KindJob { places, wanted, ..KindJob::of(Work::Run { check: r, mode, voice }, files, done) }
     }
 
     /// Where `action` runs for a unit (08.72): an operation run in each project, in those the unit holds, or the one it
-    /// is in; on a change, only in those of the files that make it due (`touched`). With none it is not due there.
-    fn places(&self, unit: UnitId, action: &Action, touched: Option<&[String]>) -> (Places, Option<Done>) {
+    /// is in; on a change, only in those of the files that make it due (`touched`: all of them, and those it says when none
+    /// has a project). With none it is not due there.
+    fn places(
+        &self,
+        unit: UnitId,
+        action: &Action,
+        touched: Option<(&[String], &[&String])>,
+    ) -> (Places, Option<Done>) {
         let manifest = match action {
             Action::Tool { tool, op, .. } => self.catalog().tool(tool).and_then(|t| t.operations.get(op)),
             _ => None,
@@ -213,7 +227,7 @@ impl<'c> Check<'_, '_, 'c> {
         let own = of(dir);
         let here = |p: &&String| units.of_path(p) == unit || Some(*p) == own;
         let dirs: BTreeSet<&String> = match touched {
-            Some(files) => files.iter().filter_map(|f| of(f)).filter(here).collect(),
+            Some((files, _)) => files.iter().filter_map(|f| of(f)).filter(here).collect(),
             None => all.iter().filter(here).collect(),
         };
         let place = |p: &&String| {
@@ -224,7 +238,11 @@ impl<'c> Check<'_, '_, 'c> {
             ProjectPlace { unit: data, sub }
         };
         let places: Vec<ProjectPlace> = dirs.iter().map(place).collect();
-        let done = places.is_empty().then(|| Done::of(RuleRun::NotDue));
+        let homeless = touched.and_then(|(_, there)| there.iter().find(|f| of(f).is_none()));
+        let done = places.is_empty().then(|| match homeless {
+            Some(file) => Done::skipped(Skip::NothingToRead(format!("no {manifest} is above {file}"))),
+            None => Done::of(RuleRun::NotDue),
+        });
         (Places::Projects(places), done)
     }
 
@@ -359,6 +377,7 @@ impl<'c> UnitJobs<'_, 'c> {
                 reported: None,
                 shared: None,
                 places: job.places,
+                wanted: job.wanted,
             },
             done,
             unit: self.ru.unit,
@@ -385,6 +404,7 @@ struct KindJob<'c> {
     done: Option<Done>,
     on_branch: bool,
     places: Places,
+    wanted: bool,
 }
 
 impl<'c> KindJob<'c> {
@@ -394,6 +414,6 @@ impl<'c> KindJob<'c> {
     }
 
     fn of(work: Work<'c>, files: Vec<String>, done: Option<Done>) -> KindJob<'c> {
-        KindJob { work, files, done, on_branch: false, places: Places::unit() }
+        KindJob { work, files, done, on_branch: false, places: Places::unit(), wanted: false }
     }
 }

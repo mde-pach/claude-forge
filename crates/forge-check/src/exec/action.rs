@@ -28,7 +28,7 @@ pub(crate) use self::fix::fix;
 pub(crate) enum Ended {
     /// It ran: findings read from its output (or answered), and its exit status.
     Read(Readout),
-    /// It had no file to read: nothing applies, so it passes (06.71).
+    /// It had no file to read, so it did not run (06.71).
     NothingToRead,
     /// It did not judge.
     Skipped(Skip),

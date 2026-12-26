@@ -2,13 +2,14 @@
 
 use std::time::Duration;
 
+use forge_core::glob::Glob;
 use forge_core::output::{Finding, Note, NoteKind, Severity};
 use forge_packs::model::items::{Action, RunCheck};
 use forge_sdk::action::Attribution;
 
 use super::{Ended, Reading, Readout, perform, restore, rewritten, snapshot};
 use crate::exec::{ActionMode, Done, Exec, Job, Voice};
-use crate::outcome::{Candidate, Origin, Ran, RuleRun};
+use crate::outcome::{Candidate, Origin, Ran, RuleRun, Skip};
 use crate::policy::{ByFile, PhaseTraits, Rewrites, traits};
 
 /// The excerpt of an output: its first non-empty lines, at most `lines` (08.47).
@@ -51,8 +52,9 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
     }
     done.notes = performed.notes;
     done.run = match performed.ended {
-        Ended::NothingToRead if candidates.is_empty() => RuleRun::Ran(Ran::Clean),
-        Ended::NothingToRead => RuleRun::Ran(Ran::Found(candidates)),
+        Ended::NothingToRead if !candidates.is_empty() => RuleRun::Ran(Ran::Found(candidates)),
+        Ended::NothingToRead if job.wanted => RuleRun::Skipped(Skip::NothingToRead(nothing_to_read(exec, action))),
+        Ended::NothingToRead => RuleRun::NotDue,
         Ended::Skipped(skip) => RuleRun::Skipped(skip),
         Ended::Failed(note) => RuleRun::Ran(Ran::Failed(note)),
         Ended::TimedOut { after, output } => {
@@ -63,6 +65,15 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
         Ended::Read(r) => judge.read(&mut done, candidates, r),
     };
     done
+}
+
+/// Which files `action`, an operation, reads, none of them in the change (06.71).
+fn nothing_to_read(exec: &Exec<'_>, action: &Action) -> String {
+    let Action::Tool { tool, op, .. } = action else { return "the change holds no file it reads".to_owned() };
+    let decl = exec.tools.spec(tool).and_then(|t| t.operations.get(op));
+    let reads: Vec<&str> = decl.iter().flat_map(|op| &op.reads).map(Glob::as_str).collect();
+    let what = if reads.is_empty() { "the rule's files".to_owned() } else { reads.join(", ") };
+    format!("{tool}/{op} reads {what}, and the change holds none")
 }
 
 /// What a `run` enforcement's action gave, judged.

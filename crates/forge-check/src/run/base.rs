@@ -159,6 +159,8 @@ impl<'c> Check<'_, '_, 'c> {
         let Work::Run { check, mode, .. } = job.work else {
             return Err("it is not a run".to_owned());
         };
+        // with none of its files there, the base says so, as distinct from a run stopped first
+        let job = &Job { wanted: true, ..job.clone() };
         // 06.156: an operation a running server serves is asked again with the base's texts, not run on a copy;
         // when its server does not answer, the copy is run after all
         if shown(exec, mode, check, change) {
@@ -193,6 +195,7 @@ fn rerun_in_place(exec: &Exec<'_>, change: &crate::change::Change, job: &Job<'_>
         return Some(Err(format!("{}: {e}", empty.display())));
     }
     let at_base = Exec { in_place: Some(&empty), ..exec.clone() };
+    let job = &Job { wanted: true, ..job.clone() };
     Some(comparable(exec::run(&at_base, job), job))
 }
 
@@ -201,6 +204,8 @@ fn rerun_in_place(exec: &Exec<'_>, change: &crate::change::Change, job: &Job<'_>
 fn comparable(before: Done, job: &Job<'_>) -> Result<Done, String> {
     match &before.run {
         RuleRun::NotDue => Err("the run was stopped first".to_owned()),
+        // the base has none of the files it reads: it had no finding
+        RuleRun::Skipped(Skip::NothingToRead(_)) => Ok(Done::of(RuleRun::Ran(Ran::Clean))),
         RuleRun::Skipped(skip) => Err(skip.note(&job.rule.id).text),
         RuleRun::Ran(Ran::Failed(note)) => Err(note.text.clone()),
         // one that stopped at its timeout read nothing to compare

@@ -77,9 +77,13 @@ fn enforced(r: &RunResult) -> BTreeMap<String, Option<String>> {
     for rec in &r.rule_runs {
         let why = match &rec.run {
             RuleRun::NotDue | RuleRun::NotApplicable => continue,
-            RuleRun::Skipped(Skip::ByAction(_) | Skip::BudgetSpent(_) | Skip::Unserved(_) | Skip::Unmet(None)) => {
-                continue;
-            }
+            RuleRun::Skipped(
+                Skip::ByAction(_)
+                | Skip::NothingToRead(_)
+                | Skip::BudgetSpent(_)
+                | Skip::Unserved(_)
+                | Skip::Unmet(None),
+            ) => continue,
             RuleRun::Skipped(skip) => Some(skip.note(&rec.rule).text),
             RuleRun::Ran(_) => rec.notes.iter().find(|n| n.kind == NoteKind::ForgeFailure).map(|n| n.text.clone()),
         };

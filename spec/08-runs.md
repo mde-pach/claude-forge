@@ -149,7 +149,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   makes it due. A `settings` or `files` enforcement is due when its scope holds a changed file, there or deleted (a
   deleted file lost its settings); a pattern when it holds one there, a ratchet's deleted ones too. In the full report,
   every enforcement is due, a `run`, `settings` or `files` one even where its scope holds no file. What reads only the
-  files it is given (a pattern, a fix, a files action) does not run without one, in the full report too: it passed
+  files it is given (a pattern, a fix, a files action, an operation reading files, 06.71) does not run without one, in the full report too: it passed
   nothing (08.32).
 - **08.23** In a change, a due `run` enforcement with `on_files` runs it on its changed files in scope (plus
   changed `config_files`), mapped through `files_via` when given; otherwise it runs its whole action.
@@ -195,7 +195,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   every enforcement is not applicable is listed with the note `not applicable to the whole project: it holds what a
   change does, against what was there before` (kind `not-applicable`).
 - **08.29** A rule run is `skipped`, never failing, with its note, when: its tool is unavailable (the reason's note,
-  06.29); its rule's machine-fact `when` does not hold (04.12); the budget ran out (`not
+  06.29); a change it is due for holds files, none of them one its operation reads (`not checked: <tool>/<op> reads
+  *.sql, and the change holds none`; nothing after an edit, or when the change only deleted files); its rule's machine-fact `when` does not hold (04.12); the budget ran out (`not
   checked: the run's time budget ran out after <n>s, before this check finished`); its action could not start (`not
   checked: the check could not start (<why>)`); its pattern does not compile (the `forge-failure` note `not checked:
   <why>`: Forge could not check it); the type service cannot answer its
