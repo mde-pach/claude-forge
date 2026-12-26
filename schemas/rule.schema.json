@@ -58,12 +58,13 @@
     "fix": {
       "anyOf": [
         {
-          "$ref": "#/$defs/Fix"
+          "$ref": "#/$defs/Action"
         },
         {
           "type": "null"
         }
-      ]
+      ],
+      "description": "The action that repairs what the rule finds."
     },
     "hint": {
       "type": [
@@ -2759,23 +2760,9 @@
       },
       "description": "The related files of a file: path templates, or the set's files sharing a template's value."
     },
-    "Fix": {
+    "Action": {
       "type": "object",
-      "unevaluatedProperties": false,
-      "dependentRequired": {
-        "args": [
-          "run"
-        ],
-        "codes": [
-          "run"
-        ],
-        "with": [
-          "run"
-        ],
-        "tools": [
-          "shell"
-        ]
-      },
+      "additionalProperties": false,
       "properties": {
         "run": {
           "type": [
@@ -2831,16 +2818,9 @@
             "type": "string"
           },
           "description": "Beside `shell`: the tools on its PATH."
-        },
-        "reports": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "What it finds is the rule's lint result after an edit."
         }
       },
-      "description": "The action that repairs what the rule finds.",
+      "description": "What a run or a fix does: `run` or `shell`, and what says more of it.",
       "oneOf": [
         {
           "required": [
@@ -2852,7 +2832,21 @@
             "shell"
           ]
         }
-      ]
+      ],
+      "dependentRequired": {
+        "args": [
+          "run"
+        ],
+        "codes": [
+          "run"
+        ],
+        "with": [
+          "run"
+        ],
+        "tools": [
+          "shell"
+        ]
+      }
     },
     "RuleTests": {
       "type": "object",

@@ -622,7 +622,8 @@ impl Step {
 pub struct Fix {
     /// What applies it.
     pub apply: Action,
-    /// Its result is the rule's lint result after an edit (`reports: true`, 04.81).
+    /// Its result is the rule's lint result after an edit: its operation has `findings`, and the rule's lint on files is
+    /// the same tool's (04.81).
     pub reports: bool,
 }
 

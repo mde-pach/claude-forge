@@ -978,20 +978,6 @@ fn s04_72_a_function_names_an_engine_function() {
 // ----- 04: fixes and tests -----
 
 #[test]
-fn s04_81_reports_needs_a_lint_files_action() {
-    let p = Load::new();
-    p.pack(&Pack::new("acme").rule(
-        "marks",
-        json!({
-            "description": "No MARK.",
-            "enforce": [{"shell": "true", "phase": "test"}],
-            "fix": {"shell": SED_FIX, "reports": true},
-            "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]},
-        }),
-    ));
-    p.assert_refused_at("acme/rules/marks.yaml", "/fix");
-}
-#[test]
 fn s04_82_tests_are_required_but_for_tool_only_rules() {
     let p = Load::new();
     let mut rule = marker_rule();

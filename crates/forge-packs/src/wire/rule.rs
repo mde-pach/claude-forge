@@ -34,7 +34,8 @@ pub(crate) struct RuleFile {
     /// How the rule is checked; at least one.
     #[schemars(length(min = 1))]
     pub(crate) enforce: Vec<Enforcement>,
-    pub(crate) fix: Option<Fix>,
+    /// The action that repairs what the rule finds.
+    pub(crate) fix: Option<Action>,
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub(crate) hint: Option<String>,
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
@@ -309,16 +310,6 @@ pub(crate) enum FindingCodes {
 #[serde(rename_all = "lowercase")]
 pub(crate) enum NewFile {
     Advice,
-}
-
-/// The action that repairs what the rule finds.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[schemars(deny_unknown_fields)]
-pub(crate) struct Fix {
-    #[serde(flatten, deserialize_with = "crate::fields::flat")]
-    pub(crate) action: Action,
-    /// What it finds is the rule's lint result after an edit.
-    pub(crate) reports: Option<True>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

@@ -314,7 +314,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   (Forge's own code) and `shell` (a shell command), what it takes beside it: `args`, `codes`, `only_new` and
   `new_file` are of a tool's operation, `with` of Forge's own code, `tools` of a shell command; one beside another is
   refused at load, and so is one that does nothing where the action stands: a `fix` has no `only_new` nor `new_file`,
-  and `codes` only where its operation is told them (`prepares`, 06.72) or it `reports`; `format_stdin` is a tool's operation that `formats`
+  and `codes` only where its operation is told them (`prepares`, 06.72) or its result is the lint's (04.81); `format_stdin` is a tool's operation that `formats`
   (06.148), with nothing beside it, or a shell command.
 - **04.69** An `on_files` action must be able to receive files: an operation whose definition takes files, Forge's own
   code (files are in its request), or a shell command holding `{files}`; otherwise refused at load.
@@ -378,8 +378,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   enforcements in every run that applies fixes.
 - **04.80** After applying a fix that changed a file, the agent reads the advice `Forge applied <codes> to <files>.`
   (the codes the fix's output names, 06.81, else `safe fixes`).
-- **04.81** `reports: true` (needs a `lint` run enforcement with `on_files`) makes the fix's result the
-  rule's lint result in an after-edit run, what is new taken as that `on_files` takes it (`only_new`, `new_file`); the files action is run only for a file the fix was not given or that was
+- **04.81** A fix whose operation has `findings` (chapter 06), in a rule whose first `lint` run enforcement with
+  `on_files` runs there an operation of the same tool: in an after-edit run the fix's result is that enforcement's, what is new taken as that `on_files` takes it (`only_new`, `new_file`); the files action is run only for a file the fix was not given or that was
   written since.
 
 #### Tests
@@ -845,7 +845,6 @@ order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `
 | Field | Meaning |
 |---|---|
 | the action | its fields (Actions), required |
-| `reports` | `true` |
 
 ### `tests`
 
