@@ -11,9 +11,6 @@ enforce:
             - within: {from: '^__all__[ \t]*(:[^=]*)?\+?=', through: '[\])]'}
               pattern: '["'']([A-Za-z_][A-Za-z0-9_]*)["'']'
             - pattern: '^(?:(?:async[ \t]+)?def|class)[ \t]+([A-Za-z][A-Za-z0-9_]*)'
-          # those the module did not have, private ones included
-          new: true
-          known: ['^(?:(?:async[ \t]+)?def|class)[ \t]+([A-Za-z_][A-Za-z0-9_]*)']
         related: {files: ["**/*.pyi"], same: "{module}"}
         package: [__init__.py, __init__.pyi]
       says: "The stub {related} does not have {missing}, new in {file}; add it there too."

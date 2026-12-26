@@ -7,7 +7,7 @@ use forge_packs::model::files::{CopyOf, Forbade, Forbidden, Placement};
 
 use forge_core::relpath::{ancestors, under};
 
-use super::sets::{Sel, dir_of, join, matches, name_of};
+use super::sets::{Sel, dir_of, join, name_of};
 use super::{Said, Tree};
 
 /// Files that do not belong in the change (04.62): each finding with the file it judged (its attribution), a path
@@ -63,8 +63,8 @@ impl Check<'_, '_> {
     }
 
     /// The set's files: changed ones (every project file in the full report), without `files` the rule's files;
-    /// and those asked because a `depends_on` file changed, each with that file (the change's finding,
-    /// attributed to it).
+    /// and those whose `unignored_sibling` a changed `.gitignore` may no longer ignore, each with that file (the
+    /// change's finding, attributed to it).
     fn domain(&self) -> (BTreeSet<String>, BTreeMap<String, String>) {
         let tree = self.tree;
         let mut domain: BTreeSet<String> = match (self.t.files.is_some(), tree.whole()) {
@@ -72,12 +72,12 @@ impl Check<'_, '_> {
             (true, true) => self.project.iter().cloned().collect(),
             (true, false) => tree.existing().into_iter().collect(),
         };
-        let Some(depends_on) = self.t.depends_on.as_ref().filter(|_| !tree.whole()) else {
+        if self.t.unignored_sibling.is_none() || tree.whole() {
             return (domain, BTreeMap::new());
-        };
-        // A changed file of `depends_on` holds for its own directory and below: the set's files there are asked.
-        let dirs: Vec<&String> = tree.changed().iter().filter(|f| matches(tree, depends_on, f)).collect();
-        let asked_by = |f: &String| dirs.iter().find(|dep| under(dir_of(dep), f)).map(|dep| (*dep).clone());
+        }
+        // An ignore file holds for its own directory and below: the set's files there are asked.
+        let ignores: Vec<&String> = tree.changed().iter().filter(|f| name_of(f) == ".gitignore").collect();
+        let asked_by = |f: &String| ignores.iter().find(|i| under(dir_of(i), f)).map(|i| (*i).clone());
         let asked: BTreeMap<String, String> = self
             .project
             .iter()
@@ -113,9 +113,12 @@ impl Check<'_, '_> {
         (original != f && self.tree.exists(&original)).then_some(original)
     }
 
-    /// Where a finding is placed (`at`, 04.62): the file, the shallowest directory wholly of the set or holding a
-    /// marker, or a sibling path not ignored; `None`: nowhere.
+    /// Where a finding is placed (04.62): the `unignored_sibling`, else as `at` says, the file, or the shallowest
+    /// directory wholly of the set or holding a marker; `None`: nowhere.
     fn at(&self, f: &str) -> Option<String> {
+        if let Some(name) = &self.t.unignored_sibling {
+            return join(dir_of(f), name.as_str()).filter(|sib| !self.tree.ignored(sib));
+        }
         let whole = |d: &&str| self.project.iter().filter(|p| under(d, p)).all(|p| self.has(p));
         // the directories above `f`, shallowest first, the repository root aside
         let dirs = || ancestors(dir_of(f)).filter(|d| !d.is_empty()).collect::<Vec<_>>().into_iter().rev();
@@ -126,7 +129,6 @@ impl Check<'_, '_> {
                 let marked = |d: &&str| marker.iter().filter_map(|m| join(d, m.as_str())).any(|m| self.tree.exists(&m));
                 dirs().find(marked).map(|d| format!("{d}/"))
             }
-            Some(Placement::Sibling(name)) => join(dir_of(f), name.as_str()).filter(|sib| !self.tree.ignored(sib)),
         }
     }
 }

@@ -2692,15 +2692,12 @@
           ],
           "description": "Where a finding is placed; absent: at the file."
         },
-        "depends_on": {
+        "unignored_sibling": {
           "type": [
-            "array",
+            "string",
             "null"
           ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Files whose change asks the set's files below their directory."
+          "description": "A name beside each file, which git does not ignore: the finding is there."
         }
       },
       "description": "`forbidden` (04.62)."
@@ -2746,19 +2743,6 @@
           ],
           "additionalProperties": false,
           "description": "The shallowest directory holding one of these files."
-        },
-        {
-          "type": "object",
-          "properties": {
-            "sibling": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "sibling"
-          ],
-          "additionalProperties": false,
-          "description": "The sibling of this name, where git does not ignore it."
         }
       ],
       "description": "Where a `forbidden` finding is placed (04.62)."
@@ -2776,16 +2760,6 @@
             "type": "string"
           },
           "description": "Globs and `@role`s; absent: the rule's files."
-        },
-        "named": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Name globs."
         },
         "names": {
           "$ref": "#/$defs/Names",
@@ -2811,20 +2785,6 @@
             "null"
           ],
           "description": "The file's mention its related files hold, instead of its names."
-        },
-        "established": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "The mention is asked only where the first related file names another file of the set."
-        },
-        "comments": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Comment lines of the related files left out."
         }
       },
       "required": [
@@ -2844,23 +2804,6 @@
           },
           "description": "The sources, the first that applies read.",
           "minItems": 1
-        },
-        "new": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Only names the base did not have."
-        },
-        "known": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Patterns of names the base had."
         }
       },
       "required": [

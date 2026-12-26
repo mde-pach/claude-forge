@@ -257,8 +257,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   (`{pattern, lines}`); `compare` says what counts as a change: `skip` patterns, `comments: true` (lines that are only
   a comment in the file's language, 03.58), `blocks` (`from` … `through`/`until`/
   `balance`, one of them), `indent`, `only`; two texts read alike are no change. A `files` list with no entry that adds
-  files is refused at load, and so is a pattern where one path is read: a group's `nearest`, `at`'s `marker` and
-  `sibling`, `related`'s `package`, a file of `first_existing` and the `file` of `be_in_range_of` and
+  files is refused at load, and so is a pattern where one path is read: a group's `nearest`, `at`'s `marker`,
+  `unignored_sibling`, `related`'s `package`, a file of `first_existing` and the `file` of `be_in_range_of` and
   `listed_in`.
 - **04.58** `pair` with `needs`: each changed file of `changed` (deleted ones with `deleted: true`) needs a changed
   file in each `needs` set (a `/` glob is asked of the whole repository's change; `added: true`: created; `key`: that key's value differs from the base's; `any`: one of
@@ -280,15 +280,17 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.62** `forbidden`: each changed file of `files` (each project file in the full report) is a finding, narrowed
   by `content`, `attribute` (git sets it; `!` before it: git does not), `added` (created by the change), `size_over`
   (bytes: a file over it, or taken past it), `copy_of: {pattern, original}` (its name matches `pattern` and the file
-  `original` renders exists, `{original}` in texts); `at` places the finding: `at: {marker: [file name]}` and
-  `at: directory` at the shallowest directory concerned (`<dir>/`), `at: {sibling: <name>}` at the sibling git does
-  not ignore; `depends_on` asks every file of the set in a changed file's directory and below.
-- **04.63** `related`: each changed file of `files` narrowed by `named` declares names (`names.first`: sources tried
-  in order, a `pattern` or a `within` block with `has`; `new: true` only names the base copy lacked); its related
+  `original` renders exists, `{original}` in texts), `unignored_sibling: <name>` (git does not ignore the path of that
+  name beside it: the finding is there; a changed `.gitignore` asks every file of the set in its directory and below).
+  `at` places the finding at the shallowest directory concerned (`<dir>/`): `at: {marker: [file name]}` the one holding
+  one of these files, `at: directory` the one all of whose files are of the set; it is refused with
+  `unignored_sibling`.
+- **04.63** `related`: each changed file of `files` declares names (`names.first`: sources tried in order, a `pattern`
+  or a `within` block with `has`), those its base copy had by any source left out; its related
   files (`templates` with `{file}`, `{dir}`, `{name}`, `{stem}`, `{module}`, or project `files` whose `same` template
   reads alike) must name each as a whole word (a `$` before it is not part of it), or, with `mention`, name the file's
-  template; `established: true` asks only where the
-  convention is in use; `comments: true` ignores comment lines. Without `mention`, each related file that lacks
+  template, asked only where the first related file names another file of the set beside it that declares names; their
+  comment lines (03.58) are not read. Without `mention`, each related file that lacks
   some of the names is one finding with no location, `says` taking `{file}`, `{dir}`, `{stem}`, `{related}` (the
   related file's repository path) and `{missing}` (the names it lacks, in declaration order, joined by `, `); with
   `mention`, each name of a file whose first related file does not name the file's template is one finding at
@@ -790,8 +792,8 @@ enforce:
 | common | `says` (required, the finding's text), `phase` (default `lint`), `base` (`change` \| `branch`) |
 | `pair` | `changed: <set>`, `needs: [<set>]`, `if: [<set>]`, `group: {nearest, unless?}`, `companion: {first: [template], line: regex, unmatched: text}`, `report: each \| once` |
 | `immutable` | the file set fields |
-| `forbidden` | `files`, `content`, `attribute`, `added: true`, `size_over` (bytes), `copy_of: {pattern, original}`, `at: directory \| {marker: [file name]} \| {sibling: name}`, `depends_on: [glob]` |
-| `related` | `files`, `named: [glob]`, `names: {first: [{pattern?, within?: <block>, has?}], new?: true, known?: [name]}` (required), `related: {templates?: [template], files?: [glob], same?: template}` (required), `package: [file name]`, `mention`, `established: true`, `comments: true` |
+| `forbidden` | `files`, `content`, `attribute`, `added: true`, `size_over` (bytes), `copy_of: {pattern, original}`, `unignored_sibling: name`, `at: directory \| {marker: [file name]}` |
+| `related` | `files`, `names: {first: [{pattern?, within?: <block>, has?}]}` (required), `related: {templates?: [template], files?: [glob], same?: template}` (required), `package: [file name]`, `mention` |
 
 Text placeholders, per form: `pair` `{file}` (per file), `{dir}` and `{value}` (per group), `{files}` and `{groups}`
 (`report: once`), `{if}` (04.60), `companion.unmatched` `{file}`, `{companion}` (04.59); `immutable` `{file}`,
