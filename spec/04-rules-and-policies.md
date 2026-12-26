@@ -471,7 +471,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   command names as a word is an entry on that command's to judge. A path matches as written or once its symbolic links are
   followed. A rule without a path covers every such call (`Grep` and `Glob` alone: their own tool). Paths are
   gitignore-style (`*`, `?` stop at `/`, `**` crosses), `~/…` under home, `//…` absolute, `**/…` at any depth, anything
-  else relative to the project root; `@<role>`, the project's files of a role, one that is loaded and not with
+  else relative to the project root; `@<role>`, the files of a role, outside the project those its patterns at any depth (`**/…`) hold, one that is loaded and not with
   `via: settings`, since Claude Code knows no role: both are refused at load. A rule that is neither `Tool` nor `Tool(specifier)`, or whose path pattern does not
   compile, is refused at load.
 - **04.97** A tool server's calls are matched on the paths its `path_inputs` name (a path or a list of them; a

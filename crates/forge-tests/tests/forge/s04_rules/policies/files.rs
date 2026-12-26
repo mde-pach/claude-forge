@@ -142,20 +142,25 @@ fn s04_96_c_an_entry_on_files_covers_what_a_call_certainly_does_to_the_file() {
 #[test]
 fn s04_96_e_an_entry_on_a_role_covers_its_files() {
     let reason = "make writes the locks.";
-    let p = ready(&[Pack::new("acme").role("lock", json!({"description": "Locks", "files": ["**/*.lock"]})).policy(
-        "lock",
-        json!({
-            "description": reason,
-            "deny": {"edit": ["@lock", "**/pins"]},
-            "tests": {"match": ["Edit(app.lock)", "Edit(pins)"], "no_match": ["Read(app.lock)", "Edit(app.txt)"]},
-        }),
-    )]);
+    let p = ready(&[Pack::new("acme")
+        .role("lock", json!({"description": "Locks", "files": ["**/*.lock", "gen/**"]}))
+        .policy(
+            "lock",
+            json!({
+                "description": reason,
+                "deny": {"edit": ["@lock", "**/pins"]},
+                "tests": {"match": ["Edit(app.lock)", "Edit(pins)"], "no_match": ["Read(app.lock)", "Edit(app.txt)"]},
+            }),
+        )]);
     let s = p.session();
     for line in ["echo x > sub/app.lock", "echo x > pins"] {
         s.pre_tool(&s.bash(line)).denies(reason);
     }
     s.pre_tool(&s.write("app.lock", "x")).denies(reason);
     s.pre_tool(&s.write("app.txt", "x")).not_refused();
+    // another checkout's: a pattern at any depth holds outside the project, one from its root does not
+    s.pre_tool(&s.bash("echo x > /elsewhere/app.lock")).denies(reason);
+    s.pre_tool(&s.bash("echo x > /gen/x")).not_refused();
 }
 
 /// What a command's model says it writes is a file it edits, as a redirection's target is; the files it reads or moves

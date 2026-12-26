@@ -60,7 +60,8 @@ fn covers_file(tool: FileTool, spec: &Spec, decision: Decision, act: &Act<'_>, c
         Spec::Any => act.touches().into_iter().any(does),
         Spec::Path(start, glob) => act.files.iter().any(|file| there(file, *start, glob)),
         Spec::Role(role) => act.files.iter().any(|file| {
-            let holds = |p: &Path| p.strip_prefix(ctx.root).is_ok_and(|rel| ctx.world.has_role(&text(rel), role));
+            // outside the project, by its absolute path: a pattern at any depth holds there
+            let holds = |p: &Path| ctx.world.has_role(&text(p.strip_prefix(ctx.root).unwrap_or(p)), role);
             file.named == Named::File && does(file.touch) && file.places.iter().any(|p| holds(p))
         }),
         Spec::Prefix(_) | Spec::Exact(_) => false,
