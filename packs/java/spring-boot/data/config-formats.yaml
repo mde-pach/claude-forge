@@ -1,0 +1,2 @@
+# a line per key, as Spring Boot reads it (docs.spring.io/spring-boot/reference/features/external-config.html)
+"*.properties": kv-lines

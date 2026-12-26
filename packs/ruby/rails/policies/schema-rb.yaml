@@ -1,0 +1,29 @@
+description: "Rails writes db/schema.rb from the database; it is never edited. Write a migration (bin/rails generate migration AddXToY) and run bin/rails db:migrate, which updates the file; on a merge conflict there, run it again."
+let:
+  # db/<name>_schema.rb: another database than the primary one (guides.rubyonrails.org/active_record_multiple_databases.html)
+  schema: '(^|/)db/(\w+_)?schema\.rb$'
+deny:
+  - edit: ['**/db/schema.rb', '**/db/*_schema.rb']
+  # what `edit` does not see: a command that changes in place the file it reads
+  - {command: '{sed,perl} {-i,--in-place}', word: '{schema}'}
+  - '{tee,truncate} ** re:{schema}'
+tests:
+  match:
+    - "Edit(db/schema.rb)"
+    - "Write(backend/db/schema.rb)"
+    - "Edit(db/animals_schema.rb)"
+    - "sed -i '' 's/t.string \"name\"/t.string \"nickname\"/' db/schema.rb"
+    - "perl -pi -e 's/a/b/' db/schema.rb"
+    - "cat new.rb > db/schema.rb"
+    - "echo x | tee -a db/schema.rb"
+  no_match:
+    - "Read(db/schema.rb)"
+    - "Write(db/migrate/20260101120000_add_nickname_to_users.rb)"
+    - "Edit(app/graphql/shop_schema.rb)"
+    - "sed -i 's/a/b/' app/graphql/shop_schema.rb"
+    - "bin/rails generate migration AddNicknameToUsers nickname:string"
+    - "bin/rails db:migrate"
+    - "bin/rails db:migrate && git add db/schema.rb"
+    - "git checkout --theirs db/schema.rb && bin/rails db:migrate"
+    - "grep -n nickname db/schema.rb"
+    - "sed -n '1,20p' db/schema.rb"

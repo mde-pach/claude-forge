@@ -1,0 +1,7 @@
+description: Spring Boot applications.
+when:
+  any:
+    - files: ["**/pom.xml"]
+      content: <groupId>org\.springframework\.boot</groupId>
+    - files: ["**/build.gradle", "**/build.gradle.kts", "**/libs.versions.toml"]
+      content: 'org\.springframework\.boot'

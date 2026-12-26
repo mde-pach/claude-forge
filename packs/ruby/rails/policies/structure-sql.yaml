@@ -1,0 +1,17 @@
+description: "Rails writes db/structure.sql from the database; it is never edited. Write a migration (bin/rails generate migration AddXToY) and run bin/rails db:migrate, which updates the file; on a merge conflict there, run it again."
+# elsewhere a structure.sql is an ordinary file
+when:
+  any:
+    - files: ["**/config/application.rb", "**/config/environments/*.rb", "**/config/initializers/*.rb"]
+      content: '^[^#]*\bschema_format\s*=\s*:sql\b'
+    - files: ["**/config/database.yml"]
+      content: '^\s*schema_format:\s*:?["'']?sql\b'
+let:
+  structure: '(^|/)db/(\w+_)?structure\.sql$'
+deny:
+  - edit: ['**/db/structure.sql', '**/db/*_structure.sql']
+  - {command: '{sed,perl} {-i,--in-place}', word: '{structure}'}
+  - '{tee,truncate} ** re:{structure}'
+tests:
+  match: ["Edit(db/structure.sql)", "Edit(db/animals_structure.sql)", "sed -i 's/a/b/' db/structure.sql"]
+  no_match: ["Read(db/structure.sql)", "bin/rails db:migrate", "Edit(sql/structure.sql)"]

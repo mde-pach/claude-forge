@@ -1,0 +1,10 @@
+# GitHub's CLI (cli.github.com/manual; gh 2.108.0): the options that take a value where a policy reads its words
+options: {<value>: [-R, --repo, --hostname]}
+subcommands:
+  - names: [pr merge]
+    options: {<value>: [-A, --author-email, -b, --body, -F, --body-file, --match-head-commit, -t, --subject], no-op: [--help]}
+  - names: [api]
+    options:
+      <value>:
+        [--cache, -F, --field, -H, --header, --input, -q, --jq, -X, --method, -p, --preview, -f, --raw-field, -t,
+         --template]

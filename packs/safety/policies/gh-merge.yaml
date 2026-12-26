@@ -1,0 +1,37 @@
+description: "Merging a pull request (gh pr merge, --auto included, or the API's merge) changes the shared branch: the user confirms it."
+review: "Did the user ask for this very pull request to be merged?"
+ask:
+  - {command: gh pr merge, without: [--disable-auto, --help]}
+  # the REST API's merge and merge-async (docs.github.com/en/rest/pulls/pulls)
+  - gh api {-X,--method}=re:^(?i:put)$ re:(^|/)pulls/[^/]+/merge(-async)?/?$
+  # GraphQL's three (docs.github.com/en/graphql/reference/mutations)
+  - {command: gh api graphql, word_or_stdin: '\b(mergePullRequest|enqueuePullRequest|enablePullRequestAutoMerge)\b'}
+tests:
+  match:
+    - "gh pr merge"
+    - "gh pr merge 42 --squash --delete-branch"
+    - "gh pr merge 42 --auto -m"
+    - "gh pr merge https://github.com/acme/shop/pull/42 -r"
+    - "gh pr -R acme/shop merge 42"
+    - "gh pr merge 42 -s --body --disable-auto"
+    - "cd shop && gh pr merge 42 -s"
+    - "bash -c 'gh pr merge 42 -s'"
+    - "gh api -X PUT repos/acme/shop/pulls/42/merge"
+    - "gh api -XPUT /repos/acme/shop/pulls/42/merge -f merge_method=squash"
+    - "gh api repos/{owner}/{repo}/pulls/42/merge-async --method=put"
+    - "gh api https://api.github.com/repos/acme/shop/pulls/42/merge --method PUT"
+    - "gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: \"PR_1\"}) { clientMutationId } }'"
+  no_match:
+    - "gh pr merge 42 --disable-auto"
+    - "gh pr merge --help"
+    - "gh pr view 42 --json mergeable"
+    - "gh pr checks 42"
+    - "gh pr create --title merge --body 'gh pr merge'"
+    - "gh pr list --search merge"
+    - "git merge feature"
+    - "echo \"gh pr merge\""
+    - "git commit -m 'gh pr merge 42'"
+    # GET says whether it is merged
+    - "gh api repos/acme/shop/pulls/42/merge"
+    - "gh api -X PUT repos/acme/shop/pulls/42/update-branch"
+    - "gh api graphql -f query='query { viewer { login } }'"

@@ -1,0 +1,66 @@
+description: "Hibernate does not change the schema at startup (spring.jpa.hibernate.ddl-auto update, create or create-drop) in the application's main configuration: Flyway or Liquibase does, with a migration; ddl-auto is validate or none."
+# create-drop and update are the tutorials' way without a migration tool; beside one, two things write the schema
+when:
+  any:
+    - files: ["**/pom.xml"]
+      content: <artifactId>(spring-boot-starter-)?(flyway|liquibase)
+    - files: ["**/build.gradle", "**/build.gradle.kts", "**/libs.versions.toml"]
+      content: 'flyway-core|liquibase-core|spring-boot-starter-(flyway|liquibase)'
+enforce:
+  - settings: ["**/src/main/resources/**/application*.properties", "**/src/main/resources/**/application*.yml", "**/src/main/resources/**/application*.yaml"]
+    check:
+      - key:
+          # in kebab, camel or underscore case; a .properties file's key is one name, and a YAML file may join any of its
+          # levels with dots
+          - 'spring.jpa.hibernate."re:^ddl(-a|_a|A)uto$"'
+          - 'spring.jpa."re:^hibernate\.ddl(-a|_a|A)uto$"'
+          - 'spring."jpa.hibernate"."re:^ddl(-a|_a|A)uto$"'
+          - 'spring."re:^jpa\.hibernate\.ddl(-a|_a|A)uto$"'
+          - '"spring.jpa".hibernate."re:^ddl(-a|_a|A)uto$"'
+          - '"spring.jpa"."re:^hibernate\.ddl(-a|_a|A)uto$"'
+          - '"spring.jpa.hibernate"."re:^ddl(-a|_a|A)uto$"'
+          - '"re:^spring\.jpa\.hibernate\.ddl(-a|_a|A)uto$"'
+          # Hibernate's own name, which wins over ddl-auto
+          - spring.jpa.properties.hibernate.hbm2ddl.auto
+          - spring.jpa.properties.hibernate."hbm2ddl.auto"
+          - spring.jpa.properties."hibernate.hbm2ddl.auto"
+          - spring.jpa."properties.hibernate.hbm2ddl.auto"
+          - '"spring.jpa.properties"."hibernate.hbm2ddl.auto"'
+          - '"spring.jpa.properties.hibernate"."hbm2ddl.auto"'
+          - '"spring.jpa.properties.hibernate.hbm2ddl.auto"'
+        # `${DDL_AUTO:validate}` is its default, `${DDL_AUTO}` the machine's to say
+        must: {matches: '^(none|validate|\$\{[^:}]+(:(none|validate)?)?\})$'}
+        missing: allowed
+        says: "{key} is {value}; set it to validate or none and write a migration"
+tests:
+  match:
+    - head: {pom.xml: "<project>\n  <parent>\n    <groupId>org.springframework.boot</groupId>\n  </parent>\n  <dependencies>\n    <dependency>\n      <groupId>org.flywaydb</groupId>\n      <artifactId>flyway-core</artifactId>\n    </dependency>\n  </dependencies>\n</project>\n"}
+      files: {src/main/resources/application-prod.properties: "spring.jpa.hibernate.ddl-auto=update\n"}
+    - head: {pom.xml: "<project>\n  <parent>\n    <groupId>org.springframework.boot</groupId>\n  </parent>\n  <dependencies>\n    <dependency>\n      <groupId>org.flywaydb</groupId>\n      <artifactId>flyway-core</artifactId>\n    </dependency>\n  </dependencies>\n</project>\n"}
+      files: {src/main/resources/application.yml: "spring:\n  jpa:\n    hibernate:\n      ddl-auto: create\n"}
+    - head: {pom.xml: "<project>\n  <parent>\n    <groupId>org.springframework.boot</groupId>\n  </parent>\n  <dependencies>\n    <dependency>\n      <groupId>org.flywaydb</groupId>\n      <artifactId>flyway-core</artifactId>\n    </dependency>\n  </dependencies>\n</project>\n"}
+      files: {src/main/resources/application.yml: "spring:\n  jpa:\n    hibernate.ddl-auto: \"create-drop\"\n"}
+    - head: {pom.xml: "<project>\n  <parent>\n    <groupId>org.springframework.boot</groupId>\n  </parent>\n  <dependencies>\n    <dependency>\n      <groupId>org.flywaydb</groupId>\n      <artifactId>flyway-core</artifactId>\n    </dependency>\n  </dependencies>\n</project>\n"}
+      files: {src/main/resources/application.yml: "spring:\n  application:\n    name: shop\n---\nspring:\n  config.activate.on-profile: prod\n  jpa:\n    hibernate:\n      ddl-auto: update\n"}
+    - head: {pom.xml: "<project>\n  <parent>\n    <groupId>org.springframework.boot</groupId>\n  </parent>\n  <dependencies>\n    <dependency>\n      <groupId>org.flywaydb</groupId>\n      <artifactId>flyway-core</artifactId>\n    </dependency>\n  </dependencies>\n</project>\n"}
+      files: {src/main/resources/application.properties: "spring.jpa.hibernate.ddlAuto = update\n"}
+    - head: {pom.xml: "<project>\n  <parent>\n    <groupId>org.springframework.boot</groupId>\n  </parent>\n  <dependencies>\n    <dependency>\n      <groupId>org.flywaydb</groupId>\n      <artifactId>flyway-core</artifactId>\n    </dependency>\n  </dependencies>\n</project>\n"}
+      files: {src/main/resources/application.properties: "spring.jpa.properties.hibernate.hbm2ddl.auto=create\n"}
+    - head: {pom.xml: "<project>\n  <parent>\n    <groupId>org.springframework.boot</groupId>\n  </parent>\n  <dependencies>\n    <dependency>\n      <groupId>org.flywaydb</groupId>\n      <artifactId>flyway-core</artifactId>\n    </dependency>\n  </dependencies>\n</project>\n"}
+      files: {src/main/resources/application.yml: "spring:\n  jpa:\n    properties:\n      hibernate.hbm2ddl.auto: update\n"}
+    - head: {pom.xml: "<project>\n  <parent>\n    <groupId>org.springframework.boot</groupId>\n  </parent>\n  <dependencies>\n    <dependency>\n      <groupId>org.flywaydb</groupId>\n      <artifactId>flyway-core</artifactId>\n    </dependency>\n  </dependencies>\n</project>\n"}
+      files: {backend/src/main/resources/application.yaml: "spring.jpa.hibernate.ddl-auto: ${DDL_AUTO:update}\n"}
+  no_match:
+    - head: {pom.xml: "<project>\n  <parent>\n    <groupId>org.springframework.boot</groupId>\n  </parent>\n  <dependencies>\n    <dependency>\n      <groupId>org.flywaydb</groupId>\n      <artifactId>flyway-core</artifactId>\n    </dependency>\n  </dependencies>\n</project>\n"}
+      files: {src/main/resources/application-prod.properties: "spring.jpa.hibernate.ddl-auto=validate\n"}
+    - head: {pom.xml: "<project>\n  <parent>\n    <groupId>org.springframework.boot</groupId>\n  </parent>\n  <dependencies>\n    <dependency>\n      <groupId>org.flywaydb</groupId>\n      <artifactId>flyway-core</artifactId>\n    </dependency>\n  </dependencies>\n</project>\n"}
+      files: {src/test/resources/application.properties: "spring.jpa.hibernate.ddl-auto=create-drop\n"}
+    - head: {pom.xml: "<project>\n  <parent>\n    <groupId>org.springframework.boot</groupId>\n  </parent>\n  <dependencies>\n    <dependency>\n      <groupId>org.flywaydb</groupId>\n      <artifactId>flyway-core</artifactId>\n    </dependency>\n  </dependencies>\n</project>\n"}
+      files: {src/main/resources/application.yml: "server:\n  port: 8080\n"}
+    - head: {pom.xml: "<project>\n  <parent>\n    <groupId>org.springframework.boot</groupId>\n  </parent>\n  <dependencies>\n    <dependency>\n      <groupId>org.flywaydb</groupId>\n      <artifactId>flyway-core</artifactId>\n    </dependency>\n  </dependencies>\n</project>\n"}
+      files: {src/main/resources/application.properties: "spring.jpa.hibernate.ddl-auto=${DDL_AUTO:validate}\n"}
+    - head: {pom.xml: "<project>\n  <parent>\n    <groupId>org.springframework.boot</groupId>\n  </parent>\n  <dependencies>\n    <dependency>\n      <groupId>org.flywaydb</groupId>\n      <artifactId>flyway-core</artifactId>\n    </dependency>\n  </dependencies>\n</project>\n"}
+      files: {src/main/resources/application.properties: "# spring.jpa.hibernate.ddl-auto=update\n"}
+    # what the base had
+    - head: {pom.xml: "<project>\n  <parent>\n    <groupId>org.springframework.boot</groupId>\n  </parent>\n  <dependencies>\n    <dependency>\n      <groupId>org.flywaydb</groupId>\n      <artifactId>flyway-core</artifactId>\n    </dependency>\n  </dependencies>\n</project>\n", src/main/resources/application.properties: "spring.jpa.hibernate.ddl-auto=update\n"}
+      files: {src/main/resources/application.properties: "spring.jpa.hibernate.ddl-auto=update\nserver.port=8080\n"}
