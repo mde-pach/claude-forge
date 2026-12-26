@@ -9,10 +9,14 @@
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-// The loader's YAML reader itself (one reader, spec 02.48), and the numbers it reads, without the rest of forge-core.
+// The loader's YAML reader itself (one reader, spec 02.48), and the numbers and the tree it reads, without the rest of
+// forge-core.
 #[path = "../forge-core/src/number.rs"]
 #[allow(dead_code, unreachable_pub, reason = "the build uses the parser only")]
 mod number;
+#[path = "../forge-core/src/tree.rs"]
+#[allow(dead_code, unreachable_pub, reason = "the build uses the parser only")]
+mod tree;
 #[path = "../forge-core/src/yaml.rs"]
 #[allow(dead_code, unreachable_pub, reason = "the build uses the parser only")]
 mod yaml;

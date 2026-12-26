@@ -2,86 +2,21 @@
 //! one positional parser: comments and commas are skipped by position, so text inside strings (`"a//b"`, `",}"`) is
 //! never touched. Every node keeps its byte span, so an editor can change one value and leave the rest as written.
 
-use serde_json::{Map, Value};
+use serde_json::Value;
 
-/// A parsed node with its byte span in the source.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Node {
-    /// `{…}`, members in source order (duplicates kept; the last one wins in [`Node::to_value`] and [`Node::get`]).
-    Object {
-        /// Offset of `{`.
-        start: usize,
-        /// Offset just after `}`.
-        end: usize,
-        /// The members.
-        members: Vec<Member>,
-    },
-    /// `[…]`.
-    Array {
-        /// Offset of `[`.
-        start: usize,
-        /// Offset just after `]`.
-        end: usize,
-        /// The items.
-        items: Vec<Node>,
-    },
-    /// A string, number, boolean or null.
-    Scalar {
-        /// Offset of its first byte.
-        start: usize,
-        /// Offset just after its last byte.
-        end: usize,
-        /// Its value.
-        value: Value,
-    },
-}
+use crate::tree::{self, Kind, Member};
 
-/// One `"key": value` of an object.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Member {
-    /// The key, unescaped.
-    pub key: String,
-    /// Offset of the key's opening quote.
-    pub key_start: usize,
-    /// The value.
-    pub value: Node,
-}
+/// A node of a JSONC text, and where it is.
+pub type Node = tree::Node<Value>;
 
 impl Node {
-    /// Offset of the node's first byte.
-    pub fn start(&self) -> usize {
-        match self {
-            Node::Object { start, .. } | Node::Array { start, .. } | Node::Scalar { start, .. } => *start,
-        }
-    }
-
-    /// Offset just after the node's last byte.
-    pub fn end(&self) -> usize {
-        match self {
-            Node::Object { end, .. } | Node::Array { end, .. } | Node::Scalar { end, .. } => *end,
-        }
-    }
-
     /// The node as a JSON value.
     pub fn to_value(&self) -> Value {
-        match self {
-            Node::Object { members, .. } => {
-                let mut m = Map::new();
-                for mem in members {
-                    m.insert(mem.key.clone(), mem.value.to_value());
-                }
-                Value::Object(m)
-            }
-            Node::Array { items, .. } => Value::Array(items.iter().map(Node::to_value).collect()),
-            Node::Scalar { value, .. } => value.clone(),
-        }
-    }
-
-    /// An object's member value (the last of that key); `None` for a missing key or a non-object.
-    pub fn get(&self, key: &str) -> Option<&Node> {
-        match self {
-            Node::Object { members, .. } => members.iter().rev().find(|m| m.key == key).map(|m| &m.value),
-            _ => None,
+        match &self.kind {
+            // a repeated key's last value is kept
+            Kind::Map(members) => Value::Object(members.iter().map(|m| (m.key.clone(), m.value.to_value())).collect()),
+            Kind::List(items) => Value::Array(items.iter().map(Node::to_value).collect()),
+            Kind::Scalar(value) => value.clone(),
         }
     }
 }
@@ -142,20 +77,8 @@ pub fn parse_tree(text: &str) -> Result<Node, JsoncError> {
 /// The line (from 1) of the value at `path` in `text`: its key's, or its own for an item of a list, which its index
 /// names; `None` when it is not there or the text does not parse.
 pub fn line_of(text: &str, path: &crate::keypath::Segments) -> Option<u32> {
-    let tree = parse_tree(text).ok()?;
-    let (mut at, mut start) = (&tree, None);
-    for segment in path.segments() {
-        (at, start) = match at {
-            Node::Object { members, .. } => {
-                members.iter().rev().find(|m| m.key == *segment).map(|m| (&m.value, Some(m.key_start)))?
-            }
-            Node::Array { items, .. } => {
-                items.get(segment.parse::<usize>().ok()?).map(|item| (item, Some(item.start())))?
-            }
-            Node::Scalar { .. } => return None,
-        };
-    }
-    Some(crate::lines::at_offset(text, start?))
+    let start = parse_tree(text).ok()?.place(path.segments())?;
+    Some(crate::lines::at_offset(text, start))
 }
 
 /// Parses `text` into a JSON value.
@@ -209,7 +132,7 @@ impl Parser<'_> {
             Some(b'[') => self.array(start, depth),
             Some(b'"') => {
                 let value = Value::String(self.string()?);
-                Ok(Node::Scalar { start, end: self.i, value })
+                Ok(Node { at: start..self.i, flow: false, kind: Kind::Scalar(value) })
             }
             Some(_) => self.scalar(start),
             None => Err(self.err(JsoncProblem::UnexpectedEnd)),
@@ -236,7 +159,7 @@ impl Parser<'_> {
                     self.i += 1;
                     self.skip()?;
                     let value = self.value(depth + 1)?;
-                    members.push(Member { key, key_start, value });
+                    members.push(Member { key, at: key_start..value.at.end, value });
                     self.skip()?;
                     match self.b.get(self.i) {
                         Some(b',') => self.i += 1,
@@ -247,7 +170,7 @@ impl Parser<'_> {
                 _ => return Err(self.err(JsoncProblem::ExpectedKey)),
             }
         }
-        Ok(Node::Object { start, end: self.i, members })
+        Ok(Node { at: start..self.i, flow: true, kind: Kind::Map(members) })
     }
 
     fn array(&mut self, start: usize, depth: usize) -> Result<Node, JsoncError> {
@@ -267,7 +190,7 @@ impl Parser<'_> {
                 _ => return Err(self.err(JsoncProblem::ExpectedCommaOrBracket)),
             }
         }
-        Ok(Node::Array { start, end: self.i, items })
+        Ok(Node { at: start..self.i, flow: true, kind: Kind::List(items) })
     }
 
     /// A number, `true`, `false` or `null`: the token up to a delimiter, read as JSON.
@@ -282,7 +205,7 @@ impl Parser<'_> {
         if value.is_object() || value.is_array() || value.is_string() {
             return Err(invalid);
         }
-        Ok(Node::Scalar { start, end: self.i, value: crate::number::normal(value) })
+        Ok(Node { at: start..self.i, flow: false, kind: Kind::Scalar(crate::number::normal(value)) })
     }
 
     /// A string starting at the current `"`, unescaped as JSON does.

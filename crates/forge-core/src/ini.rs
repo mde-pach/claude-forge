@@ -90,11 +90,6 @@ impl Ini {
         self.sections.iter().map(|(s, _)| s.as_str())
     }
 
-    /// Whether the section exists.
-    pub fn has_section(&self, name: &str) -> bool {
-        self.sections.iter().any(|(s, _)| s == name)
-    }
-
     /// A section's items, `DEFAULT`'s first then its own (overriding), as `parser[section].items()` gives them;
     /// empty for a missing section.
     pub fn items(&self, section: &str) -> Vec<(String, String)> {

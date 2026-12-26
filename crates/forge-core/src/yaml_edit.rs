@@ -6,7 +6,8 @@
 use serde_json::{Map, Value};
 
 use crate::lines::splice;
-use crate::yaml::{Kind, Member, Node, locate, parse_lenient};
+use crate::tree::Kind;
+use crate::yaml::{Member, Node, locate, parse_lenient};
 
 /// The line (from 0) holding the byte `offset`.
 fn line_at(text: &str, offset: usize) -> usize {
@@ -81,7 +82,7 @@ pub fn append<S: AsRef<str>>(text: &str, path: &[String], entry: &[S]) -> Option
     }
     // `[]` and `{}` hold nothing: the entries take their place
     let (text, empty) = match &node.kind {
-        Kind::Scalar if node.at.is_empty() => (text.to_owned(), true),
+        Kind::Scalar(()) if node.at.is_empty() => (text.to_owned(), true),
         Kind::List(items) if node.flow && items.is_empty() => (without(text, node), true),
         Kind::Map(members) if node.flow && members.is_empty() => (without(text, node), true),
         Kind::List(_) | Kind::Map(_) if !node.flow => (text.to_owned(), false),

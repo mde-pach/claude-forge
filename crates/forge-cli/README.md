@@ -32,7 +32,6 @@ the crate that owns it, and turns the result into output and an exit code.
    | `serve <words>` | `forge_app::servers::serve`, which prepares the server from the project's plan and runs `forge_services::serve` |
    | `internal download-forge <version>` | `forge_launcher::background_download` |
    | `reap` | `forge_core::world::proc::reap`: the watcher of a Forge process's children (08.68) |
-   | `internal <name>` | the function of that name as a run calls it (`forge_check::Engine`: an engine function or a pack check), with JSON on stdin and stdout |
 
 6. The exit code follows 11.31. A use case's `Exit` becomes its code. An `AppError` prints `forge: <error>` on
    stderr and exits 2. A closed stdout exits 141 quietly. A clap usage error (a missing subcommand included) prints its first line as
@@ -48,4 +47,3 @@ the crate that owns it, and turns the result into output and an exit code.
 | `tour.rs` | `Prompt::tour`: apply's questions on the whole terminal (10.79–10.84), drawn with ratatui. |
 | `held.rs` | What is printed while the tour has the terminal, written once it ends (10.79). |
 | `code.rs` | The `Registry` (`forge_ecosystems::register` and `forge_extensions::register`; forge-sdk makes it forge-model's `EcosystemCode`). |
-| `internal.rs` | `forge internal download-forge`. |

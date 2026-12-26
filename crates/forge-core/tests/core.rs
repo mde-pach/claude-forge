@@ -274,22 +274,6 @@ proptest! {
 }
 
 #[rstest]
-#[case::plain("/a/b", Some(&["a", "b"][..]))]
-#[case::slash("/a~1b", Some(&["a/b"][..]))]
-#[case::tilde("/a~0b~01", Some(&["a~b~1"][..]))]
-#[case::dot("/a.b", Some(&["a.b"][..]))]
-#[case::whole("", Some(&[][..]))]
-#[case::no_slash("a/b", None)]
-#[case::bad_escape("/a~2", None)]
-fn segments_from_pointer(#[case] pointer: &str, #[case] want: Option<&[&str]>) {
-    let got = Segments::from_pointer(pointer).ok();
-    assert_eq!(
-        got.as_ref().map(Segments::segments),
-        want.map(|w| w.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>()).as_deref()
-    );
-}
-
-#[rstest]
 #[case::plain("rules.{code}", Some(&["rules", "{code}"][..]))]
 #[case::quoted("rules.\"{plugin}/{name}\".1", Some(&["rules", "{plugin}/{name}", "1"][..]))]
 #[case::dot_in_quotes("a.\"b.c\"", Some(&["a", "b.c"][..]))]
@@ -315,34 +299,29 @@ fn keypath_reads_each_item_of_a_list() {
 // ----- globs -----
 
 #[rstest]
-#[case::star_in_segment("*.py", "a.py")]
-#[case::double_star_zero_dirs("**/*.py", "a.py")]
-#[case::double_star_dirs("**/*.py", "src/x/a.py")]
-#[case::question("a?.txt", "ab.txt")]
-#[case::class("v[0-9].txt", "v7.txt")]
-#[case::alternatives("*.{js,ts}", "a.ts")]
-#[case::nested_alternatives("{src/{a,b},lib}/x", "src/b/x")]
-#[case::literal("README.md", "README.md")]
-#[case::s03_16_hidden_named(".github/**/*.yml", ".github/workflows/ci.yml")]
-#[case::negated_class_other("a[!x]b", "ayb")]
-#[case::hidden_named_then_wildcard(".github/*.yml", ".github/ci.yml")]
-fn glob_files_dialect_matches(#[case] glob: &str, #[case] path: &str) {
-    assert!(Glob::new(glob, Dialect::FILES).expect("a glob").is_match(path), "{glob} on {path}");
-}
-
-#[rstest]
-#[case::star_not_across("*.py", "src/a.py")]
-#[case::question_not_slash("a?b", "a/b")]
-#[case::negated_class("v[!0-9].txt", "v7.txt")]
-#[case::negated_class_not_slash("a[!x]b", "a/b")]
-#[case::class_not_slash("a[/]b", "a/b")]
-#[case::s03_15_a_class_is_a_wildcard_so_misses_a_hidden_name("[.a]env", ".env")]
-#[case::s03_16_hidden_under_double_star("src/**", "src/.cache/a")]
-#[case::literal_other("README.md", "src/README.md")]
-#[case::s03_16_hidden_skipped("**/*.yml", ".github/ci.yml")]
-#[case::s03_16_hidden_star("*", ".env")]
-fn glob_files_dialect_misses(#[case] glob: &str, #[case] path: &str) {
-    assert!(!Glob::new(glob, Dialect::FILES).expect("a glob").is_match(path), "{glob} on {path}");
+#[case::star_in_segment("*.py", "a.py", true)]
+#[case::double_star_zero_dirs("**/*.py", "a.py", true)]
+#[case::double_star_dirs("**/*.py", "src/x/a.py", true)]
+#[case::question("a?.txt", "ab.txt", true)]
+#[case::class("v[0-9].txt", "v7.txt", true)]
+#[case::alternatives("*.{js,ts}", "a.ts", true)]
+#[case::nested_alternatives("{src/{a,b},lib}/x", "src/b/x", true)]
+#[case::literal("README.md", "README.md", true)]
+#[case::s03_16_hidden_named(".github/**/*.yml", ".github/workflows/ci.yml", true)]
+#[case::negated_class_other("a[!x]b", "ayb", true)]
+#[case::hidden_named_then_wildcard(".github/*.yml", ".github/ci.yml", true)]
+#[case::star_not_across("*.py", "src/a.py", false)]
+#[case::question_not_slash("a?b", "a/b", false)]
+#[case::negated_class("v[!0-9].txt", "v7.txt", false)]
+#[case::negated_class_not_slash("a[!x]b", "a/b", false)]
+#[case::class_not_slash("a[/]b", "a/b", false)]
+#[case::s03_15_a_class_is_a_wildcard_so_misses_a_hidden_name("[.a]env", ".env", false)]
+#[case::s03_16_hidden_under_double_star("src/**", "src/.cache/a", false)]
+#[case::literal_other("README.md", "src/README.md", false)]
+#[case::s03_16_hidden_skipped("**/*.yml", ".github/ci.yml", false)]
+#[case::s03_16_hidden_star("*", ".env", false)]
+fn glob_files_dialect(#[case] glob: &str, #[case] path: &str, #[case] want: bool) {
+    assert_eq!(Glob::new(glob, Dialect::FILES).expect("a glob").is_match(path), want, "{glob} on {path}");
 }
 
 /// Names and this machine's paths (03.39, 03.67, 06.123): a wildcard matches a hidden name too.
@@ -393,13 +372,14 @@ fn glob_has_wildcard_is_the_one_pattern_test(#[case] text: &str, #[case] want: b
     assert_eq!(forge_core::glob::has_wildcard(text), want, "{text}");
 }
 
-/// A text with a wildcard is a pattern (03 Formats): `[` or `{` left open does not compile, it is never read as
-/// the literal name.
+/// A text with a wildcard is a pattern (03 Formats): `[` or `{` left open, or a class written backwards, does not
+/// compile; it is never read as the literal name.
 #[rstest]
 #[case::unclosed_class("a[b")]
 #[case::unclosed_brace("a{b")]
 #[case::unclosed_inside_alternatives("{a,b[c}")]
-fn glob_an_unclosed_class_or_brace_does_not_compile(#[case] glob: &str) {
+#[case::reversed_class("v[z-a].txt")]
+fn glob_that_does_not_compile_is_refused(#[case] glob: &str) {
     assert!(Glob::new(glob, Dialect::FILES).is_err(), "{glob}");
 }
 
@@ -477,11 +457,6 @@ fn relpath_under_is_at_or_below(#[case] dir: &str, #[case] path: &str, #[case] w
 fn relpath_deepest_is_the_unit_holding_a_path(#[case] path: &str, #[case] want: &str) {
     let units = ["", "packages/a", "packages/a/inner"];
     assert_eq!(forge_core::relpath::deepest(&units, path).copied(), Some(want), "{path}");
-}
-
-#[test]
-fn glob_that_does_not_compile_is_refused() {
-    assert!(Glob::new("v[z-a].txt", Dialect::FILES).is_err());
 }
 
 proptest! {
@@ -562,22 +537,14 @@ fn version_prerelease_sorts_below_its_release() {
 }
 
 #[rstest]
-#[case::caret("^1.2.0", "1.9.0")]
-#[case::range(">=0.4 <0.6", "0.5.9")]
-#[case::prerelease_above_the_bound(">=0.9", "1.0.0-rc.1")]
-fn version_range_contains(#[case] range: &str, #[case] version: &str) {
-    assert!(range_holds(range, version));
-}
-
-#[rstest]
-#[case::caret_next_major("^1.2.0", "2.0.0")]
-#[case::prerelease_below_its_release(">=2.0.0", "2.0.0-rc.1")]
-fn version_range_excludes(#[case] range: &str, #[case] version: &str) {
-    assert!(!range_holds(range, version));
-}
-
-fn range_holds(range: &str, version: &str) -> bool {
-    VersionRange::parse(range).expect("a range").contains(&Version::parse(version).expect("a version"))
+#[case::caret("^1.2.0", "1.9.0", true)]
+#[case::range(">=0.4 <0.6", "0.5.9", true)]
+#[case::prerelease_above_the_bound(">=0.9", "1.0.0-rc.1", true)]
+#[case::caret_next_major("^1.2.0", "2.0.0", false)]
+#[case::prerelease_below_its_release(">=2.0.0", "2.0.0-rc.1", false)]
+fn version_range_contains(#[case] range: &str, #[case] version: &str, #[case] want: bool) {
+    let version = Version::parse(version).expect("a version");
+    assert_eq!(VersionRange::parse(range).expect("a range").contains(&version), want);
 }
 
 #[rstest]
@@ -589,21 +556,6 @@ fn range_holds(range: &str, version: &str) -> bool {
 fn version_range_lowest(#[case] range: &str, #[case] want: &str) {
     let lowest = VersionRange::parse(range).expect("a range").lowest();
     assert_eq!(lowest.map(|v| v.to_string()), Some(want.to_owned()));
-}
-
-/// npm's range syntax is not Python's: what a PEP 440 specifier writes its own way is no range, and beside a comma and a
-/// space only the clause npm knows is read. A reader of both notations tells them apart first (forge-sdk's `version`).
-#[rstest]
-#[case::exact("=0.9.17", Some("0.9.17"))]
-#[case::above_a_line(">0.9", Some("0.10.0"))]
-#[case::python_equals("==0.9.17", None)]
-#[case::python_equals_a_line("==0.10.*", None)]
-#[case::python_compatible("~=0.9.17", None)]
-#[case::python_comma(">=0.9.17,<1", None)]
-#[case::python_comma_and_space(">=0.9.17, <1", Some("0.0.0"))]
-#[case::a_word("latest", None)]
-fn version_range_lowest_of_reads_npms_syntax_only(#[case] text: &str, #[case] want: Option<&str>) {
-    assert_eq!(VersionRange::lowest_of(text).map(|v| v.to_string()).as_deref(), want);
 }
 
 #[rstest]
@@ -771,8 +723,8 @@ fn toml_table_mut_creates_implicit_tables_and_keeps_the_rest() {
 #[test]
 fn toml_inline_table_is_a_table() {
     let mut d: toml_edit::DocumentMut = "project = { name = \"x\" }\n".parse().expect("TOML");
-    let name = toml_doc::table(d.as_table(), &keys("project")).and_then(|t| t.get("name")).and_then(|i| i.as_str());
-    assert_eq!(name, Some("x"));
+    let project = toml_doc::table_mut(d.as_table_mut(), &keys("project")).expect("a table");
+    assert_eq!(project.get("name").and_then(|i| i.as_str()), Some("x"));
     let t = toml_doc::table_mut(d.as_table_mut(), &keys("project.urls")).expect("a table");
     t.insert("home", toml_edit::value("h"));
     let text = d.to_string();
@@ -820,6 +772,9 @@ fn s06_73_the_reason_of_a_failure(
 #[case::core_schema("a: yes\nb: true\nc: 0x10\nd: ~\ne: '1'\n", json!({"a": "yes", "b": true, "c": 16, "d": null, "e": "1"}))]
 #[case::empty("", Value::Null)]
 #[case::infinity("a: .inf\n", json!({"a": null}))]
+#[case::floats("[5., .5, -.5, 1.e3, +1.5E-1]", json!([5, 0.5, -0.5, 1000, 0.15]))]
+#[case::past_an_integer("[9223372036854775808, 1e400]", json!([2f64.powi(63), null]))]
+#[case::not_numbers("[inf, nan, infinity, 1e, ., 1_0]", json!(["inf", "nan", "infinity", "1e", ".", "1_0"]))]
 fn yaml_strict_reads_plain_data(#[case] text: &str, #[case] want: Value) {
     assert_eq!(yaml::parse_strict(text).expect("YAML"), want);
 }
@@ -873,7 +828,6 @@ const SETUP_CFG: &str = "[DEFAULT]\nroot = .\n\n# a comment\n[flake8]\nMax-Line-
 fn ini_reads_as_configparser() {
     let ini = Ini::parse(SETUP_CFG).expect("INI");
     assert_eq!(ini.sections().collect::<Vec<_>>(), ["flake8", "mypy"]);
-    assert!(ini.has_section("flake8") && !ini.has_section("Flake8"));
     assert_eq!(ini.get("flake8", "max-line-length").as_deref(), Some("100"));
     assert_eq!(ini.get("flake8", "exclude").as_deref(), Some("\nbuild\ndist"));
     assert_eq!(ini.get("mypy", "root").as_deref(), Some("."));

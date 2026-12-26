@@ -9,12 +9,7 @@ use toml_edit::{ArrayOfTables, Document, DocumentMut, Item, Table, TableLike};
 use crate::keypath::Segments;
 
 /// The table at `path` under `table`, a table or an inline one (TOML: `project = { name = "x" }` is the table
-/// `project`); `None` when a key on the way is absent or not a table.
-pub fn table<'t>(table: &'t dyn TableLike, path: &Segments) -> Option<&'t dyn TableLike> {
-    path.segments().iter().try_fold(table, |at, k| at.get(k)?.as_table_like())
-}
-
-/// The table at `path` under `table`, each missing one created (implicit: no header of its own until it holds a
+/// `project`), each missing one created (implicit: no header of its own until it holds a
 /// key; inline inside an inline table); `None` when a key on the way is not a table.
 pub fn table_mut<'t>(table: &'t mut dyn TableLike, path: &Segments) -> Option<&'t mut dyn TableLike> {
     let mut at = table;

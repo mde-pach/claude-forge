@@ -143,12 +143,6 @@ impl VersionRange {
         self.range.min_version().map(Version)
     }
 
-    /// The lowest version the range written `text` allows (`>=11.10`, `^4.1.0`, `11.12.0`; `*` and `<5` →
-    /// `0.0.0`); `None` when it is no range (`latest`, `workspace:*`, a git source) or allows none.
-    pub fn lowest_of(text: &str) -> Option<Version> {
-        VersionRange::parse(text.trim()).ok()?.lowest()
-    }
-
     /// Whether every version in the range is in `other`; conservative where `other` is a union (`1.x || 3.x`): a
     /// range covered only by the union's parts together counts as not within.
     pub fn within(&self, other: &VersionRange) -> bool {

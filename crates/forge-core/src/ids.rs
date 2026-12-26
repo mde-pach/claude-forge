@@ -13,112 +13,23 @@ use serde::{Deserialize, Serialize, Serializer};
 
 use crate::version::Version;
 
-/// What kind of identifier failed to parse; named in the error so the person knows which field is wrong.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::Display)]
-pub enum IdKind {
-    /// A pack id.
-    #[strum(to_string = "pack id")]
-    Pack,
-    /// A rule or policy id (one namespace, spec 02).
-    #[strum(to_string = "rule id")]
-    Rule,
-    /// A capability id.
-    #[strum(to_string = "capability id")]
-    Capability,
-    /// A catalogue id.
-    #[strum(to_string = "catalogue id")]
-    Catalogue,
-    /// A setup id.
-    #[strum(to_string = "setup id")]
-    Setup,
-    /// A tool id.
-    #[strum(to_string = "tool id")]
-    Tool,
-    /// A file role's name.
-    #[strum(to_string = "role name")]
-    Role,
-    /// A command model's id.
-    #[strum(to_string = "command id")]
-    Command,
-    /// A fact's name (`python.pm`).
-    #[strum(to_string = "fact name")]
-    Fact,
-    /// An ecosystem's id (`pypi`).
-    #[strum(to_string = "ecosystem id")]
-    Ecosystem,
-    /// A language's name (`python`).
-    #[strum(to_string = "language name")]
-    Language,
-    /// A data name (the stem of `data/<name>.yaml`).
-    #[strum(to_string = "data name")]
-    Data,
-    /// A code entry's name.
-    #[strum(to_string = "code name")]
-    Code,
-    /// A tool operation's name (`lint`, `format-check`).
-    #[strum(to_string = "operation name")]
-    Operation,
-    /// A setup action's `id`.
-    #[strum(to_string = "setup action id")]
-    Action,
-    /// A dependency source's `name`.
-    #[strum(to_string = "dependency source name")]
-    DependencySource,
-    /// A session id.
-    #[strum(to_string = "session id")]
-    Session,
-    /// A release version used as a path component.
-    #[strum(to_string = "version")]
-    ReleaseVersion,
-    /// Any other name used as a path component.
-    #[strum(to_string = "name")]
-    PathComponent,
-}
-
-/// Why a string is not a valid identifier of its kind.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum IdProblem {
-    /// The string (or one of its `/` segments) is empty.
-    Empty,
-    /// A segment does not match `^[a-z][a-z0-9-]*$`.
-    Segment,
-    /// A `.`-separated part does not match `^[a-z][a-z0-9-]*$`.
-    Part,
-    /// The id must be one segment and holds a `/`.
-    NotOneSegment,
-    /// A path component is not 1 to 128 bytes of `[A-Za-z0-9._+-]` starting with a letter or digit.
-    Component,
-    /// A session id is not 1 to 128 bytes of `[A-Za-z0-9_-]`.
-    Session,
-    /// A release version is not an exact semver version.
-    NotExact,
-}
-
-impl fmt::Display for IdProblem {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            IdProblem::Empty => "it is empty or has an empty segment",
-            IdProblem::Segment => "each segment must match [a-z][a-z0-9-]*",
-            IdProblem::Part => "each '.'-separated part must match [a-z][a-z0-9-]*",
-            IdProblem::NotOneSegment => "it must be one segment, without '/'",
-            IdProblem::Component => "it must be 1 to 128 characters of [A-Za-z0-9._+-] starting with a letter or digit",
-            IdProblem::Session => "it must be 1 to 128 characters of [A-Za-z0-9_-]",
-            IdProblem::NotExact => "it must be an exact version like 1.2.3",
-        })
-    }
-}
-
 /// A string refused as an identifier.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("invalid {kind} {value:?}: {problem}")]
 pub struct IdError {
     /// What the string was meant to be.
-    pub kind: IdKind,
+    pub kind: &'static str,
     /// The refused string.
     pub value: String,
     /// What is wrong with it.
-    pub problem: IdProblem,
+    pub problem: &'static str,
 }
+
+/// What is wrong with an id that is empty, or has an empty segment.
+const EMPTY: &str = "it is empty or has an empty segment";
+
+/// What is wrong with an id whose segment is not one.
+const SEGMENT: &str = "each segment must match [a-z][a-z0-9-]*";
 
 /// Whether `s` matches `^[a-z][a-z0-9-]*$` (02.6).
 pub fn is_segment(s: &str) -> bool {
@@ -128,30 +39,34 @@ pub fn is_segment(s: &str) -> bool {
         && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
 }
 
-fn check_path(kind: IdKind, s: &str) -> Result<(), IdError> {
+fn check_path(kind: &'static str, s: &str) -> Result<(), IdError> {
     let err = |problem| IdError { kind, value: s.to_owned(), problem };
     if s.is_empty() || s.split('/').any(str::is_empty) {
-        return Err(err(IdProblem::Empty));
+        return Err(err(EMPTY));
     }
-    if s.split('/').all(is_segment) { Ok(()) } else { Err(err(IdProblem::Segment)) }
+    if s.split('/').all(is_segment) { Ok(()) } else { Err(err(SEGMENT)) }
 }
 
-fn check_segment(kind: IdKind, s: &str) -> Result<(), IdError> {
+fn check_segment(kind: &'static str, s: &str) -> Result<(), IdError> {
     let err = |problem| IdError { kind, value: s.to_owned(), problem };
     if s.is_empty() {
-        Err(err(IdProblem::Empty))
+        Err(err(EMPTY))
     } else if s.contains('/') {
-        Err(err(IdProblem::NotOneSegment))
+        Err(err("it must be one segment, without '/'"))
     } else if is_segment(s) {
         Ok(())
     } else {
-        Err(err(IdProblem::Segment))
+        Err(err(SEGMENT))
     }
 }
 
-fn check_dotted(kind: IdKind, s: &str) -> Result<(), IdError> {
+fn check_dotted(kind: &'static str, s: &str) -> Result<(), IdError> {
     let ok = s.split('.').all(is_segment);
-    if ok { Ok(()) } else { Err(IdError { kind, value: s.to_owned(), problem: IdProblem::Part }) }
+    if ok {
+        Ok(())
+    } else {
+        Err(IdError { kind, value: s.to_owned(), problem: "each '.'-separated part must match [a-z][a-z0-9-]*" })
+    }
 }
 
 /// Whether `c` is kept in a component made of an id the host gives ([`path_component`]).
@@ -167,19 +82,31 @@ pub fn path_component(s: &str) -> Option<String> {
 }
 
 /// 12.46: a session id is 1 to 128 bytes of `[A-Za-z0-9_-]`.
-fn check_session(s: &str) -> Result<(), IdError> {
+fn check_session(kind: &'static str, s: &str) -> Result<(), IdError> {
     let ok = !s.is_empty() && s.len() <= 128 && s.chars().all(is_host_char);
-    if ok { Ok(()) } else { Err(IdError { kind: IdKind::Session, value: s.to_owned(), problem: IdProblem::Session }) }
+    if ok {
+        Ok(())
+    } else {
+        Err(IdError { kind, value: s.to_owned(), problem: "it must be 1 to 128 characters of [A-Za-z0-9_-]" })
+    }
 }
 
 /// 12.46: 1 to 128 bytes of `[A-Za-z0-9._+-]`, starting with a letter or digit.
-fn check_component(kind: IdKind, s: &str) -> Result<(), IdError> {
+fn check_component(kind: &'static str, s: &str) -> Result<(), IdError> {
     let b = s.as_bytes();
     let ok = !b.is_empty()
         && b.len() <= 128
         && b[0].is_ascii_alphanumeric()
         && b.iter().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'+' | b'-' | b'.'));
-    if ok { Ok(()) } else { Err(IdError { kind, value: s.to_owned(), problem: IdProblem::Component }) }
+    if ok {
+        Ok(())
+    } else {
+        Err(IdError {
+            kind,
+            value: s.to_owned(),
+            problem: "it must be 1 to 128 characters of [A-Za-z0-9._+-] starting with a letter or digit",
+        })
+    }
 }
 
 /// Whether the id `id` (a pack's or an item's) is `of` or under it: `of` names a pack's subtree (`python` holds
@@ -225,8 +152,9 @@ fn last_segment(id: &str) -> &str {
     id.rsplit('/').next().unwrap_or(id)
 }
 
-macro_rules! id_type {
-    ($(#[$doc:meta])* $name:ident, $kind:expr, $check:expr) => {
+/// The id types: each one's name, the words its error calls it by, and the check of its text.
+macro_rules! id_types {
+    ($($(#[$doc:meta])* $name:ident, $kind:literal, $check:expr;)*) => {$(
         $(#[$doc])*
         #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
         #[serde(try_from = "String")]
@@ -235,8 +163,7 @@ macro_rules! id_type {
         impl $name {
             /// Parses and validates the identifier.
             pub fn parse(s: &str) -> Result<Self, IdError> {
-                let check: fn(&str) -> Result<(), IdError> = $check;
-                check(s)?;
+                $check($kind, s)?;
                 Ok(Self(Arc::from(s)))
             }
 
@@ -283,7 +210,7 @@ macro_rules! id_type {
                 s.serialize_str(&self.0)
             }
         }
-    };
+    )*};
 }
 
 /// Methods shared by the path-shaped ids.
@@ -312,22 +239,58 @@ macro_rules! item_methods {
                 let (pack, _) = self.0.rsplit_once('/')?;
                 Some(PackId(Arc::from(pack)))
             }
-
-            /// The item's file stem.
-            pub fn stem(&self) -> &str {
-                self.last()
-            }
         }
     };
 }
 
-id_type!(
+id_types! {
     /// A pack's id: its directory path under `packs/` or `.forge/packs/` (`python/django`, spec 02).
-    PackId,
-    IdKind::Pack,
-    |s| check_path(IdKind::Pack, s)
-);
+    PackId, "pack id", check_path;
+    /// A rule's or policy's id (`python/django/no-raw-sql`); rules and policies share this namespace (spec 02).
+    RuleId, "rule id", check_path;
+    /// A capability's id (`<pack id>/<file stem>`).
+    CapabilityId, "capability id", check_path;
+    /// A catalogue's id (`<pack id>/<file stem>`).
+    CatalogueId, "catalogue id", check_path;
+    /// A setup's id (`<pack id>/<directory name>`).
+    SetupId, "setup id", check_path;
+    /// A fact's name: `.`-separated segments (`python.pm`, `db.url`), declared once by an `ecosystem.yaml`.
+    FactName, "fact name", check_dotted;
+    /// An ecosystem's id (`pypi`, `npm`), declared once by an `ecosystem.yaml`.
+    EcosystemId, "ecosystem id", check_segment;
+    /// A language's name (`python`, `typescript`), declared once by an `ecosystem.yaml`.
+    LanguageId, "language name", check_segment;
+    /// A data name: the stem of `data/<name>.yaml` (spec 02).
+    DataName, "data name", check_segment;
+    /// A code entry's name, unique per code kind across packs (spec 02.41).
+    CodeName, "code name", check_segment;
+    /// A tool operation's name (`lint`, `format-check`), declared in its tool's `operations`.
+    OpName, "operation name", check_segment;
+    /// A setup action's `id`, named by a later action's `after` and by a `settings` enforcement's `new_file_gets`.
+    ActionId, "setup action id", check_segment;
+    /// A dependency source's `name`, which `dep` atoms use (spec 03).
+    SourceName, "dependency source name", check_segment;
+    /// A tool's id: the stem of its `tools/<tool>.yaml`, unique across loaded packs (spec 02).
+    ToolId, "tool id", check_segment;
+    /// A file role's name: the stem of its `roles/<name>.yaml`, written `@<name>` where roles are referenced.
+    RoleName, "role name", check_segment;
+    /// A command model's id: the stem of its `commands/<cmd>.yaml`.
+    CommandId, "command id", check_segment;
+    /// A Claude Code session id, safe as a directory name (09.105, 12.46).
+    SessionId, "session id", check_session;
+    /// Any other name from outside that becomes a path component under the cache or state root (spec 12).
+    PathComponent, "name", check_component;
+}
+
 path_methods!(PackId);
+path_methods!(RuleId);
+path_methods!(CapabilityId);
+path_methods!(CatalogueId);
+path_methods!(SetupId);
+item_methods!(RuleId);
+item_methods!(CapabilityId);
+item_methods!(CatalogueId);
+item_methods!(SetupId);
 
 impl PackId {
     /// Whether this is a root pack (one segment).
@@ -355,132 +318,7 @@ impl PackId {
     pub fn is_within(&self, other: &PackId) -> bool {
         within(&self.0, &other.0)
     }
-
-    /// The child pack `name` of this pack.
-    pub fn child(&self, name: &str) -> Result<PackId, IdError> {
-        PackId::parse(&format!("{self}/{name}"))
-    }
 }
-
-id_type!(
-    /// A rule's or policy's id (`python/django/no-raw-sql`); rules and policies share this namespace (spec 02).
-    RuleId,
-    IdKind::Rule,
-    |s| check_path(IdKind::Rule, s)
-);
-path_methods!(RuleId);
-item_methods!(RuleId);
-
-id_type!(
-    /// A capability's id (`<pack id>/<file stem>`).
-    CapabilityId,
-    IdKind::Capability,
-    |s| check_path(IdKind::Capability, s)
-);
-path_methods!(CapabilityId);
-item_methods!(CapabilityId);
-
-id_type!(
-    /// A catalogue's id (`<pack id>/<file stem>`).
-    CatalogueId,
-    IdKind::Catalogue,
-    |s| check_path(IdKind::Catalogue, s)
-);
-path_methods!(CatalogueId);
-item_methods!(CatalogueId);
-
-id_type!(
-    /// A setup's id (`<pack id>/<directory name>`).
-    SetupId,
-    IdKind::Setup,
-    |s| check_path(IdKind::Setup, s)
-);
-path_methods!(SetupId);
-item_methods!(SetupId);
-
-id_type!(
-    /// A fact's name: `.`-separated segments (`python.pm`, `db.url`), declared once by an `ecosystem.yaml`.
-    FactName,
-    IdKind::Fact,
-    |s| check_dotted(IdKind::Fact, s)
-);
-
-id_type!(
-    /// An ecosystem's id (`pypi`, `npm`), declared once by an `ecosystem.yaml`.
-    EcosystemId,
-    IdKind::Ecosystem,
-    |s| check_segment(IdKind::Ecosystem, s)
-);
-
-id_type!(
-    /// A language's name (`python`, `typescript`), declared once by an `ecosystem.yaml`.
-    LanguageId,
-    IdKind::Language,
-    |s| check_segment(IdKind::Language, s)
-);
-
-id_type!(
-    /// A data name: the stem of `data/<name>.yaml` (spec 02).
-    DataName,
-    IdKind::Data,
-    |s| check_segment(IdKind::Data, s)
-);
-
-id_type!(
-    /// A code entry's name, unique per code kind across packs (spec 02.41).
-    CodeName,
-    IdKind::Code,
-    |s| check_segment(IdKind::Code, s)
-);
-
-id_type!(
-    /// A tool operation's name (`lint`, `format-check`), declared in its tool's `operations`.
-    OpName,
-    IdKind::Operation,
-    |s| check_segment(IdKind::Operation, s)
-);
-
-id_type!(
-    /// A setup action's `id`, named by a later action's `after` and by a `settings` enforcement's `new_file_gets`.
-    ActionId,
-    IdKind::Action,
-    |s| check_segment(IdKind::Action, s)
-);
-
-id_type!(
-    /// A dependency source's `name`, which `dep` atoms use (spec 03).
-    SourceName,
-    IdKind::DependencySource,
-    |s| check_segment(IdKind::DependencySource, s)
-);
-
-id_type!(
-    /// A tool's id: the stem of its `tools/<tool>.yaml`, unique across loaded packs (spec 02).
-    ToolId,
-    IdKind::Tool,
-    |s| check_segment(IdKind::Tool, s)
-);
-
-id_type!(
-    /// A file role's name: the stem of its `roles/<name>.yaml`, written `@<name>` where roles are referenced.
-    RoleName,
-    IdKind::Role,
-    |s| check_segment(IdKind::Role, s)
-);
-
-id_type!(
-    /// A command model's id: the stem of its `commands/<cmd>.yaml`.
-    CommandId,
-    IdKind::Command,
-    |s| check_segment(IdKind::Command, s)
-);
-
-id_type!(
-    /// A Claude Code session id, safe as a directory name (09.105, 12.46).
-    SessionId,
-    IdKind::Session,
-    check_session
-);
 
 impl SessionId {
     /// The session of the id Claude Code gives, made a [`path_component`]; `default` when it gives none (09.105).
@@ -503,10 +341,11 @@ pub struct ReleaseVersion(Arc<(Box<str>, Version)>);
 impl ReleaseVersion {
     /// Parses an exact version.
     pub fn parse(s: &str) -> Result<Self, IdError> {
-        check_component(IdKind::ReleaseVersion, s)?;
+        let kind = "version";
+        check_component(kind, s)?;
         match Version::parse(s) {
             Ok(version) if version.to_string() == s => Ok(ReleaseVersion(Arc::new((s.into(), version)))),
-            _ => Err(IdError { kind: IdKind::ReleaseVersion, value: s.to_owned(), problem: IdProblem::NotExact }),
+            _ => Err(IdError { kind, value: s.to_owned(), problem: "it must be an exact version like 1.2.3" }),
         }
     }
 
@@ -539,10 +378,3 @@ impl Serialize for ReleaseVersion {
         s.serialize_str(self.as_str())
     }
 }
-
-id_type!(
-    /// Any other name from outside that becomes a path component under the cache or state root (spec 12).
-    PathComponent,
-    IdKind::PathComponent,
-    |s| check_component(IdKind::PathComponent, s)
-);
