@@ -127,9 +127,10 @@ impl Parsing<'_> {
         if self.catalog.role(&role).is_none() {
             return self.note(pointer, format!("no role {role} is loaded"));
         }
-        let (field, list, set) = match change {
-            wire::project::RoleChange::Add(a) => ("add", a, false),
-            wire::project::RoleChange::Set(s) => ("set", s, true),
+        let (field, list, set) = match (change.add, change.set) {
+            (Some(a), None) => ("add", a, false),
+            (None, Some(s)) => ("set", s, true),
+            _ => return self.issues.error(self.file, pointer, "give add or set, not both"),
         };
         match globs::files(&list) {
             Ok(g) => {
