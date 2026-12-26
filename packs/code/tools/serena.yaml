@@ -4,13 +4,12 @@
 # code/use-serena; its code files, the role serena-code.
 
 description: Serena, the code-navigation MCP server
+label: Serena
 source: [project, pinned]
 package: pypi:serena-agent
 pin: {version: 2.1.0}
 
 mcp:
-  label: Serena
-
   # One tool per operation, Serena's context for Claude Code, and no dashboard or window.
   # Its project is the folder it starts in: Claude Code and Forge start it in the repository.
   args: [start-mcp-server, --project-from-cwd, --context, claude-code, --agent-interface, tools, --enable-web-dashboard, "false", --open-web-dashboard, "false", --enable-gui-log-window, "false", --log-level, WARNING]

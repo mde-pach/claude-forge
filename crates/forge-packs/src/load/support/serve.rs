@@ -12,7 +12,7 @@ use crate::model::code::kind;
 use crate::model::condition::{Condition, Run as AtRun, Site};
 use crate::model::support::{Operation, ServedAsk};
 use crate::model::tool_ops::ValueHole;
-use crate::model::tool_serve::{Candidate, Candidates, LanguageServer, Mcp, McpEdit, McpLanguage, Run, Server};
+use crate::model::tool_serve::{Candidates, LanguageServer, Mcp, McpEdit, McpLanguage, Run, Server};
 use crate::wire;
 
 /// The section's names, each resolved; `value` says whether a name is one of the tool's values (06.150).
@@ -69,15 +69,9 @@ fn values_of(server: &Server) -> impl Iterator<Item = (String, &ValueHole)> {
 fn candidates(list: &Candidates, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
     for (i, candidate) in list.as_slice().iter().enumerate() {
         let p = if matches!(list, Candidates::One(_)) { p.to_owned() } else { ptr(p, i) };
-        let runs_on = match candidate {
-            Candidate::Package(c) => {
-                ctx.resolve::<EcosystemId>(c.package.ecosystem.as_str(), file, ptr(&p, "package"));
-                &c.runs_on
-            }
-            // its pin is looked at with every tool read
-            Candidate::Pin(c) => &c.runs_on,
-        };
-        for (j, tool) in runs_on.iter().enumerate() {
+        ctx.resolve::<EcosystemId>(candidate.package.ecosystem.as_str(), file, ptr(&p, "package"));
+        // its pin is looked at with every tool read
+        for (j, tool) in candidate.runs_on.iter().enumerate() {
             ctx.resolve::<ToolId>(tool.as_str(), file, ptr(&ptr(&p, "runs_on"), j));
         }
     }
@@ -102,7 +96,6 @@ pub(super) fn mcp(w: Mcp<wire::condition::Condition>, file: &FileRef, ctx: &mut 
     };
     let languages: IndexMap<_, _> = w.languages.into_iter().map(language).collect();
     Mcp {
-        label: w.label,
         args: w.args,
         home_variable: w.home_variable,
         settings: w.settings,

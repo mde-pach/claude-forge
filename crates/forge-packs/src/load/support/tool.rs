@@ -65,24 +65,26 @@ fn check_providers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
     }
 }
 
+/// The package a tool's pin is a copy of; `None` for a download, and without a pin.
+fn packaged(t: &ReadTool) -> Option<&Package> {
+    let pin = t.wire.pin.as_ref()?;
+    t.wire.package.as_ref().filter(|_| !pin.is_download())
+}
+
 /// What a tool's servers take from other tools: Forge's copy of a package, a language server, the words that run the
 /// MCP server where Forge is not installed (10.32).
 fn check_servers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
     let by_id = |id: &ToolId| read.iter().find(|o| o.id == *id);
-    // the package its pin is, not a download
-    let packaged = |t: &ReadTool| {
-        let pin = t.wire.pin.as_ref()?;
-        (!pin.is_download()).then_some(t.wire.package.as_ref()?.of.clone())
-    };
     let runs_once = |ecosystem: &str| {
         let mut installers = read.iter().filter_map(|t| t.wire.installer.as_ref());
         installers.any(|i| i.ecosystem.as_str() == ecosystem && i.run_once.is_some())
     };
     for t in read {
         let file = &t.found.file.file;
-        for pin in t.wire.language_server.iter().flat_map(LanguageServer::pins) {
-            if by_id(pin).and_then(packaged).is_none() {
-                let why = format!("invalid tool: {} takes a file of {pin}'s pin, which is no package", t.id);
+        for (pin, package) in t.wire.language_server.iter().flat_map(LanguageServer::pins) {
+            let copy = by_id(pin).and_then(packaged);
+            if !copy.is_some_and(|p| p.of == package.ecosystem.as_str() && p.name == package.name) {
+                let why = format!("invalid tool: {pin}'s pin is no copy of {}:{}", package.ecosystem, package.name);
                 ctx.issues.error(file, "/language_server/servers", why);
             }
         }
@@ -93,7 +95,7 @@ fn check_servers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
                 ctx.issues.error(file, ptr(&ptr("/mcp/languages", id), "server"), why);
             }
         }
-        if !packaged(t).is_some_and(|ecosystem| runs_once(&ecosystem)) {
+        if !packaged(t).is_some_and(|package| runs_once(&package.of)) {
             let why = "a machine without Forge runs the server from its package: the tool pins one, and the installer of \
                        its ecosystem says `run_once` (10.32)";
             ctx.issues.error(file, "/mcp", why);
@@ -255,13 +257,16 @@ fn tool(t: ReadTool, pinned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool {
         let guide = crate::model::tool_release::Guide { guide: p.guide.clone(), sources: p.sources.clone() };
         Some(crate::model::support::Preferred { tool, guide })
     });
+    for (i, tool) in w.runs_on.iter().enumerate() {
+        ctx.resolve::<ToolId>(tool.as_str(), &file, ptr("/runs_on", i));
+    }
     Tool {
         label: w.label.clone().unwrap_or_else(|| id.to_string()),
         provenance: f.provenance(),
         description: w.description.clone(),
         sources: w.source.clone(),
         programs: w.programs.take().unwrap_or_else(|| vec![id.to_string()]),
-        runtime: w.runtime.take(),
+        runs_on: std::mem::take(&mut w.runs_on),
         package,
         substitutes,
         version: w.version.take().unwrap_or_default(),

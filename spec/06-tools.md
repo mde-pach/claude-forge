@@ -233,8 +233,8 @@ ordered, and the first one there is is used.
   and a later entry resolves it, the resolution carries the note (kind `machine`) `the project declares <tool> but <its environment (<where>) does not
   have it | no environment of it was found>; Forge's <tool> <version> runs instead`, given once per run with the
   first finding or note of a rule that runs the tool in the unit.
-- **06.21** A tool that names a `runtime` (`node`) is never launched (06.18) by a manager whose
-  `runtime` is another; it runs from the environment's `bin` instead. Under Bun's runtime (`bunfig.toml`
+- **06.21** A tool that says what it `runs_on` (`[node]`) is never launched (06.18) by a manager whose launch `runs_on`
+  another; it runs from the environment's `bin` instead. Under Bun's runtime (`bunfig.toml`
   `run.bun = true`), Playwright runs as `node_modules/.bin/playwright`, not `bun run --bun playwright`.
 - **06.22** A `path` entry yields the first executable named one of `programs` (default: the tool id) on the search path, with
   provenance `machine`, or `pin` when it is in Forge's path directory.
@@ -266,7 +266,8 @@ ordered, and the first one there is is used.
 
 - **06.30** An unavailable tool never produces a finding. The enforcement that needs the tool passes, and the note is
   attached to its rule.
-- **06.31** A tool's `label` is the name used for it in notes when it is missing (`yarn 2 or later`). It defaults to the
+- **06.31** A tool's `label` is the name used for it in notes when it is missing (`yarn 2 or later`), and for the MCP
+  server it is (`Serena`). It defaults to the
   tool id after substitution.
 - **06.32** Resolutions are made per process and never stored: a Forge process started by one of a run's own commands
   resolves again (06.12 keeps that cheap). Project facts are not stored either; each process reads them again
@@ -765,10 +766,11 @@ ordered, and the first one there is is used.
   The type service's covers Forge's version and the repository; each unit it serves has the fingerprint of what its
   servers run with (those, and each server's folder, 06.124), which does not name the unit.
 - **06.122** Servers write their logs to `<state>/<repo-id>/<server>.log`. They write nothing in the repository.
-- **06.123** Launch candidates are tried in order. A `package` candidate is there when the package is installed in the
-  unit's environment (03.70) at a version in its range, its folder has `file`, and a tool of its `runs_on`, when it has
-  some, resolves. A `pin` candidate takes Forge's copy of the package that tool pins, installed first where downloads
-  are allowed; a tool that pins no package is refused at load. `file` is looked for in the package's real folder, its
+- **06.123** Launch candidates are tried in order, each in the project first: it is there when its `package` is installed
+  in the unit's environment (03.70) at a version in its range, the package's folder has `file`, and a tool of its
+  `runs_on`, when it has some, resolves. When the project has none of them, those with a `pin` are tried in order in
+  Forge's copy of the package, the one that tool pins, installed first where downloads are allowed; a tool that pins no
+  copy of that package is refused at load. `file` is looked for in the package's real folder, its
   links followed, and may lead beside it (`../`), where a package manager puts what the package depends on. It may be a
   glob, each `*` within one name; one that several files match matches none, since which is this machine's is not
   known. When no candidate is there, the note says what is missing: a runtime rather than a file, a file rather
@@ -924,10 +926,10 @@ ordered, and the first one there is is used.
 | Field | Type | Meaning |
 |---|---|---|
 | `description` | string | One line. |
-| `label` | string | Name used for the tool in notes when it is missing (06.31). Default: the id after substitution. |
+| `label` | string | Name used in notes for the tool when it is missing, and for its MCP server (06.31). Default: the id after substitution. |
 | `source` | list of `project`, `pinned`, `path` | Where the executable comes from, in order (06.17–06.24). Required. |
 | `programs` | list | The names its executable can have, tried in order; a pin's executable has the first. Default: the id. |
-| `runtime` | string | The runtime the tool runs on: never launched by an environment of another (06.21). |
+| `runs_on` | list of tool | What can run the tool (`[node]`): it is never launched by an environment that runs on another (06.21). |
 | `package` | `<ecosystem>:<name>` | The tool's package, without a version (`npm:@redocly/cli`): a `project` entry uses it (06.18, 06.20), and so do `version.from: package` and the pin. |
 | `substitutes` | list | Tools that stand in for this one (06.26). |
 | `version` | map | How the version is read. |
@@ -1079,7 +1081,7 @@ config:
 |---|---|
 | `op` | That operation. |
 | `also_when` | A condition (03): where the tool applies besides the units with one of its config files or its package (06.105). |
-| `example_config` | `{file, text}`: the config file written to name a test (06.109). |
+| `example_config` | `{<file>: <text>}`, one entry: the config file written to name a test (06.109). |
 
 **Value.** `{run: <tool>/<op>, with?: [template word], kept_by?: [glob]}` (06.151): each non-empty line it prints is one
 item. The tool and its operation are checked when the file loads, like an operation call (06.40, 06.41).
@@ -1152,9 +1154,9 @@ Each of `servers`:
 | `configuration` | Its settings, by section (06.152). |
 | `initialization_options` | The protocol's `initializationOptions` (06.152). |
 
-**Launch candidates.** One, or a list tried in order (06.123): `{package: <package>, file, runs_on?}` or
-`{pin: <tool>, file, runs_on?}`. `file` is in the package's folder and may be a glob; `runs_on` lists the tools that can
-run it, absent when it runs by itself.
+**Launch candidates.** One, or a list tried in order (06.123): `{package: <package>, file, runs_on?, pin?}`.
+`file` is in the package's folder and may be a glob; `runs_on` lists the tools that can run it, absent when it runs by
+itself; `pin` is the tool whose pin is Forge's copy of the package, for a project that has none.
 
 ```yaml
 # packs/typescript/tools/tsc.yaml (excerpt)
@@ -1167,11 +1169,10 @@ language_server:
       run: {package: npm:typescript <7.0.0-0, file: lib/tsserver.js, runs_on: [node, bun]}
 ```
 
-**`mcp`.** Its name in `.mcp.json` and in `forge serve mcp` is the tool's id.
+**`mcp`.** Its name in `.mcp.json` and in `forge serve mcp` is the tool's id; notes name it by the tool's `label`.
 
 | Field | Meaning |
 |---|---|
-| `label` | How notes name it. Required. |
 | `args` | Its arguments. It starts in the repository's folder. |
 | `languages` | `{<id>: {when, server?}}`: the languages it can read, by the id it gives them; `when`, where the project has it (06.141); `server`, the tool whose `language_server` Forge gives it (06.139), absent: its own. |
 | `files` | `{<path>: <text>}`: its files in the repository (10.33). |
@@ -1202,7 +1203,7 @@ is refused at load (06.38).
 | `installer.launch` | `{installer}` | the installer's executable |
 | | `{path}` | where the package's executable was installed |
 | `config.codes[].on_at`, `options_at` | `{code}`, the named groups of the entry's `code` | the code and its parts (06.145, 06.146) |
-| `audit.example_config` | `{unique}` (in `file`), `{file}` (in `text`) | a name no other file has, the test's file (06.109) |
+| `audit.example_config` | `{unique}` (in the file's name), `{file}` (in its text) | a name no other file has, the test's file (06.109) |
 | operation `prepares.<name>` | `{code}` | a code the call takes: a line naming it is written once per code |
 | operation `findings.message` | a field its findings are read with | the finding's field (06.75) |
 | operation `not_ready[].says` | `{tool}`, `{file}`, `{dir}`, `{why}` | the tool, the file of a run on one file, the run's directory, why it failed (06.73) |

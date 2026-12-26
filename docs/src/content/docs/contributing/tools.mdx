@@ -290,18 +290,15 @@ language_server:
 ```
 
 A server runs the tool itself, another tool (`run: eslint-server`), or a program found in a package. A program is
-looked for in the package the project has installed, at the versions named, or in Forge's own copy, the `pin` of a tool.
-Several places are tried in order, and so are several `servers`: the first whose program is of a version the project has.
+looked for in the package the project has installed, at the versions named, else in Forge's own copy, the `pin` of a tool.
+Of several places, each is tried in the project before Forge's copy of any; of several `servers`, the first whose program
+is of a version the project has runs.
 
 ```yaml
 # packs/typescript/tools/typescript-language-server.yaml (excerpt)
-run:
-  - {package: npm:typescript-language-server, file: lib/cli.mjs, runs_on: [node, bun]}
-  - {pin: typescript-language-server, file: lib/cli.mjs, runs_on: [node, bun]}
+run: {package: npm:typescript-language-server, file: lib/cli.mjs, runs_on: [node, bun], pin: typescript-language-server}
 files:                                        # files the texts below name
-  tsserver:
-    - {package: npm:typescript <7.0.0-0, file: lib/tsserver.js}
-    - {pin: typescript, file: lib/tsserver.js}
+  tsserver: {package: npm:typescript <7.0.0-0, file: lib/tsserver.js, pin: typescript}
 initialization_options: {tsserver: {path: "{tsserver}"}}
 ```
 
@@ -315,8 +312,8 @@ very process Forge's own checks ask, with the same settings.
 
 ```yaml
 # packs/code/tools/serena.yaml (excerpt)
+label: Serena
 mcp:
-  label: Serena
   languages:
     python_ty: {when: {packs: python}, server: ty}
     rust: {when: {files: [Cargo.toml], in: repository}}   # no server: Serena's own

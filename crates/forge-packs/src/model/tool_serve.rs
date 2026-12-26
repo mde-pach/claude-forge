@@ -33,7 +33,7 @@ holes! {
     }
 }
 
-/// A file of the project's package: the server's program, or one it names.
+/// A file of a package, the server's program or one it names: in the project's copy of the package, else in Forge's.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PackageFile {
@@ -46,47 +46,25 @@ pub struct PackageFile {
     #[serde(default)]
     #[schemars(with = "Vec<String>")]
     pub runs_on: Vec<ToolId>,
+    /// The tool whose `pin` is Forge's copy of the package, installed when no place gives the project's file; absent:
+    /// Forge has none.
+    #[schemars(with = "Option<String>")]
+    pub pin: Option<ToolId>,
 }
 
-/// The same file, in Forge's own copy of a package.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct PinFile {
-    /// The tool whose `pin` it is: Forge's copy of its package, installed when it is needed.
-    #[schemars(with = "String")]
-    pub pin: ToolId,
-    /// The file, in the package's folder.
-    #[schemars(with = "String")]
-    pub file: Glob,
-    /// The tools that can run it, the first available; absent: it runs by itself.
-    #[serde(default)]
-    #[schemars(with = "Vec<String>")]
-    pub runs_on: Vec<ToolId>,
-}
-
-/// One place a program or a file is looked for (06.123).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub enum Candidate {
-    /// In a package of the project.
-    Package(PackageFile),
-    /// In Forge's own copy.
-    Pin(PinFile),
-}
-
-/// One candidate, or several tried in order.
+/// One place, or several tried in order (06.123).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum Candidates {
     /// One.
-    One(Candidate),
+    One(PackageFile),
     /// Several.
-    Many(#[schemars(length(min = 1))] Vec<Candidate>),
+    Many(#[schemars(length(min = 1))] Vec<PackageFile>),
 }
 
 impl Candidates {
     /// They, in order.
-    pub fn as_slice(&self) -> &[Candidate] {
+    pub fn as_slice(&self) -> &[PackageFile] {
         match self {
             Candidates::One(c) => std::slice::from_ref(c),
             Candidates::Many(c) => c,
@@ -132,12 +110,9 @@ impl LanguageServer {
         self.servers.iter().any(|s| language_id(&s.language_ids, path.as_ref()).is_some())
     }
 
-    /// The tools whose pin its servers may run on or name (06.99).
-    pub fn pins(&self) -> impl Iterator<Item = &ToolId> {
-        self.servers.iter().flat_map(Server::candidates).filter_map(|c| match c {
-            Candidate::Pin(p) => Some(&p.pin),
-            Candidate::Package(_) => None,
-        })
+    /// The tools whose pin its servers may run on or name (06.99), each with the package it is a copy of.
+    pub fn pins(&self) -> impl Iterator<Item = (&ToolId, &PackageOf)> {
+        self.servers.iter().flat_map(Server::candidates).filter_map(|c| Some((c.pin.as_ref()?, &c.package)))
     }
 }
 
@@ -195,7 +170,7 @@ pub struct Server {
 
 impl Server {
     /// Every place its program and its files are looked for.
-    pub(crate) fn candidates(&self) -> impl Iterator<Item = &Candidate> {
+    pub(crate) fn candidates(&self) -> impl Iterator<Item = &PackageFile> {
         let run = match &self.run {
             Some(Run::Program(c)) => c.as_slice(),
             Some(Run::Tool(_)) | None => &[],
@@ -221,8 +196,6 @@ pub struct ServerTests {
 #[serde(deny_unknown_fields, bound = "W: Deserialize<'de>")]
 #[schemars(rename = "Mcp")]
 pub struct Mcp<W = Condition<AtRun>> {
-    /// How notes name it.
-    pub label: String,
     /// Its arguments.
     #[serde(default)]
     pub args: Vec<String>,

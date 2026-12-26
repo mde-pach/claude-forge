@@ -230,7 +230,7 @@ Each kind's file has these fields; the chapter named defines them, with those of
 | `catalogues/<name>.yaml` | `description` (required), `when` (plan time), `scope`, `entry`, `reach`, `tests`, `replaces` | chapter 05 |
 | `setups/<name>/setup.yaml` | `title` (required), `order`, `when` (run time, at apply), `why`, `actions` (required), `adds_to`, `replaces` | chapter 05 |
 | `roles/<name>.yaml` | `description` (required), `files`, `config`, `part_of`, `marks` | chapter 03 |
-| `tools/<tool>.yaml` | `description` (required), `source` (required), `label`, `programs`, `runtime`, `package`, `requires`, `preferred`, `substitutes`, `version`, `releases`, `operations`, `values`, `usage`, `errors`, `env`, `codes`, `renamed`, `config`, `audit`, `pin`, `installer`, `on_path_when`, `language_server`, `mcp` | chapter 06 |
+| `tools/<tool>.yaml` | `description` (required), `source` (required), `label`, `programs`, `runs_on`, `package`, `requires`, `preferred`, `substitutes`, `version`, `releases`, `operations`, `values`, `usage`, `errors`, `env`, `codes`, `renamed`, `config`, `audit`, `pin`, `installer`, `on_path_when`, `language_server`, `mcp` | chapter 06 |
 | `commands/<cmd>.yaml` | `aliases`, `ecosystem`, `environment`, `local`, `does`, `downloads`, `options`, `options_combine`, `operands`, `stdin`, `subcommands`: the command's model for the guard | chapter 06 |
 | `ecosystem.yaml` | `ecosystems`, `managers`, `facts`, `signals`, `dependencies`, `workspaces`, `languages` | chapter 03 |
 

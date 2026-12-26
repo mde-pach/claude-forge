@@ -16,7 +16,7 @@
 
 description: Playwright Test
 source: [project]
-runtime: node
+runs_on: [node]
 package: npm:@playwright/test
 releases:
   covers: 1.12.0

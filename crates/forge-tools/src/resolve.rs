@@ -567,11 +567,11 @@ impl<'w> ToolTable<'w> {
 
     /// The tool in the unit's environment (06.17), or run by its `launch` (06.18).
     fn in_environment(&self, unit: &dyn UnitView, spec: &Tool) -> Option<Found> {
-        let (names, runtime) = (&spec.programs, spec.runtime.as_deref());
+        let names = &spec.programs;
         for env in environments_of(unit, spec) {
             let installed = env.bin.as_ref().and_then(|d| names.iter().map(|n| d.join(n)).find(|p| is_executable(p)));
-            let same_runtime = env.runtime.is_none() || runtime.is_none() || env.runtime.as_deref() == runtime;
-            if let Some(launch) = env.launch.as_ref().filter(|_| same_runtime)
+            let runs = env.runs_on.as_ref().is_none_or(|on| spec.runs_on.is_empty() || spec.runs_on.contains(on));
+            if let Some(launch) = env.launch.as_ref().filter(|_| runs)
                 && (installed.is_some() || (env.bin.is_none() && unit.declares(spec)))
             {
                 let words = launch.iter().map(|w| w.fill(|LaunchHole::Program| names[0].as_str().into())).collect();

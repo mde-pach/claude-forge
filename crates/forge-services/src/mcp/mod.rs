@@ -79,7 +79,7 @@ pub struct McpInput<'a, 'w> {
 pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
     let McpInput { root, tool, holding, forge, home, places } = input;
     let mcp = tool.mcp.as_ref().ok_or_else(|| ServiceError::Unknown(tool.id.to_string()))?;
-    let label = mcp.label.clone();
+    let label = tool.label.clone();
     let resolved = places
         .table
         .resolve(places.unit, &tool.id)

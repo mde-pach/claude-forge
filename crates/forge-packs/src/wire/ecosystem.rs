@@ -4,6 +4,7 @@ use forge_core::glob::Glob;
 use forge_core::template::Template;
 use indexmap::IndexMap;
 
+use crate::ids::ToolId;
 use crate::model::ecosystem::{Create, DeclareHole, OtherHole};
 use crate::model::environment::{Environment, LaunchHole, Way};
 use crate::model::values::True;
@@ -103,8 +104,9 @@ pub(crate) struct ManagerEnvironment {
     /// How a tool of the project runs where its environment has no executable of it (`{program}`).
     #[schemars(length(min = 1))]
     pub(crate) launch: Option<Vec<Template<LaunchHole>>>,
-    /// The runtime `launch` runs a tool on: never one whose own `runtime` is another.
-    pub(crate) runtime: Option<String>,
+    /// The tool `launch` runs a tool of the project on: never one that `runs_on` others only.
+    #[schemars(with = "Option<String>")]
+    pub(crate) runs_on: Option<ToolId>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

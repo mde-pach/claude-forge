@@ -10,7 +10,7 @@ use serde::{Deserialize, Deserializer};
 use super::OneOrMany;
 use super::condition::Condition;
 use crate::fields::part;
-use crate::ids::OpName;
+use crate::ids::{OpName, ToolId};
 use crate::model::package::Package;
 use crate::model::support::{Operation, Source, Usage};
 use crate::model::tool_audit::ExampleConfig;
@@ -26,6 +26,7 @@ use crate::model::tool_version::VersionRead;
 pub(crate) struct ToolFile {
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub(crate) description: String,
+    /// How notes name it, when it is missing or as the MCP server it is; its id by default.
     pub(crate) label: Option<String>,
     /// Where the executable comes from, in order.
     #[schemars(length(min = 1))]
@@ -33,8 +34,10 @@ pub(crate) struct ToolFile {
     /// The names its executable can have, the first found being run (in Forge's pin, the first); its id by default.
     #[schemars(length(min = 1))]
     pub(crate) programs: Option<Vec<String>>,
-    /// The runtime it runs on (06.21).
-    pub(crate) runtime: Option<String>,
+    /// The tools that can run it (06.21); absent: any.
+    #[serde(default)]
+    #[schemars(with = "Vec<String>")]
+    pub(crate) runs_on: Vec<ToolId>,
     /// The package that provides it: `pypi:ruff`.
     pub(crate) package: Option<Package>,
     pub(crate) substitutes: Option<Vec<Substitute>>,
@@ -102,7 +105,9 @@ pub(crate) struct AuditWith {
     /// Rules are audited in a unit that has one of the tool's config files or depends on its package, and in one where
     /// this holds.
     pub(crate) also_when: Option<Condition>,
-    /// The config file that names a test, for a tool whose command line does not.
+    /// The config file that names a test, for a tool whose command line does not: its name, at the top of the unit, and
+    /// its text.
+    #[schemars(with = "Option<IndexMap<String, String>>", extend("minProperties" = 1, "maxProperties" = 1))]
     pub(crate) example_config: Option<ExampleConfig>,
 }
 

@@ -326,14 +326,14 @@ pub struct Tool {
     pub provenance: Provenance,
     /// One line: what it does.
     pub description: String,
-    /// Its label; the id when absent.
+    /// How notes name it: its label, the id when absent.
     pub label: String,
     /// Its sources, in order, never empty.
     pub sources: Vec<Source>,
     /// The names of its executable, in the order they are looked for.
     pub programs: Vec<String>,
-    /// The runtime it runs on (`node`), if any: no other's environment launches it (06.21).
-    pub runtime: Option<String>,
+    /// The tools that can run it (`node`), any when empty: no environment that runs on another launches it (06.21).
+    pub runs_on: Vec<ToolId>,
     /// Its package.
     pub package: Option<PackageOf>,
     /// Its substitutes, in order.

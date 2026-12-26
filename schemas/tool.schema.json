@@ -10,7 +10,8 @@
       "type": [
         "string",
         "null"
-      ]
+      ],
+      "description": "How notes name it, when it is missing or as the MCP server it is; its id by default."
     },
     "source": {
       "type": "array",
@@ -31,12 +32,12 @@
       "description": "The names its executable can have, the first found being run (in Forge's pin, the first); its id by default.",
       "minItems": 1
     },
-    "runtime": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "description": "The runtime it runs on (06.21)."
+    "runs_on": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The tools that can run it (06.21); absent: any."
     },
     "package": {
       "type": [
@@ -1582,39 +1583,21 @@
           "description": "Rules are audited in a unit that has one of the tool's config files or depends on its package, and in one where\nthis holds."
         },
         "example_config": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ExampleConfig"
-            },
-            {
-              "type": "null"
-            }
+          "type": [
+            "object",
+            "null"
           ],
-          "description": "The config file that names a test, for a tool whose command line does not."
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The config file that names a test, for a tool whose command line does not: its name, at the top of the unit, and\nits text.",
+          "minProperties": 1,
+          "maxProperties": 1
         }
       },
       "required": [
         "op"
       ]
-    },
-    "ExampleConfig": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string",
-          "description": "Its name, at the top of the unit: `{unique}` is a text no other file's name has."
-        },
-        "text": {
-          "type": "string",
-          "description": "Its text: `{file}` is the test's file, its first when it has several."
-        }
-      },
-      "required": [
-        "file",
-        "text"
-      ],
-      "description": "A config file written for each of a rule's tests, for a tool that takes its files from its config: the operation is\ngiven it instead of the test's files."
     },
     "Pin": {
       "type": "object",
@@ -1876,32 +1859,19 @@
     "Candidates": {
       "anyOf": [
         {
-          "$ref": "#/$defs/Candidate",
+          "$ref": "#/$defs/PackageFile",
           "description": "One."
         },
         {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Candidate"
+            "$ref": "#/$defs/PackageFile"
           },
           "minItems": 1,
           "description": "Several."
         }
       ],
-      "description": "One candidate, or several tried in order."
-    },
-    "Candidate": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/PackageFile",
-          "description": "In a package of the project."
-        },
-        {
-          "$ref": "#/$defs/PinFile",
-          "description": "In Forge's own copy."
-        }
-      ],
-      "description": "One place a program or a file is looked for (06.123)."
+      "description": "One place, or several tried in order (06.123)."
     },
     "PackageFile": {
       "type": "object",
@@ -1921,39 +1891,20 @@
             "type": "string"
           },
           "description": "The tools that can run it, the first available; absent: it runs by itself."
+        },
+        "pin": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The tool whose `pin` is Forge's copy of the package, installed when no place gives the project's file; absent:\nForge has none."
         }
       },
       "required": [
         "package",
         "file"
       ],
-      "description": "A file of the project's package: the server's program, or one it names."
-    },
-    "PinFile": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "pin": {
-          "type": "string",
-          "description": "The tool whose `pin` it is: Forge's copy of its package, installed when it is needed."
-        },
-        "file": {
-          "type": "string",
-          "description": "The file, in the package's folder."
-        },
-        "runs_on": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The tools that can run it, the first available; absent: it runs by itself."
-        }
-      },
-      "required": [
-        "pin",
-        "file"
-      ],
-      "description": "The same file, in Forge's own copy of a package."
+      "description": "A file of a package, the server's program or one it names: in the project's copy of the package, else in Forge's."
     },
     "Opens": {
       "oneOf": [
@@ -1995,10 +1946,6 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "label": {
-          "type": "string",
-          "description": "How notes name it."
-        },
         "args": {
           "type": "array",
           "items": {
@@ -2063,9 +2010,6 @@
           "description": "The Claude Code plugins that would give the agent a second one."
         }
       },
-      "required": [
-        "label"
-      ],
       "description": "An MCP server for Claude Code sessions, named by the tool's id. It starts in the repository's folder."
     },
     "McpSettings": {

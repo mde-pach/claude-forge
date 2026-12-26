@@ -536,11 +536,23 @@ fn s03_67_g_a_way_that_is_no_variable_and_no_mapping_is_refused() {
         .assert_refused_at(file, "/managers/none/environment/find");
 }
 #[test]
-fn s06_21_b_a_runtime_is_the_one_of_a_launch() {
+fn s06_21_b_what_an_environment_runs_on_is_a_tool_that_its_launch_runs() {
     let own = json!([{"dir": "acme-env"}]);
-    found_by(&own, &json!({"runtime": "bun"}))
-        .assert_refused_at(".forge/packs/t/ecosystem.yaml", "/managers/none/environment/runtime");
-    found_by(&own, &json!({"runtime": "bun", "launch": ["pm", "run", "{program}"]})).assert_loads();
+    let launch = json!(["pm", "run", "{program}"]);
+    for refused in [json!({"runs_on": "bun"}), json!({"runs_on": "no-such-tool", "launch": launch})] {
+        found_by(&own, &refused)
+            .assert_refused_at(".forge/packs/t/ecosystem.yaml", "/managers/none/environment/runs_on");
+    }
+    found_by(&own, &json!({"runs_on": "bun", "launch": launch})).assert_loads();
+}
+
+#[test]
+fn s06_21_c_what_a_tool_runs_on_is_a_tool() {
+    let mut tool = gg();
+    tool["runs_on"] = json!(["node", "no-such-tool"]);
+    let p = Load::new();
+    p.pack(&Pack::new("t").tool("gg", tool));
+    p.assert_refused_at(".forge/packs/t/tools/gg.yaml", "/runs_on/1");
 }
 
 // ----- 03: languages and roles -----
@@ -1312,6 +1324,19 @@ fn s06_4_a_project_tool_with_a_pin_or_a_server_is_refused(
         "tools/gg.yaml",
         &format!("invalid tool: gg says `{section}`; Forge downloads and serves only what its bundled packs declare"),
     );
+}
+#[rstest]
+#[case::two_files(json!({"a.json": "{file}", "b.json": "{file}"}), "/audit/example_config", "more than 1 property")]
+#[case::no_file(json!({}), "/audit/example_config", "less than 1 property")]
+#[case::an_unknown_hole(json!({"{unik}.json": "{file}"}), "/audit", "unik")]
+fn s06_109_an_example_config_is_one_file_and_its_text(#[case] config: Value, #[case] at: &str, #[case] says: &str) {
+    let mut tool = gg();
+    tool["audit"] = json!({"op": "lint", "example_config": config});
+    let p = Load::new();
+    p.pack(&Pack::new("t").tool("gg", tool));
+
+    let issue = p.assert_refused_at(".forge/packs/t/tools/gg.yaml", at);
+    assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{says:?} is not said: {issue:#}");
 }
 #[test]
 fn s06_5_a_project_pin_no_bundled_tool_pins_is_refused() {

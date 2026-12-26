@@ -172,8 +172,8 @@ managers:
 ```
 
 An `environment` with `launch` runs the project's tools through the manager where there is no executable to run (Yarn's
-Plug'n'Play: `[yarn, run, "{program}"]`); its `runtime` keeps it from launching a tool whose `project` source names
-another one. `forge status` shows each unit's environment and the way that found it.
+Plug'n'Play: `[yarn, run, "{program}"]`); its `runs_on` (`bun`) keeps it from launching a tool that `runs_on` others
+only (`[node]`). `forge status` shows each unit's environment and the way that found it.
 
 ## Languages
 

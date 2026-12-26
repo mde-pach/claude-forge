@@ -335,7 +335,7 @@ Manager:
 | `declare` | string | no | How packages are declared where no command adds them: `{packages}`, each in backquotes, `{names}`, as words of a command. |
 | `manifest` | file name | with `locks` | The manifest its locks derive from. |
 | `locks` | list of `{file, made_by?, read_by?}` | no | Its lock files, at the project root, the one read first at the top (03.55): `made_by`, the command that creates and updates it, on the one it creates where there is none (03.57); `read_by`, the `lock-reader` code that reads its versions (03.25), absent: none is read from it (`bun.lockb`). |
-| `environment` | `{when?, find?, launch?, runtime?}` | no | Where it puts a project's environment and how it runs the tools there (03.66): `when`, a Condition; `find`, a list of Way; `launch`, a list of string with `{program}`, how the unit's project tools run (06.18); `runtime`, the runtime `launch` runs them on (a tool whose `project` source names another is never launched with it, 06.21), rejected without `launch`. |
+| `environment` | `{when?, find?, launch?, runs_on?}` | no | Where it puts a project's environment and how it runs the tools there (03.66): `when`, a Condition; `find`, a list of Way; `launch`, a list of string with `{program}`, how the unit's project tools run (06.18); `runs_on`, the tool `launch` runs them on (a tool that `runs_on` others only is never launched with it, 06.21), rejected without `launch`. |
 
 Signal:
 

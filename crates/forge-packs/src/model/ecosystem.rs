@@ -257,8 +257,8 @@ pub struct EnvEntry {
     pub find: Vec<Way>,
     /// How the unit's project tools run, instead of from the environment's `bin` (06.18).
     pub launch: Option<Vec<Template<LaunchHole>>>,
-    /// The runtime `launch` runs tools on (06.21).
-    pub runtime: Option<String>,
+    /// The tool `launch` runs the project's tools on (06.21).
+    pub runs_on: Option<ToolId>,
 }
 
 /// One workspace declaration (spec 03 `workspaces.members`): a file of a project root, the key listing its packages.

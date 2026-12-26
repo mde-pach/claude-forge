@@ -60,8 +60,7 @@ audit:
   op: typecheck
   # tsc takes no file beside a project's config: one of the audit's own names the test
   example_config:
-    file: "tsconfig.{unique}.json"
-    text: '{"extends":"./tsconfig.json","compilerOptions":{"noEmit":true,"incremental":false,"composite":false},"include":[],"files":["{file}"]}'
+    "tsconfig.{unique}.json": '{"extends":"./tsconfig.json","compilerOptions":{"noEmit":true,"incremental":false,"composite":false},"include":[],"files":["{file}"]}'
 language_server:
   language: typescript
   label: TypeScript

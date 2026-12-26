@@ -19,10 +19,8 @@ language_server:
     - name: tsc --lsp
       # npm puts the compiler of this machine beside the package, or in the package's own folder
       run:
-        - {package: npm:typescript >=7.0.0-0, file: "../@typescript/typescript-*/lib/tsc"}
-        - {package: npm:typescript >=7.0.0-0, file: "node_modules/@typescript/typescript-*/lib/tsc"}
-        - {pin: typescript-native, file: "../@typescript/typescript-*/lib/tsc"}
-        - {pin: typescript-native, file: "node_modules/@typescript/typescript-*/lib/tsc"}
+        - {package: npm:typescript >=7.0.0-0, file: "../@typescript/typescript-*/lib/tsc", pin: typescript-native}
+        - {package: npm:typescript >=7.0.0-0, file: "node_modules/@typescript/typescript-*/lib/tsc", pin: typescript-native}
       args: [--lsp, --stdio]
       language_ids: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, js: javascript, mjs: javascript, cjs: javascript, jsx: javascriptreact}
       capabilities:

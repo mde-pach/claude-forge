@@ -13,7 +13,7 @@ use forge_packs::model::ecosystem::Ecosystem;
 use forge_packs::model::package::PackageOf;
 use forge_packs::model::support::Tool;
 use forge_packs::model::tool_pin::PinSource;
-use forge_packs::model::tool_serve::{Candidate, LanguageServer, PackageFile, PinFile, Run, Server};
+use forge_packs::model::tool_serve::{LanguageServer, PackageFile, Run, Server};
 
 use crate::resolve::{ResolvedTool, ToolTable, Unavailable};
 use crate::unit::{UnitView, installed_version, package_dir};
@@ -195,14 +195,11 @@ impl Places<'_, '_> {
         self.table.resolve(self.unit, tool).map(Program::Tool).map_err(NotFound::Unavailable)
     }
 
-    /// The first candidate there is, else the reason that says the most.
-    fn first(&self, candidates: &[Candidate]) -> Result<PackagedFile, NotFound> {
+    /// The first candidate the project has, else the first Forge has a copy of, else the reason that says the most.
+    fn first(&self, candidates: &[PackageFile]) -> Result<PackagedFile, NotFound> {
         let mut why: Option<NotFound> = None;
-        for candidate in candidates {
-            let found = match candidate {
-                Candidate::Package(c) => self.in_project(c),
-                Candidate::Pin(c) => self.in_pin(c),
-            };
+        let copies = candidates.iter().filter_map(|c| Some(self.in_pin(c, c.pin.as_ref()?)));
+        for found in candidates.iter().map(|c| self.in_project(c)).chain(copies) {
             match found {
                 Ok(file) => return Ok(file),
                 Err(no) => {
@@ -228,30 +225,30 @@ impl Places<'_, '_> {
         if range.as_ref().is_some_and(|r| !r.contains(&version)) {
             return Err(NotFound::OtherVersion { package: name.clone(), version });
         }
-        self.in_package(name, version, &dir, (c.file.as_str(), &c.runs_on))
+        self.in_package(name, version, &dir, c)
     }
 
-    fn in_pin(&self, c: &PinFile) -> Result<PackagedFile, NotFound> {
-        let none = || NotFound::Unavailable(Unavailable::NoTool { tool: c.pin.clone() });
-        let pin = self.table.specs().get(&c.pin).and_then(|t| t.pin.as_ref()).ok_or_else(none)?;
+    fn in_pin(&self, c: &PackageFile, tool: &ToolId) -> Result<PackagedFile, NotFound> {
+        let none = || NotFound::Unavailable(Unavailable::NoTool { tool: tool.clone() });
+        let pin = self.table.specs().get(tool).and_then(|t| t.pin.as_ref()).ok_or_else(none)?;
         // its pin is a package's (checked at load)
         let PinSource::Package(package) = &pin.source else { return Err(none()) };
         let install = self.table.pin_dir(pin).map_err(NotFound::Unavailable)?;
         let packages = self.ecosystems.get(&package.ecosystem).and_then(folder).unwrap_or_default();
         let dir = install.join(packages).join(&package.name);
-        self.in_package(&package.name, pin.version.version().clone(), &dir, (c.file.as_str(), &c.runs_on))
+        self.in_package(&package.name, pin.version.version().clone(), &dir, c)
     }
 
-    /// `file` of the package in `dir`, whose links are followed: a package manager's store has beside it what it
+    /// The file `c` names of the package in `dir`, whose links are followed: a package manager's store has beside it what it
     /// depends on. A glob of several matches is none: which one is this machine's is not known.
     fn in_package(
         &self,
         package: &str,
         version: Version,
         dir: &Path,
-        (file, runs_on): (&str, &[ToolId]),
+        c: &PackageFile,
     ) -> Result<PackagedFile, NotFound> {
-        let package = package.to_owned();
+        let (package, file, runs_on) = (package.to_owned(), c.file.as_str(), &c.runs_on);
         let real = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
         let [path] = <[PathBuf; 1]>::try_from(expand(&real, file)).map_err(|_| NotFound::NoFile {
             package: package.clone(),
@@ -264,7 +261,7 @@ impl Places<'_, '_> {
         }
         match runs_on.iter().find_map(|tool| self.table.resolve(self.unit, tool).ok()) {
             Some(runtime) => Ok(PackagedFile { path, version, runs_on: Some(runtime) }),
-            None => Err(NotFound::NoRuntime { package, version, runs_on: runs_on.to_vec() }),
+            None => Err(NotFound::NoRuntime { package, version, runs_on: runs_on.clone() }),
         }
     }
 
