@@ -1410,6 +1410,8 @@ fn s06_38_a_an_undeclared_placeholder_or_words_that_take_other_things_on_another
        "/operations/lint/not_ready/0/says", "{whyy}")]
 #[case("/operations/lint/findings/message", "{what}", "/operations/lint/findings", "what")]
 #[case("/operations/lint/findings/same_as", json!(["resource"]), "/operations/lint/findings", "resource")]
+#[case("/operations/lint/findings/needs", json!(["place"]), "/operations/lint/findings", "place")]
+#[case("/operations/lint/findings/json_lines", "*", "/operations/lint/findings", "`fields` what they hold")]
 #[case("/values/v", json!({"run": "gg/lint", "with": ["{nope}"]}), "/values/v/with/0", "{nope}")]
 #[case("/values/v", json!({"run": "gg/lint", "kept_by": ["{nope}/*.pth"]}), "/values/v/kept_by/0", "{nope}")]
 #[case("/audit", "nope", "/audit", "nope")]

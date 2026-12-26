@@ -1,13 +1,14 @@
-//! A JSON report read as items (06.76): the output's first JSON document that has the shape of `findings.json`, its
-//! items, and each item's fields. Paths are key paths (`forge_core::keypath`): `*` takes
-//! each element of a list or each value of an object.
+//! A JSON report read as items (06.76): the output's first JSON document that has the shape of `findings.json`, or the
+//! documents of its lines (`findings.json_lines`), their items, and each item's fields. Paths are key paths
+//! (`forge_core::keypath`): `*` takes each element of a list or each value of an object.
 
-use forge_core::keypath::{KeyPath, scalar};
-use forge_packs::model::tool_findings::FieldPath;
+use forge_core::keypath::KeyPath;
+use forge_packs::model::reading::{FieldPath, Fields, Item};
 use indexmap::IndexMap;
 use serde_json::Value;
 
-use super::Fields;
+/// The fields that say where a finding is: one place, the first of several values.
+const PLACE: [&str; 3] = ["path", "line", "column"];
 
 /// The values `path` gives from `v`.
 fn values(v: &Value, path: &KeyPath) -> Vec<Value> {
@@ -40,12 +41,18 @@ pub fn first_object(output: &str) -> Option<Value> {
     first(output, Value::is_object, String::new).ok()
 }
 
-/// The first JSON document of `output` that has the shape of `items`; an object without their key, when it holds no
-/// other, has none of them.
-pub(super) fn document(output: &str, items: &KeyPath) -> Result<Value, String> {
-    let held = first(output, |v| holds(v, items), || format!("it holds no {items}"));
-    let keyed = items.split_at(1).is_some_and(|(first, _)| first.to_string() != "*");
-    held.or_else(|why| first_object(output).filter(|_| keyed).ok_or(why))
+/// The first JSON document of `output` that has the shape of one of `items`; an object without their key, when it holds
+/// no other, has none of them.
+pub(super) fn document(output: &str, items: &[KeyPath]) -> Result<Value, String> {
+    let named = || items.iter().map(KeyPath::to_string).collect::<Vec<_>>().join(" nor ");
+    let held = first(output, |v| items.iter().any(|i| holds(v, i)), || format!("it holds no {}", named()));
+    let keyed = |i: &KeyPath| i.split_at(1).is_some_and(|(first, _)| first.to_string() != "*");
+    held.or_else(|why| first_object(output).filter(|_| items.iter().any(keyed)).ok_or(why))
+}
+
+/// The JSON documents of `output`'s lines, as a list; a line that is none is left out.
+pub(super) fn each_line(output: &str) -> Value {
+    output.lines().filter(|l| l.starts_with(['[', '{'])).filter_map(|l| serde_json::from_str::<Value>(l).ok()).collect()
 }
 
 /// The first JSON document of `output` that is `wanted`, else why there is none (`other`: only others): tried at the
@@ -77,22 +84,26 @@ fn first(output: &str, wanted: impl Fn(&Value) -> bool, other: impl Fn() -> Stri
     Err(first_error.unwrap_or_else(|| "it holds no JSON".to_owned()))
 }
 
-/// The items of `doc` at `at`, each with the fields it has: the first path of `fields` that gives a value, several values
-/// joined with `, `.
-pub(super) fn items(doc: &Value, at: &KeyPath, fields: &IndexMap<String, Vec<FieldPath>>) -> Vec<Fields> {
-    // each item with the value holding it (its path's last segment taken from there): `^<path>` fields read it
-    let (outer_path, last) = split_holder(doc, at);
+/// The items of `doc` at each of `at`, each with the fields it has: what the first path of a field that gives any
+/// value gives, several joined with `, `, but of [`PLACE`] the first.
+pub(super) fn items(doc: &Value, at: &[KeyPath], fields: &IndexMap<String, Vec<FieldPath>>) -> Vec<Fields> {
+    let field = |item: &Item<'_>, (name, paths): (&String, &Vec<FieldPath>)| {
+        let mut found = item.field(paths);
+        if PLACE.contains(&name.as_str()) {
+            found.truncate(1);
+        }
+        (!found.is_empty()).then(|| (name.clone(), found.join(", ")))
+    };
     let mut out = Vec::new();
-    for outer in &values(doc, &outer_path) {
-        for item in &values(outer, &last) {
-            let read = |p: &FieldPath| -> Vec<String> {
-                values(if p.in_holder { outer } else { item }, &p.path).iter().filter_map(scalar).collect()
-            };
-            let field = |(name, paths): (&String, &Vec<FieldPath>)| {
-                let found = paths.iter().map(read).find(|found| !found.is_empty())?;
-                Some((name.clone(), found.join(", ")))
-            };
-            out.push(fields.iter().filter_map(field).collect());
+    for path in at {
+        // each item with the value holding it (its path's last segment taken from there): `^<path>` fields read it
+        let (outer_path, last) = split_holder(doc, path);
+        for outer in outer_path.matches(doc) {
+            for item in last.matches(&outer.value) {
+                let key = item.key.as_ref().or(outer.key.as_ref()).map(String::as_str);
+                let item = Item { value: &item.value, holder: &outer.value, key };
+                out.push(fields.iter().filter_map(|f| field(&item, f)).collect());
+            }
         }
     }
     out

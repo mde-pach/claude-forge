@@ -369,7 +369,7 @@ impl<'c> Auditor<'_, 'c> {
         let mut hits = match forge_tools::read::read(bound.decl(), findings, &out, &ctx) {
             ReadOutcome::Hits(hits) => hits,
             ReadOutcome::Skipped(note) => return Err(AuditStatus::Skipped(note.text)),
-            ReadOutcome::Unread if findings.json.is_some() => return Err(AuditStatus::unreadable(tool, &out.both())),
+            ReadOutcome::Unread if findings.in_json() => return Err(AuditStatus::unreadable(tool, &out.both())),
             ReadOutcome::Unread => Vec::new(),
         };
         let layer = LayerSays::take(&mut hits);

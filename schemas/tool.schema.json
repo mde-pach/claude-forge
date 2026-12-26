@@ -1050,7 +1050,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Forms of a line that is a finding, tried in order; its named groups are the finding's fields. A form with `\\n`\nis a finding over that many lines more. With `json`, the lines printed beside the document."
+          "description": "Forms of a line that is a finding, tried in order; its named groups are the finding's fields. A form with `\\n`\nis a finding over that many lines more. With `json` or `json_lines`, the lines printed beside the documents."
         },
         "gnu": {
           "enum": [
@@ -1060,11 +1060,22 @@
           "description": "Whether a line `path:line[:column]: message` no form matches is a finding too."
         },
         "json": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The findings in the output's JSON document: the values these paths reach."
+        },
+        "json_lines": {
           "type": [
             "string",
             "null"
           ],
-          "description": "The findings in the output's JSON document."
+          "description": "The findings in an output of one JSON document per line: a path in the list of these documents, so it starts with\n`*` (`*[reason=compiler-message].message`)."
         },
         "fields": {
           "type": [
@@ -1074,7 +1085,14 @@
           "additionalProperties": {
             "$ref": "#/$defs/OneOrMany"
           },
-          "description": "Where each field is in such a finding: the first path that gives a value; `^` starts at what holds the finding."
+          "description": "Where each field is in such a finding: the first path that gives a value; `^` starts at what holds the finding,\n`{key}` is the key it was found under. `path`, `line` and `column` are the first value of several."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "It is a finding only when one of these fields was read non-empty."
         },
         "message": {
           "anyOf": [

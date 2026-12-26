@@ -127,8 +127,16 @@ impl Pattern {
 
     /// The named groups that took part in the first match in `text`, each with its text; `None` when nothing matches.
     pub fn fields<'t>(&self, text: &'t str) -> Option<Vec<(&str, &'t str)>> {
-        let c = self.captures(text)?;
-        Some(self.regex().capture_names().flatten().filter_map(|n| Some((n, c.name(n)?.as_str()))).collect())
+        self.captures(text).map(|c| self.named_in(&c))
+    }
+
+    /// [`Pattern::fields`] of every match in `text`, in order.
+    pub fn all_fields<'t>(&self, text: &'t str) -> Vec<Vec<(&str, &'t str)>> {
+        self.captures_iter(text).map(|c| self.named_in(&c)).collect()
+    }
+
+    fn named_in<'t>(&self, c: &Captures<'t>) -> Vec<(&str, &'t str)> {
+        self.regex().capture_names().flatten().filter_map(|n| Some((n, c.name(n)?.as_str()))).collect()
     }
 
     /// The named group `name` of the first match in `text`, when it took part in it.

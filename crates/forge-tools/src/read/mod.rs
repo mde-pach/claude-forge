@@ -4,19 +4,16 @@
 
 pub mod json;
 
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use forge_core::ids::{RuleId, ToolId};
 use forge_core::output::{Finding, Location, Note, NoteKind, Position, Severity};
-use forge_core::pattern::{self, Fixed, Pattern};
+use forge_core::pattern::{self, Fixed};
+use forge_packs::model::reading::{Fields, at_line};
 use forge_packs::model::support::{Errors, Operation};
 use forge_packs::model::tool_findings::{Findings, NotReadyHole};
 
 use crate::output::ToolOutput;
-
-/// The fields one finding is read with.
-pub type Fields = BTreeMap<String, String>;
 
 /// The GNU form of a finding's line (`gnu: true`): `path:line[:column][:] message`.
 static GNU: Fixed =
@@ -79,12 +76,16 @@ struct Reading<'a> {
 }
 
 impl Reading<'_> {
-    /// Every finding of `text`: of its JSON document, then of the lines beside it; `Err`: it holds no document to read.
+    /// Every finding of `text`: of its JSON documents, then of the lines beside them; `Err`: it holds no document to
+    /// read.
     fn all(&self, text: &str) -> Result<Vec<Hit>, String> {
-        let Some(at) = &self.findings.json else { return Ok(self.lines(text)) };
-        let doc = json::document(text, at)?;
-        let items = json::items(&doc, at, &self.findings.fields).into_iter().filter_map(|fields| self.hit(fields, ""));
-        Ok(items.chain(self.lines(text)).collect())
+        let Findings { json, json_lines, fields, .. } = self.findings;
+        let items = match json_lines {
+            Some(at) => json::items(&json::each_line(text), std::slice::from_ref(at), fields),
+            None if json.is_empty() => Vec::new(),
+            None => json::items(&json::document(text, json)?, json, fields),
+        };
+        Ok(items.into_iter().filter_map(|fields| self.hit(fields, "")).chain(self.lines(text)).collect())
     }
 
     /// The findings of the output's lines: each line's by the first form that matches it, one with `\n` taking the
@@ -94,18 +95,16 @@ impl Reading<'_> {
         let mut hits = Vec::new();
         let mut at = 0;
         while at < lines.len() {
-            let form = |p: &Pattern| {
-                let more = p.as_str().matches(r"\n").count();
-                let shown = lines.get(at..=at + more)?.join("\n");
-                let groups = p.fields(&shown)?.into_iter().map(|(k, v)| (k.to_owned(), v.to_owned()));
-                Some((groups.collect::<Fields>(), more))
+            let form = || {
+                let (found, more) = at_line(&self.findings.lines, &lines, at)?;
+                Some((found.into_iter().next()?, more))
             };
             let gnu = || {
                 let c = GNU.captures(lines[at]).filter(|_| self.findings.gnu)?;
                 let groups = ["path", "line", "column", "message"].into_iter();
                 Some((groups.filter_map(|k| Some((k.to_owned(), c.name(k)?.as_str().to_owned()))).collect(), 0))
             };
-            if let Some((fields, more)) = self.findings.lines.iter().find_map(form).or_else(gnu) {
+            if let Some((fields, more)) = form().or_else(gnu) {
                 hits.extend(self.hit(fields, lines[at]));
                 at += more;
             }

@@ -559,16 +559,21 @@ ordered, and the first one there is is used.
   `{by: <field>, cases: {<value or glob>: <template>}}`, the closest case holding (the value itself, else the glob with the most
   text of its own); without it, the field `message`, else the line. A name in it that is no field read, and a group that nothing reads
   (a finding reads `path`, `line`, `column`, `code`, `message` and `level`), is refused at load.
-- **06.76** With `findings.json`, the lines of `findings.lines` are those the tool prints beside its document (trivy's log
-  names the files it cannot parse), and there is no `gnu`. With it, Forge reads the first JSON document in the output (or in the `report` file) that has the
+- **06.76** With `findings.json` or `findings.json_lines`, the lines of `findings.lines` are those the tool prints beside its documents (trivy's log
+  names the files it cannot parse), and there is no `gnu`. With `json`, Forge reads the first JSON document in the output (or in the `report` file) that has the
   shape of `json`, trying the first `[` or `{` of the output and then each line that starts with one. `json`
-  is a key path (chapter 04 Formats, "Key path"): `*` each element of a list or each value of an object. `""` is the
+  is a key path (chapter 04 Formats, "Key path") or a list of them, each read: `*` each element of a list or each value of an object. `""` is the
   document itself, as one item. A document has the shape when its first segment holds: `*` a list or an object,
-  `<key>` any value at `<key>` (`results.*.messages.*`: an object with `results`). `findings.fields` gives each item's fields:
+  `<key>` any value at `<key>` (`results.*.messages.*`: an object with `results`). With `json_lines`, Forge reads each line of the output that is a JSON list or object, the others
+  left out, as the list of these documents: its key path starts there (`*[reason=compiler-message].message`), and a
+  tool that prints none found nothing. `findings.fields` gives each item's fields:
   field name → a key path inside the item (`^<path>` a path inside the object that holds the item:
   the value of the longest leading part of `json` that is not a list, ESLint's `^filePath` for
-  `*.messages.*`), or a list of paths (the first giving a value); a number or a boolean is read as its text. Several
-  values of one path are joined with `, `.
+  `*.messages.*`), `{key}` the key the item was found under: the last one of an object that a `*`, a `"re:"` (its first group when it has one)
+  or a `{a,b}` of the path matched, PHPStan's file for `files.*.messages.*`), or a list of paths (the first giving a
+  value); a number or a boolean is read as its text. Several values of one path are joined with `, `, but a finding is at
+  one place: `path`, `line` and `column` take the first. With `findings.needs`, an item where none of these fields was
+  read, or only empty, is no finding (rustc's `1 warning emitted`, which has no place).
 - **06.77** Paths in findings are made relative to the repository: Forge's copy, base and scratch directories are removed,
   then the repository root, then `./`; a path left relative is relative to the directory the tool ran in. A path that
   names no file of the repository (absolute elsewhere, or above its root) stays as the tool printed it. This is done
@@ -1016,14 +1021,16 @@ operations:
 
 `{state_dir}` is the calling rule's state directory (04.131), for any operation.
 
-**`findings`.** Read from `lines` and `gnu`, or from `json` and `fields`, with the `lines` beside the document.
+**`findings`.** Read from `lines` and `gnu`, or from `json` or `json_lines` and `fields`, with the `lines` beside the documents.
 
 | Field | Default | Meaning |
 |---|---|---|
 | `lines` | none | Forms of a line that is a finding (06.75). |
 | `gnu` | `false` | `true`: `path:line[:column]: message` is one too (06.75). |
-| `json` | none | The key path of each finding in a JSON output (06.76). |
-| `fields` | none | map field → key path or paths in it (06.76). |
+| `json` | none | The key path, or paths, of each finding in a JSON output (06.76). |
+| `json_lines` | none | The key path of each finding in an output of one JSON document per line (06.76). |
+| `fields` | none | map field → key path or paths in it, or `{key}` (06.76). |
+| `needs` | none | Fields: a finding without any of them is none (06.76). |
 | `message` | the field `message` | Its text: a template of its fields, or `{by, cases}` (06.75). |
 | `unreadable` | the findings without a code | map field → value, glob or a list of them: the findings that say the tool could not read the file (06.72). |
 | `levels` | every finding blocks | map value of `level`, or exit status → `blocks` \| `advises` (06.79). |
