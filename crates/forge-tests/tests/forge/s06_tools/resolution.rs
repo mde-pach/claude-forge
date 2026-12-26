@@ -356,6 +356,25 @@ fn s06_18_a_managers_launch_runs_the_project_tool_it_has() {
     assert_eq!(p.read(".git/launched.log").lines().next(), Some("gg"));
 }
 
+#[test]
+fn s06_14_a_launchers_version_is_asked_in_each_units_directory() {
+    // the launcher runs the release each package's `release` file names, and none where there is no such file
+    let script = "read v < release || exit 3; [ \"$1\" = --version ] && exec echo \"gg version $v\"; exec git \"$@\"";
+    let p = launched(json!(["sh", "-c", script, "{program}"]));
+    p.remove("app.txt");
+    // `gg`'s tool file covers one of the two
+    for (unit, release) in [("one", "2.40.0"), ("two", "0.9.0")] {
+        p.file(&format!("{unit}/pyproject.toml"), &pyproject(unit)).file(&format!("{unit}/acme.lock"), "");
+        p.file(&format!("{unit}/release"), &format!("{release}\n")).file(&format!("{unit}/app.txt"), "TODO\n");
+        env_with_gg(&p.path(&format!("{unit}/acme-env")));
+    }
+
+    let run = p.check_all();
+
+    assert_eq!(run.exit(1).finding_paths(RULE), ["one/app.txt"]);
+    assert!(run.output().contains("no Forge tool file covers gg 0.9.0"), "{run:?}");
+}
+
 /// `gg` matching the lines its value `patterns` names (`-e <pattern>` each), which `lister` (git) reads from
 /// `patterns.cfg`'s `acme.pattern` keys, one per line.
 fn with_patterns() -> Project {

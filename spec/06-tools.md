@@ -202,10 +202,10 @@ ordered, and the first one there is is used.
   03.65 defines it, and those of the file it resolves to. The answer is kept in `<state>/facts/` (chapter 12) across runs until that
   identity changes.
   The cache keeps the 200 most recently used entries.
-- **06.13** A version whose tool file says `version.cached: false` is asked once per run and never kept across runs
-  (`docker compose version`).
-- **06.14** A resolution with provenance `launcher` (06.18) asks the version once per run, by running the launch
-  with the tool's version arguments, and never keeps it across runs: nothing is written under `<state>/facts/` for it.
+- **06.13** A version whose tool file says `version.cached: false` is asked in the unit's directory, once per run for each
+  unit, and never kept across runs (`docker compose version`; rustup's `cargo`, whose release the directory chooses).
+- **06.14** A resolution with provenance `launcher` (06.18) asks the version in the unit's directory, once per run for each
+  unit, by running the launch with the tool's version arguments, and never keeps it across runs: nothing is written under `<state>/facts/` for it.
 - **06.15** A tool whose `version.from` is `package` reads its version from the installed package's manifest. Forge finds
   the manifest by walking up from the executable's real path (every symlink resolved): the first directory holding
   the ecosystem's `package_manifest` file whose `name` key equals the name of the tool's `package` gives
