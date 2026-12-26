@@ -15,7 +15,7 @@ pub(crate) fn holds(m: &CommandMatcher, cmd: &SimpleCommand, line: &Line, models
         return false;
     }
     let Some(name) = &m.name else {
-        return match cmd.effective() {
+        return match cmd.effective {
             Some(e) => holds_at(m, &m.words, cmd, e, models),
             // a bare assignment
             None => !needs_command(m),
@@ -52,7 +52,7 @@ fn sets_one(m: &CommandMatcher, assigned: &[(String, String)]) -> bool {
 
 /// `export NAME=…` (or another declaration builtin) of one of the variables.
 fn exports_one(m: &CommandMatcher, cmd: &SimpleCommand) -> bool {
-    let Some(e) = cmd.effective().filter(|&e| builtins::DECLARE.contains(&cmd.name_at(e))) else {
+    let Some(e) = cmd.effective.filter(|&e| builtins::DECLARE.contains(&cmd.name_at(e))) else {
         return false;
     };
     let words = cmd.words[e + 1..].iter().filter_map(|w| w.text.split_once('='));

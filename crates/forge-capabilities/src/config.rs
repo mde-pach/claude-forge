@@ -26,20 +26,9 @@ pub enum Protocol {
     Noul,
 }
 
-/// The file's shape.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ConfigFile {
-    protocol: Protocol,
-    endpoint: String,
-    model: String,
-    key_variable: String,
-    #[serde(deserialize_with = "duration::read")]
-    timeout: Duration,
-}
-
 /// The selector configuration in effect on this machine.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SelectorConfig {
     /// The port implementation.
     pub protocol: Protocol,
@@ -50,6 +39,7 @@ pub struct SelectorConfig {
     /// The variable `forge apply --user` reads the key from (05.39); never read by a hook (05.42).
     pub key_variable: String,
     /// How long one selector call is waited for.
+    #[serde(deserialize_with = "duration::read")]
     pub timeout: Duration,
 }
 
@@ -57,29 +47,23 @@ impl SelectorConfig {
     /// The configuration at `file` (the config root's `selector.yaml`), else the shipped one when there is no
     /// such file or no config root (05.47, 12.49).
     pub fn load(file: Option<&Path>) -> Result<SelectorConfig, ConfigError> {
-        let theirs = file.map(config::read_optional::<ConfigFile>).transpose()?.flatten();
-        let (file, origin) = match theirs {
+        let theirs = file.map(config::read_optional::<SelectorConfig>).transpose()?.flatten();
+        let (config, origin) = match theirs {
             Some(read) => read,
             None => (config::parse(SHIPPED, &SHIPPED_ORIGIN)?, SHIPPED_ORIGIN),
         };
         let shape = |message: String| ConfigError::Shape { origin: origin.clone(), message };
         for (field, value) in
-            [("endpoint", &file.endpoint), ("model", &file.model), ("key_variable", &file.key_variable)]
+            [("endpoint", &config.endpoint), ("model", &config.model), ("key_variable", &config.key_variable)]
         {
             if value.trim().is_empty() {
                 return Err(shape(format!("`{field}` is empty")));
             }
         }
-        if file.timeout.is_zero() {
+        if config.timeout.is_zero() {
             return Err(shape("`timeout` must be more than 0".to_owned()));
         }
-        Ok(SelectorConfig {
-            protocol: file.protocol,
-            endpoint: file.endpoint,
-            model: file.model,
-            key_variable: file.key_variable,
-            timeout: file.timeout,
-        })
+        Ok(config)
     }
 
     /// The disclosure the person consents to (spec 05 Formats, "The disclosure"): what each selector call sends,
