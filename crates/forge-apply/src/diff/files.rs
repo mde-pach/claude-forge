@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::{DiffError, Differ, replacing, sha};
-use crate::artifact::{Audience, Consent, OwnedFile, Ownership, Proposal, Runtime};
+use crate::artifact::{Audience, Consent, OwnedFile, Ownership, Proposal};
 use crate::change::{After, Change, Drift, Edit, RecordOp};
 use crate::place::ArtifactPath;
 use crate::record::Recorded;
@@ -98,7 +98,7 @@ impl Differ<'_> {
         Ok(())
     }
 
-    pub(super) fn runtime(&mut self, want: &[Runtime]) {
+    pub(super) fn runtime(&mut self, want: &[ArtifactPath]) {
         let recorded: BTreeMap<ArtifactPath, Audience> = self
             .recorded()
             .filter_map(|(a, r)| match r {
@@ -106,10 +106,10 @@ impl Differ<'_> {
                 _ => None,
             })
             .collect();
-        for w in want.iter().filter(|w| !recorded.contains_key(&w.path)) {
-            self.settle.push(RecordOp::Add(Audience::Machine, Recorded::Runtime { path: w.path.clone() }));
+        for w in want.iter().filter(|w| !recorded.contains_key(w)) {
+            self.settle.push(RecordOp::Add(Audience::Machine, Recorded::Runtime { path: w.clone() }));
         }
-        for (path, a) in recorded.into_iter().filter(|(path, _)| !want.iter().any(|w| w.path == *path)) {
+        for (path, a) in recorded.into_iter().filter(|(path, _)| !want.contains(path)) {
             let remove = RecordOp::Remove(a, Recorded::Runtime { path: path.clone() });
             if !self.actual.is_dir(&path) {
                 self.settle.push(remove);

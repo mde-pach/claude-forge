@@ -16,19 +16,12 @@ use forge_core::lines::{splice, with_endings_of};
 use forge_core::toml_doc::{self, rendered};
 
 /// A config format's implementation.
-pub trait HasDialect {
-    /// Its implementation.
-    fn dialect(self) -> &'static dyn Dialect;
-}
-
-impl HasDialect for DialectKind {
-    fn dialect(self) -> &'static dyn Dialect {
-        match self {
-            DialectKind::Toml => &TomlDialect,
-            DialectKind::Json => &JsonDialect,
-            DialectKind::Yaml => &YamlDialect,
-            DialectKind::EslintFlat => &EslintFlatDialect,
-        }
+pub fn dialect(kind: DialectKind) -> &'static dyn Dialect {
+    match kind {
+        DialectKind::Toml => &TomlDialect,
+        DialectKind::Json => &JsonDialect,
+        DialectKind::Yaml => &YamlDialect,
+        DialectKind::EslintFlat => &EslintFlatDialect,
     }
 }
 
@@ -130,7 +123,14 @@ pub trait Dialect: Sync {
         Ok(paths_of(at.table.get(&doc).and_then(|t| t.get(key))))
     }
     /// The document made to include `path` at `at`.
-    fn include(&self, text: &str, at: &IncludeAt<'_>, path: &str) -> IncludeEdit;
+    fn include(&self, text: &str, at: &IncludeAt<'_>, path: &str) -> IncludeEdit {
+        if self.included(text, at).is_ok_and(|paths| paths.iter().any(|p| same_path(p, path))) {
+            return IncludeEdit::AlreadyIncluded;
+        }
+        self.add(text, at, path)
+    }
+    /// The document, which does not include `path`, made to include it at `at`.
+    fn add(&self, text: &str, at: &IncludeAt<'_>, path: &str) -> IncludeEdit;
     /// A new document holding only the include.
     fn create(&self, at: &IncludeAt<'_>, path: &str) -> String {
         let Some(key) = at.key else {
@@ -244,7 +244,7 @@ impl Dialect for TomlDialect {
         Ok(doc.to_string())
     }
 
-    fn include(&self, text: &str, at: &IncludeAt<'_>, path: &str) -> IncludeEdit {
+    fn add(&self, text: &str, at: &IncludeAt<'_>, path: &str) -> IncludeEdit {
         let Some(key) = at.key else {
             return IncludeEdit::Manual(format!("include {path} (the tool file names no including key)"));
         };
@@ -261,29 +261,15 @@ impl Dialect for TomlDialect {
         match table.get_mut(key) {
             None => {
                 let v = match at.list {
-                    ListForm::List => {
-                        let mut a = Array::new();
-                        a.push(path);
-                        toml_edit::Value::Array(a)
-                    }
+                    ListForm::List => Array::from_iter([path]).into(),
                     ListForm::Single => path.into(),
                 };
                 table.insert(key, Item::Value(v));
             }
             Some(item) => match item.as_value_mut() {
-                Some(toml_edit::Value::String(s)) if same_path(s.value(), path) => {
-                    return IncludeEdit::AlreadyIncluded;
-                }
-                Some(toml_edit::Value::Array(a)) => {
-                    if a.iter().any(|x| x.as_str().is_some_and(|s| same_path(s, path))) {
-                        return IncludeEdit::AlreadyIncluded;
-                    }
-                    a.push(path);
-                }
+                Some(toml_edit::Value::Array(a)) => a.push(path),
                 Some(toml_edit::Value::String(s)) if at.list == ListForm::List => {
-                    let mut both = Array::new();
-                    both.push(s.value().clone());
-                    both.push(path);
+                    let both = Array::from_iter([s.value().as_str(), path]);
                     toml_doc::set(table, key, both.into());
                 }
                 Some(other) => {
@@ -338,7 +324,7 @@ impl Dialect for JsonDialect {
         serde_json::to_string_pretty(value).map(|s| s + "\n").map_err(|e| DialectError::Unwritable(e.to_string()))
     }
 
-    fn include(&self, text: &str, at: &IncludeAt<'_>, path: &str) -> IncludeEdit {
+    fn add(&self, text: &str, at: &IncludeAt<'_>, path: &str) -> IncludeEdit {
         let Some(key) = at.key else {
             return IncludeEdit::Manual(format!("include {path} (the tool file names no including key)"));
         };
@@ -349,13 +335,7 @@ impl Dialect for JsonDialect {
         let segs = at.table.child(key);
         let edited = match doc.get(&segs) {
             None => doc.set_absent(&segs, &include_value(at, path)),
-            Some(Value::Array(items)) => {
-                if items.iter().any(|i| i.as_str().is_some_and(|s| same_path(s, path))) {
-                    return IncludeEdit::AlreadyIncluded;
-                }
-                doc.append(&segs, &Value::String(path.to_owned()))
-            }
-            Some(Value::String(s)) if same_path(&s, path) => return IncludeEdit::AlreadyIncluded,
+            Some(Value::Array(_)) => doc.append(&segs, &Value::String(path.to_owned())),
             Some(Value::String(s)) if at.list == ListForm::List => {
                 doc.set(&segs, &Value::Array(vec![Value::String(s), Value::String(path.to_owned())]))
             }
@@ -427,7 +407,7 @@ impl Dialect for YamlDialect {
         JsonDialect.write(value)
     }
 
-    fn include(&self, text: &str, at: &IncludeAt<'_>, path: &str) -> IncludeEdit {
+    fn add(&self, text: &str, at: &IncludeAt<'_>, path: &str) -> IncludeEdit {
         let Some(key) = at.key else {
             return IncludeEdit::Manual(format!("include {path} (the tool file names no including key)"));
         };
@@ -435,9 +415,6 @@ impl Dialect for YamlDialect {
             Ok(d) => d,
             Err(e) => return IncludeEdit::Manual(format!("{key}: {path} ({e})")),
         };
-        if paths_of(at.table.get(&doc).and_then(|t| t.get(key))).iter().any(|p| same_path(p, path)) {
-            return IncludeEdit::AlreadyIncluded;
-        }
         let line = format!("{key}: {}", include_value(at, path));
         // Only a top-level key of a block mapping that lacks it is added; anything else is the person's.
         let adds = at.table.is_empty() && doc.is_object() && doc.get(key).is_none();
@@ -684,12 +661,9 @@ impl Dialect for EslintFlatDialect {
         Ok(imports(text).into_iter().map(|(_, path)| path).collect())
     }
 
-    fn include(&self, original: &str, _: &IncludeAt<'_>, path: &str) -> IncludeEdit {
+    fn add(&self, original: &str, _: &IncludeAt<'_>, path: &str) -> IncludeEdit {
         let text = &original.replace("\r\n", "\n");
         let imports = imports(text);
-        if imports.iter().any(|(_, p)| same_path(p, path)) {
-            return IncludeEdit::AlreadyIncluded;
-        }
         let Some(config) = exported(text) else {
             return IncludeEdit::Manual(format!(
                 "import {{ forge }} from \"{path}\"; and export forge(<the config>) (Forge finds no exported config to edit)"

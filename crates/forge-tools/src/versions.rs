@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
 use forge_core::fs::Identity as EntryIdentity;
 use forge_core::state::StateFile;
@@ -72,10 +72,10 @@ const ENTRIES: usize = 200;
 #[derive(Debug)]
 pub struct VersionCache {
     file: StateFile<Stored>,
-    stored: std::sync::Mutex<Stored>,
+    /// What the file held when first asked, and what this process kept.
+    stored: OnceLock<Mutex<Stored>>,
     /// The keys this process used or kept: what [`VersionCache::save`] writes.
-    kept: std::sync::Mutex<BTreeSet<String>>,
-    loaded: OnceLock<()>,
+    kept: Mutex<BTreeSet<String>>,
 }
 
 impl VersionCache {
@@ -83,18 +83,13 @@ impl VersionCache {
     pub fn new(home: &Home) -> VersionCache {
         VersionCache {
             file: StateFile::new(home, home.tool_versions()),
-            stored: std::sync::Mutex::new(Stored::default()),
-            kept: std::sync::Mutex::new(BTreeSet::new()),
-            loaded: OnceLock::new(),
+            stored: OnceLock::new(),
+            kept: Mutex::new(BTreeSet::new()),
         }
     }
 
-    fn load(&self) {
-        self.loaded.get_or_init(|| {
-            if let Ok(mut st) = self.stored.lock() {
-                *st = self.file.read();
-            }
-        });
+    fn stored(&self) -> &Mutex<Stored> {
+        self.stored.get_or_init(|| Mutex::new(self.file.read()))
     }
 
     fn key(identity: &Identity, args: &[String]) -> String {
@@ -114,16 +109,14 @@ impl VersionCache {
     /// The text kept under `key` (an environment's or a provider's answer, 03.68, 06.151), when known; it is now the
     /// most recently used.
     pub fn answer(&self, key: &str) -> Option<String> {
-        self.load();
-        let text = self.stored.lock().ok()?.entries.get(key)?.version.clone();
+        let text = self.stored().lock().ok()?.entries.get(key)?.version.clone();
         self.keep(key, &text);
         Some(text)
     }
 
     /// Keeps `text` under `key`.
     pub fn keep(&self, key: &str, text: &str) {
-        self.load();
-        if let (Ok(mut st), Ok(mut kept)) = (self.stored.lock(), self.kept.lock()) {
+        if let (Ok(mut st), Ok(mut kept)) = (self.stored().lock(), self.kept.lock()) {
             st.keep(key, text);
             kept.insert(key.to_owned());
         }
@@ -132,7 +125,8 @@ impl VersionCache {
     /// Writes the entries this process kept into the cache as it is now; a cache that cannot be written only costs
     /// time on the next run.
     pub fn save(&self) {
-        let (Ok(st), Ok(kept)) = (self.stored.lock(), self.kept.lock()) else { return };
+        let Some(stored) = self.stored.get() else { return };
+        let (Ok(st), Ok(kept)) = (stored.lock(), self.kept.lock()) else { return };
         if kept.is_empty() {
             return;
         }

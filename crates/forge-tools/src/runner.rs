@@ -28,11 +28,6 @@ impl SearchPath {
         SearchPath { dirs }
     }
 
-    /// The directories, in order.
-    pub fn dirs(&self) -> &[PathBuf] {
-        &self.dirs
-    }
-
     /// The first executable named `name`.
     pub fn find(&self, name: &str) -> Option<PathBuf> {
         if name.contains('/') {

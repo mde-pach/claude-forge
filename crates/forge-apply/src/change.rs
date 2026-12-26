@@ -210,8 +210,6 @@ pub enum Drift {
     IncludeMissing {
         /// The project's config.
         file: ArtifactPath,
-        /// The tool.
-        tool: String,
         /// The key.
         key: Segments,
         /// What Forge wrote.
@@ -252,7 +250,7 @@ impl fmt::Display for Drift {
             Drift::BlockModified { file, state: BlockState::MarkersGone } => {
                 write!(f, "{file}: forge's block markers are gone; remove its lines by hand")
             }
-            Drift::IncludeMissing { file, key, recorded, actual, .. } => match actual {
+            Drift::IncludeMissing { file, key, recorded, actual } => match actual {
                 Some(a) => write!(f, "{file}: {key} is {a} (forge wrote {recorded})"),
                 None => write!(f, "{file}: {key} is absent (forge wrote {recorded})"),
             },
@@ -320,11 +318,6 @@ pub(crate) fn apply_ops<'a>(items: &mut BTreeSet<(Audience, Recorded)>, ops: imp
 }
 
 impl ChangeSet {
-    /// The level.
-    pub fn level(&self) -> Level {
-        self.level
-    }
-
     /// The changes, by path.
     pub fn changes(&self) -> &[Change] {
         &self.changes

@@ -78,15 +78,17 @@ pub struct ResolvedTool {
 }
 
 /// Why a tool cannot run in a unit (spec 06 "Unavailable"); each reason gives exactly one note (06.29).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, thiserror::Error)]
 #[serde(rename_all = "kebab-case", tag = "reason")]
 pub enum Unavailable {
     /// No pack defines the tool.
+    #[error("Forge has no tool {tool}")]
     NoTool {
         /// The id asked for.
         tool: ToolId,
     },
     /// No source yielded an executable.
+    #[error("skipped: {label} is not installed (looked in {})", .looked.iter().map(ToString::to_string).collect::<Vec<_>>().join(", "))]
     NotInstalled {
         /// The tool's label.
         label: String,
@@ -94,6 +96,7 @@ pub enum Unavailable {
         looked: Vec<Provenance>,
     },
     /// Forge's pin is not installed, and nothing on the search path is that version.
+    #[error("skipped: Forge's {tool} {pin} is not installed{}", other_copy(.tool, .on_path.as_ref()))]
     PinMissing {
         /// The tool.
         tool: ToolId,
@@ -103,11 +106,13 @@ pub enum Unavailable {
         on_path: Option<(PathBuf, String)>,
     },
     /// The executable's version could not be read.
+    #[error("skipped: the version of {tool} could not be read")]
     VersionUnreadable {
         /// The tool.
         tool: ToolId,
     },
     /// The tool file does not cover the version, and says such a version is absent (06.28).
+    #[error("not enforced: {}", uncovered(.tool, .version, .covers.as_ref()))]
     NotCovered {
         /// The tool.
         tool: ToolId,
@@ -117,6 +122,7 @@ pub enum Unavailable {
         covers: Option<Span>,
     },
     /// Forge pins no asset for this platform.
+    #[error("{}", no_platform(.tool, .version, .platform))]
     NoPlatform {
         /// The tool.
         tool: ToolId,
@@ -126,6 +132,7 @@ pub enum Unavailable {
         platform: String,
     },
     /// Installing the pin failed (or failed before and is not retried here).
+    #[error("{}", .failure.text)]
     InstallFailed {
         /// The tool.
         tool: ToolId,
@@ -194,31 +201,9 @@ fn uncovered(tool: &ToolId, version: &Version, covers: Option<&Span>) -> String 
     }
 }
 
-impl fmt::Display for Unavailable {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Unavailable::NoTool { tool } => write!(f, "Forge has no tool {tool}"),
-            Unavailable::NotInstalled { label, looked } => {
-                let looked: Vec<String> = looked.iter().map(ToString::to_string).collect();
-                write!(f, "skipped: {label} is not installed (looked in {})", looked.join(", "))
-            }
-            Unavailable::PinMissing { tool, pin, on_path } => {
-                write!(f, "skipped: Forge's {tool} {pin} is not installed")?;
-                if let Some((path, v)) = on_path {
-                    write!(f, "; the {tool} on PATH ({}) is {v}", path.display())?;
-                }
-                Ok(())
-            }
-            Unavailable::VersionUnreadable { tool } => {
-                write!(f, "skipped: the version of {tool} could not be read")
-            }
-            Unavailable::NotCovered { tool, version, covers } => {
-                write!(f, "not enforced: {}", uncovered(tool, version, covers.as_ref()))
-            }
-            Unavailable::NoPlatform { tool, version, platform } => f.write_str(&no_platform(tool, version, platform)),
-            Unavailable::InstallFailed { failure, .. } => f.write_str(&failure.text),
-        }
-    }
+/// The copy of `tool` on PATH that is not Forge's pin, as the pin's absence says it.
+fn other_copy(tool: &ToolId, on_path: Option<&(PathBuf, String)>) -> String {
+    on_path.map_or_else(String::new, |(path, v)| format!("; the {tool} on PATH ({}) is {v}", path.display()))
 }
 
 /// The answer for one (tool, unit).
@@ -399,13 +384,6 @@ impl<'w> ToolTable<'w> {
             Arc::clone(all.entry((tool.clone(), unit.dir().to_owned())).or_default())
         };
         cell.get_or_init(|| self.resolve_now(unit, tool)).clone()
-    }
-
-    /// The resolution of `tool` in the unit at `unit_dir`, when one was made (its memo, never a resolution of its
-    /// own).
-    fn made(&self, tool: &ToolId, unit_dir: &str) -> Option<Resolution> {
-        let all = self.resolutions.lock().unwrap_or_else(PoisonError::into_inner);
-        all.get(&(tool.clone(), unit_dir.to_owned()))?.get().cloned()
     }
 
     /// Resolves `tool` in `unit`: substitutes first (06.26), then the tool's sources in order. Asked by
@@ -711,36 +689,34 @@ pub fn executables(spec: &Tool) -> Vec<String> {
 // A selection of resolutions
 
 /// The resolutions a report lists (a plan's rules' and formatters' tools, as `forge apply` and `forge status` show
-/// them): the (tool, unit directory) pairs asked of the table, each read from its one resolution (06.11).
+/// them): the (tool, unit directory) pairs asked of the table, each with its one resolution (06.11).
 #[derive(Debug, Clone)]
 pub struct Resolutions<'t> {
     table: &'t ToolTable<'t>,
-    asked: std::collections::BTreeSet<(ToolId, String)>,
+    listed: BTreeMap<(ToolId, String), Resolution>,
 }
 
 impl<'t> Resolutions<'t> {
     /// None asked yet of `table`.
     pub fn new(table: &'t ToolTable<'t>) -> Resolutions<'t> {
-        Resolutions { table, asked: std::collections::BTreeSet::new() }
+        Resolutions { table, listed: BTreeMap::new() }
     }
 
     /// `tool` in `unit`, resolved by the table and listed here.
     pub fn add(&mut self, unit: &dyn UnitView, tool: &ToolId) -> Resolution {
-        self.asked.insert((tool.clone(), unit.dir().to_owned()));
-        self.table.resolve(unit, tool)
+        let resolution = self.table.resolve(unit, tool);
+        self.listed.insert((tool.clone(), unit.dir().to_owned()), resolution.clone());
+        resolution
     }
 
     /// The resolution listed, if any.
-    pub fn get(&self, tool: &ToolId, unit_dir: &str) -> Option<Resolution> {
-        if !self.asked.contains(&(tool.clone(), unit_dir.to_owned())) {
-            return None;
-        }
-        self.table.made(tool, unit_dir)
+    pub fn get(&self, tool: &ToolId, unit_dir: &str) -> Option<&Resolution> {
+        self.listed.get(&(tool.clone(), unit_dir.to_owned()))
     }
 
     /// Every resolution listed, by (tool, unit directory).
-    pub fn iter(&self) -> impl Iterator<Item = (&ToolId, &str, Resolution)> {
-        self.asked.iter().filter_map(|(t, u)| Some((t, u.as_str(), self.table.made(t, u)?)))
+    pub fn iter(&self) -> impl Iterator<Item = (&ToolId, &str, &Resolution)> {
+        self.listed.iter().map(|((t, u), r)| (t, u.as_str(), r))
     }
 
     /// The note of the version problem of each resolved tool an active rule calls (06.42), for `forge apply` and

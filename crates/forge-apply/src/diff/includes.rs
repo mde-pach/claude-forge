@@ -3,13 +3,13 @@
 use std::collections::BTreeSet;
 
 use forge_core::undo::{back, undone};
-use forge_tools::config::{DialectKind, HasDialect, IncludeEdit};
+use forge_tools::config::{DialectKind, IncludeEdit, dialect};
 use serde_json::Value;
 
-use super::shared::{Refused, SharedEdit};
+use super::shared::Refused;
 use super::{DiffError, Differ, Pending};
-use crate::artifact::{Audience, Consent, Include, Ownership, Proposal};
-use crate::change::{Drift, Edit, Notice, RecordOp};
+use crate::artifact::{Audience, Consent, FileMode, Include, Ownership, Proposal};
+use crate::change::{After, Change, Drift, Edit, Notice, RecordOp};
 use crate::edit::shared::stripped;
 use crate::place::ArtifactPath;
 use crate::record::{RecValue, Recorded};
@@ -57,15 +57,16 @@ impl Differ<'_> {
             return Ok(());
         }
         let by_hand: Vec<Notice> = c.out.edits.iter().filter_map(|edit| by_hand(file, edit)).collect();
-        let edit = SharedEdit {
-            file,
+        let edit = Change {
+            path: file.clone(),
             ownership: Ownership::Included,
             audience: Audience::Shared,
             consent: if c.proposals.is_empty() { Consent::Confirm } else { Consent::Proposed(c.proposals) },
             stuck: false,
             before: c.text,
-            after: c.working.unwrap_or_default(),
-            out: c.out,
+            after: After::Text { text: c.working.unwrap_or_default(), mode: FileMode::Plain },
+            edits: c.out.edits,
+            record: c.out.ops,
         };
         if self.change_shared(edit) == Err(Refused) {
             self.notices.extend(by_hand);
@@ -77,16 +78,16 @@ impl Differ<'_> {
     fn include_holds(&mut self, c: &Config<'_>, inc: &Include) -> bool {
         let mut holds = true;
         for (key, value) in &inc.keys {
-            let dialect = || DialectKind::of_config(c.file.rel()).map(|k| k.dialect());
-            let found = c.text.as_deref().and_then(|t| dialect()?.get(t, key));
+            let read = |text: &str| dialect(DialectKind::of_config(c.file.rel())?).get(text, key);
+            let found = c.text.as_deref().and_then(read);
             let here = forge_tools::config::holds(found.as_ref(), value);
             let recorded = c.recs.iter().find_map(|(_, r)| match r {
                 Recorded::Include { tool, key: k, value, .. } if *tool == inc.tool.as_str() && k == key => Some(value),
                 _ => None,
             });
             if let Some(rv) = recorded.filter(|_| !here) {
-                let (file, tool, key, recorded) = (c.file.clone(), inc.tool.to_string(), key.clone(), rv.value());
-                self.drift.push(Drift::IncludeMissing { file, tool, key, recorded, actual: found });
+                let (file, key, recorded) = (c.file.clone(), key.clone(), rv.value());
+                self.drift.push(Drift::IncludeMissing { file, key, recorded, actual: found });
             }
             holds &= here;
         }
@@ -137,7 +138,7 @@ impl Differ<'_> {
             return;
         };
         let here = DialectKind::of_config(c.file.rel()).zip(c.working.as_deref()).is_some_and(|(kind, text)| {
-            forge_tools::config::holds(kind.dialect().get(text, key).as_ref(), &value.value())
+            forge_tools::config::holds(dialect(kind).get(text, key).as_ref(), &value.value())
         });
         if !here {
             return self.settle.push(RecordOp::Remove(a, r));

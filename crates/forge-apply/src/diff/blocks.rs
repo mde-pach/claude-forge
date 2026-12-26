@@ -2,10 +2,10 @@
 
 use forge_core::hash::Sha256Hex;
 
-use super::shared::{Refused, SharedEdit};
-use super::{DiffError, Differ, Pending, replacing, runs};
-use crate::artifact::{Audience, Block, Consent, Ownership, Proposal};
-use crate::change::{BlockState, Drift, Edit, Notice, RecordOp};
+use super::shared::Refused;
+use super::{DiffError, Differ, replacing, runs};
+use crate::artifact::{Audience, Block, Consent, FileMode, Ownership, Proposal};
+use crate::change::{After, BlockState, Change, Drift, Edit, Notice, RecordOp};
 use crate::edit::block;
 use crate::place::ArtifactPath;
 use crate::record::Recorded;
@@ -70,15 +70,16 @@ impl Differ<'_> {
             (true, None) if text.as_deref().is_some_and(|t| runs(t, "check")) => return Ok(()),
             (true, None) => (false, proposed, block::insert(text.as_deref(), &b.form, &b.lines)),
         };
-        let edit = after.map(|after| SharedEdit {
-            file: &b.file,
+        let edit = after.map(|after| Change {
+            path: b.file.clone(),
             ownership: Ownership::Block,
             audience: Audience::Shared,
             consent,
             stuck,
             before: text.clone(),
-            after,
-            out: Pending { edits: vec![Edit::AddBlock { manager: b.manager.clone() }], ops },
+            after: After::Text { text: after, mode: FileMode::Plain },
+            edits: vec![Edit::AddBlock { manager: b.manager.clone() }],
+            record: ops,
         });
         // a file with no place for it (10.43), or that it would break
         if edit.map(|edit| self.change_shared(edit)) != Some(Ok(())) {
@@ -109,15 +110,16 @@ impl Differ<'_> {
             Recorded::Block { manager, .. } => Some(Edit::RemoveBlock { manager: manager.clone() }),
             _ => None,
         });
-        let edit = SharedEdit {
-            file,
+        let edit = Change {
+            path: file.clone(),
             ownership: Ownership::Block,
             audience: Audience::Shared,
             consent: Consent::Confirm,
             stuck: modified,
             before: Some(text.clone()),
-            after: text,
-            out: Pending { edits: managers.take(1).collect(), ops },
+            after: After::Text { text, mode: FileMode::Plain },
+            edits: managers.take(1).collect(),
+            record: ops,
         };
         if self.change_shared(edit) == Err(Refused) {
             let (what, line) =

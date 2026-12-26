@@ -70,7 +70,7 @@ impl Sources<'_, '_> {
     /// release cannot do the operation.
     fn cannot(&self, call: &OpCall, dir: &str) -> Option<String> {
         match self.a.table.get(&call.tool, dir)? {
-            Ok(resolved) => bind_resolved(self.a.level.tools.specs(), resolved, call).err()?.version_problem(),
+            Ok(resolved) => bind_resolved(self.a.level.tools.specs(), resolved.clone(), call).err()?.version_problem(),
             Err(u) => u.version_problem(),
         }
     }

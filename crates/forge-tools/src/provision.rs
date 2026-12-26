@@ -256,16 +256,7 @@ impl ProvisionReport {
 /// alone ([`crate::ToolTable`]).
 #[derive(Debug)]
 pub struct Provisioner<'w> {
-    home: &'w Home,
-    /// The repository whose failure memory it keeps (06.94); none outside a repository.
-    repo: Option<RepoId>,
-    http: &'w Http,
-    proc: &'w Proc,
-    /// The `PATH` installers run with.
-    search: SearchPath,
-    specs: ToolSpecs,
-    platform: Option<Platform>,
-    downloads: Downloads,
+    world: ProvisionWorld<'w>,
     /// The pins it installed, whoever asked (a resolution installs a pin first, 06.24): `ensure_all` reports them, so
     /// `forge apply` says what it installed even when its analysis did the download (06.99).
     installed: Mutex<Vec<(ToolId, ReleaseVersion)>>,
@@ -295,17 +286,7 @@ pub(crate) struct ProvisionWorld<'w> {
 impl<'w> Provisioner<'w> {
     /// A provisioner.
     pub(crate) fn new(world: ProvisionWorld<'w>) -> Provisioner<'w> {
-        Provisioner {
-            home: world.home,
-            repo: world.repo,
-            http: world.http,
-            proc: world.proc,
-            search: world.search,
-            specs: world.specs,
-            platform: world.platform,
-            downloads: world.downloads,
-            installed: Mutex::new(Vec::new()),
-        }
+        Provisioner { world, installed: Mutex::new(Vec::new()) }
     }
 
     fn installed(&self) -> std::sync::MutexGuard<'_, Vec<(ToolId, ReleaseVersion)>> {
@@ -314,12 +295,12 @@ impl<'w> Provisioner<'w> {
 
     /// The invocation's downloads (06.96).
     pub fn downloads(&self) -> Downloads {
-        self.downloads
+        self.world.downloads
     }
 
     /// The home whose cache it uses.
     pub fn home(&self) -> &'w Home {
-        self.home
+        self.world.home
     }
 
     fn cache_err(pin: &Pin, what: impl Into<String>) -> impl FnOnce(io::Error) -> ProvisionError + '_ {
@@ -334,7 +315,8 @@ impl<'w> Provisioner<'w> {
 
     /// The pinned tool installing `p`'s ecosystem: its spec, its pin and what it installs (06.89).
     fn installer_of(&self, pin: &Pin, p: &PackageOf) -> Result<(&Tool, &Pin, &Installer), ProvisionError> {
-        self.specs
+        self.world
+            .specs
             .installer(&p.ecosystem)
             .and_then(|s| Some((s.as_ref(), s.pin.as_ref()?)))
             .and_then(|(s, ip)| ip.installer.as_ref().map(|i| (s, ip, i)))
@@ -347,7 +329,7 @@ impl<'w> Provisioner<'w> {
 
     /// `{tools}`: the installer's shared cache and runtimes (`tools/.shared/<installer>/`).
     fn shared(&self, installer: &Pin) -> PathBuf {
-        self.home.tool_shared_dir(&installer.tool)
+        self.world.home.tool_shared_dir(&installer.tool)
     }
 
     /// The executable of `pin` installed in `dir`.
@@ -375,7 +357,7 @@ impl<'w> Provisioner<'w> {
 
     /// The repository's failure memory (06.94), by `<tool>@<version>`; none outside a repository.
     fn failures(&self) -> Option<StateFile<BTreeMap<String, InstallFailure>>> {
-        self.repo.as_ref().map(|repo| StateFile::new(self.home, self.home.tool_failures(repo)))
+        self.world.repo.as_ref().map(|repo| StateFile::new(self.world.home, self.world.home.tool_failures(repo)))
     }
 
     /// Remembers `failure` for `pin`, or forgets the pin's failure (`None`). A memory that cannot be written only
@@ -395,7 +377,7 @@ impl<'w> Provisioner<'w> {
 
     /// The pin's install state: a few `stat`s and at most one small read, safe on a hook's hot path.
     pub fn state(&self, pin: &Pin) -> InstallState {
-        for layer in self.home.tool_cache_layers() {
+        for layer in self.world.home.tool_cache_layers() {
             let dir = layer.tool_dir(&pin.tool, &pin.version);
             if let Some(exe) = self.complete(pin, &dir) {
                 return InstallState::Installed { exe, layer: layer.access() };
@@ -404,7 +386,7 @@ impl<'w> Provisioner<'w> {
         if let Some(f) = self.failures().and_then(|m| m.read().remove(&failure_key(pin))) {
             return InstallState::Failed(f);
         }
-        if self.home.writable_tool_cache().tool_dir(&pin.tool, &pin.version).exists() {
+        if self.world.home.writable_tool_cache().tool_dir(&pin.tool, &pin.version).exists() {
             return InstallState::Incomplete;
         }
         InstallState::Absent
@@ -412,7 +394,7 @@ impl<'w> Provisioner<'w> {
 
     /// The pin's executable, installing it first (and its installer) where downloads are allowed (06.24, 06.86).
     pub fn ensure(&self, pin: &Pin) -> Result<PathBuf, ProvisionError> {
-        match (self.state(pin), self.downloads) {
+        match (self.state(pin), self.world.downloads) {
             (InstallState::Installed { exe, .. }, _) => return Ok(exe),
             (InstallState::Failed(f), Downloads::Forbidden) => {
                 return Err(ProvisionError::Remembered(f));
@@ -422,7 +404,7 @@ impl<'w> Provisioner<'w> {
             }
             (_, Downloads::Allowed) => {}
         }
-        let layer = self.home.writable_tool_cache();
+        let layer = self.world.home.writable_tool_cache();
         let dir = layer.tool_dir(&pin.tool, &pin.version);
         let lock = Lock::of(&dir, release::INSTALL_WAIT).map_err(|source| ProvisionError::Locked {
             tool: pin.tool.clone(),
@@ -462,21 +444,22 @@ impl<'w> Provisioner<'w> {
         let no_platform = || ProvisionError::NoPlatform {
             tool: pin.tool.clone(),
             version: pin.version.clone(),
-            platform: self.platform,
+            platform: self.world.platform,
         };
-        let platform = self.platform.ok_or_else(no_platform)?;
+        let platform = self.world.platform.ok_or_else(no_platform)?;
         let asset = platform.asset_keys().iter().find_map(|k| assets.get(k)).ok_or_else(no_platform)?;
         let at = |t: &Template<VersionHole>| t.fill(|VersionHole::Version| pin.version.as_str().into());
         let url = format!("{}{}", at(url), at(&asset.file));
         let (tool, version) = (pin.tool.clone(), pin.version.clone());
-        let stage = release::fetch(self.http, &url, &asset.sha256, &pin.executables(), dir).map_err(|e| match e {
-            FetchError::Download(HttpError::Checksum { expected, actual }) => {
-                ProvisionError::Checksum { tool, version, url: url.clone(), want: expected, got: actual }
-            }
-            FetchError::Download(source) => ProvisionError::Download { tool, version, url: url.clone(), source },
-            FetchError::Extract(source) => ProvisionError::Extract { tool, version, source },
-            FetchError::Cache { what, source } => Self::cache_err(pin, what)(source),
-        })?;
+        let stage =
+            release::fetch(self.world.http, &url, &asset.sha256, &pin.executables(), dir).map_err(|e| match e {
+                FetchError::Download(HttpError::Checksum { expected, actual }) => {
+                    ProvisionError::Checksum { tool, version, url: url.clone(), want: expected, got: actual }
+                }
+                FetchError::Download(source) => ProvisionError::Download { tool, version, url: url.clone(), source },
+                FetchError::Extract(source) => ProvisionError::Extract { tool, version, source },
+                FetchError::Cache { what, source } => Self::cache_err(pin, what)(source),
+            })?;
         if dir.exists() {
             fs::remove_dir_all(dir).map_err(Self::cache_err(pin, "cannot remove an incomplete install"))?;
         }
@@ -502,7 +485,7 @@ impl<'w> Provisioner<'w> {
         let argv: Vec<String> = std::iter::once(installer_exe.to_string_lossy().into_owned())
             .chain(i.args.iter().map(|a| installing.fill(a)))
             .collect();
-        let runner = ToolRunner::new(self.proc, &self.search, None);
+        let runner = ToolRunner::new(self.world.proc, &self.world.search, None);
         let mut inv = runner.invocation(installer_spec, &argv).cwd(dir).timeout(INSTALL_TIMEOUT);
         for (k, v) in &i.env {
             inv = inv.env(k, installing.fill(v));
@@ -560,7 +543,7 @@ impl<'w> Provisioner<'w> {
     /// The tools among `tools` that `ensure_all` installs or finds: those with a pin, each once, in order.
     pub fn pinned<'a>(&self, tools: impl IntoIterator<Item = &'a ToolId>) -> Vec<&'a ToolId> {
         let wanted: BTreeSet<&ToolId> = tools.into_iter().collect();
-        wanted.into_iter().filter(|id| self.specs.get(id).is_some_and(|s| s.pin.is_some())).collect()
+        wanted.into_iter().filter(|id| self.world.specs.get(id).is_some_and(|s| s.pin.is_some())).collect()
     }
 
     /// Installs the pins of `tools` and of every installer they need (06.99), never stopping at a failure, and
@@ -572,7 +555,7 @@ impl<'w> Provisioner<'w> {
     ) -> ProvisionReport {
         let mut report = ProvisionReport::default();
         let mut failed_installers: BTreeSet<ToolId> = BTreeSet::new();
-        for pin in self.pinned(tools).into_iter().filter_map(|id| self.specs.get(id)?.pin.as_ref()) {
+        for pin in self.pinned(tools).into_iter().filter_map(|id| self.world.specs.get(id)?.pin.as_ref()) {
             let before = self.installed().len();
             on(&pin.tool, Progress::Installing);
             let result = self.ensure(pin);

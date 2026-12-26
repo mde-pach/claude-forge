@@ -162,13 +162,6 @@ pub struct Include {
     pub edit: forge_tools::config::IncludeEdit,
 }
 
-/// A server's runtime directory.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Runtime {
-    /// The directory.
-    pub path: ArtifactPath,
-}
-
 /// What the shared record says besides its artifacts.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Meta {
@@ -218,8 +211,8 @@ pub struct Desired {
     pub blocks: Vec<Block>,
     /// Includes and owned keys.
     pub includes: Vec<Include>,
-    /// Runtime directories.
-    pub runtime: Vec<Runtime>,
+    /// The servers' runtime directories.
+    pub runtime: Vec<ArtifactPath>,
 }
 
 impl Desired {

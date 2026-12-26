@@ -6,10 +6,10 @@ use forge_core::json_edit::{JsonDoc, JsonEditError};
 use forge_core::keypath::Segments;
 use serde_json::Value;
 
-use super::shared::{Refused, SharedEdit};
+use super::shared::Refused;
 use super::{DiffError, Differ, Pending, replacing};
-use crate::artifact::{Audience, Entry, EntryForm, Ownership};
-use crate::change::{Drift, Edit, Notice, RecordOp};
+use crate::artifact::{Audience, Entry, EntryForm, FileMode, Ownership};
+use crate::change::{After, Change, Drift, Edit, Notice, RecordOp};
 use crate::place::ArtifactPath;
 use crate::record::{RecValue, Recorded};
 
@@ -83,15 +83,16 @@ impl Differ<'_> {
         };
         let line = out.edits.iter().filter_map(shown).collect::<Vec<_>>().join(", ");
         let what = if want.is_empty() { "take forge's entries out" } else { "add forge's entries" };
-        let edit = SharedEdit {
-            file,
+        let edit = Change {
+            path: file.clone(),
             ownership: Ownership::Entry,
             audience,
             consent: self.consent_for(audience),
             stuck: false,
             before: text,
-            after: self.written(file, audience, s.doc.text().to_owned()),
-            out,
+            after: After::Text { text: self.written(file, audience, s.doc.text().to_owned()), mode: FileMode::Plain },
+            edits: out.edits,
+            record: out.ops,
         };
         if self.change_shared(edit) == Err(Refused) {
             self.notices.push(Notice::ByHand { file: file.clone(), what: what.to_owned(), line });
