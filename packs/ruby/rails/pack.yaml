@@ -1,0 +1,8 @@
+description: Rails applications and their Active Record schema.
+when:
+  # every application's config/application.rb holds a class of Rails::Application
+  files: ["**/config/application.rb"]
+  content: '<\s*(::)?Rails::Application\b'
+norms:
+  - text: |
+      Rails. `db/schema.rb` (or `db/structure.sql`) is written by `bin/rails db:migrate` and committed with its migration: the schema changes through a migration (`bin/rails generate migration AddXToY`), never by editing the dump, and a merge conflict in it is resolved by running `bin/rails db:migrate` again.

@@ -1,0 +1,5 @@
+description: Ruby projects.
+when:
+  any:
+    - files: [Gemfile, gems.rb, "*.gemspec"]
+    - files: ["**/*.rb", "!@non-sources", "!@generated-sources"]
