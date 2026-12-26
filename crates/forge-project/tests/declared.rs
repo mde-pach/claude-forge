@@ -168,3 +168,33 @@ fn s03_77_cargo(#[case] dependency: &str, #[case] inside: &str, #[case] outside:
 fn s03_77_cargo_unreadable(#[case] dependency: &str) {
     unreadable("Cargo.toml", &format!("[dependencies]\n{dependency}\n"));
 }
+
+#[rstest]
+#[case("\"~> 7.1\"", "7.9.0", "8.0.0")]
+#[case("\"~> 0.2\"", "0.9.0", "1.0.0")]
+#[case("\"~> 1.2.3\"", "1.2.9", "1.3.0")]
+#[case("'~> 2'", "2.9.0", "3.0.0")]
+#[case("\">= 1.2\", \"< 3\"", "2.9.0", "3.0.0")]
+#[case::alone_is_exact("\"1.2\"", "1.2.0", "1.2.1")]
+#[case::above("\"> 1.2\"", "1.2.1", "1.2.0")]
+#[case::up_to("\"<= 1.2\"", "1.2.0", "1.2.1")]
+#[case::prerelease("\">= 7.1.0.rc1\"", "7.1.0", "7.0.9")]
+fn s03_77_gems(#[case] versions: &str, #[case] inside: &str, #[case] outside: &str) {
+    allows(
+        "Gemfile",
+        &format!("source \"https://rubygems.org\"\n\ngem \"left\", {versions}, require: false\n"),
+        inside,
+        outside,
+    );
+    let gemspec = format!("Gem::Specification.new do |s|\n  s.add_dependency(\"left\", {versions})\nend\n");
+    allows("left.gemspec", &gemspec, inside, outside);
+}
+
+#[rstest]
+#[case::no_version("gem \"left\"")]
+#[case::git("gem \"left\", git: \"https://example.com/left.git\"")]
+#[case::but_one("gem \"left\", \">= 1.0\", \"!= 1.5\"")]
+#[case::four_numbers("gem \"left\", \"1.2.3.4\"")]
+fn s03_77_gems_unreadable(#[case] line: &str) {
+    unreadable("Gemfile", &format!("{line}\n"));
+}

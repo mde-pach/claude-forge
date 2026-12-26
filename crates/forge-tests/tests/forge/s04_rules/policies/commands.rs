@@ -284,6 +284,7 @@ fn s04_113_c_a_servers_edit_adding_a_package_to_a_manifest_asks_too() {
 #[rstest::rstest]
 #[case::go("go.mod", "module example.com/app\n\ngo 1.24\n\nrequire example.com/left v1.2.3\n", ("require example.com/left v1.2.3", "require example.com/left v1.2.3\nrequire example.com/right v1.0.0"), "example.com/right")]
 #[case::cargo("Cargo.toml", "[package]\nname = \"app\"\n\n[dependencies]\nleft = \"1.2\"\n", ("left = \"1.2\"", "left = \"1.2\"\nright = \"1\""), "right")]
+#[case::ruby("Gemfile", "source \"https://rubygems.org\"\n\ngem \"left\", \"~> 1.2\"\n", ("gem \"left\", \"~> 1.2\"", "gem \"left\", \"~> 1.2\"\ngem \"right\""), "right")]
 fn s04_113_d_an_edit_of_any_ecosystem_s_manifest_that_adds_a_package_asks(
     #[case] manifest: &str,
     #[case] text: &str,

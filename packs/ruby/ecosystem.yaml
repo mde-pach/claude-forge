@@ -7,6 +7,24 @@ ecosystems:
   rubygems:
     manager: ruby.pm
     environment: {bin: bin}
+    ranges:
+      # the texts of `gem "x", "~> 1.2", ">= 1.2.3"`: one range
+      - replace: ["[\"']", '']
+      - replace: ['\s*,\s*', ' ']
+      - replace: ['([<>=~])\s+', '$1']
+      # a pre-release is after a dot: 7.1.0.rc1
+      - replace: ['(\d+\.\d+\.\d+)\.([a-z])', '$1-$2']
+      # `~>` lets the last number written grow: of two, the minor
+      - replace: ['~>(\d+)\.(\d+)(?=\s|$)', '>=$1.$2.0 $1.x']
+      - replace: ['~>', '~']
+      # what is left out of a version is 0, never "any" as npm reads it
+      - replace: ['(^|[\s<>=])(\d+)(?=\s|$)', '$1$2.0.0']
+      - replace: ['(^|[\s<>=])(\d+\.\d+)(?=\s|$)', '$1$2.0']
+    test_manifest:
+      file: Gemfile
+      start: |
+        source "https://rubygems.org"
+      add: 'gem "{name}", "{version}"'
 facts:
   ruby.pm: none
 signals:
@@ -21,7 +39,10 @@ managers:
     exec: bundle exec
     manifest: Gemfile
     locks:
-      - {file: Gemfile.lock, made_by: bundle lock}
+      - file: Gemfile.lock
+        made_by: bundle lock
+        # four spaces: a gem (six: what it needs); a platform after its version: `nokogiri (1.18.0-arm64-darwin)`
+        read: {lines: '^ {4}(?P<name>\S+) \((?P<version>[^)-]+)(?:-[^)]*)?\)$'}
     environment:
       # where Bundler puts the executables of this bundle: beside the machine's Ruby, or under the `path` it is
       # configured with (bundler.io/man/bundle-config.1.html)
@@ -29,6 +50,18 @@ managers:
         - ask: [ruby, -rbundler/setup, -e, "puts File.dirname(Gem.bindir)"]
           kept_by: [Gemfile, Gemfile.lock, .bundle/config, ~/.bundle/config, $BUNDLE_*, $GEM_*, $PATH]
       launch: [bundle, exec, "{program}"]
+dependencies:
+  # each gem a line names, with the versions written after its name; what Ruby computes is not read
+  - rank: 10
+    ecosystem: rubygems
+    files: [Gemfile, gems.rb]
+    read:
+      lines: '^\s*gem[ (]\s*["''](?P<name>[^"'']+)["''](?:\s*,\s*(?P<version>["''][^"'']*["''](?:\s*,\s*["''][^"'']*["''])*))?'
+  - rank: 11
+    ecosystem: rubygems
+    files: "*.gemspec"
+    read:
+      lines: '\.add_(?:runtime_|development_)?dependency[ (]\s*["''](?P<name>[^"'']+)["''](?:\s*,\s*(?P<version>["''][^"'']*["''](?:\s*,\s*["''][^"'']*["''])*))?'
 languages:
   ruby:
     files: ["*.rb", "*.rake", "*.gemspec", "*.ru", Gemfile, Rakefile]
