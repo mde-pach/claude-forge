@@ -136,6 +136,8 @@ pub(crate) fn names(files: &[EcoFile], ctx: &mut Ctx<'_>) {
             f.wire.ecosystems.iter().flatten().filter_map(|(_, e)| FactName::parse(e.manager.as_deref()?).ok());
         ctx.names.managers.extend(managers);
         declared.file(f, &mut ctx.issues);
+        let packages = f.wire.workspaces.iter().filter_map(|w| w.packages.as_ref()).flatten().cloned();
+        ctx.names.package_manifests.extend(packages);
         let sources = f.wire.dependencies.iter().flatten().filter_map(|d| SourceName::parse(d.name.as_deref()?).ok());
         ctx.names.sources.extend(sources);
     }
@@ -249,6 +251,10 @@ fn per_ecosystem<T>(list: Vec<Ranked<T>>, eco: impl Fn(&T) -> EcosystemId, what:
 /// managers checked against their ecosystem's manager fact, dependency sources ranked, locks ordered.
 pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex {
     let mut index = EcosystemIndex::default();
+    let packages = |pack: &PackId| {
+        let of = files.iter().find(|f| f.pack == *pack)?.wire.workspaces.as_ref()?.packages.as_ref()?;
+        (!of.is_empty()).then(|| of.clone())
+    };
     let mut signals: BTreeMap<FactName, Vec<Ranked<Signal>>> = BTreeMap::new();
     let (mut deps, mut locks) = (Vec::new(), Vec::new());
     for f in &files {
@@ -269,9 +275,11 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
         if let Some(ws) = &wire.workspaces {
             index.workspace_packages.extend(ws.packages.iter().flatten().cloned());
             index.workspace_skip.extend(ws.skip.iter().flatten().cloned());
+            let of = std::iter::once(f.pack.clone()).chain(f.pack.ancestors()).find_map(|p| packages(&p));
+            let of = of.unwrap_or_default();
             index
                 .workspace_members
-                .extend(each(ws.members.as_ref(), "/workspaces/members", |m, p| members(m, f, p, ctx)));
+                .extend(each(ws.members.as_ref(), "/workspaces/members", |m, p| members(m, &of, f, p, ctx)));
         }
         let languages = valid(wire.languages.as_ref(), LanguageId::parse)
             .filter_map(|(id, name, l)| Some((id.clone(), language(l, f, ptr("/languages", name), ctx)?)));
@@ -365,11 +373,11 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
     read
 }
 
-/// One workspace declaration, parsed in the format of its file's name.
-fn members(m: &w::Members, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Members> {
+/// One workspace declaration, parsed in the format of its file's name; `of`: the manifests of the packages it lists.
+fn members(m: &w::Members, of: &[String], f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Members> {
     let format = ctx.format(&m.file, &f.file, ptr(&p, "file"))?;
     let (file, key) = (m.file.clone(), m.key.clone());
-    Some(Members { file, format, key, exclude: m.exclude.is_some(), default: m.default.clone() })
+    Some(Members { file, format, key, exclude: m.exclude.is_some(), default: m.default.clone(), of: of.to_vec() })
 }
 
 /// One signal of a fact: a value or a dependency source, not both; `in` says where a source is read.

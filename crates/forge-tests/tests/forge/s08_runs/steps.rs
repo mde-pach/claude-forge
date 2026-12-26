@@ -329,6 +329,65 @@ fn s08_67_d_an_extensions_tool_runs_once_for_the_units_that_would_run_it_the_sam
     assert_eq!(run.finding_paths("python/no-dead-code"), ["pkgs/a/app.py", "pkgs/b/app.py"], "{run:?}");
 }
 
+/// Packages with a `mod.toml`, and the rule `t/no-todo` whose whole action, gg's `out`, runs in each project: it writes
+/// the directory it runs from to `runs.log` and greps TODO there. `a` is a member of the root's workspace; `tools`,
+/// which it does not name, and `old`, which it excludes, are projects of their own.
+fn projects_project() -> (Project, std::path::PathBuf) {
+    let p = Project::new();
+    let log = p.sandbox().join("runs.log");
+    let script = format!("cd \"./$GIT_PREFIX\" && pwd >> {} && grep -rn --include=*.txt TODO \"$PWD\"", log.display());
+    let mut tool = gg_out(&script, Some(grep_findings()));
+    tool["operations"]["out"]["in_each_project"] = json!("mod.toml");
+    let members = json!([
+        {"file": "mod.toml", "key": "members"},
+        {"file": "mod.toml", "key": "exclude", "exclude": true},
+    ]);
+    p.pack(
+        &Pack::new("t")
+            .ecosystem(json!({"workspaces": {"packages": ["mod.toml"], "members": members}}))
+            .tool("gg", tool)
+            .rule(
+                "no-todo",
+                json!({
+                    "description": SAYS,
+                    "scope": {"files": ["**/*.cfg"]},
+                    "enforce": [{"run": "gg/out", "phase": "codegen", "when_changed": ["**/*.txt"]}],
+                    "tests": {"match": [file_case("a.txt", "TODO\n")]}
+                }),
+            ),
+    );
+    p.file("mod.toml", "members = [\"a\"]\nexclude = [\"old\"]\n");
+    for dir in ["a", "tools", "old"] {
+        p.file(&format!("{dir}/mod.toml"), "").file(&format!("{dir}/note.txt"), "x\n");
+    }
+    p.commit("init");
+    (p, log)
+}
+
+#[test]
+fn s08_72_a_an_operation_in_each_project_runs_once_in_each_and_a_member_is_its_workspaces() {
+    let (p, log) = projects_project();
+
+    let run = p.check_all();
+
+    run.success().ran(RULE);
+    assert_eq!(runs_from(&p, &log), ["", "old", "tools"], "{run:?}");
+}
+
+#[rstest::rstest]
+#[case::a_nested_project("tools/note.txt", "tools")]
+#[case::one_the_workspace_excludes("old/note.txt", "old")]
+#[case::a_member("a/note.txt", "")]
+fn s08_72_b_on_a_change_it_runs_in_the_projects_of_the_changed_files(#[case] path: &str, #[case] ran_in: &str) {
+    let (p, log) = projects_project();
+    p.file(path, "y\n").stage(&[path]);
+
+    let run = p.check_changed();
+
+    run.success().ran(RULE);
+    assert_eq!(runs_from(&p, &log), [ran_in], "{run:?}");
+}
+
 // ----- rule runs -----
 
 #[test]

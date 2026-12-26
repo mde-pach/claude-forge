@@ -33,6 +33,8 @@ releases:
   sources:
     4.0.0: "github.com/prisma/prisma/releases/tag/7.0.0: Removal of `prisma migrate` flags (`--to-schema-datamodel` -> `--to-schema`); shadowDatabaseUrl moved to the config file"
     7.0.0: "github.com/prisma/prisma/releases/tag/7.0.0: `--[from/to]-schema`; `datasource.shadowDatabaseUrl` in prisma.config.ts"
+# each is a project of its own: a run reads those of its directory
+config: {files: [prisma.config.ts, prisma/schema.prisma]}
 operations:
   migrations-check:
     args:

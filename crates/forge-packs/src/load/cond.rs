@@ -34,6 +34,8 @@ pub(crate) struct Names {
     pub(crate) ecosystems: BTreeSet<EcosystemId>,
     /// The ecosystems' manager facts (03.8).
     pub(crate) managers: BTreeSet<FactName>,
+    /// The package manifests the ecosystem files list (`workspaces.packages`).
+    pub(crate) package_manifests: BTreeSet<String>,
     pub(crate) sources: BTreeSet<SourceName>,
     pub(crate) languages: BTreeSet<LanguageId>,
     pub(crate) tools: BTreeSet<ToolId>,

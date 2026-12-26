@@ -1,6 +1,5 @@
 description: The Go packages a change touches pass golangci-lint, with the project's linters.
-# go.mod: where the whole run is made, once in each module
-scope: {files: ["**/*.go", "**/go.mod", "!**/testdata/**"]}
+scope: {files: ["**/*.go", "!**/testdata/**"]}
 enforce:
   - run: golangci-lint/lint
     phase: lint

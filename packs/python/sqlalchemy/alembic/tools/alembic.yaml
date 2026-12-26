@@ -24,6 +24,8 @@ releases:
   sources:
     1.5.0: "alembic 1.5.0 sdist alembic/config.py (--version option; not in the changelog); changelog.rst 1.9.0 #724 (alembic check)"
     1.9.0: "alembic.sqlalchemy.org/en/latest/changelog.html 1.9.0, feature commands #724: Added new Alembic command alembic check"
+# each alembic.ini is a project of its own: a run reads the one of its directory
+config: {files: [alembic.ini, {file: pyproject.toml, key: tool.alembic}]}
 operations:
   heads: {args: [heads, "{args}"]}
   migrations-check:

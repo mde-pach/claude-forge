@@ -5,7 +5,7 @@ use forge_packs::model::items::{Action, Enforcement};
 
 use super::Check;
 use crate::change::{Change, Lines};
-use crate::exec::{self, Codes, Exec, Job, UnitData, Work};
+use crate::exec::{self, Codes, Exec, Job, Places, UnitData, Work};
 use crate::outcome::Part;
 use crate::policy::Step;
 
@@ -57,6 +57,7 @@ impl<'c> Check<'_, '_, 'c> {
                         codes: Codes::Every,
                         reported: None,
                         shared: None,
+                        places: Places::unit(),
                     };
                     filters.push((job, *action));
                 }

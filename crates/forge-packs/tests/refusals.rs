@@ -1666,6 +1666,20 @@ fn s04_57_a_block(#[case] block: Value, #[case] says: &str) {
     refused(json!({"files": immutable}), "files/immutable/compare", says);
 }
 
+#[rstest]
+#[case::no_manifest(json!({"in_each_project": "mod.toml"}), "mod.toml is no package manifest")]
+#[case::given_files(json!({"in_each_project": "go.mod", "args": ["x", "{files}"]}), "is given no files")]
+#[case::beside_a_directory(json!({"in_each_project": "go.mod", "in_each_directory": true}), "is given no files")]
+#[case::beside_reads(json!({"in_each_project": "go.mod", "reads": ["*.go"]}), "is given no files")]
+fn s06_168_an_operation_in_each_project(#[case] operation: Value, #[case] says: &str) {
+    let mut tool = gg();
+    tool["operations"]["out"] = merge(json!({"args": ["x"]}), operation);
+    let p = Load::new();
+    p.pack(&Pack::new("t").tool("gg", tool));
+    let issue = p.assert_refused_at("tools/gg.yaml", "/operations/out/in_each_project");
+    assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{says:?} is not said: {issue:#}");
+}
+
 /// Code data and engine data hold patterns and structural rules too: each is compiled with its file.
 #[rstest]
 #[case::code_pattern("docker", json!({"nonroot_images": "("}), "/nonroot_images")]

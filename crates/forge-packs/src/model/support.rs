@@ -162,6 +162,9 @@ pub struct Operation {
     #[serde(default, deserialize_with = "crate::wire::marker")]
     #[schemars(with = "Option<crate::wire::True>")]
     pub in_each_directory: bool,
+    /// The package manifest (`go.mod`) of a tool that checks one project a run, the one it runs in, and never enters
+    /// another below: it runs in each (06.168).
+    pub in_each_project: Option<String>,
     /// The files Forge writes for the run, by their name in `{scratch}`.
     #[serde(default)]
     pub prepares: BTreeMap<String, Prepared>,

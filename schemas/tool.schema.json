@@ -843,6 +843,13 @@
           ],
           "description": "Whether it runs in each directory of its files, once."
         },
+        "in_each_project": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The package manifest (`go.mod`) of a tool that checks one project a run, the one it runs in, and never enters\nanother below: it runs in each (06.168)."
+        },
         "prepares": {
           "type": "object",
           "additionalProperties": {

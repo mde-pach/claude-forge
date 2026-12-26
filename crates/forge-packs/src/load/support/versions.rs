@@ -68,6 +68,17 @@ pub(super) fn operations(
         } else if operation.formats && operations.values().any(|o: &Operation| o.formats) {
             ctx.issues.error(file, ptr(&p, "formats"), "a tool has one operation that formats");
         }
+        if let Some(manifest) = &operation.in_each_project {
+            let p = ptr(&p, "in_each_project");
+            if !ctx.names.package_manifests.contains(manifest) {
+                let why = format!("{manifest} is no package manifest: no ecosystem lists it in `workspaces.packages`");
+                ctx.issues.error(file, p, why);
+            } else if operation.reads_files() || !operation.reads.is_empty() {
+                let why = "an operation run in each project is given no files: no {file}, {files}, `reads`, `copies` or \
+                           `in_each_directory` (06.168)";
+                ctx.issues.error(file, p, why);
+            }
+        }
         operations.insert(n, operation);
     }
     let own = |name: &str| operations.get(name).and_then(|o: &Operation| o.findings.clone());

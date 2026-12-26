@@ -281,6 +281,38 @@ pub(crate) struct Job<'c> {
     pub(crate) reported: Option<action::Performed>,
     /// The run it shares with the same rule's jobs in other units (08.67): one run from their common directory.
     pub(crate) shared: Option<SharedRun>,
+    /// Where it runs: the directory of its unit; of an operation run in each project, each of these (08.72).
+    pub(crate) places: Places,
+}
+
+/// Where a job's operation runs.
+#[derive(Debug, Clone)]
+pub(crate) enum Places {
+    /// In this directory of its unit, unit-relative (`""`: the unit's own).
+    At(String),
+    /// In each of these projects (08.72).
+    Projects(Vec<ProjectPlace>),
+}
+
+impl Places {
+    /// The unit's own directory.
+    pub(crate) fn unit() -> Places {
+        Places::At(String::new())
+    }
+}
+
+/// A project an operation runs in (08.72): the unit holding it, and its directory in it (`""`: the unit's).
+#[derive(Debug, Clone)]
+pub(crate) struct ProjectPlace {
+    pub(crate) unit: UnitData,
+    pub(crate) sub: String,
+}
+
+impl ProjectPlace {
+    /// Its directory, repository-relative.
+    pub(crate) fn dir(&self) -> String {
+        self.unit.repo_path(&self.sub)
+    }
 }
 
 /// One tool run that the jobs of several units share (08.67): they would run the same there, so one run from `dir`

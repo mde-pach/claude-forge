@@ -68,6 +68,9 @@
 
 - **03.19** The units are the root and every workspace package: directories named by a workspace declaration of a project root (`workspaces.members`), and, under a root that declares none, each directory holding a manifest an ecosystem lists in `workspaces.packages`.
 - **03.20** Under a project root that declares a workspace, a directory it does not name is not a unit.
+- **03.76** A project of a manifest (`Cargo.toml`) is a directory holding one, unless it is a member of the workspace
+  that such a project above it declares (`workspaces.members` of the pack listing the manifest, or of a pack under it). A directory the
+  workspace excludes or does not name is a project of its own, though it is no unit (03.20). 03.21 holds for projects too.
 - **03.21** A directory under a `workspaces.skip` name, a hidden or vendored directory, or one whose path has characters outside `[A-Za-z0-9._@+/-]` is not a unit.
 - **03.22** Each unit is judged on its own files, dependencies and facts; versions are never merged across units.
 - **03.23** A unit's dependency versions are resolved from the locks of its project root.

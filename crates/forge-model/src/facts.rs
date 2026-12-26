@@ -235,6 +235,12 @@ impl<'c> ProjectFacts<'c> {
         &self.units
     }
 
+    /// The directories of the projects of a kind of package, by its manifest (03.76).
+    pub fn projects(&self, manifest: &str) -> Vec<String> {
+        // a declaration that does not parse was refused when the units were found
+        crate::units::projects(self.catalog.ecosystems(), &self.files, manifest).unwrap_or_default()
+    }
+
     /// The locks of the project root at `root`, in rank order (03.23).
     pub fn root_locks(&self, root: &str) -> Vec<RootLock<'c, '_>> {
         root_locks(self.catalog.ecosystems(), &self.files, root).collect()

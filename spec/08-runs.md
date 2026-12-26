@@ -177,6 +177,10 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   the files of every unit it judges and seeing their listings and roles as the top unit's, and its tool runs (a run
   on the tree as it was at the base included) are that one call's. A shell command as whole action, which says something of
   its own unit, runs in each.
+- **08.72** An operation run in each project (06.168) runs in the projects its unit holds and in the one its unit is in: in
+  the full report in all of them, on a change only in those of the files that make it due (08.22), a unit with none of
+  them being not due. Units that are due for the same project share its one run. It runs from the project's directory, as the
+  unit holding it.
 - **08.26** In an after-edit scratch run, a `lint` run enforcement runs only when its tool has codes in a scratch
   rule's `tool` enforcement, and only those codes' diagnostics, and one without a code (06.72), are candidates; it runs with Forge's configuration
   built from the scratch rules alone (chapter 06), whatever the project configures: a file outside the project is

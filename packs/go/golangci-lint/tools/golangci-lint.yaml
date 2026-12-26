@@ -1,6 +1,5 @@
-# golangci-lint, the machine's, else Forge's pin. It reads packages, never files alone: `lint` runs
-# in the directory of each go.mod, on every package of that module (it never enters a module below), `lint-packages`
-# in the directory of each changed file, on the package there.
+# golangci-lint, the machine's, else Forge's pin. It reads packages, never files alone: `lint` reads every package of
+# the module it runs in (it never enters a module below), `lint-packages` the package of each changed file.
 #
 # - 2.0.0 is the oldest covered: v2 has `--output.json.path` for v1's `--out-format`, and refuses a v1 config
 #   (`Error: can't load config: unsupported version of the configuration: ""`, exit 3; verified 2.16.0).
@@ -23,8 +22,7 @@ operations:
     args:
       [run, --output.json.path=stdout, --show-stats=false, --path-mode=abs, --max-issues-per-linter=0,
        --max-same-issues=0, --allow-serial-runners, ./..., "{args}"]
-    reads: [go.mod]
-    in_each_directory: true
+    in_each_project: go.mod
     not_ready:
       - {pattern: "no go files to analyze", says: "golangci-lint did not check {dir}: no Go file there is built on this platform"}
     findings:

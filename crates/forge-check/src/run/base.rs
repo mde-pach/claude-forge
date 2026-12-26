@@ -12,7 +12,7 @@ use forge_sdk::action::BaseRun;
 use super::{Check, Planned};
 use crate::change::{Coverage, Ground};
 use crate::error::CheckError;
-use crate::exec::{self, ActionMode, Done, Exec, Job, Work};
+use crate::exec::{self, ActionMode, Done, Exec, Job, Places, Work};
 use crate::outcome::{Candidate, Origin, Part, Ran, RuleRun, Skip};
 use crate::policy::{BaseComparison, BranchBase, Elsewhere, RunPolicy, traits};
 
@@ -173,6 +173,9 @@ impl<'c> Check<'_, '_, 'c> {
         let at_base = Exec { root: &tree.dir, env: &tree.env, ..exec.clone() };
         let mut base_job = job.clone();
         base_job.files.retain(|f| keeps_absent(check, mode) || tree.dir.join(f).exists());
+        if let Places::Projects(projects) = &mut base_job.places {
+            projects.retain(|p| tree.dir.join(p.dir()).is_dir());
+        }
         comparable(exec::run(&at_base, &base_job), job)
     }
 }
