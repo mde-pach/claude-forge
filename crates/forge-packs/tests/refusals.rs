@@ -1261,6 +1261,10 @@ fn s06_149_a_written_config_whose_name_does_not_say_its_dialect_is_refused() {
                                  "/config/codes/0/hidden_by")]
 #[case::unquoted(json!({"extends": {"key": "extend"}, "on_when": "error", "codes": [{"on_at": "rules.a*{code}"}]}),
                  "/config/codes/0/on_at")]
+#[case::selected_by_default_without_a_selection(json!({"extends": {"key": "extend"}, "codes": [{"on_at": "select+", "by_default": ["E4"]}]}),
+                                                "/config/codes/0/by_default")]
+#[case::a_word_for_all_without_a_selection(json!({"extends": {"key": "extend"}, "codes": [{"on_at": "select+", "all": "ALL"}]}),
+                                           "/config/codes/0/all")]
 fn s06_145_c_a_place_for_codes_forge_cannot_write_at_is_refused(#[case] config: Value, #[case] pointer: &str) {
     let p = Load::new();
     let mut tool = gg();
@@ -1644,7 +1648,7 @@ fn s04_76_when_changed_excludes_nothing() {
 #[case::value_at_of_a_must(json!({"must": "be_set", "value_at": "x"}), "value_at", "value_at says nothing")]
 #[case::matches_without_only(json!({"never": "add", "entries": "matches"}), "entries", "matches stands alone")]
 #[case::matches_with_a_cut(json!({"never": "add", "entries": ["words", "matches"], "only": "x"}), "entries", "matches stands alone")]
-#[case::no_selection(json!({"never": "add", "only_if": "was_selected"}), "only_if", "selection")]
+#[case::no_selection(json!({"never": "add", "only_if": "was_selected"}), "only_if", "selected_by")]
 #[case::listed_in_of_another(json!({"must": "be_set", "listed_in": {"file": "b.toml", "key": "b"}}), "listed_in", "listed_in says nothing")]
 #[case::listed_in_without_a_name(json!({"must": {"matches": "x"}, "missing": "allowed", "listed_in": {"file": "b.toml", "key": "b"}}), "listed_in", "wildcard")]
 #[case::other_format(json!({"must": {"be_in_range_of": {"file": "b.zzz", "key": "b"}}, "missing": "allowed"}), "must/be_in_range_of/file", "b.zzz")]
@@ -1663,7 +1667,6 @@ fn s04_49_a_check_of_settings(#[case] check: Value, #[case] field: &str, #[case]
 #[case::unknown_tool("settings", json!({"settings": "nope"}), "nope")]
 #[case::no_format("settings/0", json!({"settings": ["a.zzz"]}), "config-formats")]
 #[case::missing_file_of_a_must("missing_file", json!({"settings": ["a.toml"], "missing_file": "empty"}), "goes with never")]
-#[case::selection_unused("selection", json!({"settings": ["a.toml"], "selection": {"prefixes_in": "a"}}), "goes with only_if")]
 #[case::no_setup_action("new_file_gets", json!({"settings": ["a.toml"], "new_file_gets": "acme/cfg"}), "<setup id>#<action id>")]
 fn s04_50_a_settings_files(#[case] at: &str, #[case] mut settings: Value, #[case] says: &str) {
     settings["check"] = json!([{"key": "a", "must": "be_set", "says": "x"}]);
@@ -1675,7 +1678,7 @@ fn s04_50_a_settings_files(#[case] at: &str, #[case] mut settings: Value, #[case
 #[case::remove("remove", "was_selected", "no_longer_selected")]
 fn s04_52_only_if_asks_of_the_side_that_counts(#[case] never: &str, #[case] only_if: &str, #[case] takes: &str) {
     let check = json!([{"key": "a", "never": never, "only_if": only_if, "says": "x"}]);
-    let settings = json!({"settings": ["a.toml"], "selection": {"prefixes_in": "select"}, "check": check});
+    let settings = json!({"settings": "ruff", "check": check});
     refused(settings, "check/0/only_if", takes);
 }
 
@@ -1685,6 +1688,12 @@ fn s04_49_b_a_regex_of_a_key_is_written_in_quotes() {
     let check = |key: &str| json!({"settings": ["a.toml"], "check": [{"key": key, "never": "change", "says": "{1}"}]});
     refused(check("a.re:x"), "check/0/key", "re:");
     refused(check("a./x/"), "check/0/says", "{1}");
+}
+
+#[test]
+fn s04_52_b_only_if_asks_of_a_tool_whose_file_says_what_selects_a_code() {
+    let check = json!([{"key": "rules.*", "never": "remove", "only_if": "no_longer_selected", "says": "x"}]);
+    refused(json!({"settings": "ty", "check": check}), "check/0/only_if", "selected_by");
 }
 
 #[test]

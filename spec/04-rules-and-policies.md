@@ -220,10 +220,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   that exists only before or only after the change is not compared, or with `missing_file: empty` as a file without
   settings.
 - **04.52** A config **ratchet** is a rule of `never` checks over a tool's configuration: it refuses loosening; a
-  stricter value, an added selection, a removed ignore are never findings. For a tool that selects by prefixes,
-  `selection: {prefixes_in, all, default_before}` says where the prefixes are, which one covers everything, and which
-  were in force before the change when none was written; an entry is selected when a prefix starts it. Then `add` with
-  `only_if: was_selected` finds only an added entry that was selected before the change, and `remove` with `only_if:
+  stricter value, an added selection, a removed ignore are never findings. Where `settings` is a tool
+  whose file says which codes its config selects (06.167; another is refused at load), `add` with
+  `only_if: was_selected` finds only an added entry that names a code selected before the change, itself or one it
+  starts, those the unit's release selects by default where the config selected none; and `remove` with `only_if:
   no_longer_selected` only a removed entry that is selected no longer. `lower` compares levels: `levels` lists them from
   the lowest, those of one level in a list; `unset` among them is the level of a setting that is not there, which is not
   compared without it. A value that is no level is not compared. A setting that is gone has the level its group was given
@@ -245,7 +245,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.128** With `listed_in: {file, key}`, a `{matches}` is asked only of the settings whose name (what the last
   wildcard of the check's `key` matched) another file lists: the names that a wildcard at the end of its `key` matches,
   else the entries of its value. The file is the nearest one, from the unit's directory up; with `every_package: true`,
-  that of each package of the unit's workspace. `unless`, a key test (03.38): a file where it holds lists nothing. A
+  that of each package of the unit's workspace. A
   check whose `key` has no wildcard is refused.
 
 #### File enforcements: `files`
@@ -698,7 +698,6 @@ enforce:
 | `check` | the checks, at least one |
 | `missing_file` | `empty`: a file that exists only before or after the change is compared as one without settings; with a `never` |
 | `new_file_gets` | `<setup id>#<action id>` (04.54) |
-| `selection` | `{prefixes_in: <key path or list>, all?: <prefix>, default_before?: [<prefix>]}`; with an `only_if` (04.52) |
 
 A check:
 
@@ -716,7 +715,7 @@ A check:
 | `levels` | `lower` | the levels, lowest first; each a value or a list of them, or `unset` |
 | `missing` | every `must` but `be_set` | `reported` \| `allowed` (04.53) |
 | `unit` | `at_least` with a duration | the unit of a bare number (`days`, `minutes`, `seconds`), `text` where the setting writes a duration as text, or both in a list |
-| `listed_in` | `matches` | `{file, key, every_package?, unless?}` (04.128) |
+| `listed_in` | `matches` | `{file, key, every_package?}` (04.128) |
 
 | `never` | Finding for |
 |---|---|

@@ -480,6 +480,11 @@ impl Tool {
         CodePlaces { codes: !at.is_empty(), options: at.iter().any(|c| c.options_at.is_some()) }
     }
 
+    /// Where its config says which codes it selects (06.167).
+    pub fn selects_codes(&self) -> Option<&CodeAt> {
+        self.code_at().iter().find(|c| !c.selected_by.is_empty())
+    }
+
     /// The key paths, relative to the tool's settings, where codes are switched on or given options, or that replace
     /// those (`config.codes`), each cut before its first placeholder: `settings` never writes under one (04.46).
     pub(crate) fn code_keys(&self) -> Vec<Segments> {

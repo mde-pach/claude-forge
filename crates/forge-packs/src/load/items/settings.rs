@@ -1,6 +1,8 @@
 //! A rule's `settings` enforcement (spec 04.49–04.55, 04.128): its files with their formats, and its checks, each
 //! given only the parameters its test takes, its message only what the test says.
 
+use std::collections::BTreeMap;
+
 use forge_core::template::Template;
 use forge_core::version::Version;
 
@@ -13,6 +15,7 @@ use crate::model::settings::{
     Check, Cut, Entries, Levels, ListedIn, Must, Never, OtherFile, Place, Places, SettingHole, SettingWord, Settings,
     Test,
 };
+use crate::model::support::Tool;
 use crate::model::values::{DataFormat, LiteralPath};
 use crate::wire::settings as ws;
 use forge_core::duration;
@@ -22,7 +25,7 @@ use forge_core::duration;
 pub(super) fn settings(
     w: &ws::Settings,
     p: &str,
-    file: &FileRef,
+    (file, tools): (&FileRef, &BTreeMap<ToolId, Tool>),
     setups: &mut Vec<SetupRef>,
     ctx: &mut Ctx<'_>,
 ) -> Option<Settings> {
@@ -32,19 +35,14 @@ pub(super) fn settings(
     if w.missing_file.is_some() && w.check.iter().all(|c| c.never.is_none()) {
         c.refused::<()>(ptr(p, "missing_file"), "missing_file goes with never, and no check has it (04.51)");
     }
-    if w.selection.is_some() && w.check.iter().all(|c| c.only_if.is_none()) {
-        c.refused::<()>(ptr(p, "selection"), "selection goes with only_if, and no check has it (04.52)");
-    }
-    let (at, selected) = (ptr(p, "check"), w.selection.is_some());
-    let check = |(i, w)| c.check(w, selected, &ptr(&at, i));
+    // a tool whose own file has issues is reported there
+    let selects = |tool| tools.get(tool).is_none_or(|t| t.selects_codes().is_some());
+    let selects = matches!(&places, None | Some(Places::Tool(_)))
+        && places.iter().all(|places| matches!(places, Places::Tool(tool) if selects(tool)));
+    let at = ptr(p, "check");
+    let check = |(i, w)| c.check(w, selects, &ptr(&at, i));
     let checks = w.check.iter().enumerate().filter_map(check).collect();
-    Some(Settings {
-        places: places?,
-        missing_is_empty: w.missing_file.is_some(),
-        new_file_gets,
-        selection: w.selection.clone(),
-        checks,
-    })
+    Some(Settings { places: places?, missing_is_empty: w.missing_file.is_some(), new_file_gets, checks })
 }
 
 impl Compile<'_, '_> {
@@ -102,15 +100,16 @@ impl Compile<'_, '_> {
         Some(OtherFile { path: path.clone(), format: self.format(path.as_str(), pointer)? })
     }
 
-    fn check(&mut self, w: &ws::Check, selection: bool, p: &str) -> Option<Check> {
+    fn check(&mut self, w: &ws::Check, selects: bool, p: &str) -> Option<Check> {
         let test = match (&w.never, &w.must) {
             (Some(never), None) => self.never(never, w, p).map(Test::Never),
             (None, Some(must)) => self.must(must, w, p),
             _ => self.refused(p, "a check says never or must, one of them (04.49)"),
         };
         let fits = self.parameters(w, p) & self.cuts(w, p);
-        if w.only_if.is_some() && !selection {
-            return self.refused(ptr(p, "only_if"), "only_if asks what selection says, which is not given (04.52)");
+        if w.only_if.is_some() && !selects {
+            let why = "only_if asks which codes a tool's config selects: `settings` names no tool whose `config.codes` says `selected_by` (04.52)";
+            return self.refused(ptr(p, "only_if"), why);
         }
         let says = self.template::<SettingHole>(&w.says, ptr(p, "says"))?;
         let test = test?;
@@ -301,6 +300,6 @@ impl Compile<'_, '_> {
             return self.refused(p, "listed_in is about the names a wildcard of key matches, and it has none (04.128)");
         }
         let file = self.other(&l.file, ptr(p, "file"))?;
-        Some(ListedIn { file, keys: l.key.clone(), every_package: l.every_package, unless: l.unless.clone() })
+        Some(ListedIn { file, keys: l.key.clone(), every_package: l.every_package })
     }
 }

@@ -1,7 +1,9 @@
 //! `never` (04.51, 04.52): each changed file compared with its base copy.
 
+use forge_core::ids::ToolId;
 use forge_core::keypath::{Match, inherited, is_on, text};
-use forge_packs::model::settings::{Check, Never, Place, Places, Selection, SettingWord};
+use forge_packs::model::settings::{Check, Never, Place, Places, SettingWord};
+use forge_packs::model::tool_config::CodeAt;
 use serde_json::{Map, Value};
 
 use super::entries::{Way, gained, value_at};
@@ -103,44 +105,60 @@ impl Eval<'_> {
         if !c.asked_of(if gains { &f.after } else { &f.before }) {
             return Vec::new();
         }
-        let selection = self.settings.selection.as_ref();
+        let codes = || match &self.settings.places {
+            Places::Tool(tool) => Some((tool, self.tree.exec.tools.spec(tool)?.selects_codes()?)),
+            _ => None,
+        };
         match never {
             Never::Add { selected } => {
-                let before = selection.filter(|_| *selected).map(|s| Selected::before(s, &f.before));
-                gained(c, (&f.before, &f.after), &f.now, Way::Added, |e| before.as_ref().is_none_or(|s| s.has(e)))
+                let before = selected.then(codes).flatten().map(|(tool, at)| {
+                    let selected = Selected::by(at, &f.before);
+                    if selected.codes.is_empty() {
+                        Selected { codes: self.by_default(tool, at), ..selected }
+                    } else {
+                        selected
+                    }
+                });
+                gained(c, (&f.before, &f.after), &f.now, Way::Added, |e| before.as_ref().is_none_or(|s| s.loses(e)))
             }
             // of what is selected no longer: a plain `remove` is [`Self::removed`]'s
             Never::Remove { .. } => {
-                let now = selection.map(|s| Selected::now(s, &f.after));
+                let now = codes().map(|(_, at)| Selected::by(at, &f.after));
                 gained(c, (&f.after, &f.before), &f.base, Way::Removed, |e| now.as_ref().is_none_or(|s| !s.has(e)))
             }
             never => changed(c, never, f),
         }
     }
+
+    /// The codes `tool` selects where its config names none, in the release the unit runs (the newest its file knows when
+    /// that is not told).
+    fn by_default(&self, tool: &ToolId, at: &CodeAt) -> Vec<String> {
+        let release = self.tree.exec.tools.resolve(&self.tree.job.unit.dir, tool).ok().and_then(|r| r.version);
+        let codes = release.map_or_else(|| at.by_default.values().next_back(), |r| at.by_default.at(&r));
+        codes.cloned().unwrap_or_default()
+    }
 }
 
-/// The prefixes a tool selects by on one side.
+/// The codes a tool's config selects on one side, each a whole code or the start of several (06.167).
 struct Selected<'s> {
-    prefixes: Vec<String>,
+    codes: Vec<String>,
     all: Option<&'s str>,
 }
 
 impl<'s> Selected<'s> {
-    fn before(s: &'s Selection, doc: &Value) -> Selected<'s> {
-        let mut selected = Selected::now(s, doc);
-        if selected.prefixes.is_empty() {
-            selected.prefixes.clone_from(&s.default_before);
-        }
-        selected
+    fn by(at: &'s CodeAt, doc: &Value) -> Selected<'s> {
+        let codes = all_matches(&at.selected_by, doc).iter().flat_map(|(_, m)| texts(&m.value)).collect();
+        Selected { codes, all: at.all.as_deref() }
     }
 
-    fn now(s: &'s Selection, doc: &Value) -> Selected<'s> {
-        let prefixes = all_matches(&s.prefixes_in, doc).iter().flat_map(|(_, m)| texts(&m.value)).collect();
-        Selected { prefixes, all: s.all.as_deref() }
-    }
-
+    /// Whether every code of `entry` is selected.
     fn has(&self, entry: &str) -> bool {
-        self.prefixes.iter().any(|p| self.all == Some(p.as_str()) || entry.starts_with(p.as_str()))
+        self.codes.iter().any(|c| self.all == Some(c.as_str()) || entry.starts_with(c.as_str()))
+    }
+
+    /// Whether leaving `entry` out drops a code that is selected: one it is of, or one it starts.
+    fn loses(&self, entry: &str) -> bool {
+        self.has(entry) || self.codes.iter().any(|c| self.all == Some(entry) || c.starts_with(entry))
     }
 }
 

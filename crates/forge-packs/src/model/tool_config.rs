@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use forge_core::glob::{Dialect, Glob};
-use forge_core::keypath::{Segments, names_of};
+use forge_core::keypath::{KeyPath, Segments, names_of};
 use forge_core::template::{Template, TemplateError};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
@@ -13,6 +13,7 @@ use serde_json::Value;
 use crate::fields::{OneOrMany, True, marker, one_or_many, part};
 use crate::ids::OpName;
 use crate::model::holes::names;
+use crate::model::tool_release::ByRelease;
 use crate::model::values::{DataFormat, Pattern};
 
 names! {
@@ -244,6 +245,16 @@ pub struct CodeAt {
     /// list instead.
     #[schemars(with = "Option<String>")]
     pub hidden_by: Option<Segments>,
+    /// The keys, relative to the tool's settings, holding the codes its config selects, each a whole code or the start of
+    /// several (ruff's `F`): what a rule's `only_if` asks about.
+    #[serde(default, deserialize_with = "one_or_many")]
+    #[schemars(with = "Option<OneOrMany<String>>")]
+    pub selected_by: Vec<KeyPath>,
+    /// The word that selects every code there.
+    pub all: Option<String>,
+    /// The codes selected where those keys hold none, release by release.
+    #[serde(default)]
+    pub by_default: ByRelease<Vec<String>>,
 }
 
 impl CodeAt {
@@ -285,6 +296,10 @@ impl CodeAt {
         if self.hidden_by.is_some() && !self.on_at.first().is_some_and(|p| p.adds) {
             let why = "it is about codes added to a list: `on_at` ends with `+` (06.65)";
             out.push(("/hidden_by".to_owned(), why.to_owned()));
+        }
+        let of_selected = [("/all", self.all.is_some()), ("/by_default", self.by_default.values().next().is_some())];
+        for (at, _) in of_selected.iter().filter(|(_, given)| *given && self.selected_by.is_empty()) {
+            out.push(((*at).to_owned(), "it is about the codes `selected_by` holds (06.167)".to_owned()));
         }
         out
     }

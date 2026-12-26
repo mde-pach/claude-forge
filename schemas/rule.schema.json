@@ -551,17 +551,6 @@
           ],
           "description": "The setup action (`<setup id>#<action id>`) that a file created during a turn gets first."
         },
-        "selection": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/SettingsSelection"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The entries a tool has selected, for the checks with `only_if`."
-        },
         "check": {
           "type": "array",
           "items": {
@@ -649,34 +638,6 @@
         "empty"
       ],
       "description": "How a file missing before or after the change is compared."
-    },
-    "SettingsSelection": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "prefixes_in": {
-          "$ref": "#/$defs/OneOrMany",
-          "description": "The keys that hold the selected prefixes."
-        },
-        "all": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The prefix that selects everything."
-        },
-        "default_before": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "What was selected before the change when those keys held nothing."
-        }
-      },
-      "required": [
-        "prefixes_in"
-      ],
-      "description": "What a tool has selected: each entry that starts with one of the prefixes at these keys."
     },
     "SettingsCheck": {
       "type": "object",
@@ -775,7 +736,7 @@
               "type": "null"
             }
           ],
-          "description": "Only an entry that the tool's `selection` covered before (with `add`), or covers no longer (with `remove`)."
+          "description": "Only a code that the tool's config selected before (with `add`), or selects no longer (with `remove`)."
         },
         "value_at": {
           "type": [
@@ -1132,7 +1093,7 @@
         "was_selected",
         "no_longer_selected"
       ],
-      "description": "Which entries of a tool's `selection` a check is about."
+      "description": "Which of the codes a tool's config selects (`config.codes.selected_by`) a check is about."
     },
     "OneOrMany9": {
       "anyOf": [
@@ -1176,17 +1137,6 @@
             null
           ],
           "description": "The file is read in every package of the unit's workspace."
-        },
-        "unless": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/KeyTest"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "A file where this holds lists nothing."
         }
       },
       "required": [

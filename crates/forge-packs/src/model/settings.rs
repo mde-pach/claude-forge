@@ -11,7 +11,6 @@ use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
-use crate::fields::{OneOrMany, one_or_many};
 use crate::ids::{ActionId, SetupId, ToolId};
 use crate::model::condition::KeyTest;
 use crate::model::values::{DataFormat, LiteralPath, Pattern};
@@ -25,8 +24,6 @@ pub struct Settings {
     pub missing_is_empty: bool,
     /// The setup action that a file created during a turn gets (`new_file_gets`).
     pub new_file_gets: Option<(SetupId, ActionId)>,
-    /// What the tool has selected.
-    pub selection: Option<Selection>,
     /// The checks.
     pub checks: Vec<Check>,
 }
@@ -67,22 +64,6 @@ pub struct Place {
     pub format: DataFormat,
     /// The table holding the settings (an INI file's section is its one name).
     pub key: Option<Segments>,
-}
-
-/// What a tool has selected: each entry that starts with one of the prefixes at these keys.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(rename = "SettingsSelection")]
-pub struct Selection {
-    /// The keys that hold the selected prefixes.
-    #[serde(deserialize_with = "one_or_many")]
-    #[schemars(with = "OneOrMany<String>")]
-    pub prefixes_in: Vec<KeyPath>,
-    /// The prefix that selects everything.
-    pub all: Option<String>,
-    /// What was selected before the change when those keys held nothing.
-    #[serde(default)]
-    pub default_before: Vec<String>,
 }
 
 /// How a text is cut into entries.
@@ -169,12 +150,12 @@ pub struct Levels {
 /// A change that is refused (04.51, 04.52).
 #[derive(Debug, Clone)]
 pub enum Never {
-    /// An entry the base did not have; `selected`: only one that the selection covered before.
+    /// An entry the base did not have; `selected`: only a code the tool's config selected before.
     Add {
         /// `only_if: was_selected`.
         selected: bool,
     },
-    /// An entry the base had; `selected`: only one that the selection covers no longer.
+    /// An entry the base had; `selected`: only a code the tool's config selects no longer.
     Remove {
         /// `only_if: no_longer_selected`.
         selected: bool,
@@ -215,8 +196,6 @@ pub struct ListedIn {
     pub keys: Vec<KeyPath>,
     /// It is read in every package of the unit's workspace.
     pub every_package: bool,
-    /// A file where this holds lists nothing.
-    pub unless: Option<KeyTest>,
 }
 
 /// What a value must be (04.53, 04.128).
