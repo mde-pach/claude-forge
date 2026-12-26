@@ -67,12 +67,12 @@ impl Check<'_, '_> {
     /// change's finding, attributed to it).
     fn domain(&self) -> (BTreeSet<String>, BTreeMap<String, String>) {
         let tree = self.tree;
-        let mut domain: BTreeSet<String> = match (self.t.files.is_some(), tree.whole()) {
+        let mut domain: BTreeSet<String> = match (self.t.files.is_some(), tree.exec.whole()) {
             (false, _) => tree.scope().filter(|p| tree.exists(p)).cloned().collect(),
             (true, true) => self.project.iter().cloned().collect(),
             (true, false) => tree.existing().into_iter().collect(),
         };
-        if self.t.unignored_sibling.is_none() || tree.whole() {
+        if self.t.unignored_sibling.is_none() || tree.exec.whole() {
             return (domain, BTreeMap::new());
         }
         // An ignore file holds for its own directory and below: the set's files there are asked.
@@ -103,7 +103,7 @@ impl Check<'_, '_> {
         let tree = self.tree;
         let over = |s: Option<u64>| s.is_some_and(|s| s > limit);
         let size = std::fs::metadata(tree.exec.root.join(tree.repo(f))).ok().map(|m| m.len());
-        let in_change = !tree.whole() && tree.is_changed(f) && tree.in_base(f);
+        let in_change = !tree.exec.whole() && tree.is_changed(f) && tree.in_base(f);
         over(size) && !(in_change && over(tree.base(f).map(|t| t.len() as u64)))
     }
 

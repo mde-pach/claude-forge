@@ -27,13 +27,11 @@ impl<'c> Check<'_, '_, 'c> {
         let mut output = Output::default();
         let mut records = Vec::new();
         let mut runs = Vec::new();
-        let mut rewrote = Vec::new();
         let mut formatted = Vec::new();
         // 08.29: the type service's absence, said once per reason with the rules it skips
         let mut untyped: BTreeMap<String, BTreeSet<RuleId>> = BTreeMap::new();
         for Planned { job, done, .. } in planned {
             let Some(mut done) = done else { continue };
-            rewrote.extend(done.rewrote.iter().map(|r| r.path.clone()));
             formatted.append(&mut done.formatted);
             attribute(policy, coverage, &job, &mut done);
             if let RuleRun::Skipped(Skip::NeedsTypeService(why)) = &done.run {
@@ -76,8 +74,6 @@ impl<'c> Check<'_, '_, 'c> {
         for (why, rules) in untyped {
             output.note(crate::outcome::untyped(&why, &rules));
         }
-        let checked: BTreeSet<RuleId> =
-            records.iter().filter(|r| r.run.counts_as_checked()).map(|r| r.rule.clone()).collect();
         let not_applicable = not_applicable(&records);
         for id in &not_applicable {
             output.note(Note::new(NoteKind::NotApplicable, NOT_APPLICABLE).about(id));
@@ -91,23 +87,9 @@ impl<'c> Check<'_, '_, 'c> {
         }
         let hints = self.hints(&output);
         let status = policy.ends(settlement.status());
-        rewrote.sort();
-        rewrote.dedup();
         formatted.sort();
         formatted.dedup();
-        RunResult {
-            trigger,
-            status,
-            output,
-            settlement,
-            rule_runs: records,
-            checked,
-            not_applicable,
-            rewrote,
-            formatted,
-            hints,
-            timings,
-        }
+        RunResult { trigger, status, output, settlement, rule_runs: records, not_applicable, formatted, hints, timings }
     }
 
     /// Each rule with a shown finding that has a hint, and its hint, in the order the rules' findings are shown

@@ -33,8 +33,8 @@ pub use host::{CheckCall, Function, Held, PackCode};
 pub use outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip, lacks};
 pub use policy::{
     AdviceRules, AdviceShown, AfterFailure, Area, BaseComparison, BranchBase, ByFile, Cap, Downloads, Elsewhere, Fixes,
-    InEdit, PhaseMode, PhaseTraits, Relative, Rewrites, RuleSet, RunPolicy, RunStatus, Step, StepTime, Trigger,
-    TriggerPolicy, Weight, traits,
+    PhaseMode, PhaseTraits, Relative, Rewrites, RuleSet, RunPolicy, RunStatus, Step, StepTime, Trigger, TriggerPolicy,
+    Weight, traits,
 };
 pub use run::{Check, RunResult};
 pub use scratch::Scratch;

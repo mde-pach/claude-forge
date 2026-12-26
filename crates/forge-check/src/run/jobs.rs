@@ -14,7 +14,7 @@ use super::{Check, Planned};
 use crate::change::Coverage;
 use crate::exec::{self, ActionMode, Codes, Done, Job, UnitData, Voice, Work};
 use crate::outcome::{Part, RuleRun, Skip};
-use crate::policy::{Fixes, InEdit, PhaseMode, Relative, RunPolicy, Step, traits};
+use crate::policy::{Fixes, PhaseMode, Relative, RunPolicy, Step, traits};
 
 impl<'c> Check<'_, '_, 'c> {
     /// A `tool` enforcement runs nothing while a rule the run takes runs its tool in the unit: that rule reports the
@@ -113,9 +113,7 @@ impl<'c> Check<'_, '_, 'c> {
         }
         // 08.28: what compares with a base does not apply where the run has none.
         if e.compares_with_base() && at.policy.relative == Relative::NotApplicable {
-            let work = work_of(e, ActionMode::Whole, Voice::Reported);
-            let job =
-                KindJob { work, files: Vec::new(), done: Some(Done::of(RuleRun::NotApplicable)), on_branch: false };
+            let job = KindJob::decided(Done::of(RuleRun::NotApplicable));
             return Some(unit.planned(at.part, step, job));
         }
         let job = match e {
@@ -162,7 +160,7 @@ impl<'c> Check<'_, '_, 'c> {
     /// and files by the run policy (08.22–08.24) and its `files` mapping (04.129).
     fn run_job(&self, unit: &UnitJobs<'_, 'c>, r: &'c RunCheck, at: &EnforcementAt<'_, '_, 'c>) -> KindJob<'c> {
         if !at.judge.eval(&r.when, unit.ru.unit).holds() {
-            return KindJob::skipped(Skip::Unmet(None));
+            return KindJob::decided(Done::skipped(Skip::Unmet(None)));
         }
         // a rule with no scope and a `when_changed` judges only those files: it is due when one changes (04.76)
         let unscoped = unit.rule.scope.language.is_none() && matches!(unit.rule.scope.files, ScopeFiles::All);
@@ -254,8 +252,7 @@ impl<'c> Check<'_, '_, 'c> {
             && change.changed.iter().any(|p| matches_patterns(facts, &r.when_changed, unit_dir, p));
         let touched = !files.is_empty() || !deleted.is_empty() || triggered || !configs.is_empty();
         let in_edit = policy.phase_mode == PhaseMode::AfterEdit;
-        let voice =
-            if in_edit && traits(r.phase).in_edit == InEdit::Silently { Voice::Silent } else { Voice::Reported };
+        let voice = if in_edit && traits(r.phase).alone { Voice::Silent } else { Voice::Reported };
         match &r.on_files {
             Some(_) if configs.is_empty() || in_edit => {
                 let mut fs = files.to_vec();
@@ -349,19 +346,8 @@ struct KindJob<'c> {
 }
 
 impl<'c> KindJob<'c> {
-    /// Skipped, for this reason.
-    fn skipped(skip: Skip) -> KindJob<'c> {
-        KindJob { work: Work::Decided, files: Vec::new(), done: Some(Done::skipped(skip)), on_branch: false }
-    }
-}
-
-/// The work of an enforcement.
-fn work_of(e: &Enforcement, mode: ActionMode, voice: Voice) -> Work<'_> {
-    match e {
-        Enforcement::Grep(g) => Work::Grep(g),
-        Enforcement::AstGrep(_) | Enforcement::Tool(_) => Work::Decided,
-        Enforcement::Run(r) => Work::Run { check: r, mode, voice },
-        Enforcement::Settings(s) => Work::Settings(s),
-        Enforcement::Files(f) => Work::Files(f),
+    /// Decided without running.
+    fn decided(done: Done) -> KindJob<'c> {
+        KindJob { work: Work::Decided, files: Vec::new(), done: Some(done), on_branch: false }
     }
 }

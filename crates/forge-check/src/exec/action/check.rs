@@ -7,7 +7,7 @@ use forge_packs::model::items::{Action, RunCheck};
 use forge_sdk::action::Attribution;
 
 use super::{Ended, Reading, Readout, perform, restore, rewritten, snapshot};
-use crate::exec::{ActionMode, Done, Exec, Job, Rerun, Voice};
+use crate::exec::{ActionMode, Done, Exec, Job, Voice};
 use crate::outcome::{Candidate, Origin, Ran, RuleRun};
 use crate::policy::{ByFile, PhaseTraits, Rewrites, traits};
 
@@ -128,10 +128,9 @@ impl Judge<'_> {
         // its output starts with a location.
         let unlocated = self.traits.by_file == ByFile::No && r.findings.first().is_some_and(|f| f.location.is_none());
         let unread_failure = r.read == Reading::Plain && failed && (r.findings.is_empty() || unlocated);
-        if let Some(k) = r.keyed.filter(|_| !unread_failure && !self.exec.whole()) {
-            let mut keys: Vec<Option<String>> = vec![None; candidates.len()];
-            keys.extend(k.keys);
-            done.rerun = Some(Rerun { keys, new_file_advice: k.new_file_advice, base: k.base });
+        if let Some(mut keyed) = r.keyed.filter(|_| !unread_failure && !self.exec.whole()) {
+            keyed.keys.splice(0..0, vec![None; candidates.len()]);
+            done.rerun = Some(keyed);
         }
         if !unread_failure {
             candidates.extend(crate::exec::candidates(r.findings, |f| self.origin(r.attribution, f)));

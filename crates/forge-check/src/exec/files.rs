@@ -63,11 +63,6 @@ impl<'a> Tree<'a> {
         self.exec.root.join(self.repo(rel))
     }
 
-    /// Whether the run judges the whole project.
-    pub(super) fn whole(&self) -> bool {
-        self.change.is_none()
-    }
-
     pub(super) fn exists(&self, rel: &str) -> bool {
         self.abs(rel).is_file()
     }
@@ -92,7 +87,7 @@ impl<'a> Tree<'a> {
 
     /// Whether the base had the file (in the whole project: every file).
     pub(super) fn in_base(&self, rel: &str) -> bool {
-        self.whole() || self.exec.coverage.existed(self.exec.root, &self.repo(rel))
+        self.exec.whole() || self.exec.coverage.existed(self.exec.root, &self.repo(rel))
     }
 
     /// A changed file the base did not have, there now.

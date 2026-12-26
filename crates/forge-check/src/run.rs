@@ -87,12 +87,8 @@ pub struct RunResult {
     pub settlement: Settlement,
     /// Every rule run.
     pub rule_runs: Vec<RuleRunRecord>,
-    /// The rules counted as checked (08.32).
-    pub checked: BTreeSet<RuleId>,
     /// The rules whose every enforcement was not applicable (08.28).
     pub not_applicable: BTreeSet<RuleId>,
-    /// The files fixes changed (they are the agent's change from now on).
-    pub rewrote: Vec<String>,
     /// The files a silent action rewrote in place (an after-edit run's formatter, 08.24), and what rewrote them.
     pub formatted: Vec<(String, String)>,
     /// Each rule with a shown finding that has a hint, and its hint, in the order the rules' findings are shown:
@@ -118,9 +114,7 @@ impl RunResult {
             output,
             settlement: Settlement::default(),
             rule_runs: Vec::new(),
-            checked: BTreeSet::new(),
             not_applicable: BTreeSet::new(),
-            rewrote: Vec::new(),
             formatted: Vec::new(),
             hints: Vec::new(),
             timings: Vec::new(),

@@ -6,13 +6,10 @@ use forge_packs::model::items::{Action, Fix};
 use super::{Ended, perform, snapshot};
 use crate::exec::{Done, Exec, Job, Reported, Rewrite};
 use crate::outcome::{Candidate, Ran, RuleRun};
-use crate::policy::{Fixes, PhaseMode};
+use crate::policy::PhaseMode;
 
-/// Applies a rule's fix where the run policy applies fixes (04.78–04.81, 08.39).
+/// Applies a rule's fix (04.78–04.81, 08.39): its job is made only where the run policy applies fixes.
 pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
-    if exec.policy.fixes == Fixes::NotApplied {
-        return Done::of(RuleRun::NotDue);
-    }
     let before = snapshot(exec.root, &job.files);
     let p = perform(exec, job, &fix.apply, &job.files, exec.policy.default_timeout);
     // 04.81: after an edit, what the fix still reports is the rule's lint result, when it `reports`

@@ -340,7 +340,7 @@ pub(crate) struct Done {
     /// its tool, else its rule.
     pub(crate) formatted: Vec<(String, String)>,
     /// Its candidates' attribution keys, when they are compared with a run on the base (06.83, 08.71).
-    pub(crate) rerun: Option<Rerun>,
+    pub(crate) rerun: Option<Keyed>,
     /// What a fix that `reports` left to report, for its rule's `lint` run (04.81).
     pub(crate) reports: Option<Reported>,
 }
@@ -363,11 +363,12 @@ impl Reported {
     }
 }
 
-/// The attribution keys of a run's candidates, in their order (`None`: not keyed, it stays), and what a candidate
-/// about a file the base did not have becomes (06.83).
+/// The attribution keys of a run's findings (`only_new`, 06.83) or of a response's (08.71), in their order; `None`: it
+/// is not compared, it stays.
 #[derive(Debug, Clone)]
-pub(crate) struct Rerun {
+pub(crate) struct Keyed {
     pub(crate) keys: Vec<Option<String>>,
+    /// Whether one about a file the base did not have is advice.
     pub(crate) new_file_advice: bool,
     /// Where the run on the base is made.
     pub(crate) base: forge_sdk::action::BaseRun,

@@ -52,10 +52,6 @@ pub(super) struct Tree<'e> {
 }
 
 impl Tree<'_> {
-    pub(super) fn whole(&self) -> bool {
-        matches!(self.exec.coverage, Coverage::Whole(_))
-    }
-
     /// A unit-relative path as the repository's.
     pub(super) fn repo(&self, unit_relative: &str) -> String {
         self.job.unit.repo_path(unit_relative)

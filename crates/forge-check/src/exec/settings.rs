@@ -61,7 +61,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, settings: &Settings) -> Done {
     for c in &settings.checks {
         match &c.test {
             // the full report has no base to compare with
-            Test::Never(never) if !tree.whole() => eval.never(c, never),
+            Test::Never(never) if !tree.exec.whole() => eval.never(c, never),
             Test::Never(_) => {}
             Test::Must { must, missing_fails } => eval.must(c, must, *missing_fails),
         }

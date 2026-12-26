@@ -10,13 +10,14 @@ use forge_model::RootLock;
 use forge_packs::model::ecosystem::Lock;
 use forge_packs::model::items::{Action, Enforcement};
 use forge_sdk::SdkError;
-use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Change, Severity};
+use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Change, Coverage, Severity};
+use forge_sdk::files::FileView;
 use forge_sdk::tools::{RunDir, ToolAnswer, ToolCall};
 use serde::Deserialize;
 
 use forge_core::relpath::{dir_of, name_of};
 
-use super::{Engine, Moments, at_file, nowhere};
+use super::{Engine, at_file, nowhere};
 use crate::manifest::DepKey;
 use crate::policy::{Rewrites, TriggerPolicy};
 
@@ -79,19 +80,22 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
     if stale == Rewrites::NotRun {
         return ActionResponse::skipped("this run does not run actions that rewrite files");
     }
-    let m = Moments::of(request);
+    let files = FileView::new(request.unit_dir());
     let severity = severity(request);
     let ran = |cs: Vec<Candidate>| ActionResponse::ran(cs, Attribution::SelfAttributed);
-    let there = |l: &&RootLock<'_, '_>| m.exists(&l.lock.file);
+    let there = |l: &&RootLock<'_, '_>| files.is_file(&l.lock.file);
     let Some(path) = locks.iter().filter(there).find(|l| !l.is_ignored()).map(|l| &l.lock.file) else {
         if let Some(l) = locks.iter().find(|l| (there(l) || l.lock.made_by.is_some()) && l.is_ignored()) {
             return ignored(l.lock);
         }
-        let had = locks.iter().any(|l| m.existed(&l.lock.file));
+        // a lock the base had is held; so is every one in the full report
+        let held = match &request.change {
+            Coverage::Whole => true,
+            Coverage::Change(c) => locks.iter().any(|l| c.existed(&request.unit_dir(), &l.lock.file)),
+        };
         let message = format!(
             "is missing: create it with `{install}` and commit it, so every install resolves the same versions."
         );
-        let held = m.change().is_none() || had;
         return ran(held.then(|| at_file(&created.file, message, severity)).into_iter().collect());
     };
     let call = |op: &str| ports.tools.call(&ToolCall::new(&with.tool, op).dir(RunDir::Unit(String::new())));
@@ -140,7 +144,8 @@ struct UpdatedWith {
 /// run judges its own lock, for its manifest and its members'. Where git ignores the lock, it is not judged. A lock a
 /// `lock-sync` rule active there keeps is left to that rule, which judges it in the same run.
 pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, change: &Change) -> ActionResponse {
-    let m = Moments::of(request);
+    let dir = request.unit_dir();
+    let files = FileView::new(dir.clone());
     let with: UpdatedWith = match request.with() {
         Ok(w) => w,
         Err(e) => return ActionResponse::failure(&format!("lock-updated: {e}")),
@@ -165,15 +170,15 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, change:
     let mut commands: BTreeSet<String> = BTreeSet::new();
     for f in change.existing.iter().filter(|f| locked_here(f)) {
         let name = name_of(f);
-        let Some(now) = m.now(f).and_then(|t| manifests.declared(f, &t)) else {
+        let Some(now) = change.text_now(&dir, f).and_then(|t| manifests.declared(f, &t)) else {
             continue;
         };
-        let then = m.base(f).and_then(|t| manifests.declared(f, &t)).unwrap_or_default();
+        let then = change.text_at_base(&dir, f).and_then(|t| manifests.declared(f, &t)).unwrap_or_default();
         if then == now {
             continue;
         }
         let of_manifest: Vec<_> = locks.iter().filter(|l| l.lock.manifest == name).collect();
-        let judged = of_manifest.iter().find(|l| m.exists(&l.lock.file) && !l.is_ignored());
+        let judged = of_manifest.iter().find(|l| files.is_file(&l.lock.file) && !l.is_ignored());
         let Some(entry) = judged.or_else(|| of_manifest.iter().find(|l| l.is_ignored())).map(|l| l.lock) else {
             continue;
         };
@@ -185,8 +190,9 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, change:
             continue;
         }
         let lock_path = &entry.file;
-        let lines = if m.changed(lock_path) {
-            changed_lines(&m.base(lock_path).unwrap_or_default(), &m.now(lock_path).unwrap_or_default())
+        let lines = if change.is_changed(lock_path) {
+            let before = change.text_at_base(&dir, lock_path).unwrap_or_default();
+            changed_lines(&before, &change.text_now(&dir, lock_path).unwrap_or_default())
         } else {
             Vec::new()
         };
