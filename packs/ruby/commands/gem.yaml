@@ -1,0 +1,10 @@
+# `gem help <command>`, RubyGems 4.0
+ecosystem: rubygems
+subcommands:
+  - names: [install, i]
+    does: install
+    options:
+      <value>: [-v, --version, --platform, -s, --source, -P, --trust-policy, -n, --bindir]
+      <elsewhere>: [-i, --install-dir]
+      elsewhere: [--user-install]
+  - {names: [exec], does: exec, options: {<value>: [-v, --version], <package>: [-g, --gem]}, operands: [<program>]}

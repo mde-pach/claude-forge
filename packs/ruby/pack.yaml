@@ -1,0 +1,10 @@
+description: Ruby projects, their gems managed with Bundler.
+when:
+  any:
+    - files: [Gemfile, gems.rb, "*.gemspec"]
+    - files: ["**/*.rb", "!@non-sources", "!@generated-sources"]
+norms:
+  - text: |
+      The project's gems are managed with Bundler: a gem is added with `bundle add <gem>`, and tools run with `bundle exec <tool>`.
+    when:
+      facts: {ruby.pm: bundler}

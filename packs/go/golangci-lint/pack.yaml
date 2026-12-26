@@ -1,0 +1,7 @@
+description: golangci-lint, the project's Go linters.
+when:
+  files: [.golangci.yml, .golangci.yaml, .golangci.toml, .golangci.json]
+norms:
+  - tools: [golangci-lint]
+    text: |
+      Go code is linted with golangci-lint and the project's `.golangci` file: a finding is fixed in the code, not silenced with `//nolint` nor by switching its linter off.

@@ -1,0 +1,10 @@
+# `bundle help <command>`, Bundler 4.1.4
+aliases: [bundler]
+ecosystem: rubygems
+subcommands:
+  - names: [add]
+    does: add
+    options: {<value>: [-v, --version, -g, --group, -s, --source, -r, --require, --path, --git, --github, --branch, --ref, --glob]}
+  - {names: [install], does: sync, options: {<value>: [--gemfile, -j, --jobs, --retry], locked: [--frozen, --deployment]}}
+  - {names: [update, lock, remove], does: change}
+  - {names: [exec], does: run, options: {<value>: [--gemfile]}, operands: [<command>]}

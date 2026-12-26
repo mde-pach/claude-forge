@@ -1,0 +1,28 @@
+description: Ruby files pass RuboCop, with the project's cops and exclusions.
+scope: {language: ruby}
+enforce:
+  - run: rubocop/lint
+    phase: lint
+    on_files: {run: rubocop/lint}
+fix: {run: rubocop/fix}
+tests:
+  match:
+    # no safe correction, so it stays
+    - head: {Gemfile: "source \"https://rubygems.org\"\ngem \"rubocop\"\n", .rubocop.yml: "AllCops:\n  DisabledByDefault: true\nLint/DuplicateMethods:\n  Enabled: true\n"}
+      files: {lib/a.rb: "class A\n  def a\n    1\n  end\n\n  def a\n    2\n  end\nend\n"}
+    # it does not parse
+    - head: {Gemfile: "source \"https://rubygems.org\"\ngem \"rubocop\"\n", .rubocop.yml: "AllCops:\n  DisabledByDefault: true\n"}
+      files: {lib/a.rb: "def (\n"}
+  no_match:
+    - head: {Gemfile: "source \"https://rubygems.org\"\ngem \"rubocop\"\n", .rubocop.yml: "AllCops:\n  DisabledByDefault: true\nLint/UselessAssignment:\n  Enabled: true\n"}
+      files: {lib/a.rb: "def a\n  x = 1\n  x\nend\n"}
+    # a file the project excludes, given by name
+    - head: {Gemfile: "source \"https://rubygems.org\"\ngem \"rubocop\"\n", .rubocop.yml: "AllCops:\n  DisabledByDefault: true\n  Exclude: [\"lib/gen/**/*\"]\nLint/DuplicateMethods:\n  Enabled: true\n"}
+      files: {lib/gen/a.rb: "class A\n  def a\n    1\n  end\n\n  def a\n    2\n  end\nend\n"}
+    # an offense below the project's fail level
+    - head: {Gemfile: "source \"https://rubygems.org\"\ngem \"rubocop\"\n", .rubocop.yml: "AllCops:\n  DisabledByDefault: true\n  FailLevel: error\nLint/DuplicateMethods:\n  Enabled: true\n"}
+      files: {lib/a.rb: "class A\n  def a\n    1\n  end\n\n  def a\n    2\n  end\nend\n"}
+  fails:
+    - head: {Gemfile: "source \"https://rubygems.org\"\ngem \"rubocop\"\n", .rubocop.yml: "Nope/Cop:\n  Enabled: true\n"}
+      files: {lib/a.rb: "def a\n  1\nend\n"}
+      says: "unrecognized cop or department Nope/Cop"

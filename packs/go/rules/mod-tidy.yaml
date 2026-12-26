@@ -1,0 +1,41 @@
+description: "go.mod and go.sum are what the module's code imports; `go mod tidy` updates them."
+scope: {files: ["**/go.mod", "**/go.sum", "!**/testdata/**"]}
+enforce:
+  - run: go/tidy-check
+    phase: codegen
+    when_changed: ["**/*.go", "**/go.mod", "**/go.sum"]
+  - run: go/tidy-check-modules
+    phase: codegen
+    when_changed: ["**/go.mod", "**/go.sum"]
+tests:
+  match:
+    # an import go.mod does not list
+    - head: {go.mod: "module example.com/shop\n\ngo 1.23\n"}
+      files: {id.go: "package shop\n\nimport \"github.com/google/uuid\"\n\nvar ID = uuid.New()\n"}
+    # a requirement nothing imports any more
+    - head: {go.mod: "module example.com/shop\n\ngo 1.23\n", id.go: "package shop\n"}
+      files: {go.mod: "module example.com/shop\n\ngo 1.23\n\nrequire github.com/google/uuid v1.6.0\n"}
+    # a hand edit of go.sum
+    - head:
+        go.mod: "module example.com/shop\n\ngo 1.23\n\nrequire github.com/google/uuid v1.6.0\n"
+        go.sum: "github.com/google/uuid v1.6.0 h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=\ngithub.com/google/uuid v1.6.0/go.mod h1:TIyPZe4MgqvfeYDBFedMoGGpEw/LqOeaOT+nhxU+yHo=\n"
+        id.go: "package shop\n\nimport \"github.com/google/uuid\"\n\nvar ID = uuid.New()\n"
+      files:
+        go.sum: "github.com/google/uuid v1.6.0 h1:MIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=\ngithub.com/google/uuid v1.6.0/go.mod h1:TIyPZe4MgqvfeYDBFedMoGGpEw/LqOeaOT+nhxU+yHo=\n"
+    # a module below another one
+    - head: {go.mod: "module example.com/shop\n\ngo 1.23\n", svc/go.mod: "module example.com/svc\n\ngo 1.23\n", svc/svc.go: "package svc\n"}
+      files: {svc/go.mod: "module example.com/svc\n\ngo 1.23\n\nrequire github.com/google/uuid v1.6.0\n"}
+  no_match:
+    - head: {go.mod: "module example.com/shop\n\ngo 1.23\n"}
+      files:
+        go.mod: "module example.com/shop\n\ngo 1.23\n\nrequire github.com/google/uuid v1.6.0\n"
+        go.sum: "github.com/google/uuid v1.6.0 h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=\ngithub.com/google/uuid v1.6.0/go.mod h1:TIyPZe4MgqvfeYDBFedMoGGpEw/LqOeaOT+nhxU+yHo=\n"
+        id.go: "package shop\n\nimport \"github.com/google/uuid\"\n\nvar ID = uuid.New()\n"
+    # a module without dependencies has no go.sum
+    - head: {go.mod: "module example.com/shop\n\ngo 1.23\n"}
+      files: {shop.go: "package shop\n"}
+  fails:
+    # what it cannot tell is never "out of date": a go.mod it cannot read, a module it cannot fetch
+    - head: {go.mod: "module example.com/shop\n\ngo 1.23\n"}
+      files: {go.mod: "module example.com/shop\n\ngo 1.23\n\nneeds uuid\n"}
+      says: "errors parsing go.mod"

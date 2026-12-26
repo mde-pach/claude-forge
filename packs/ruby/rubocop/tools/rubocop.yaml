@@ -1,0 +1,44 @@
+# RuboCop, the project's own, run by Bundler.
+#
+# - --force-exclusion: without it a file given by name is checked even where the config excludes it.
+# - --display-only-fail-level-offenses: only what the project's fail level counts (`AllCops: FailLevel`; by default
+#   every offense), so an offense that leaves exit 0 is not one here either (verified 1.93.0).
+# - A file it cannot parse is the cop Lint/Syntax, severity `fatal`, exit 1.
+# - Exit 2 is a config or a command line it refuses.
+# - Its language server (`--lsp`, 1.53.0) pushes its diagnostics (textDocument/publishDiagnostics) and refuses to be
+#   asked them (`Unsupported Method: textDocument/diagnostic`, 1.93.0): it answers only the formatting, which is the
+#   safe autocorrection.
+
+description: RuboCop, the project's own
+source: [project]
+package: rubygems:rubocop
+releases:
+  covers: 1.53.0
+  tested: 1.93.0
+  sources:
+    1.53.0: "rubocop CHANGELOG.md 1.53.0: built-in LSP server; docs.rubocop.org/rubocop/usage/basic_usage.html (exit codes, --force-exclusion)"
+operations:
+  lint:
+    args: [--format, json, --force-exclusion, --display-only-fail-level-offenses, "{files}", "{args}"]
+    findings:
+      json: files.*.offenses.*
+      fields: {path: ^path, line: location.start_line, column: location.start_column, code: cop_name, message: message}
+      message: "{message} ({code})"
+      unreadable: {code: Lint/Syntax}
+      exits: {ok: [0], found: [1]}
+  fix:
+    args: [--autocorrect, --format, emacs, --force-exclusion, --fail-level, fatal, "{files}", "{args}"]
+    served: {by: rubocop --lsp, ask: textDocument/formatting}
+    fixed: ': \[Corrected\] (?P<code>[A-Z][A-Za-z]*/[A-Za-z/]+): '
+usage: {exit: [2], pattern: "^(invalid|ambiguous|missing) (option|argument): "}
+errors: {stream: stderr, lines: '^(Error: |\(.+\): )'}
+config:
+  files: [.rubocop.yml, .config/.rubocop.yml, .config/rubocop/config.yml]
+language_server:
+  language: ruby
+  label: RuboCop
+  servers:
+    - name: rubocop --lsp
+      args: [--lsp]
+      language_ids: {rb: ruby, rake: ruby, gemspec: ruby, ru: ruby}
+      capabilities: {formatting: {}}

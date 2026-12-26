@@ -1,0 +1,26 @@
+description: "The project passes Pyright, with the project's environment and its Pyright config."
+scope: {language: python}
+replaces: [python/typecheck, python/ty]
+# no environment, no type check: what the code imports is not there (forge status says so, forge apply
+# proposes the manager's sync from its lock)
+when: {environment: pypi}
+enforce:
+  - run: pyright/typecheck
+    phase: typecheck
+tests:
+  match:
+    - files: {example.py: "x: int = \"a\"\n"}
+    # its settings in the shared pyproject.toml
+    - head: {pyproject.toml: "[project]\nname = \"x\"\nversion = \"0\"\n\n[tool.pyright]\nreportUnusedVariable = \"error\"\n"}
+      files: {example.py: "def f() -> None:\n    y = 1\n"}
+    # the file that wins over it
+    - head:
+        pyproject.toml: "[project]\nname = \"x\"\nversion = \"0\"\n\n[tool.pyright]\nreportUnusedVariable = \"none\"\n"
+        pyrightconfig.json: "{\"reportUnusedVariable\": \"error\"}\n"
+      files: {example.py: "def f() -> None:\n    y = 1\n"}
+  no_match:
+    - files: {example.py: "x: int = 1\n"}
+    # the environment's packages are found
+    - files: {example.py: "import pytest\n\nprint(pytest.__version__)\n"}
+  # an environment to check with
+  deps: [pypi:pytest 9.2.0]

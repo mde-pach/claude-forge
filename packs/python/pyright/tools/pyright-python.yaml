@@ -1,0 +1,34 @@
+# Pyright as PyPI's `pyright` package installs it: a wrapper that runs the npm package of the same version, which it
+# fetches at its first run.
+#
+# - Exit 0 is no error (warnings alone leave 0), 1 errors, 2 a crash, 3 a config it cannot read (it then checks with its
+#   defaults and prints a report all the same: not read), 4 a command line it refuses (verified 1.1.414).
+# - Lines and columns count from 0. A diagnostic without a `rule` is one no setting switches off: a syntax error.
+# - pyrightconfig.json wins over [tool.pyright].
+
+description: "Pyright, as the project's PyPI package runs it"
+source: [project]
+programs: [pyright]
+package: pypi:pyright
+releases:
+  covers: 1.1.309
+  tested: 1.1.414
+  sources:
+    1.1.309: "github.com/microsoft/pyright docs/command-line.md (--outputjson, --pythonpath, exit codes)"
+operations:
+  typecheck:
+    # a warning is advice, and an information is no finding
+    args: [--outputjson, "{environment.interpreter:--pythonpath}", "{args}"]
+    findings:
+      json: generalDiagnostics.*
+      fields:
+        {path: file, line: range.start.line, column: range.start.character, level: severity, code: rule, message: message}
+      counts_from: 0
+      levels: {error: blocks, warning: advises}
+      exits: {ok: [0], found: [1]}
+      uninstalled: '^Import "(?P<module>[^"]+)" could not be resolved'
+usage: {exit: [4], pattern: "^(Unexpected option |Unknown option )"}
+errors: {stream: stderr, lines: '^(Config file |Pyproject file |No source files)'}
+requires: [pypi:python >=3.0.0]
+config:
+  files: [pyrightconfig.json, {file: pyproject.toml, key: tool.pyright}]

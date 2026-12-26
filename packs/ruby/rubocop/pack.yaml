@@ -1,0 +1,10 @@
+description: RuboCop, the project's Ruby linter and formatter.
+when:
+  any:
+    - files: [.rubocop.yml, .config/.rubocop.yml, .config/rubocop/config.yml]
+    - files: [Gemfile.lock]
+      content: '^    rubocop \('
+norms:
+  - tools: [rubocop]
+    text: |
+      Ruby is linted and formatted with RuboCop and the project's `.rubocop.yml`: an offense is fixed in the code, not silenced with `rubocop:disable` nor added to `.rubocop_todo.yml`.

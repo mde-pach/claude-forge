@@ -1,0 +1,27 @@
+description: The workspace passes Clippy, with the lint levels of its Cargo.toml and its clippy.toml.
+scope: {language: rust}
+when: {files: [Cargo.toml]}
+enforce:
+  - run: cargo/clippy
+    phase: lint
+    when_changed: ["**/*.rs", "**/Cargo.toml", "**/clippy.toml", "**/.clippy.toml"]
+tests:
+  match:
+    # a warning alone: cargo exits 0
+    - head: {Cargo.toml: "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"}
+      files: {src/lib.rs: "#[warn(clippy::box_default)]\npub fn f() {\n    let _ = Box::<String>::new(Default::default());\n}\n"}
+    # a member of a workspace
+    - head:
+        Cargo.toml: "[workspace]\nmembers = [\"m\"]\nresolver = \"2\"\n"
+        m/Cargo.toml: "[package]\nname = \"m\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+      files: {m/src/lib.rs: "pub fn g(x: Option<i32>) -> i32 {\n    return x.unwrap_or(0);\n}\n"}
+    # it does not compile, inside a macro's expansion
+    - head: {Cargo.toml: "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"}
+      files: {src/lib.rs: "pub fn h() -> String {\n    format!(\"{}\", nothere)\n}\n"}
+  no_match:
+    - head: {Cargo.toml: "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"}
+      files: {src/lib.rs: "#[warn(clippy::box_default)]\npub fn f() {\n    let _ = Box::<String>::default();\n}\n"}
+  fails:
+    - head: {Cargo.toml: "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n", src/lib.rs: "pub fn f() {}\n"}
+      files: {Cargo.toml: "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"1999\"\n"}
+      says: "failed to parse"
