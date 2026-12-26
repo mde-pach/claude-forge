@@ -13,20 +13,16 @@ fn s09_80_where_an_ask_is_routed() {
     let p = ready(&[acme()]);
     let call = |s: &forge_tests::Session| s.pre_tool(&s.bash("deploy prod"));
 
-    let s = p.session().unattended();
-    s.prompt("deploy");
+    let s = p.session().unattended().prompted("deploy");
     call(&s).denies(REVIEW_NEEDED);
 
-    let s = p.session().env("FORGE_ASK_REVIEW", "always");
-    s.prompt("deploy");
+    let s = p.session().env("FORGE_ASK_REVIEW", "always").prompted("deploy");
     call(&s).denies(REVIEW_NEEDED);
 
-    let s = p.session().unattended().permission_mode("dontAsk");
-    s.prompt("deploy");
+    let s = p.session().unattended().permission_mode("dontAsk").prompted("deploy");
     call(&s).asks(DEPLOY_REASON);
 
-    let s = p.session().unattended().env("FORGE_ASK_REVIEW", "never");
-    s.prompt("deploy");
+    let s = p.session().unattended().env("FORGE_ASK_REVIEW", "never").prompted("deploy");
     // Nobody is there: the agent may read the reason, so it is the concern alone (09.81).
     assert_eq!(call(&s).asks(DEPLOY_REASON).reason().unwrap_or_default(), DEPLOY_REASON);
 }
@@ -34,8 +30,7 @@ fn s09_80_where_an_ask_is_routed() {
 #[test]
 fn s09_81_an_ask_routed_to_the_person_is_an_ask() {
     let p = ready(&[acme()]);
-    let s = p.session();
-    s.prompt("deploy");
+    let s = p.session().prompted("deploy");
     let r = s.pre_tool(&s.bash("deploy prod"));
     // The concern, then the review question, then the rule.
     assert_eq!(
@@ -47,9 +42,7 @@ fn s09_81_an_ask_routed_to_the_person_is_an_ask() {
 #[test]
 fn s09_82_a_reached_verdict_settles_the_same_ask() {
     let p = ready(&[acme()]);
-    let s = p.session().unattended();
-    s.prompt("deploy the app to production");
-    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    let s = refused_deploy(&p, "deploy the app to production");
     review(&s, "rev-1", "allow", ALLOW_WHY);
     let r = s.pre_tool(&s.bash("deploy prod"));
     r.allows();
@@ -57,9 +50,7 @@ fn s09_82_a_reached_verdict_settles_the_same_ask() {
     s.pre_tool(&s.bash("deploy   prod")).allows();
 
     let p = ready(&[acme()]);
-    let s = p.session().unattended();
-    s.prompt("look at the logs");
-    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    let s = refused_deploy(&p, "look at the logs");
     review(&s, "rev-1", "deny", "Nothing asks for a deploy.");
     s.pre_tool(&s.bash("deploy prod")).denies(&format!("{REVIEWED}Nothing asks for a deploy."));
 }
@@ -67,8 +58,7 @@ fn s09_82_a_reached_verdict_settles_the_same_ask() {
 #[test]
 fn s09_83_an_ask_without_a_verdict_asks_for_a_review() {
     let p = ready(&[acme()]);
-    let s = p.session().unattended();
-    s.prompt("deploy");
+    let s = p.session().unattended().prompted("deploy");
     let r = s.pre_tool(&s.bash("deploy prod"));
     r.denies(REVIEW_NEEDED);
     assert_eq!(r.reason().unwrap_or_default(), REVIEW_NEEDED);
@@ -87,9 +77,7 @@ fn s09_84_a_reviewers_own_ask_is_denied_with_its_reason() {
 #[test]
 fn s09_85_a_new_prompt_unsettles_earlier_verdicts() {
     let p = ready(&[acme()]);
-    let s = p.session().unattended();
-    s.prompt("deploy the app to production");
-    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    let s = refused_deploy(&p, "deploy the app to production");
     review(&s, "rev-1", "allow", ALLOW_WHY);
     s.pre_tool(&s.bash("deploy prod")).allows();
     s.prompt("now clean the logs");
@@ -99,8 +87,7 @@ fn s09_85_a_new_prompt_unsettles_earlier_verdicts() {
 #[test]
 fn s09_86_a_permission_request_is_routed_and_answered_with_a_verdict() {
     let p = ready(&[acme()]);
-    let s = p.session().unattended();
-    s.prompt("clean the build directory");
+    let s = p.session().unattended().prompted("clean the build directory");
     let call = s.bash("rm -rf build");
     let first = s.permission(&call);
     assert_eq!(first.verdict().map(|v| v["behavior"].clone()), Some(json!("deny")), "{first:?}");
@@ -113,9 +100,7 @@ fn s09_86_a_permission_request_is_routed_and_answered_with_a_verdict() {
 #[test]
 fn s09_87_the_reviewer_call_is_rewritten() {
     let p = ready(&[acme()]);
-    let s = p.session().unattended();
-    s.prompt("deploy");
-    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    let s = refused_deploy(&p, "deploy");
     let r = s.pre_tool(&reviewer_call(&s));
     assert_eq!(r.decision().as_deref(), Some("allow"), "{r:?}");
     let input = r.updated_input().expect("rewrite");
@@ -131,12 +116,10 @@ fn s09_87_the_reviewer_call_is_rewritten() {
 fn s09_88_the_review_prompt_holds_the_facts_and_nothing_else() {
     let p = ready(&[acme()]);
     p.file("old.txt", "one\n").commit("old");
-    let s = p.session().unattended();
-    s.prompt("deploy the app to production");
+    let s = p.session().unattended().prompted("deploy the app to production");
     p.file("new.txt", "created\n").file("old.txt", "changed\n");
     s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
-    let input = s.pre_tool(&reviewer_call(&s)).updated_input().expect("rewrite");
-    let prompt = input["prompt"].as_str().unwrap_or_default();
+    let prompt = asked(&s);
     for want in [
         p.root().display().to_string().as_str(),
         "Bash",
@@ -155,8 +138,8 @@ fn s09_88_the_review_prompt_holds_the_facts_and_nothing_else() {
     let p = ready(&[acme()]);
     let s = p.session().unattended();
     s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
-    let input = s.pre_tool(&reviewer_call(&s)).updated_input().expect("rewrite");
-    assert!(input["prompt"].as_str().unwrap_or_default().contains("(not recorded)"), "{input}");
+    let prompt = asked(&s);
+    assert!(prompt.contains("(not recorded)"), "{prompt}");
 }
 
 #[test]
@@ -164,8 +147,7 @@ fn s09_88_b_the_review_prompt_lists_the_turns_change() {
     let p = ready(&[acme()]);
     p.file("committed.txt", "one\n").file("gone.txt", "one\n").file("dirty.txt", "one\n").commit("files");
     p.file("dirty.txt", "of the person\n").file("person.txt", "of the person\n");
-    let s = p.session().unattended();
-    s.prompt("deploy the app to production");
+    let s = p.session().unattended().prompted("deploy the app to production");
     p.file("committed.txt", "two\n").file("made.txt", "x\n").stage(&["committed.txt", "made.txt"]);
     p.commit_staged("in the turn");
     p.file("dirty.txt", "of the agent\n").remove("gone.txt");
@@ -185,8 +167,7 @@ fn s09_88_b_the_review_prompt_lists_the_turns_change() {
 #[test]
 fn s09_88_c_a_change_that_cannot_be_read_is_said_in_the_prompt() {
     let p = ready(&[acme()]);
-    let s = p.session().unattended();
-    s.prompt("deploy the app to production");
+    let s = p.session().unattended().prompted("deploy the app to production");
     // the commit the turn opened on can no longer be read
     let head = p.head();
     fs::remove_file(p.path(&format!(".git/objects/{}/{}", &head[..2], &head[2..]))).expect("a loose commit");
@@ -198,9 +179,7 @@ fn s09_88_c_a_change_that_cannot_be_read_is_said_in_the_prompt() {
 #[test]
 fn s09_83_b_an_ask_made_again_renews_the_prompt_of_its_review() {
     let p = ready(&[acme()]);
-    let s = p.session().unattended();
-    s.prompt("deploy the app to production");
-    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    let s = refused_deploy(&p, "deploy the app to production");
     p.file("since.txt", "x\n");
     s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
     assert_eq!(listed(&asked(&s), "created"), ["since.txt"]);
@@ -221,16 +200,9 @@ fn s09_89_subagent_start_of_the_reviewer_type_links_it() {
 #[test]
 fn s09_89_b_reviewers_at_once_each_answer_their_own_review() {
     let p = ready(&[acme()]);
-    let s = p.session().unattended();
-    s.prompt("deploy the app to staging");
-    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    let s = refused_deploy(&p, "deploy the app to staging");
     s.pre_tool(&s.bash("deploy staging")).denies(REVIEW_NEEDED);
-    let asked: Vec<String> = (0..2)
-        .map(|_| {
-            let input = s.pre_tool(&reviewer_call(&s)).updated_input().expect("rewrite");
-            input["prompt"].as_str().unwrap_or_default().to_owned()
-        })
-        .collect();
+    let asked: Vec<String> = (0..2).map(|_| asked(&s)).collect();
     let of = |line: &str| {
         asked.iter().find(|a| a.contains(line)).unwrap_or_else(|| panic!("no reviewer was given {line:?}: {asked:#?}"))
     };
@@ -255,11 +227,9 @@ fn s09_89_b_reviewers_at_once_each_answer_their_own_review() {
 #[test]
 fn s09_87_b_a_review_whose_reviewer_never_answers_is_given_again() {
     let p = ready(&[acme()]);
-    let s = p.session().unattended();
-    s.prompt("deploy the app to production");
-    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    let s = refused_deploy(&p, "deploy the app to production");
     // the Agent call is allowed and rewritten, and its reviewer never starts
-    s.pre_tool(&reviewer_call(&s)).updated_input().expect("rewrite");
+    asked(&s);
     s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
     review(&s, "rev-1", "allow", ALLOW_WHY);
     s.pre_tool(&s.bash("deploy prod")).allows();
@@ -270,8 +240,7 @@ fn s09_87_b_a_review_whose_reviewer_never_answers_is_given_again() {
 #[test]
 fn s09_87_c_a_reviewer_without_forges_prompt_never_starts() {
     let p = ready(&[acme()]);
-    let s = p.session().unattended();
-    s.prompt("deploy the app to production");
+    let s = p.session().unattended().prompted("deploy the app to production");
     s.pre_tool(&reviewer_call(&s)).denies(NO_REVIEW);
 
     let (s, _, _) = running_review(&p, "rev-1");
@@ -282,9 +251,7 @@ fn s09_87_c_a_reviewer_without_forges_prompt_never_starts() {
 #[test]
 fn s09_87_d_a_review_given_again_is_settled_only_under_its_new_id() {
     let p = ready(&[acme()]);
-    let s = p.session().unattended();
-    s.prompt("deploy the app to production");
-    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    let s = refused_deploy(&p, "deploy the app to production");
     let first = asked(&s);
     s.subagent_start("rev-1", "quality-reviewer");
     let second = asked(&s);
@@ -300,8 +267,7 @@ fn s09_87_d_a_review_given_again_is_settled_only_under_its_new_id() {
 #[test]
 fn s09_87_e_a_review_of_an_earlier_request_is_never_given() {
     let p = ready(&[acme()]);
-    let s = p.session().unattended();
-    s.prompt("deploy the app to staging");
+    let s = p.session().unattended().prompted("deploy the app to staging");
     s.pre_tool(&s.bash("deploy staging")).denies(REVIEW_NEEDED);
     s.prompt("deploy the app to production instead");
     s.pre_tool(&reviewer_call(&s)).denies(NO_REVIEW);
@@ -440,9 +406,7 @@ fn s09_96_messages_to_and_from_a_reviewer_are_denied() {
 #[test]
 fn s09_97_every_verdict_is_logged_on_one_line() {
     let p = ready(&[acme()]);
-    let s = p.session().unattended();
-    s.prompt("deploy the app to production");
-    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    let s = refused_deploy(&p, "deploy the app to production");
     review(&s, "rev-1", "allow", ALLOW_WHY);
     let log = fs::read_to_string(p.repo_state().join("verdicts.log")).expect("verdicts.log");
     let lines: Vec<&str> = log.lines().collect();

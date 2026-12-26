@@ -43,10 +43,7 @@ fn s10_47_a_file_where_forge_would_create_one_is_not_forges() {
 
 #[test]
 fn s10_48_entry_missing_and_entry_overridden() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").policy("sandbox", SANDBOX_ON));
-    p.commit("init");
-    p.apply();
+    let p = ready(&[Pack::new("acme").policy("sandbox", SANDBOX_ON)]);
     let mut s = settings(&p);
     s["permissions"]["ask"].as_array_mut().expect("ask").retain(|v| v != "Edit(forge.lock)");
     p.file(".claude/settings.json", &s.to_string());

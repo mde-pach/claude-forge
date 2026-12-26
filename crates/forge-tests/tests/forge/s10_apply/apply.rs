@@ -166,10 +166,7 @@ fn s10_10_missing_recorded_files_and_entries_are_written_again() {
 // What apply does with it; how the drift is found: s10_48.
 #[test]
 fn s10_11_an_overridden_entry_is_left_and_reported() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").policy("sandbox", SANDBOX_ON));
-    p.commit("init");
-    p.apply();
+    let p = ready(&[Pack::new("acme").policy("sandbox", SANDBOX_ON)]);
     let mut local = json_at(&p, ".claude/settings.local.json");
     assert_eq!(local["sandbox"][SANDBOX_KEY], true);
     local["sandbox"][SANDBOX_KEY] = false.into();

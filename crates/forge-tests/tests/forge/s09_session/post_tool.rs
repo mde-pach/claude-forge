@@ -39,8 +39,7 @@ tests:
 fn s09_55_the_files_a_call_changed() {
     let p = ready(&[todo_pack()]);
     p.file("old.txt", "fine\n").commit("old");
-    let s = p.session();
-    s.prompt("write files");
+    let s = p.session().prompted("write files");
     let c = s.bash_through(
         "printf 'TODO\\n' > a.txt && printf 'TODO\\n' > gone.txt && rm gone.txt && printf 'TODO\\n' >> old.txt",
     );
@@ -56,8 +55,7 @@ fn s09_55_the_files_a_call_changed() {
 #[test]
 fn s09_55_b_a_server_tool_that_may_change_files_is_followed_as_a_command_is() {
     let p = super::pre_tool::pytest_project();
-    let s = p.session();
-    s.prompt("remove the test of the total");
+    let s = p.session().prompted("remove the test of the total");
     // the tool names one file and changes others
     let call = s.call("mcp__serena__safe_delete_symbol", json!({"relative_path": "shop.py", "name_path": "total"}));
     s.pre_tool(&call).not_refused();
@@ -70,8 +68,7 @@ fn s09_55_b_a_server_tool_that_may_change_files_is_followed_as_a_command_is() {
 #[test]
 fn s09_56_a_failed_bash_calls_changes_are_collected() {
     let p = ready(&[todo_pack()]);
-    let s = p.session();
-    s.prompt("write a file");
+    let s = p.session().prompted("write a file");
     let c = s.bash_through("printf 'TODO\\n' > a.txt; exit 3");
     c.batch.has_context(&format!("a.txt:1 {TODO_MSG}"));
 
@@ -87,8 +84,7 @@ fn s09_57_forge_claude_git_and_excluded_files_are_never_collected() {
     let p = ready(&[todo_pack()]);
     p.role("deps", "description: installed packages\nfiles: [\"deps/**\"]\nmarks: [excluded]\n");
     p.commit("role");
-    let s = p.session();
-    s.prompt("write files");
+    let s = p.session().prompted("write files");
     let c = s.bash_through(
         "mkdir -p .forge/x sub/.claude deps sub/.git && printf 'TODO\\n' > .forge/x/n.txt && \
          printf 'TODO\\n' > sub/.claude/n.txt && printf 'TODO\\n' > deps/n.txt && printf 'TODO\\n' > sub/.git/n.txt",
@@ -115,8 +111,7 @@ fn s09_58_at_most_20_files_are_judged_per_call() {
         let text = fs::read_to_string(p.rule_state("acme/judged").join("judged")).unwrap_or_default();
         text.lines().filter(|l| l.starts_with('f')).map(str::to_owned).collect::<std::collections::BTreeSet<_>>()
     };
-    let s = p.session();
-    s.prompt("write many files");
+    let s = p.session().prompted("write many files");
     s.bash_through("for i in $(seq 10 34); do printf 'x\\n' > f$i.txt; done");
     assert_eq!(judged().len(), 20, "{:?}", judged());
 
@@ -151,8 +146,7 @@ tests:
 fn s09_59_b_a_formatters_rewrite_is_said_after_a_bash_edit() {
     // after a Bash edit Claude Code says nothing of what a hook rewrote; after an Edit or Write it says it itself
     let p = ready(&[Pack::new("acme").rule("spaced", SPACE_EQUALS)]);
-    let s = p.session();
-    s.prompt("write files");
+    let s = p.session().prompted("write files");
 
     let bash = s.bash_through("printf 'x=1\\n' > a.py && printf 'y\\n' > b.py");
     let write = s.write_through("c.py", "x=1\n");
@@ -167,15 +161,13 @@ fn s09_59_b_a_formatters_rewrite_is_said_after_a_bash_edit() {
 #[test]
 fn s09_60_outside_and_scratch_files() {
     let p = ready(&[Pack::new("acme").rule("no-todo", TODO_RULE).rule("scratch", SCRATCH_FIXME)]);
-    let s = p.session();
-    s.prompt("write notes elsewhere");
+    let s = p.session().prompted("write notes elsewhere");
     let outside = p.home().join("notes/out.txt");
     let c = s.write_through(&outside.display().to_string(), "TODO\n");
     c.batch.has_context(&format!("{}:1 Advice: {TODO_MSG}", outside.display()));
 
     // written from the home directory, it is the same place (09.45); in a session of its own: advice is given once a turn
-    let other = p.session().with_id("other");
-    other.prompt("write notes at home");
+    let other = p.session().with_id("other").prompted("write notes at home");
     let call = other.call_without_id("Write", json!({"file_path": "~/notes/home.txt", "content": "TODO\n"}));
     other.pre_tool(&call).not_refused();
     let home = p.home().join("notes/home.txt");
@@ -192,8 +184,7 @@ fn s09_60_outside_and_scratch_files() {
 #[test]
 fn s09_61_a_call_with_an_id_holds_its_findings_for_the_batch() {
     let p = ready(&[todo_pack()]);
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     let call = s.write("a.txt", "TODO\n");
     s.pre_tool(&call);
     p.file("a.txt", "TODO\n");
@@ -204,8 +195,7 @@ fn s09_61_a_call_with_an_id_holds_its_findings_for_the_batch() {
 #[test]
 fn s09_62_a_call_without_an_id_gives_its_findings_at_once() {
     let p = ready(&[todo_pack()]);
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     let call =
         s.call_without_id("Write", json!({"file_path": p.path("a.txt").display().to_string(), "content": "TODO\n"}));
     s.pre_tool(&call);
@@ -216,8 +206,7 @@ fn s09_62_a_call_without_an_id_gives_its_findings_at_once() {
 #[test]
 fn s09_63_a_clean_run_gives_nothing() {
     let p = ready(&[todo_pack()]);
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     let c = s.write_through("a.txt", "all good\n");
     c.post.no_opinion();
     c.batch.no_opinion();
@@ -238,8 +227,7 @@ tests:
 fn s09_63_b_the_agent_is_told_once_which_rules_are_not_enforced_and_when_they_are_again() {
     let p = ready(&[Pack::new("acme").rule("checked", BREAKS_RULE)]);
     p.file("broken", "").commit("broken");
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
 
     let first = s.write_through("a.txt", "one\n");
     first.post.has_context("Forge is not checking these rules now: acme/checked (");
@@ -254,8 +242,7 @@ fn s09_63_b_the_agent_is_told_once_which_rules_are_not_enforced_and_when_they_ar
 #[test]
 fn s09_64_the_batch_gives_the_last_run_per_file_within_the_lines_budget() {
     let p = ready(&[Pack::new("acme").rule("no-todo", TODO_RULE).rule("no-fixme", FIXME_RULE)]);
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     let (_, batch) = s.write_all(&[("a.txt", "TODO\n"), ("a.txt", "x\n\nTODO\n")]);
     batch.has_context(&format!("a.txt:3 {TODO_MSG}"));
     batch.context_lacks("a.txt:1 ");
@@ -272,8 +259,7 @@ fn s09_64_the_batch_gives_the_last_run_per_file_within_the_lines_budget() {
 #[test]
 fn s09_65_a_batch_without_held_findings_says_nothing() {
     let p = ready(&[todo_pack()]);
-    let s = p.session();
-    s.prompt("read");
+    let s = p.session().prompted("read");
     let call = s.read("README.txt");
     s.batch_end(&[&call]).no_opinion();
 }
@@ -373,8 +359,7 @@ fn s09_68_unattended_sdk_sessions_and_the_typecheck_switch() {
 #[test]
 fn s09_107_a_concurrent_hooks_never_lose_each_others_updates() {
     let p = ready(&[todo_pack()]);
-    let s = p.session();
-    s.prompt("write files");
+    let s = p.session().prompted("write files");
     let calls: Vec<_> = (0..6).map(|i| s.write(&format!("f{i}.txt"), "TODO\n")).collect();
     for (i, c) in calls.iter().enumerate() {
         s.pre_tool(c);
@@ -412,8 +397,7 @@ fn s09_107_b_two_after_edit_runs_at_once_keep_both_rules_told_as_not_enforced() 
     let pack = Pack::new("acme").rule("left", breaks_on(r#"["a.txt", "c.txt"]"#));
     let p = ready(&[pack.rule("right", breaks_on(r#"["b.txt", "c.txt"]"#))]);
     p.file("broken", "").commit("broken");
-    let s = p.session();
-    s.prompt("write");
+    let s = p.session().prompted("write");
     let (a, b) = (s.write("a.txt", "one\n"), s.write("b.txt", "two\n"));
     for (c, rel) in [(&a, "a.txt"), (&b, "b.txt")] {
         s.pre_tool(c);
@@ -528,8 +512,7 @@ tests:
 fn s09_59_c_a_check_across_the_changes_files_waits_for_stop() {
     let p = ready(&[Pack::new("acme").rule("untested", UNTESTED)]);
     p.file("app.py", "x = 1\n").file("tests/test_app.py", "def test_x():\n    assert True\n").commit("init");
-    let s = p.session();
-    s.prompt("change");
+    let s = p.session().prompted("change");
     s.write_through("app.py", "x = 2\n").batch.context_lacks("UNTESTED");
     let test = s.bash_through("printf '\\n\\ndef test_y():\\n    assert True\\n' >> tests/test_app.py");
     test.batch.context_lacks("UNTESTED");
@@ -541,8 +524,7 @@ fn s09_59_c_a_check_across_the_changes_files_waits_for_stop() {
 fn s09_59_d_stop_judges_a_check_across_the_changes_files() {
     let p = ready(&[Pack::new("acme").rule("untested", UNTESTED)]);
     p.file("app.py", "x = 1\n").file("tests/test_app.py", "def test_x():\n    assert True\n").commit("init");
-    let s = p.session();
-    s.prompt("change");
+    let s = p.session().prompted("change");
     s.write_through("app.py", "x = 2\n").batch.context_lacks("UNTESTED");
 
     let stop = s.stop();

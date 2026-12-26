@@ -128,13 +128,20 @@ pub(crate) fn review(s: &Session, reviewer_id: &str, decision: &str, reason: &st
     rewritten
 }
 
+/// An unattended session of `p` (which holds [`acme`]) whose turn opened with `prompt`, and whose `deploy prod` is
+/// refused until it is reviewed.
+#[track_caller]
+pub(crate) fn refused_deploy<'p>(p: &'p Project, prompt: &str) -> Session<'p> {
+    let s = p.session().unattended().prompted(prompt);
+    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    s
+}
+
 /// An unattended session of `p` (which holds [`acme`]) with one review waiting for `deploy prod` and the reviewer
 /// `reviewer_id` started for it. Returns the session, the main agent's Agent call and the prompt the reviewer got.
 #[track_caller]
 pub(crate) fn running_review<'p>(p: &'p Project, reviewer_id: &str) -> (Session<'p>, ToolCall, String) {
-    let s = p.session().unattended();
-    s.session_start("startup");
-    s.prompt("deploy the app to production");
+    let s = p.session().unattended().started().prompted("deploy the app to production");
     s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
     let agent = reviewer_call(&s);
     let rewritten = s.pre_tool(&agent).updated_input().unwrap_or_default();

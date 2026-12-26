@@ -7,9 +7,7 @@ use super::support::*;
 #[test]
 fn s09_17_a_hook_resolves_its_project_and_lists_it_once() {
     let p = ready(&[acme()]);
-    let s = p.session();
-    s.session_start("startup");
-    s.prompt("tidy the notes");
+    let s = p.session().started().prompted("tidy the notes");
     let log = p.debug_log();
     // where the project is, and its files
     let resolved_once = |hook: &str| {
