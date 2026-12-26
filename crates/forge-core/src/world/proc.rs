@@ -451,11 +451,6 @@ pub struct PipedChild {
 }
 
 impl PipedChild {
-    /// Its process id (also its process group id).
-    pub fn id(&self) -> u32 {
-        self.child.id()
-    }
-
     /// Its standard input; `None` once taken.
     pub fn take_stdin(&mut self) -> Option<ChildStdin> {
         self.stdin.take()

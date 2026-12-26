@@ -3,8 +3,8 @@
 
     python3 scripts/ci/architecture.py [--schemas <dir>] [--strict]
 
-Prints each criterion with its value and target. `--schemas` names the directory the `schemas` example wrote, for
-the schema-usage criterion (schema_usage.py). `--strict` exits 1 when a target is not met.
+Prints each criterion with its value and target. `--schemas` names the directory of the generated schemas
+(`schemas`), for the schema-usage criterion (schema_usage.py). `--strict` exits 1 when a target is not met.
 """
 
 import glob

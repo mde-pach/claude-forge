@@ -12,6 +12,7 @@ pub(crate) mod text;
 pub(crate) mod tools;
 
 use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
 
 use forge_sdk::Ports;
 use forge_sdk::SdkError;
@@ -57,10 +58,15 @@ pub(crate) enum ExtError {
     #[error("could not write {}: {source}", .path.display())]
     Write {
         /// The path.
-        path: std::path::PathBuf,
+        path: PathBuf,
         /// The error.
         source: std::io::Error,
     },
+}
+
+/// Creates `dir`, of the call's own, and its parents.
+pub(crate) fn create_dir(dir: &Path) -> Result<(), ExtError> {
+    std::fs::create_dir_all(dir).map_err(|source| ExtError::Write { path: dir.to_path_buf(), source })
 }
 
 impl ExtError {
@@ -116,6 +122,14 @@ impl<'a> Call<'a> {
     /// The unit's files.
     pub(crate) fn unit(&self) -> &FileView {
         &self.unit
+    }
+
+    /// Writes the call's temporary file `rel`, its missing directories made; its path.
+    pub(crate) fn write_tmp(&self, rel: impl AsRef<Path>, bytes: impl AsRef<[u8]>) -> Result<PathBuf, ExtError> {
+        let path = self.req.tmp.join(rel);
+        path.parent().map_or(Ok(()), create_dir)?;
+        std::fs::write(&path, bytes).map_err(|source| ExtError::Write { path: path.clone(), source })?;
+        Ok(path)
     }
 
     /// The run's files for this action, unit-relative: the changed files in scope, or every one in the whole

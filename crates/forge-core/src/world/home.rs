@@ -67,11 +67,6 @@ pub struct ToolCacheLayer {
 }
 
 impl ToolCacheLayer {
-    /// The layer's root directory.
-    pub fn root(&self) -> &Path {
-        &self.root
-    }
-
     /// Whether Forge may write here.
     pub fn access(&self) -> LayerAccess {
         self.access

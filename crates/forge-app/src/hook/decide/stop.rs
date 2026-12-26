@@ -2,7 +2,7 @@
 //! settles the stop first.
 
 use super::events::applied_project;
-use super::{Ctx, Decision, Effect, TurnView, answered, failed};
+use super::{Ctx, Decision, Effect, answered, failed};
 use crate::hook::event::Continuing;
 use crate::hook::response::Response;
 use crate::hook::turn::{StopInput, Stopping};
@@ -39,7 +39,7 @@ pub(super) fn stop(ctx: &Ctx<'_>, continuing: Continuing) -> Decision {
         Some((Stopping::Through(note), _)) => return Decision::none().with(note.map(Effect::Note)),
         None => return Decision::none().with(effects),
     };
-    let mut run = match ctx.ports.turn_end(TurnView::of(&judged)) {
+    let mut run = match ctx.ports.turn_end(&judged) {
         Ok(run) => Some(run),
         Err(e) => {
             effects.push(failed(&e, "The Stop check could not run"));

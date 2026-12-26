@@ -3,6 +3,7 @@
 //! candidates are taken as they are.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 
 use forge_sdk::action::{ActionResponse, Attribution, Change};
 use forge_sdk::tools::ToolCall;
@@ -14,6 +15,9 @@ use crate::support::{Answer, Call, ExtError, regex};
 /// The tool.
 const OASDIFF: &str = "oasdiff";
 
+/// Where the base versions are written, in the call's temporary directory.
+const BASE_TREE: &str = "openapi-base";
+
 /// The documents the change touches break no client of their base version.
 pub(crate) fn check(call: &Call<'_>, change: &Change) -> Answer {
     let mut docs = Vec::new();
@@ -22,7 +26,7 @@ pub(crate) fn check(call: &Call<'_>, change: &Change) -> Answer {
             docs.push(f.clone());
         }
     }
-    let base_tree = call.req.tmp.join("openapi-base");
+    let base_tree = call.req.tmp.join(BASE_TREE);
     let mut found = Vec::new();
     for doc in docs {
         let Some(base) = call.before(&doc)? else {
@@ -37,11 +41,7 @@ pub(crate) fn check(call: &Call<'_>, change: &Change) -> Answer {
             let Some(text) = call.before(f)? else {
                 continue;
             };
-            let path = base_tree.join(f);
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir).map_err(|source| ExtError::Write { path: dir.to_path_buf(), source })?;
-            }
-            std::fs::write(&path, text).map_err(|source| ExtError::Write { path: path.clone(), source })?;
+            call.write_tmp(Path::new(BASE_TREE).join(f), text)?;
         }
         // `diff`: breaking {base}/{file} {file}, ERR-level changes; its findings name no file
         let diff = ToolCall::new(OASDIFF, "diff").files([doc.clone()]).base(&base_tree);

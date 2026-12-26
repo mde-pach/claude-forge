@@ -76,45 +76,31 @@ pub(crate) fn unconfirmed(cs: &ChangeSet, confirmed: &BTreeSet<ArtifactPath>) ->
     needs.map(|c| c.path.clone()).collect()
 }
 
-/// How the changes needing a yes were answered.
-pub(crate) enum Confirmed {
-    /// Go on.
-    Yes,
-    /// No (10.8).
-    No,
-    /// Nobody is there to ask, which was said (10.7).
-    Unasked,
-}
-
-/// Asks for the changes needing a yes (10.7), those `confirmed` covers aside, which it adds to: `--yes` gives it; without
-/// a terminal the question is the error line.
+/// Asks for the changes needing a yes (10.7), those `confirmed` covers aside, which it adds to; whether to go on, a no
+/// said here. `--yes` gives it; without a terminal the question is the error line. `wrote`: as [`cancelled`]'s.
 pub(crate) fn confirm(
     ctx: &Context<'_>,
     cs: &ChangeSet,
     confirmed: &mut BTreeSet<ArtifactPath>,
-    yes: bool,
+    (yes, wrote): (bool, bool),
     verb: &str,
-) -> Result<Confirmed, AppError> {
+) -> Result<bool, AppError> {
     let files = unconfirmed(cs, confirmed);
     if files.is_empty() || yes {
-        return Ok(Confirmed::Yes);
+        return Ok(true);
     }
     let names: Vec<String> = files.iter().map(ToString::to_string).collect();
     let question = format!("{verb} {}?", names.join(", "));
     // 10.7: the diff of what needs the yes comes first.
     let needing = change_lines(cs).into_iter().zip(cs.changes()).filter(|(_, c)| files.contains(&c.path));
     ctx.out.print(&needing.map(|(l, _)| l.diff).collect::<String>())?;
-    Ok(match accepts(ctx, yes, &question) {
-        Some(true) => {
-            confirmed.extend(files);
-            Confirmed::Yes
-        }
-        Some(false) => Confirmed::No,
-        None => {
-            ctx.out.tell(&format!("{question} Re-run with --yes to confirm non-interactively."));
-            Confirmed::Unasked
-        }
-    })
+    let accepted = accepts(ctx, yes, &question);
+    match accepted {
+        Some(true) => confirmed.extend(files),
+        Some(false) => cancelled(ctx, wrote),
+        None => ctx.out.tell(&format!("{question} Re-run with --yes to confirm non-interactively.")),
+    }
+    Ok(accepted == Some(true))
 }
 
 /// The lines of the notices a change set leaves for the person (manual includes, blocks left in place).

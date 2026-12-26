@@ -38,25 +38,25 @@ use crate::wiring::FactsUnits;
 pub(crate) type Audits = BTreeMap<(RuleId, ToolId), AuditStatus>;
 
 /// Runs the audits of `a`'s plan (project level only, 06.104).
-pub(crate) fn run(a: &Analysis<'_, '_, '_>) -> Audits {
+pub(crate) fn run(a: &Analysis<'_, '_>) -> Audits {
     let mut out = Audits::new();
     if a.opened.root().is_none() {
         return out;
     }
     // held until the auditor removed its files: a signal ends the process after that
-    let _signals = Finish::start(a.ctx.world);
-    let facts = a.plan.facts();
+    let _signals = Finish::start(a.level.ctx.world);
+    let facts = a.level.plan.facts();
     let auditor = Auditor {
-        plan: a.plan,
+        plan: a.level.plan,
         facts,
         root: a.opened.base(),
-        tools: a.tools,
-        units: a.runner.units,
-        world: a.ctx.world,
+        tools: a.level.tools,
+        units: a.level.units,
+        world: a.level.ctx.world,
         written: Mutex::default(),
     };
     let mut audited = Vec::new();
-    for r in a.plan.rules().filter(|r| r.is_active()) {
+    for r in a.level.plan.rules().filter(|r| r.is_active()) {
         for (i, e) in r.rule.enforce.iter().enumerate() {
             let Some(t) = e.tool_check() else { continue };
             let here = r.units.iter().filter_map(|u| Some((u, u.enforcements.get(i)?.codes_on()?)));

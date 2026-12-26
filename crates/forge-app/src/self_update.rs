@@ -18,38 +18,36 @@ pub(crate) fn fetch_installer() -> String {
     format!("curl -LsSf {REPOSITORY}/releases/latest/download/install.sh")
 }
 
-/// How this Forge was installed (12.38).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Install {
-    Npm,
-    Pypi,
-    Cargo,
-    /// `install.sh`.
-    Script,
-    Unknown,
-}
-
-impl Install {
-    /// The method the place of the executable shows: `exe` with symbolic links resolved, `home` the person's.
-    fn of(exe: &Path, home: Option<&Path>) -> Install {
-        let parts: Vec<&OsStr> = exe.iter().collect();
-        if parts.windows(2).any(|w| w == ["node_modules", "@maximedepachtere"]) {
-            return Install::Npm;
-        }
-        let Some(dir) = exe.parent() else {
-            return Install::Unknown;
-        };
-        let root = dir.parent().filter(|_| dir.ends_with("bin"));
-        if root.is_some_and(|r| r.join("pyvenv.cfg").is_file()) {
-            return Install::Pypi;
-        }
-        if root.is_some_and(|r| cargo_installed(&r.join(".crates.toml"))) {
-            return Install::Cargo;
-        }
-        let default = home.and_then(|h| h.join(".local/bin").canonicalize().ok());
-        let linked = std::fs::read_link(dir.join("forge")).is_ok_and(|to| to == Path::new(PROGRAM));
-        if linked || default.as_deref() == Some(dir) { Install::Script } else { Install::Unknown }
+/// How to update a Forge that `install.sh` did not install, by the method the place of the executable shows (12.38):
+/// `exe` with symbolic links resolved, `home` the person's; `None` for `install.sh`'s.
+fn other_way(exe: &Path, home: Option<&Path>) -> Option<String> {
+    let parts: Vec<&OsStr> = exe.iter().collect();
+    if parts.windows(2).any(|w| w == ["node_modules", "@maximedepachtere"]) {
+        return Some(
+            "installed with npm; update it with: npm install -g @maximedepachtere/claude-forge@latest".to_owned(),
+        );
     }
+    let dir = exe.parent().unwrap_or(Path::new("/"));
+    let root = dir.parent().filter(|_| dir.ends_with("bin"));
+    if root.is_some_and(|r| r.join("pyvenv.cfg").is_file()) {
+        return Some(format!(
+            "installed from PyPI; update it with: uv tool upgrade {PROGRAM} (or pipx upgrade {PROGRAM})"
+        ));
+    }
+    if root.is_some_and(|r| cargo_installed(&r.join(".crates.toml"))) {
+        return Some(format!("built from source; update it with: cargo install --git {REPOSITORY} forge-cli"));
+    }
+    let default = home.and_then(|h| h.join(".local/bin").canonicalize().ok());
+    let linked = std::fs::read_link(dir.join("forge")).is_ok_and(|to| to == Path::new(PROGRAM));
+    if linked || default.as_deref() == Some(dir) {
+        return None;
+    }
+    Some(format!(
+        "cannot tell how {} was installed; replace it with a release: {} | FORGE_INSTALL_DIR={} sh",
+        exe.display(),
+        fetch_installer(),
+        shell::quote(&dir.to_string_lossy())
+    ))
 }
 
 /// Whether cargo's list of what it installed under a root holds Forge.
@@ -64,28 +62,7 @@ fn cargo_installed(list: &Path) -> bool {
 pub fn self_update(ctx: &Context<'_>, version: Option<&str>) -> Result<Exit, AppError> {
     let world = ctx.world;
     let installed = std::fs::canonicalize(ctx.exe).map_err(PathError::at(ctx.exe))?;
-    let hint = match Install::of(&installed, world.env.home_dir().as_deref()) {
-        Install::Script => None,
-        Install::Npm => {
-            Some("installed with npm; update it with: npm install -g @maximedepachtere/claude-forge@latest".to_owned())
-        }
-        Install::Pypi => {
-            Some(format!("installed from PyPI; update it with: uv tool upgrade {PROGRAM} (or pipx upgrade {PROGRAM})"))
-        }
-        Install::Cargo => {
-            Some(format!("built from source; update it with: cargo install --git {REPOSITORY} forge-cli"))
-        }
-        Install::Unknown => {
-            let dir = installed.parent().unwrap_or(Path::new("/")).to_string_lossy();
-            Some(format!(
-                "cannot tell how {} was installed; replace it with a release: {} | FORGE_INSTALL_DIR={} sh",
-                installed.display(),
-                fetch_installer(),
-                shell::quote(&dir)
-            ))
-        }
-    };
-    if let Some(hint) = hint {
+    if let Some(hint) = other_way(&installed, world.env.home_dir().as_deref()) {
         ctx.out.tell(&hint);
         return Ok(Exit::No);
     }

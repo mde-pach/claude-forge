@@ -72,7 +72,7 @@ fn overridden(p: &Provenance) -> Option<String> {
     p.overrides.as_ref().map(|_| p.file.shown().to_owned())
 }
 
-impl<'c> Sources<'_, '_, 'c> {
+impl<'c> Sources<'_, 'c> {
     /// Why enforcement `e` is not enforced in the unit at `dir`: not in effect there, a package it `needs` is not
     /// installed there, or a tool it needs is unavailable there; `None` when it is enforced there.
     fn why_not_in(&self, e: &Enforcement, here: &EnforcementHere<'_>, dir: &str) -> Option<String> {
@@ -81,9 +81,9 @@ impl<'c> Sources<'_, '_, 'c> {
             Effect::InEffect | Effect::SomeCodes { .. } => {
                 let needs = e.ast_grep().into_iter().flat_map(|a| &a.needs);
                 let lacking: Vec<String> =
-                    needs.filter(|n| self.machine.units.at(dir).lacks(n)).map(|n| n.name.clone()).collect();
+                    needs.filter(|n| self.a.level.machine.units.at(dir).lacks(n)).map(|n| n.name.clone()).collect();
                 let unavailable = || {
-                    e.tools().into_iter().find_map(|t| match self.table.get(t, dir) {
+                    e.tools().into_iter().find_map(|t| match self.a.table.get(t, dir) {
                         Some(Err(u)) => Some(u.to_string()),
                         _ => None,
                     })
@@ -95,7 +95,7 @@ impl<'c> Sources<'_, '_, 'c> {
 
     /// The rule's enforcement `i`: enforced where it is in effect in some unit and its tools resolve there.
     fn enforcement(&self, r: &PlannedRule<'c>, i: usize, e: &Enforcement) -> EnforcementLine {
-        let units = self.plan.facts().units();
+        let units = self.plan().facts().units();
         let mut why = None;
         let mut enforced = false;
         for ru in &r.units {
@@ -118,11 +118,11 @@ impl<'c> Sources<'_, '_, 'c> {
     }
 
     /// Each active rule and policy, and each one replaced, with the active rules counted.
-    pub(super) fn rules(&self) -> (Vec<RuleLine>, Counts) {
-        let units = self.plan.facts().units();
+    pub(crate) fn rules(&self) -> (Vec<RuleLine>, Counts) {
+        let units = self.plan().facts().units();
         let mut lines = Vec::new();
         let mut counts = Counts::default();
-        for r in self.plan.rules() {
+        for r in self.plan().rules() {
             let active = r.is_active() && r.binding.audience() != Audience::Nobody;
             let replaced = replaced_by(&r.placement);
             if !active && replaced.is_empty() {
@@ -146,7 +146,7 @@ impl<'c> Sources<'_, '_, 'c> {
                 overridden_by: overridden(&r.rule.provenance),
             });
         }
-        lines.extend(self.plan.policies().filter_map(|p| self.policy_line(p)));
+        lines.extend(self.plan().policies().filter_map(|p| self.policy_line(p)));
         (lines, counts)
     }
 
@@ -175,9 +175,9 @@ impl<'c> Sources<'_, '_, 'c> {
             return None;
         };
         // A machine fact is judged on this machine, as `not_applicable` does, and shows what it saw there.
-        let at_run = self.opened.root().map(|_| {
+        let at_run = self.a.opened.root().map(|_| {
             let mut seen: Vec<(*const Atom, String)> = Vec::new();
-            if let Some(judged) = ru.at_run(r.rule, &self.plan.judge_at_run(self.machine)) {
+            if let Some(judged) = ru.at_run(r.rule, &self.plan().judge_at_run(self.a.level.machine)) {
                 seen_atoms(&judged, &mut seen);
             }
             seen
@@ -208,35 +208,29 @@ impl<'c> Sources<'_, '_, 'c> {
     }
 
     pub(super) fn audits(&self) -> Vec<AuditLine> {
-        let mut out = Vec::new();
-        for r in self.plan.rules().filter(|r| r.is_active()) {
-            for e in &r.rule.enforce {
-                if let Some(t) = e.tool_check()
-                    && let Some(status) = self.audits.get(&(r.rule.id.clone(), t.tool.clone()))
-                {
-                    let status = status.clone();
-                    out.push(AuditLine { rule: r.rule.id.to_string(), tool: t.tool.to_string(), status });
-                }
-            }
-        }
-        out
+        let line = |((rule, tool), status): (&(RuleId, ToolId), &AuditStatus)| AuditLine {
+            rule: rule.to_string(),
+            tool: tool.to_string(),
+            status: status.clone(),
+        };
+        self.audits.iter().map(line).collect()
     }
 
     /// The project's rules and policies not active, the packs' rules set aside by a tool's span (06.158), and the
     /// active rules whose condition left to the run does not hold on this machine, each with why.
     pub(super) fn not_applicable(&self) -> Vec<WhyLine> {
-        if self.opened.root().is_none() {
+        if self.a.opened.root().is_none() {
             return Vec::new();
         }
-        let judge = self.plan.judge_at_run(self.machine);
+        let judge = self.plan().judge_at_run(self.a.level.machine);
         // 02.27: a project item of an inactive pack is not active because its pack is not.
         let project_rules = self
-            .plan
+            .plan()
             .rules()
             .filter(|r| r.rule.provenance.file.origin() == Origin::Project)
             .map(|r| (r.rule.id.to_string(), &r.placement));
         let project_policies = self
-            .plan
+            .plan()
             .policies()
             .filter(|p| p.policy.provenance.file.origin() == Origin::Project)
             .map(|p| (p.policy.id.to_string(), &p.placement));
@@ -249,12 +243,12 @@ impl<'c> Sources<'_, '_, 'c> {
         });
         let mut out: Vec<WhyLine> = inactive.collect();
         // a pack's rule set aside because the project's version of a tool is outside Forge's span (06.158)
-        for r in self.plan.rules().filter(|r| r.rule.provenance.file.origin() != Origin::Project) {
+        for r in self.plan().rules().filter(|r| r.rule.provenance.file.origin() != Origin::Project) {
             if let Placement::Inactive(Inactivity::OutsideSpan(m)) = &r.placement {
                 out.push(WhyLine { id: r.rule.id.to_string(), why: m.to_string() });
             }
         }
-        for r in self.plan.rules().filter(|r| r.is_active()) {
+        for r in self.plan().rules().filter(|r| r.is_active()) {
             if let Some(v) = r.units.iter().filter_map(|ru| ru.at_run(r.rule, &judge)).find(|v| !v.holds()) {
                 out.push(WhyLine { id: r.rule.id.to_string(), why: because(&v) });
             }

@@ -12,6 +12,7 @@ use saphyr_parser::{Event, Parser, ScalarStyle};
 use serde_json::{Map, Value};
 
 use crate::number::float;
+use crate::tree::{self, Kind};
 
 /// One reason a text is refused.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -105,39 +106,11 @@ pub fn parse_lenient(text: &str) -> Result<Vec<Value>, YamlError> {
     parse(text, true)
 }
 
-/// A node of a text's document, and where it is.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Node {
-    /// Its bytes: from its first key, dash, bracket or character to the end of its content, comments and line breaks
-    /// after it left out. Empty for a value that is not written (`key:`), right after the key's colon.
-    pub at: Range<usize>,
-    /// Whether it is written between brackets (`[a, b]`, `{a: b}`).
-    pub flow: bool,
-    /// What it is.
-    pub kind: Kind,
-}
+/// A node of a YAML text, and where it is.
+pub type Node = tree::Node<()>;
 
-/// What a [`Node`] is.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Kind {
-    /// A scalar, or an alias.
-    Scalar,
-    /// A list's items.
-    List(Vec<Node>),
-    /// A mapping's entries.
-    Map(Vec<Member>),
-}
-
-/// An entry of a mapping.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Member {
-    /// Its key, unquoted.
-    pub key: String,
-    /// Its bytes, from its key to the end of its value.
-    pub at: Range<usize>,
-    /// Its value.
-    pub value: Node,
-}
+/// An entry of a YAML mapping.
+pub type Member = tree::Member<()>;
 
 /// Where the content of `text`'s one document is, located by the parser: an empty scalar for a text without any;
 /// `None` when it is not YAML, holds several documents, or uses a collection as a key.
@@ -198,7 +171,7 @@ pub fn locate(text: &str) -> Option<Node> {
             }
         }
     }
-    Some(root.unwrap_or(Node { at: 0..0, flow: false, kind: Kind::Scalar }))
+    Some(root.unwrap_or(Node { at: 0..0, flow: false, kind: Kind::Scalar(()) }))
 }
 
 /// The dash the block list written as the value of the key ending at `key` starts with. The parser gives a list whose
@@ -220,30 +193,14 @@ fn first_dash(text: &str, key: usize) -> Option<usize> {
 /// Where the value at `path` starts in `text`: its key, or itself for an item of a list, which its index names; `None`
 /// when it is not there or [`locate`] finds no document.
 pub fn offset_of(text: &str, path: &[String]) -> Option<usize> {
-    let mut at = locate(text)?;
-    let mut start = None;
-    for segment in path {
-        (at, start) = match at.kind {
-            Kind::Map(members) => {
-                let member = members.into_iter().rev().find(|m| m.key == *segment)?;
-                (member.value, Some(member.at.start))
-            }
-            Kind::List(items) => {
-                let item = items.into_iter().nth(segment.parse().ok()?)?;
-                let start = item.at.start;
-                (item, Some(start))
-            }
-            Kind::Scalar => return None,
-        };
-    }
-    start
+    locate(text)?.place(path)
 }
 
 /// A scalar's node: to its closing quote, or without the line breaks a block scalar's span takes in.
 fn scalar(text: &str, start: usize, end: usize) -> Node {
     let written = &text[start..end.max(start)];
     let len = quoted(written).unwrap_or_else(|| written.trim_end().len());
-    Node { at: start..start + len, flow: false, kind: Kind::Scalar }
+    Node { at: start..start + len, flow: false, kind: Kind::Scalar(()) }
 }
 
 /// The length of the quoted scalar `written` starts with, its quotes included: the parser's span takes in the comment
@@ -426,39 +383,14 @@ fn number(s: &str, unsigned: &str) -> Option<Value> {
     if let Some(v) = in_radix("0o", 8).or_else(|| in_radix("0x", 16)) {
         return Some(v);
     }
-    if !unsigned.is_empty() && unsigned.bytes().all(|b| b.is_ascii_digit()) {
-        return Some(match s.parse::<i64>() {
-            Ok(i) => Value::Number(i.into()),
-            Err(_) => float(s.parse::<f64>().unwrap_or(f64::NAN)),
-        });
+    if let Ok(i) = s.parse::<i64>() {
+        return Some(Value::Number(i.into()));
     }
-    if !is_core_float(unsigned) {
+    // Rust reads the core schema's floats, and the words `inf`, `infinity` and `nan`, which are text here
+    if !unsigned.starts_with(|c: char| c.is_ascii_digit() || c == '.') {
         return None;
     }
-    let mut norm = s.to_owned();
-    if norm.ends_with('.') {
-        norm.push('0');
-    }
-    let norm = norm.replace("-.", "-0.").replace("+.", "+0.");
-    let norm = if norm.starts_with('.') { format!("0{norm}") } else { norm };
-    norm.replace(".e", ".0e").replace(".E", ".0E").parse::<f64>().ok().map(float)
-}
-
-fn is_core_float(s: &str) -> bool {
-    let digits = |t: &str| t.bytes().all(|b| b.is_ascii_digit());
-    let some_digits = |t: &str| !t.is_empty() && digits(t);
-    let (mantissa, exp) = match s.split_once(['e', 'E']) {
-        Some((m, e)) => (m, Some(e.strip_prefix(['-', '+']).unwrap_or(e))),
-        None => (s, None),
-    };
-    if exp.is_some_and(|e| !some_digits(e)) {
-        return false;
-    }
-    match mantissa.split_once('.') {
-        Some(("", frac)) => some_digits(frac),
-        Some((int, frac)) => digits(int) && digits(frac),
-        None => exp.is_some() && some_digits(mantissa),
-    }
+    s.parse::<f64>().ok().map(float)
 }
 
 fn radix(digits: &str, base: u32) -> Value {

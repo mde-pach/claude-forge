@@ -179,7 +179,7 @@ impl RuleCases<'_> {
     /// kept for the next cases of this repository), then the rule alone run.
     fn run_case(
         &self,
-        c: &Checker<'_, '_, '_>,
+        c: &Checker<'_, '_>,
         case: &Prepared<'_>,
         shared: &mut Shared,
         request: &Request,
@@ -192,7 +192,8 @@ impl RuleCases<'_> {
         shared.typed.extend(typed.iter().cloned());
         // Known before it starts: an interrupt while it starts waits for it, then stops it.
         let sockets: Vec<PathBuf> = self.types_socket(shared).into_iter().collect();
-        let started = self.started.starting(sockets, || c.start_types()).ok_or_else(|| "interrupted".to_owned())?;
+        let started =
+            self.started.starting(sockets, || c.ensure_types(None).0).ok_or_else(|| "interrupted".to_owned())?;
         let only = BTreeSet::from([rule.id.clone()]);
         let mut result = c.run(request, Some(&only));
         // A case is judged by its rule, never by how busy the machine is: a type service that could not answer
@@ -229,7 +230,7 @@ impl RuleCases<'_> {
 }
 
 /// Whether one of the rule's enforcements calls an operation a server serves (06.155).
-fn served(c: &Checker<'_, '_, '_>, rule: &forge_project::packs::model::items::Rule) -> bool {
+fn served(c: &Checker<'_, '_>, rule: &forge_project::packs::model::items::Rule) -> bool {
     let catalog = c.plan.facts().catalog();
     rule.enforce.iter().any(|e| e.served_tools(catalog).next().is_some())
 }

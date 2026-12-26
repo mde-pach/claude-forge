@@ -27,12 +27,10 @@ forge-guard.workspace = true
 forge-launcher.workspace = true
 forge-sdk.workspace = true
 ratatui.workspace = true
-serde_json.workspace = true
-
-[target.'cfg(unix)'.dependencies]
 # Echo off while the person types a secret (the capability selector's key, 05.39); Forge's own CPU time in the debug
 # log (11.39).
 rustix = { workspace = true, features = ["termios", "time"] }
+serde_json.workspace = true
 
 [lints]
 workspace = true

@@ -275,20 +275,6 @@ impl Segments {
         KeyPath::parse(s)?.literal().ok_or_else(|| format!("key {}: it names more than one key", s.trim()))
     }
 
-    /// Reads a JSON pointer (RFC 6901): `""` the whole document, else `/`-led segments, `~1` read as `/` and `~0`
-    /// as `~`.
-    pub fn from_pointer(pointer: &str) -> Result<Segments, String> {
-        if pointer.is_empty() {
-            return Ok(Segments::default());
-        }
-        let rest =
-            pointer.strip_prefix('/').ok_or_else(|| format!("the JSON pointer {pointer:?} does not start with /"))?;
-        rest.split('/')
-            .map(|s| unescape(s).ok_or_else(|| format!("the JSON pointer {pointer:?} has a ~ that is not ~0 or ~1")))
-            .collect::<Result<_, _>>()
-            .map(Segments)
-    }
-
     /// The segments.
     pub fn segments(&self) -> &[String] {
         &self.0
@@ -389,23 +375,6 @@ impl Serialize for Segments {
 /// One segment of a JSON pointer, escaped (RFC 6901): `~` as `~0`, `/` as `~1`.
 pub fn escape(segment: &str) -> String {
     segment.replace('~', "~0").replace('/', "~1")
-}
-
-/// One segment of a JSON pointer, unescaped (RFC 6901); `None` for a `~` followed by neither `0` nor `1`.
-fn unescape(segment: &str) -> Option<String> {
-    let mut out = String::with_capacity(segment.len());
-    let mut chars = segment.chars();
-    while let Some(c) = chars.next() {
-        match c {
-            '~' => match chars.next()? {
-                '0' => out.push('~'),
-                '1' => out.push('/'),
-                _ => return None,
-            },
-            c => out.push(c),
-        }
-    }
-    Some(out)
 }
 
 /// `s` split on `sep` outside quotes (where `\` escapes the next character), braces and brackets.

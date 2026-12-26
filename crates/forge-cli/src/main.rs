@@ -6,7 +6,6 @@
 mod cli;
 mod code;
 mod held;
-mod internal;
 mod terminal;
 mod tour;
 
@@ -26,10 +25,11 @@ use forge_app::status::Render;
 use forge_app::{AppError, Context, Exit};
 use forge_apply::desired::SettingsTarget;
 use forge_check::AstGrammars;
+use forge_core::ids::ReleaseVersion;
 use forge_core::world::World;
 use forge_launcher::{Command as Launch, Outcome};
 
-use crate::cli::{Cli, Command, Level, PackCommand, SelfCommand};
+use crate::cli::{Cli, Command, Internal, Level, PackCommand, SelfCommand};
 use crate::terminal::{Console, Std};
 
 fn main() -> ExitCode {
@@ -46,19 +46,12 @@ fn program(args: &[OsString]) -> String {
         .map_or_else(|| forge_core::PROGRAM.to_owned(), str::to_owned)
 }
 
-/// This process's own CPU time in milliseconds, the processes it ran aside; `None` where it is not read.
+/// This process's own CPU time in milliseconds, the processes it ran aside.
 fn cpu_ms() -> Option<u64> {
-    #[cfg(unix)]
-    {
-        let t = rustix::time::clock_gettime(rustix::time::ClockId::ProcessCPUTime);
-        let secs = u64::try_from(t.tv_sec).ok()?;
-        let nanos = u64::try_from(t.tv_nsec).ok()?;
-        Some(secs * 1000 + nanos / 1_000_000)
-    }
-    #[cfg(not(unix))]
-    {
-        None
-    }
+    let t = rustix::time::clock_gettime(rustix::time::ClockId::ProcessCPUTime);
+    let secs = u64::try_from(t.tv_sec).ok()?;
+    let nanos = u64::try_from(t.tv_nsec).ok()?;
+    Some(secs * 1000 + nanos / 1_000_000)
 }
 
 fn run(args: &[OsString]) -> u8 {
@@ -167,7 +160,7 @@ fn render(ctx: &Context<'_>, result: Result<Exit, AppError>) -> u8 {
     match result {
         Ok(exit) => exit.code(),
         Err(e) => {
-            if !matches!(e, AppError::StdoutClosed) {
+            if !matches!(e, AppError::StdoutClosed(_)) {
                 ctx.out.tell(&e.to_string());
             }
             e.exit().code()
@@ -197,7 +190,12 @@ fn command(ctx: &Context<'_>, command: Command, reports: bool) -> u8 {
             let _ = std::io::stdout().lock().write_all(line.as_bytes());
             return 0;
         }
-        Command::Internal(i) => return internal::run(ctx, &i),
+        // 12.33: the version launcher's detached download, its stdio on /dev/null: whatever happens is seen in the
+        // cache, not here.
+        Command::Internal(Internal::DownloadForge { version }) => {
+            let fetched = ReleaseVersion::parse(&version).map(|v| forge_launcher::background_download(ctx.world, &v));
+            return u8::from(!matches!(fetched, Ok(Ok(_))));
+        }
         Command::Exec(e) => return forge_app::exec::exec(ctx, &e.tool, &e.name, &e.args),
         Command::Activate => return forge_app::activate::activate(ctx),
         Command::Reap => {

@@ -452,17 +452,6 @@ impl Section {
 }
 
 impl Report {
-    /// Its count of active rules not enforced here (`counts`).
-    pub fn not_enforced(&self) -> usize {
-        self.0
-            .iter()
-            .find_map(|s| match s {
-                Section::Counts(c) => Some(c.not_enforced),
-                _ => None,
-            })
-            .unwrap_or(0)
-    }
-
     /// The sections as text, each under its heading.
     pub fn text(&self) -> String {
         let mut out = String::new();
@@ -479,11 +468,6 @@ impl Report {
             }
         }
         map
-    }
-
-    /// Only `forge diff`'s sections, `changes` and `drift` (11.23).
-    pub fn diff(self) -> Report {
-        Report(self.0.into_iter().filter(|s| matches!(s, Section::Changes(_) | Section::Drift(_))).collect())
     }
 
     /// The whole report as `forge status` shows it: inactive bundled root packs left out (168).

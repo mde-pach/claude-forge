@@ -5,15 +5,12 @@ mod machine;
 mod rules;
 mod tools;
 
-use forge_apply::setup::SetupProposal;
 use forge_apply::{Audience as ApplyAudience, Change, ChangeSet, Record};
 use forge_core::FORGE_VERSION;
 use forge_core::lines::unified;
 use forge_core::output::Note;
-use forge_project::ProjectServer;
 use forge_project::model::{
-    Binding, Cause, Decisions, Inactive, Inactivity, PackState, PerUnit, PersonSays, Plan, ProjectSays, Reason, Truth,
-    Verdict,
+    Binding, Cause, Inactive, Inactivity, PackState, PerUnit, PersonSays, Plan, ProjectSays, Reason, Truth, Verdict,
 };
 use forge_project::packs::Origin;
 use forge_project::packs::ids::Decidable;
@@ -21,36 +18,21 @@ use forge_project::packs::model::condition::Atom;
 use forge_project::packs::model::items::Level;
 use forge_project::packs::model::values::{LiteralPath, Pattern};
 use forge_tools::audit::AuditStatus;
-use forge_tools::{Resolutions, ToolSpecs};
 
 use super::{
     AcceptedLine, AuditLine, ChangeLine, CommitCheck, ForgeLine, MoveLine, MoveState, PackLine, PersonalLine,
     ProgressLine, Report, Section, SetupsSection, WhyLine,
 };
-use crate::context::Context;
-use crate::pipeline::Prepared;
-use crate::project::Opened;
+use crate::analysis::Analysis;
 
 /// What a report is read from.
-pub(crate) struct Sources<'a, 'f, 'c> {
-    pub(crate) ctx: &'a Context<'a>,
-    pub(crate) opened: &'a Opened<'c>,
-    pub(crate) plan: &'a Plan<'f, 'c>,
-    /// The decisions the plan was built with.
-    pub(crate) decisions: &'a Decisions<'c>,
-    pub(crate) prepared: &'a Prepared,
-    pub(crate) table: &'a Resolutions<'a>,
-    /// The MCP servers the project has (10.32).
-    pub(crate) servers: &'a [ProjectServer<'c>],
-    pub(crate) specs: &'a ToolSpecs,
-    pub(crate) setups: &'a [SetupProposal],
+pub(crate) struct Sources<'a, 'c> {
+    /// The level.
+    pub(crate) a: &'a Analysis<'a, 'c>,
+    /// The notes beyond the desired state's and the setups'.
     pub(crate) notes: Vec<Note>,
     /// The audits run for this report (06.104).
     pub(crate) audits: &'a crate::audit::Audits,
-    /// Each unit's environment (03.70).
-    pub(crate) environments: Vec<String>,
-    /// This machine, its units' environments found: what judges run atoms.
-    pub(crate) machine: &'a crate::wiring::WithEnvironments<'a>,
 }
 
 /// Why an item is inactive, in one line: the one text of each [`Inactivity`] (03.11: a condition's failing branch).
@@ -122,15 +104,19 @@ pub(crate) fn atom_text(atom: &Atom) -> String {
     format!("{} {arg}", atom.kind().as_str())
 }
 
-impl<'c> Sources<'_, '_, 'c> {
+impl<'c> Sources<'_, 'c> {
+    fn plan(&self) -> &Plan<'c, 'c> {
+        self.a.level.plan
+    }
+
     fn level(&self) -> Level {
-        self.plan.level()
+        self.plan().level()
     }
 
     fn packs(&self) -> Vec<PackLine> {
-        let units = self.plan.facts().units();
+        let units = self.plan().facts().units();
         let mut out = Vec::new();
-        for (id, state) in self.plan.activation().states() {
+        for (id, state) in self.plan().activation().states() {
             match state {
                 PackState::Active { cause, .. } => {
                     out.push(PackLine::Active { id: id.to_string(), reasons: active_reasons(units, cause) });
@@ -139,12 +125,12 @@ impl<'c> Sources<'_, '_, 'c> {
                     // 168: status lists inactive project packs and inactive children of active packs; an inactive
                     // bundled root pack only in `forge explain`.
                     let project = self
-                        .plan
+                        .plan()
                         .facts()
                         .catalog()
                         .pack(id)
                         .is_some_and(|p| p.provenance.file.origin() == Origin::Project);
-                    let parent_active = id.parent().is_some_and(|p| self.plan.activation().at(&p).is_some());
+                    let parent_active = id.parent().is_some_and(|p| self.plan().activation().at(&p).is_some());
                     let why = match why {
                         Inactive::OtherLevel => continue,
                         Inactive::Removed => "removed in forge.yaml".to_owned(),
@@ -165,7 +151,7 @@ impl<'c> Sources<'_, '_, 'c> {
 
     /// The accept entries, in `forge.yaml`'s order (07.29).
     fn accepted(&self) -> Vec<AcceptedLine> {
-        let entries = &self.decisions.project().accept;
+        let entries = &self.a.level.decisions.project().accept;
         entries
             .iter()
             .map(|a| AcceptedLine {
@@ -181,25 +167,28 @@ impl<'c> Sources<'_, '_, 'c> {
     fn decided(&self) -> Vec<(Decidable, &Binding)> {
         let mut items: Vec<(Decidable, &Binding)> = Vec::new();
         items.extend(
-            self.plan.rules().filter(|r| r.is_active()).map(|r| (Decidable::Rule(r.rule.id.clone()), &r.binding)),
+            self.plan().rules().filter(|r| r.is_active()).map(|r| (Decidable::Rule(r.rule.id.clone()), &r.binding)),
         );
         items.extend(
-            self.plan.policies().filter(|p| p.is_active()).map(|p| (Decidable::Rule(p.policy.id.clone()), &p.binding)),
+            self.plan()
+                .policies()
+                .filter(|p| p.is_active())
+                .map(|p| (Decidable::Rule(p.policy.id.clone()), &p.binding)),
         );
         items.extend(
-            self.plan
+            self.plan()
                 .capabilities()
                 .filter(|c| c.is_active())
                 .map(|c| (Decidable::Capability(c.capability.offer.id.clone()), &c.binding)),
         );
         items.extend(
-            self.plan
+            self.plan()
                 .catalogues()
                 .filter(|c| c.is_active())
                 .map(|c| (Decidable::Catalogue(c.catalogue.id.clone()), &c.binding)),
         );
         items.extend(
-            self.plan.setups().filter(|s| s.is_active()).map(|s| (Decidable::Setup(s.setup.id.clone()), &s.binding)),
+            self.plan().setups().filter(|s| s.is_active()).map(|s| (Decidable::Setup(s.setup.id.clone()), &s.binding)),
         );
         items
     }
@@ -226,8 +215,13 @@ pub(crate) fn change_line(c: &Change) -> ChangeLine {
     }
 }
 
+/// A change set's own sections, `forge diff`'s: `changes` and `drift` (11.23).
+pub(crate) fn changes(cs: &ChangeSet) -> [Section; 2] {
+    [Section::Changes(change_lines(cs)), Section::Drift(cs.drift().iter().map(ToString::to_string).collect())]
+}
+
 /// The report of one level.
-pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
+pub(crate) fn build(s: &Sources<'_, '_>) -> Report {
     let (rules, counts) = s.rules();
     let project = s.level() == Level::Project;
     let mut undecided = Vec::new();
@@ -254,9 +248,10 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
             }
         }
     }
-    let record: &Record = s.prepared.changes.record_before();
+    let record: &Record = s.a.prepared.changes.record_before();
     let mut notes = s.notes.clone();
-    notes.extend(s.prepared.built.warnings.iter().map(|w| Note::new(forge_core::output::NoteKind::Config, w.clone())));
+    notes
+        .extend(s.a.prepared.built.warnings.iter().map(|w| Note::new(forge_core::output::NoteKind::Config, w.clone())));
     let setups = s.setups();
     // 05.90: a declined include setup's line is a `config` note too.
     notes.extend(setups.notes.iter().map(|t| Note::new(forge_core::output::NoteKind::Config, t.clone())));
@@ -275,7 +270,7 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
         Some(Section::Forge(ForgeLine {
             version: FORGE_VERSION.to_owned(),
             level: if project { "project" } else { "user" },
-            base: s.opened.base().display().to_string(),
+            base: s.a.opened.base().display().to_string(),
             applied_with: record.applied_with().map(ToString::to_string),
         })),
         Some(Section::Counts(counts)),
@@ -297,11 +292,9 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
         Some(Section::Servers(s.servers())),
         Some(Section::CommitCheck(commit_check)),
         Some(Section::Ci(s.ci())),
-        Some(Section::Changes(change_lines(&s.prepared.changes))),
-        Some(Section::Drift(s.prepared.changes.drift().iter().map(ToString::to_string).collect())),
-        Some(Section::Notes(notes)),
     ];
-    Report(sections.into_iter().flatten().collect())
+    let changes = changes(&s.a.prepared.changes);
+    Report(sections.into_iter().flatten().chain(changes).chain([Section::Notes(notes)]).collect())
 }
 
 /// The named states (11.45), in order, each with why it does not hold.

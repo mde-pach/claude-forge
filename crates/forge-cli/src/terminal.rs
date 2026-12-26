@@ -76,7 +76,6 @@ impl Prompt for Console {
 }
 
 /// Runs `read` with the terminal's echo off, restoring it after.
-#[cfg(unix)]
 fn without_echo(read: impl FnOnce() -> String) -> String {
     use rustix::termios::{LocalModes, OptionalActions, tcgetattr, tcsetattr};
     let stdin = std::io::stdin();
@@ -89,9 +88,4 @@ fn without_echo(read: impl FnOnce() -> String) -> String {
     let answer = read();
     let _ = tcsetattr(&stdin, OptionalActions::Now, &before);
     answer
-}
-
-#[cfg(not(unix))]
-fn without_echo(read: impl FnOnce() -> String) -> String {
-    read()
 }

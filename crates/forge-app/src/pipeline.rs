@@ -2,9 +2,9 @@
 //! state, the tool table of the active enforcements, the change set, and the setups' runner.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use forge_apply::desired::{ActiveFormatter, HooksDir, Inputs, SandboxValues, Server, SettingsTarget};
+use forge_apply::desired::{ActiveFormatter, HooksDir, Inputs};
 use forge_apply::setup::{Command, SetupRunner};
 use forge_apply::{Actual, Built, ChangeSet, Record, build, diff};
 use forge_capabilities::Triggers;
@@ -13,94 +13,29 @@ use forge_core::ids::{SetupId, ToolId};
 use forge_core::output::{Note, NoteKind};
 use forge_core::platform::Os as PlatformOs;
 use forge_core::relpath::relative_to;
+use forge_core::version::Version;
 use forge_core::world::World;
-use forge_project::model::{Decisions, Plan, PlannedPolicy, ProjectSays, UnitId};
-use forge_project::packs::ids::{Decidable, EcosystemId, OpName};
+use forge_project::model::{Decisions, Plan, PlannedPolicy, ProjectSays};
+use forge_project::packs::CodeRef;
+use forge_project::packs::ids::{Decidable, EcosystemId};
 use forge_project::packs::model::code::kind;
 use forge_project::packs::model::items::{Os, Setup};
-use forge_project::packs::{CodeRef, ProjectConfig};
-use forge_project::{PackHost, SetupGround};
+use forge_project::{ProjectServer, SetupGround};
 use forge_sdk::setup::{DevPackage, SetupResponse};
 use forge_tools::UnitView;
 use forge_tools::format::{Covering, Format};
 use forge_tools::ops::{OpCall, OpInputs, bind};
-use forge_tools::{Resolutions, ToolSpecs, ToolTable};
+use forge_tools::{Resolutions, ToolTable};
 use serde_json::Value;
 
-use crate::context::Context;
+use crate::check::Checker;
 use crate::exit::AppError;
 use crate::project::{Opened, claude_dir};
-use crate::wiring::{FactsUnits, WithEnvironments};
-
-/// What this machine adds to a level's desired state: servers, triggers, the person's plugins and home, the
-/// reviewer's settings, git's hooks directory, the OS.
-pub(crate) struct MachineSide {
-    servers: Vec<Server>,
-    hooks: Vec<(String, Value)>,
-    plugins: BTreeSet<String>,
-    home: Option<PathBuf>,
-    reviewer: String,
-    hooks_dir: HooksDir,
-    os: Option<Os>,
-}
+use crate::wiring::{FactsUnits, HostSandbox};
 
 /// The default reviewer model and effort (10.37).
 const REVIEW_MODEL: &str = "inherit";
 const REVIEW_EFFORT: &str = "medium";
-
-impl MachineSide {
-    /// Reads this machine's side of `plan`'s desired state.
-    pub(crate) fn read(
-        ctx: &Context<'_>,
-        opened: &Opened<'_>,
-        plan: &Plan<'_, '_>,
-        servers: Vec<Server>,
-    ) -> Result<MachineSide, AppError> {
-        let world = ctx.world;
-        let triggers = Triggers::embedded().map_err(|e| AppError::Other(e.to_string()))?.entries();
-        let known = opened.stages.catalog()?.known_servers();
-        let hooks_dir = match opened.root() {
-            Some(root) => hooks_dir(world, root),
-            None => HooksDir::Outside,
-        };
-        let os = this_os();
-        Ok(MachineSide {
-            hooks: crate::host::hooks::groups(plan.level(), &known, &triggers),
-            servers,
-            plugins: user_plugins(&claude_dir(world)?),
-            home: world.env.home_dir(),
-            reviewer: crate::host::reviewer_definition(
-                world.env.review_model().unwrap_or(REVIEW_MODEL),
-                world.env.review_effort().unwrap_or(REVIEW_EFFORT),
-            ),
-            hooks_dir,
-            os,
-        })
-    }
-
-    /// forge-apply's inputs.
-    pub(crate) fn inputs<'a>(
-        &'a self,
-        specs: &'a ToolSpecs,
-        settings: SettingsTarget,
-        sandbox: &'a dyn SandboxValues,
-        versions: &'a BTreeMap<ToolId, forge_core::version::Version>,
-    ) -> Inputs<'a> {
-        Inputs {
-            tools: specs,
-            versions,
-            settings,
-            servers: &self.servers,
-            hooks: &self.hooks,
-            os: self.os,
-            sandbox,
-            user_plugins: &self.plugins,
-            home: self.home.as_deref(),
-            reviewer: &self.reviewer,
-            hooks_dir: self.hooks_dir.clone(),
-        }
-    }
-}
 
 /// This machine's OS, as policies name it; `None` on one they do not name.
 fn this_os() -> Option<Os> {
@@ -160,20 +95,40 @@ pub(crate) fn setup_off(plan: &Plan<'_, '_>, decisions: &Decisions<'_>, setup: &
     })
 }
 
-/// Diffs `plan`'s desired state against the disk and the record.
+/// Diffs the level's desired state against the disk and the record: `servers` those the project has, `versions` the
+/// release each tool resolves to at the root (06.54).
 pub(crate) fn prepare(
-    (plan, decisions): (&Plan<'_, '_>, &Decisions<'_>),
+    level: &Checker<'_, '_>,
     opened: &Opened<'_>,
-    inputs: &Inputs<'_>,
+    (servers, versions): (&[ProjectServer<'_>], &BTreeMap<ToolId, Version>),
     format: &dyn Format,
 ) -> Result<Prepared, AppError> {
+    let (world, plan, catalog) = (level.ctx.world, level.plan, opened.stages.catalog()?);
+    let triggers = Triggers::embedded().map_err(|e| AppError::Other(e.to_string()))?.entries();
+    let home = world.env.home_dir();
+    let inputs = Inputs {
+        tools: level.tools.specs(),
+        versions,
+        settings: opened.target.settings(),
+        servers: &level.desired_servers(servers),
+        hooks: &crate::host::hooks::groups(plan.level(), &catalog.known_servers(), &triggers),
+        os: this_os(),
+        sandbox: &HostSandbox { host: level.host, catalog },
+        user_plugins: &user_plugins(&claude_dir(world)?),
+        home: home.as_deref(),
+        reviewer: &crate::host::reviewer_definition(
+            world.env.review_model().unwrap_or(REVIEW_MODEL),
+            world.env.review_effort().unwrap_or(REVIEW_EFFORT),
+        ),
+        hooks_dir: opened.root().map_or(HooksDir::Outside, |root| hooks_dir(world, root)),
+    };
     let actual = Actual::new(opened.bases.clone());
-    let mut built = build(plan, &actual, inputs).map_err(|e| AppError::Desired(e.to_string()))?;
+    let mut built = build(plan, &actual, &inputs).map_err(|e| AppError::Other(e.to_string()))?;
     for include in &mut built.desired.includes {
-        include.declined = setup_off(plan, decisions, &include.setup);
+        include.declined = setup_off(plan, level.decisions, &include.setup);
     }
     let record = Record::read(&opened.bases)?;
-    let changes = diff(&built.desired, &actual, &record, format).map_err(|e| AppError::Desired(e.to_string()))?;
+    let changes = diff(&built.desired, &actual, &record, format).map_err(|e| AppError::Other(e.to_string()))?;
     Ok(Prepared { built, changes })
 }
 
@@ -227,38 +182,10 @@ pub(crate) fn plan_tools<'t>(plan: &Plan<'_, '_>, tools: &'t ToolTable<'t>, unit
 // Setups
 
 /// What setups run: tool operations through forge-tools, pack code through the pack host.
-pub(crate) struct AppSetupRunner<'a, 'f, 'c> {
-    pub(crate) plan: &'a Plan<'f, 'c>,
-    pub(crate) opened: &'a Opened<'c>,
-    /// `forge.yaml`, whose pack settings setups read.
-    pub(crate) config: &'c ProjectConfig,
-    /// The Project's tool table.
-    pub(crate) tools: &'a ToolTable<'a>,
-    pub(crate) units: &'a FactsUnits,
-    /// This machine, its units' environments found.
-    pub(crate) machine: &'a WithEnvironments<'a>,
-    pub(crate) host: &'a PackHost<'a>,
-}
-
-impl AppSetupRunner<'_, '_, '_> {
-    fn unit(&self, dir: &str) -> UnitId {
-        self.plan.facts().units().of_path(dir)
-    }
-
-    fn run_op(&self, dir: &str, tool: &ToolId, op: &OpName, args: Vec<String>) -> Result<(), String> {
-        let call = OpCall { tool: tool.clone(), op: op.clone(), args };
-        let bound = bind(self.tools, self.units.at(dir), &call).map_err(|r| r.to_string())?;
-        let root = self.opened.base();
-        let inputs = OpInputs { cwd: Some(root.join(dir)), unit: Some(dir.to_owned()), ..OpInputs::default() };
-        let out = bound.run(&self.tools.runner(), &inputs).output().map_err(|note| note.text)?;
-        if out.status.success() { Ok(()) } else { Err(bound.spec().failure(&out.stdout, &out.stderr)) }
-    }
-}
-
-impl SetupRunner for AppSetupRunner<'_, '_, '_> {
+impl SetupRunner for Checker<'_, '_> {
     fn missing_packages(&self, unit: &str, packages: &[DevPackage]) -> Vec<DevPackage> {
         let facts = self.plan.facts();
-        let unit = self.unit(unit);
+        let unit = facts.units().of_path(unit);
         let declared = |name: &str| facts.deps(unit).all().any(|(eco, _)| facts.depends_on(unit, eco, name));
         packages.iter().filter(|p| !declared(&p.name)).cloned().collect()
     }
@@ -271,7 +198,12 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
     }
 
     fn operation(&self, c: &Command) -> Result<(), String> {
-        self.run_op(&c.unit, &c.tool, &c.op, Vec::new())
+        let call = OpCall { tool: c.tool.clone(), op: c.op.clone(), args: Vec::new() };
+        let bound = bind(self.tools, self.units.at(&c.unit), &call).map_err(|r| r.to_string())?;
+        let cwd = self.root.join(&c.unit);
+        let inputs = OpInputs { cwd: Some(cwd), unit: Some(c.unit.clone()), ..OpInputs::default() };
+        let out = bound.run(&self.tools.runner(), &inputs).output().map_err(|note| note.text)?;
+        if out.status.success() { Ok(()) } else { Err(bound.spec().failure(&out.stdout, &out.stderr)) }
     }
 
     fn touches(&self, unit: &str) -> Vec<String> {
@@ -287,10 +219,10 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
         let bench = ToolBench::new(self.tools, self.tools.runner(), self.units);
         let ground = SetupGround {
             plan: self.plan,
-            settings: &self.config.settings,
+            settings: self.settings,
             machine: self.machine,
             tools: &bench,
-            repository: (self.opened.base(), self.opened.repo()),
+            repository: (self.root, self.repo),
         };
         self.host.setup(&ground, setup, code, (unit, value))
     }

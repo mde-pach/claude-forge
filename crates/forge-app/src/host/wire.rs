@@ -148,12 +148,10 @@ fn agent_kind(agent_type: Option<&str>) -> AgentKind {
 fn event(name: EventName, input: &Input, claude_event: &str) -> HookEvent {
     let incomplete = HookEvent::Incomplete;
     match name {
-        EventName::SessionStart => HookEvent::SessionStart(match input.source.as_deref() {
-            Some("resume") => StartSource::Resume,
-            Some("clear") => StartSource::Clear,
-            Some("compact") => StartSource::Compact,
-            _ => StartSource::Startup,
-        }),
+        EventName::SessionStart => {
+            let compact = input.source.as_deref() == Some("compact");
+            HookEvent::SessionStart(if compact { StartSource::Compact } else { StartSource::Other })
+        }
         EventName::Prompt => match &input.prompt {
             Some(p) if is_claude_code_message(p) => HookEvent::Prompt(Prompt::Delivered),
             Some(p) => HookEvent::Prompt(Prompt::Person(p.clone())),
@@ -161,11 +159,8 @@ fn event(name: EventName, input: &Input, claude_event: &str) -> HookEvent {
         },
         EventName::PreTool => call(input).map_or(incomplete, HookEvent::PreTool),
         EventName::PostTool => {
-            let ended = match (claude_event, input.is_interrupt) {
-                (_, Some(true)) => Ended::Interrupted,
-                (TOOL_FAILED, _) => Ended::Failed,
-                _ => Ended::Ran,
-            };
+            let ran = claude_event != TOOL_FAILED && input.is_interrupt != Some(true);
+            let ended = if ran { Ended::Ran } else { Ended::NotRan };
             call(input).map_or(incomplete, |c| HookEvent::PostTool(c, ended))
         }
         EventName::PostToolTypes => HookEvent::PostToolTypes(input.tool_calls.iter().filter_map(batch_call).collect()),
@@ -243,17 +238,13 @@ pub(crate) fn render(response: &Response, claude_event: &str) -> Emitted {
     match response {
         Response::NoOpinion => Emitted::default(),
         Response::Pre(pre) => {
-            let (decision, field) = match pre {
-                Pre::Allow(r) => ("allow", json!({ "permissionDecisionReason": r })),
-                Pre::Deny(r) => ("deny", json!({ "permissionDecisionReason": r })),
-                Pre::Ask(r) => ("ask", json!({ "permissionDecisionReason": r })),
-                Pre::Rewrite(input) => ("allow", json!({ "updatedInput": input })),
+            let (decision, key, value) = match pre {
+                Pre::Allow(r) => ("allow", "permissionDecisionReason", json!(r)),
+                Pre::Deny(r) => ("deny", "permissionDecisionReason", json!(r)),
+                Pre::Ask(r) => ("ask", "permissionDecisionReason", json!(r)),
+                Pre::Rewrite(input) => ("allow", "updatedInput", json!(input)),
             };
-            let mut fields = json!({ "permissionDecision": decision });
-            if let (Some(m), Value::Object(f)) = (fields.as_object_mut(), field) {
-                m.extend(f);
-            }
-            specific(fields)
+            specific(json!({ "permissionDecision": decision, key: value }))
         }
         Response::Context(text) | Response::Block(text) => specific(json!({ "additionalContext": text })),
         Response::Start { context, message } => {

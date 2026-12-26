@@ -7,7 +7,7 @@ use std::io::{self, Read as _};
 pub fn hex(digits: usize) -> io::Result<String> {
     let mut bytes = vec![0; digits.div_ceil(2)];
     File::open("/dev/urandom")?.read_exact(&mut bytes)?;
-    let mut text: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+    let mut text: String = crate::hash::hex(&bytes);
     text.truncate(digits);
     Ok(text)
 }

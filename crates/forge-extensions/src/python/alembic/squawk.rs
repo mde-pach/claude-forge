@@ -9,7 +9,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::{MIGRATIONS, heads, revision_of, targets};
-use crate::support::{Answer, Call, ExtError};
+use crate::support::{Answer, Call};
 
 /// The data the code reads.
 pub(crate) const DATA: &str = "squawk";
@@ -52,8 +52,6 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         Revisions::Run => targets(call)?,
     };
     let SquawkData { blocking } = call.data(DATA)?;
-    let dir = call.req.tmp.join("squawk");
-    std::fs::create_dir_all(&dir).map_err(|source| ExtError::Write { path: dir.clone(), source })?;
     let mut found = Vec::new();
     let mut notes: Vec<Note> = Vec::new();
     for (n, f) in files.iter().enumerate() {
@@ -67,13 +65,12 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
             ));
             continue;
         }
-        let file = dir.join(format!("revision-{n}.sql"));
-        std::fs::write(&file, &sql.stdout).map_err(|source| ExtError::Write { path: file.clone(), source })?;
+        let file = call.write_tmp(format!("squawk/revision-{n}.sql"), &sql.stdout)?;
         let hits = call.read_tool(
             &ToolCall::new(SQUAWK, "lint")
                 .codes(&blocking)
                 .files([file.display().to_string()])
-                .dir(RunDir::Own(dir.clone())),
+                .dir(RunDir::Own(call.req.tmp.join("squawk"))),
         )?;
         // squawk could not read the SQL, so nothing else in it was linted
         let (unread, hits): (Vec<_>, Vec<_>) = hits.into_iter().partition(|h| h.unread);

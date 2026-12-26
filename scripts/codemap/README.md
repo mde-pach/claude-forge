@@ -136,9 +136,8 @@ Schema history: 1, first version; 2, a pack file's group is its innermost (sub-)
 The page can hide the files that will be gone once the rework is over, in every snapshot alike, and recompute
 every line count, table and treemap from the rest. Which files those are is a list of path prefixes in
 `transient.txt` beside the script (one per line, `#` comments), read when the page is built: edit it and rebuild
-the page, snapshots need not be re-taken. `page --transient FILE` uses another list. The default list is a guess:
-`design/rework/`, `design/audit/`, `design/notes/`, the stray `--help/` folder and `scripts/codemap/` itself. No
-Rust file is in it, so the Rust measures do not change with the view.
+the page, snapshots need not be re-taken. `page --transient FILE` uses another list. The default list is
+`scripts/codemap/` alone. No Rust file is in it, so the Rust measures do not change with the view.
 
 ## Known approximations
 

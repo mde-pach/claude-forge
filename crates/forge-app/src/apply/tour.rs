@@ -149,7 +149,7 @@ fn proposal_step(p: &Proposal, files: &[ArtifactPath], title: Option<&str>) -> F
 
 /// 10.83: the Your files stage's steps of this round: Forge's files needing consent, the proposals and the setups, for
 /// what no answer covers yet. Each comes with what it asks for.
-pub(super) fn file_steps(a: &Analysis<'_, '_, '_>, answers: &Answers) -> Vec<(FileStep, Asks)> {
+pub(super) fn file_steps(a: &Analysis<'_, '_>, answers: &Answers) -> Vec<(FileStep, Asks)> {
     let cs = &a.prepared.changes;
     let mut steps = Vec::new();
     let files = unconfirmed(cs, &answers.confirmed);
@@ -168,7 +168,7 @@ pub(super) fn file_steps(a: &Analysis<'_, '_, '_>, answers: &Answers) -> Vec<(Fi
             continue;
         }
         let title = match &p {
-            Proposal::Include(s) => a.plan.facts().catalog().setup(s).map(|s| s.title.as_str()),
+            Proposal::Include(s) => a.level.plan.facts().catalog().setup(s).map(|s| s.title.as_str()),
             _ => None,
         };
         steps.push((proposal_step(&p, &files, title), Asks::Proposal(p, files)));

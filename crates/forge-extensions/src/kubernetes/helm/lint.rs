@@ -9,7 +9,7 @@ use forge_sdk::action::{ActionResponse, Attribution, Candidate, Downloads, Locat
 use forge_sdk::tools::{RunDir, ToolCall, ToolFinding};
 
 use crate::support::text::{ancestors, dir_of};
-use crate::support::{Answer, Call, ExtError, candidate, regex};
+use crate::support::{Answer, Call, ExtError, candidate, create_dir, regex};
 
 /// The role of chart manifests (`Chart.yaml`): a chart is the directory holding one.
 const CHARTS: &str = "helm-charts";
@@ -77,9 +77,8 @@ fn lint(call: &Call<'_>, chart: &str, found: &mut Found) -> Result<(), ExtError>
     }
     let work = call.req.tmp.join("helm");
     let cache = work.join("kubeconform-cache");
-    std::fs::create_dir_all(&cache).map_err(|source| ExtError::Write { path: cache.clone(), source })?;
-    let file = work.join(format!("{}.yaml", chart.replace('/', "-")));
-    std::fs::write(&file, &rendered.stdout).map_err(|source| ExtError::Write { path: file.clone(), source })?;
+    create_dir(&cache)?;
+    let file = call.write_tmp(format!("helm/{}.yaml", chart.replace('/', "-")), &rendered.stdout)?;
     match call.req.downloads {
         Downloads::Allowed => {
             // `validate`: -cache <dir> then the file; its findings are the documents that are not valid

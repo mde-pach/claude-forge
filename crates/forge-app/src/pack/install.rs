@@ -122,9 +122,8 @@ impl RuleCases<'_> {
             let io = |e: std::io::Error| format!("{}: {e}", project.display());
             let _ = std::fs::remove_dir_all(&project);
             private_dir(&project).map_err(|e| e.to_string())?;
-            for m in manifests {
-                write_files(&project, &BTreeMap::from([(m.path.clone(), m.text.clone())])).map_err(io)?;
-            }
+            let files = manifests.iter().map(|m| (m.path.clone(), m.text.clone())).collect();
+            write_files(&project, &files).map_err(io)?;
             let tool = ToolId::parse(tool).map_err(|e| e.to_string())?;
             let spec = self.tools.specs().get(&tool).ok_or_else(|| format!("Forge has no tool {tool}"))?;
             let pin =

@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 
 use super::imports::{import_spans, line_end};
 use super::reach::Reach;
-use crate::lsp::{Loc, Protocol, next_word};
+use crate::lsp::{Later, Loc, Protocol, next_word};
 use crate::type_server::{Item, Language, Overlay, TypeService, overlay, push_new, slots};
 use forge_core::fs::read_lossy;
 
@@ -139,14 +139,7 @@ impl Language for Python {
         // expression is bound to a fresh name in a rewritten copy, which the server checks again
         let named_at: HashMap<usize, usize> =
             ranges.iter().enumerate().filter_map(|(n, &(a, b))| last_name(&text, a, b).map(|at| (n, at))).collect();
-        let direct: Vec<_> = named_at
-            .iter()
-            .map(|(&n, &at)| (n, s.server.locations("typeDefinition", path, Pos::of(&text, at))))
-            .collect();
-        let mut by_name: HashMap<usize, Vec<Loc>> = HashMap::new();
-        for (n, w) in direct {
-            by_name.insert(n, w()?.into_iter().map(|l| l.0).collect());
-        }
+        let by_name = types_at(s, path, &text, named_at.iter().map(|(&n, &at)| (n, at)))()?;
         let mut unchecked: HashSet<usize> = HashSet::new();
         let mut base_errors: Option<Vec<usize>> = None;
         let rest = || (0..ranges.len()).filter(|n| !named_at.contains_key(n));
@@ -218,8 +211,36 @@ impl Language for Python {
     }
 }
 
-/// Where the syntax errors are, and each range's type definitions.
-type Answered = (Vec<usize>, HashMap<usize, Vec<Loc>>);
+/// Each range's type definitions.
+type Types = HashMap<usize, Vec<Loc>>;
+
+/// Asks the type definition at each of `places` (a range, and where to ask in `text`, which `path` is shown as), all at
+/// once: the answers, waited for when called.
+fn types_at(
+    s: &TypeService<Python>,
+    path: &Path,
+    text: &str,
+    places: impl Iterator<Item = (usize, usize)>,
+) -> Later<Types> {
+    let waits: Vec<_> =
+        places.map(|(n, at)| (n, s.server.locations("typeDefinition", path, Pos::of(text, at)))).collect();
+    Box::new(move || waits.into_iter().map(|(n, w)| Ok((n, w()?.into_iter().map(|l| l.0).collect()))).collect())
+}
+
+/// Shows `text` as `path` and asks the type definition at each of `places` ([`types_at`]): where its syntax errors
+/// are, and the answers.
+fn shown_types(
+    s: &mut TypeService<Python>,
+    path: &Path,
+    text: &str,
+    places: impl Iterator<Item = (usize, usize)>,
+) -> Result<(Vec<usize>, Types), ServerError> {
+    s.server.show(path, text);
+    let syntax = s.syntax_errors(path);
+    let types = types_at(s, path, text, places);
+    let errors = syntax()?.into_iter().map(|p| p.index(text)).collect();
+    Ok((errors, types()?))
+}
 
 /// Shows `shown` and asks the type definition of each `active` binding: the syntax errors of `shown` and what each
 /// binding's type is defined by. Code that is not an expression (a parameter's or a keyword argument's name) makes
@@ -229,20 +250,8 @@ fn ask_types(
     path: &Path,
     shown: &Overlay,
     active: &[usize],
-) -> Result<Answered, ServerError> {
-    s.server.show(path, &shown.text);
-    let syntax = s.syntax_errors(path);
-    let waits: Vec<_> = active
-        .iter()
-        .filter_map(|&n| Some((n, shown.opens[n]?)))
-        .map(|(n, open)| (n, s.server.locations("typeDefinition", path, Pos::of(&shown.text, open + 3))))
-        .collect();
-    let errors: Vec<usize> = syntax()?.into_iter().map(|p| p.index(&shown.text)).collect();
-    let mut results = HashMap::new();
-    for (n, w) in waits {
-        results.insert(n, w()?.into_iter().map(|l| l.0).collect());
-    }
-    Ok((errors, results))
+) -> Result<(Vec<usize>, Types), ServerError> {
+    shown_types(s, path, &shown.text, active.iter().filter_map(|&n| Some((n, shown.opens[n]? + 3))))
 }
 
 /// The types of the `ns` expressions bound in place could not be asked of, each bound instead to a probe name on a
@@ -255,22 +264,14 @@ fn probed(
     ranges: &[(usize, usize)],
     ns: &HashSet<usize>,
     base: &[usize],
-) -> Result<Vec<(usize, Vec<Loc>)>, ServerError> {
+) -> Result<Types, ServerError> {
     let mut ns: Vec<usize> = ns.iter().copied().collect();
     ns.sort_unstable();
     // (whether it adds no syntax error, the probes an error falls in, the answers)
-    type Asked = (bool, HashSet<usize>, Vec<(usize, Vec<Loc>)>);
+    type Asked = (bool, HashSet<usize>, Types);
     let ask = |s: &mut TypeService<Python>, ns: &[usize]| -> Result<Asked, ServerError> {
         let (shown, probes) = probe(text, ranges, ns);
-        s.server.show(path, &shown);
-        let syntax = s.syntax_errors(path);
-        let waits: Vec<_> =
-            probes.iter().map(|p| (p.0, s.server.locations("typeDefinition", path, Pos::of(&shown, p.1)))).collect();
-        let errors: Vec<usize> = syntax()?.into_iter().map(|p| p.index(&shown)).collect();
-        let mut out = Vec::new();
-        for (n, w) in waits {
-            out.push((n, w()?.into_iter().map(|l| l.0).collect()));
-        }
+        let (errors, out) = shown_types(s, path, &shown, probes.iter().map(|p| (p.0, p.1)))?;
         let blamed = probes.iter().filter(|p| errors.iter().any(|&e| p.2 <= e && e < p.3)).map(|p| p.0).collect();
         Ok((errors.len() <= base.len(), blamed, out))
     };
@@ -280,7 +281,7 @@ fn probed(
             return Ok(out);
         }
         if blamed.is_empty() {
-            let mut out = Vec::new();
+            let mut out = HashMap::new();
             for n in ns {
                 let (fine, _, one) = ask(s, &[n])?;
                 out.extend(one.into_iter().filter(|_| fine));
@@ -289,7 +290,7 @@ fn probed(
         }
         ns.retain(|n| !blamed.contains(n));
     }
-    Ok(Vec::new())
+    Ok(HashMap::new())
 }
 
 /// `text` with each of `ns`'s expressions bound to a probe name before its statement, and each probe's

@@ -4,8 +4,9 @@
 //!
 //! Opening a Unix socket ([`answers`]) is allowed here and nowhere else in pack code.
 
-#[cfg(unix)]
 use std::io::{Read, Write};
+use std::os::unix::fs::FileTypeExt;
+use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -53,22 +54,12 @@ pub(super) fn context(ports: &Ports<'_>) -> Option<String> {
 
 /// Whether `p` is a Unix socket.
 pub(super) fn is_socket(p: &Path) -> bool {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::FileTypeExt;
-        std::fs::metadata(p).is_ok_and(|m| m.file_type().is_socket())
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = p;
-        false
-    }
+    std::fs::metadata(p).is_ok_and(|m| m.file_type().is_socket())
 }
 
 /// Whether a daemon answers `GET /_ping` with 200 on the socket.
-#[cfg(unix)]
 pub(super) fn answers(socket: &Path) -> bool {
-    let Ok(mut s) = std::os::unix::net::UnixStream::connect(socket) else {
+    let Ok(mut s) = UnixStream::connect(socket) else {
         return false;
     };
     if s.set_read_timeout(Some(PING_TIMEOUT)).is_err() || s.set_write_timeout(Some(PING_TIMEOUT)).is_err() {
@@ -87,10 +78,4 @@ pub(super) fn answers(socket: &Path) -> bool {
     }
     let head = String::from_utf8_lossy(&buf[..got]);
     head.starts_with("HTTP/1.") && head.split_whitespace().nth(1) == Some("200")
-}
-
-/// No Unix sockets here: nothing answers.
-#[cfg(not(unix))]
-pub(super) fn answers(_: &Path) -> bool {
-    false
 }

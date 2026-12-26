@@ -44,7 +44,7 @@ Ports (`port`):
 - `wiring` (public for forge-cli: `FactsUnits`): the units forge-tools resolves in (`FactsUnits::of` over a plan),
   and the sandbox values; the tool table is the Project's (`Stages::tools`), and forge-model's `EcosystemCode` its
   pack host (`PackHost`).
-- `servers`: a project's servers from its plan, in one place (`ProjectServers`): the configuration each is handed as
+- `servers`: a project's servers from its plan, in one place (methods of `Checker`): the configuration each is handed as
   it starts (the type service's units, an MCP server's, an LSP client's relay), the type service `forge check` starts
   (06.126, `ensure_types`), and the MCP servers apply writes to `.mcp.json` (10.32).
 - `audit`: the audits of `forge status` and `forge explain` (06.104–06.113): tests written in the unit where their rule names them, and removed,
@@ -54,11 +54,10 @@ Ports (`port`):
   formatters (10.13), this machine's side of the desired state, the change set, and the open setups.
 - `report`: the one report model (11.17). A report is an ordered `Vec<Section>`; a section's JSON key is its variant
   and its text is one match, so the section names match (11 Formats, "Report JSON"). `about(id)` gives `explain`'s
-  view, `diff()` `diff`'s sections, `diff_text` its text, each change's by `change_line`. A note is printed one way, wherever a
+  view, `sources::changes` `diff`'s sections, `diff_text` its text, each change's by `change_line`. A note is printed one way, wherever a
   report holds it (`note_text`), its next step under it.
 - `check::ready`: the one builder of a level made ready (`Checker`: its plan, decisions, the Project's tool table,
-  units); `check::checking` reads a loaded level into it, the session gives its cached plan
-  (`hook::runtime::checks`). `forge check`, `forge serve`, the setup commands and the session run through it, and
+  units), from the level's `Stages`; `check::checking` gives it a command's, `hook::runtime::checks` the session's. `forge check`, `forge serve`, the setup commands and the session run through it, and
   so does `forge pack test`: a case is written as a project (its head committed with the tool configs
   forge-apply's `tool_configs` gives), checked, and its findings compared with what the case expects (04.84).
 - `writing`: whether the person accepts (`accepts`), the consent to a change set, stuck changes, and the write; the text

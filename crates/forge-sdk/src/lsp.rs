@@ -184,48 +184,43 @@ impl Lsp {
             .collect())
     }
 
-    /// Each file's diagnostics, asked of it (`textDocument/diagnostic`), the requests sent at once.
-    fn asked(&self, files: &[PathBuf]) -> Result<Vec<ServedFile>, ServerError> {
-        let pending: Vec<_> = files
-            .iter()
-            .map(|f| (f, self.request("textDocument/diagnostic", json!({"textDocument": {"uri": uri(f)}}))))
-            .collect();
-        pending
-            .into_iter()
-            .map(|(f, p)| Ok(ServedFile { path: f.clone(), items: list(&p.wait()?["items"]), formatted: None }))
-            .collect()
+    /// What `method` answers about each of `files`, the requests sent at once: each file's document, and `params`.
+    fn each<'f>(
+        &self,
+        method: &str,
+        params: &Value,
+        files: &'f [PathBuf],
+    ) -> Result<Vec<(&'f PathBuf, Value)>, ServerError> {
+        let send = |f: &'f PathBuf| {
+            let mut params = params.clone();
+            params["textDocument"] = json!({"uri": uri(f)});
+            (f, self.request(method, params))
+        };
+        let pending: Vec<_> = files.iter().map(send).collect();
+        pending.into_iter().map(|(f, p)| Ok((f, p.wait()?))).collect()
     }
 
-    /// Each file's text as the server formats it (`textDocument/formatting`), the requests sent at once: its edits
-    /// applied to the text it was shown (`overlay`'s, else the disk's); given only where the text changes.
+    /// Each file's diagnostics, asked of it.
+    fn asked(&self, files: &[PathBuf]) -> Result<Vec<ServedFile>, ServerError> {
+        let answers = self.each("textDocument/diagnostic", &json!({}), files)?;
+        let served =
+            |(f, a): (&PathBuf, Value)| ServedFile { path: f.clone(), items: list(&a["items"]), formatted: None };
+        Ok(answers.into_iter().map(served).collect())
+    }
+
+    /// Each file's text as the server formats it: its edits applied to the text it was shown (`overlay`'s, else the
+    /// disk's); given only where the text changes.
     fn formatted(&self, files: &[PathBuf], overlay: &[(PathBuf, String)]) -> Result<Vec<ServedFile>, ServerError> {
-        let options = json!({"tabSize": 4, "insertSpaces": true});
-        let pending: Vec<_> = files
-            .iter()
-            .map(|f| {
-                (
-                    f,
-                    self.request(
-                        "textDocument/formatting",
-                        json!({"textDocument": {"uri": uri(f)}, "options": options}),
-                    ),
-                )
-            })
-            .collect();
-        pending
-            .into_iter()
-            .map(|(f, p)| {
-                let edits = list(&p.wait()?);
-                let text = match overlay.iter().find(|(o, _)| o == f) {
-                    Some((_, t)) => t.clone(),
-                    None => {
-                        std::fs::read_to_string(f).map_err(|e| ServerError::Failed(format!("{}: {e}", f.display())))?
-                    }
-                };
-                let formatted = edited(&text, &edits).filter(|t| *t != text);
-                Ok(ServedFile { path: f.clone(), items: Vec::new(), formatted })
-            })
-            .collect()
+        let params = json!({"options": {"tabSize": 4, "insertSpaces": true}});
+        let formatted = |(f, edits): (&PathBuf, Value)| {
+            let text = match overlay.iter().find(|(o, _)| o == f) {
+                Some((_, t)) => t.clone(),
+                None => std::fs::read_to_string(f).map_err(|e| ServerError::Failed(format!("{}: {e}", f.display())))?,
+            };
+            let formatted = edited(&text, &list(&edits)).filter(|t| *t != text);
+            Ok(ServedFile { path: f.clone(), items: Vec::new(), formatted })
+        };
+        self.each("textDocument/formatting", &params, files)?.into_iter().map(formatted).collect()
     }
 }
 

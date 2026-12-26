@@ -371,22 +371,4 @@ impl Output {
     pub fn note(&mut self, note: Note) {
         record(&mut self.notes, note);
     }
-
-    /// Adds everything `other` holds.
-    pub fn extend(&mut self, other: Output) {
-        self.findings.extend(other.findings);
-        for n in other.notes {
-            self.note(n);
-        }
-    }
-
-    /// Whether any finding has severity `error` (what each becomes is the run's disposition, not this).
-    pub fn has_errors(&self) -> bool {
-        self.findings.iter().any(|f| f.severity == Severity::Error)
-    }
-
-    /// Whether there is nothing to say.
-    pub fn is_empty(&self) -> bool {
-        self.findings.is_empty() && self.notes.is_empty()
-    }
 }

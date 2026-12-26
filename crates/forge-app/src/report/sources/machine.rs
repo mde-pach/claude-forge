@@ -16,18 +16,18 @@ use crate::report::{
     ServerLine, SetupsSection, WhyLine,
 };
 
-impl Sources<'_, '_, '_> {
+impl Sources<'_, '_> {
     /// Each active catalogue with its reach and entry count (05.105).
     pub(super) fn catalogues(&self) -> Vec<CatalogueLine> {
-        let Some(root) = self.opened.root() else {
+        let Some(root) = self.a.opened.root() else {
             return Vec::new();
         };
         let read = |p: &str| std::fs::read_to_string(root.join(p)).ok();
-        active(self.plan)
+        active(self.plan())
             .into_iter()
             .map(|c| {
-                let in_units = Here::active_in(self.plan, c.catalogue);
-                let here = Here { facts: self.plan.facts(), active: &in_units };
+                let in_units = Here::active_in(self.plan(), c.catalogue);
+                let here = Here { facts: self.plan().facts(), active: &in_units };
                 CatalogueLine {
                     id: c.catalogue.id.to_string(),
                     reach: c.catalogue.reach.into(),
@@ -39,8 +39,8 @@ impl Sources<'_, '_, '_> {
 
     /// The moves (05.107) whose capability is active (open) or decided `off` (declined); a move taken has none.
     pub(super) fn moves(&self) -> Vec<MoveLine> {
-        let caps = Capabilities::gather(self.plan);
-        self.plan
+        let caps = Capabilities::gather(self.plan());
+        self.plan()
             .capabilities()
             .filter_map(|c| {
                 let (from, to) = c.capability.moves.clone()?;
@@ -54,15 +54,15 @@ impl Sources<'_, '_, '_> {
     }
 
     pub(super) fn capabilities(&self) -> CapabilitiesSection {
-        let caps = Capabilities::gather(self.plan);
-        let world = self.ctx.world;
+        let caps = Capabilities::gather(self.plan());
+        let world = self.a.level.ctx.world;
         let selector = match SelectorHere::of(world) {
             Ok(SelectorHere::On(_)) => "on".to_owned(),
             Ok(SelectorHere::Off(why)) => why.to_string(),
             Err(e) => e.to_string(),
         };
         let counts =
-            self.opened.repo().and_then(|r| CapabilityLog::new(&world.home, r).counts().ok()).unwrap_or_default();
+            self.a.opened.repo().and_then(|r| CapabilityLog::new(&world.home, r).counts().ok()).unwrap_or_default();
         let active = caps
             .active()
             .iter()
@@ -78,7 +78,7 @@ impl Sources<'_, '_, '_> {
             })
             .collect();
         let inactive = self
-            .plan
+            .plan()
             .capabilities()
             .filter(|c| caps.get(&c.capability.offer.id).is_none())
             .filter_map(|c| {
@@ -101,9 +101,9 @@ impl Sources<'_, '_, '_> {
 
     pub(super) fn setups(&self) -> SetupsSection {
         let mut open: Vec<WhyLine> =
-            self.setups.iter().map(|p| WhyLine { id: p.setup.to_string(), why: p.question() }).collect();
+            self.a.setups.iter().map(|p| WhyLine { id: p.setup.to_string(), why: p.question() }).collect();
         // 05.73: an include the change set proposes is an open setup too.
-        for (p, files) in self.prepared.changes.proposals() {
+        for (p, files) in self.a.prepared.changes.proposals() {
             if let forge_apply::Proposal::Include(setup) = p
                 && !open.iter().any(|o| o.id == setup.to_string())
             {
@@ -113,12 +113,13 @@ impl Sources<'_, '_, '_> {
             }
         }
         let notes = self
+            .a
             .prepared
             .built
             .desired
             .includes
             .iter()
-            .filter(|i| crate::pipeline::setup_off(self.plan, self.decisions, &i.setup))
+            .filter(|i| crate::pipeline::setup_off(self.plan(), self.a.level.decisions, &i.setup))
             .map(|i| {
                 format!(
                     "{}: declined, so {}'s audit is unsatisfied for the rules that need {}'s include (config)",
@@ -130,9 +131,9 @@ impl Sources<'_, '_, '_> {
     }
 
     pub(super) fn roles(&self) -> Vec<RoleLine> {
-        let facts = self.plan.facts();
+        let facts = self.plan().facts();
         let used: BTreeSet<String> =
-            self.prepared.built.desired.meta.as_ref().map(|m| m.roles.keys().cloned().collect()).unwrap_or_default();
+            self.a.prepared.built.desired.meta.as_ref().map(|m| m.roles.keys().cloned().collect()).unwrap_or_default();
         facts
             .roles()
             .all()
@@ -157,17 +158,17 @@ impl Sources<'_, '_, '_> {
     }
 
     pub(super) fn servers(&self) -> Vec<ServerLine> {
-        if self.opened.root().is_none() {
+        if self.a.opened.root().is_none() {
             return Vec::new();
         }
-        let runtime = self.opened.stages.project().runtime(self.ctx.exe);
+        let runtime = self.a.opened.stages.project().runtime(self.a.level.ctx.exe);
         // The type service a check or a session starts (06.126).
         let mut names: Vec<ServerName> = Vec::new();
-        if !self.plan.type_units(|_| true).is_empty() {
+        if !self.plan().type_units(|_| true).is_empty() {
             names.push(ServerName::Types);
         }
         // The MCP servers the project has (06.119).
-        for server in self.servers {
+        for server in &self.a.servers {
             if let Ok(name) = forge_core::ids::PathComponent::parse(server.tool.id.as_str()) {
                 names.push(ServerName::Mcp { server: name });
             }
@@ -196,8 +197,8 @@ impl Sources<'_, '_, '_> {
     }
 
     pub(super) fn commit_check(&self) -> CommitCheck {
-        let record = self.prepared.changes.record_before();
-        let desired = &self.prepared.built.desired;
+        let record = self.a.prepared.changes.record_before();
+        let desired = &self.a.prepared.built.desired;
         let installed = record.items.iter().find_map(|(_, r)| match r {
             Recorded::Block { file, manager, .. } => Some(format!("installed ({manager}: {file})")),
             Recorded::File { path, .. }
@@ -226,10 +227,11 @@ impl Sources<'_, '_, '_> {
     }
 
     pub(super) fn ci(&self) -> Vec<String> {
-        let Some(root) = self.opened.root() else {
+        let Some(root) = self.a.opened.root() else {
             return Vec::new();
         };
-        let branch = self.ctx.world.git.repo(root).default_branch().ok().flatten().unwrap_or_else(|| "main".to_owned());
+        let branch =
+            self.a.level.ctx.world.git.repo(root).default_branch().ok().flatten().unwrap_or_else(|| "main".to_owned());
         let branch = branch.strip_prefix("origin/").unwrap_or(&branch).to_owned();
         vec![
             format!("{} check --since origin/{branch}", forge_core::PROGRAM),

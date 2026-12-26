@@ -64,7 +64,7 @@ pub(crate) fn of(catalog: &Catalog, root: &Path, units: &FactsUnits) -> (Vec<Act
 }
 
 /// The line SessionStart puts in `CLAUDE_ENV_FILE`: Forge's lines, run before each command (09.115).
-pub(crate) fn each_command(forge: &Path) -> String {
+fn each_command(forge: &Path) -> String {
     format!("eval \"$({} activate 2>/dev/null)\"", quoted(forge))
 }
 
@@ -87,12 +87,42 @@ struct Kept {
     given: Vec<Activated>,
 }
 
-/// The root unit's environments (09.114).
-pub(crate) struct RootEnvironments {
-    /// Those found that can be activated.
-    pub(crate) active: Vec<Activated>,
-    /// The ecosystems it uses with none found.
-    pub(crate) missing: Vec<String>,
+/// What the agent's shell activates (09.114).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Activations {
+    /// Each environment activated.
+    pub active: Vec<Activated>,
+    /// The ecosystems the root unit uses, with an activatable environment, and none found.
+    pub missing: Vec<String>,
+    /// The line that activates them again before each command (09.115); none without an activatable ecosystem.
+    pub each_command: Option<String>,
+}
+
+impl Activations {
+    /// The export lines and the context lines; `given`: a `CLAUDE_ENV_FILE` runs the line of 09.115 before each
+    /// command.
+    pub(crate) fn lines(&self, given: bool) -> (Vec<String>, Vec<String>) {
+        let exports = match (&self.each_command, given) {
+            (Some(line), true) => vec![line.clone()],
+            _ => self.active.iter().flat_map(Activated::exports).collect(),
+        };
+        let mut told = Vec::new();
+        for a in &self.active {
+            told.push(format!(
+                "The project's environment `{}` is activated in the shell (PATH and {}).",
+                a.place, a.var
+            ));
+        }
+        let later =
+            if given { " Once one holds the project, the shell activates it before the next command." } else { "" };
+        for ecosystem in &self.missing {
+            told.push(format!(
+                "No environment with this project's {ecosystem} packages installed was found: ask the user before \
+                 creating one or installing into one.{later}"
+            ));
+        }
+        (exports, told)
+    }
 }
 
 impl Kept {
@@ -111,9 +141,10 @@ impl Kept {
 }
 
 /// The environments of the root unit, as SessionStart says them (09.114): the kept answer while it holds.
-pub(crate) fn found(ctx: &Context<'_>, stages: &Stages<'_, '_>) -> RootEnvironments {
-    let kept = keep(ctx, stages, false).map(|(_, now)| now).unwrap_or_default();
-    RootEnvironments { active: kept.active, missing: kept.missing }
+pub(crate) fn found(ctx: &Context<'_>, stages: &Stages<'_, '_>) -> Activations {
+    let Kept { active, missing, .. } = keep(ctx, stages, false).map(|(_, now)| now).unwrap_or_default();
+    let each_command = (!active.is_empty() || !missing.is_empty()).then(|| each_command(ctx.exe));
+    Activations { active, missing, each_command }
 }
 
 /// What `forge activate` gave the shell before, and what is found now, kept: the kept answer while nothing it read

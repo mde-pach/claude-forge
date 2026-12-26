@@ -17,6 +17,7 @@ use super::policy::policy_cases;
 use super::{CaseLine, RuleCases, Started, pack_project};
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
+use crate::port::StdoutClosed;
 
 impl CaseLine {
     /// The line of a case that did not get to run.
@@ -103,7 +104,7 @@ fn tested(ctx: &Context<'_>, (ids, json): (&[String], bool), stages: &Stages<'_,
     started.close();
     let _ = std::fs::remove_dir_all(&scratch);
     if tally.closed {
-        return Err(AppError::StdoutClosed);
+        return Err(StdoutClosed.into());
     }
     let summary = format!("{} passed, {} failed in {} s", tally.passed, tally.failed, began.elapsed().as_secs());
     if json {
