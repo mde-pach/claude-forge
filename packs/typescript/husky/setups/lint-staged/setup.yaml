@@ -1,0 +1,122 @@
+# A pre-commit hook that runs the project's own linter and formatter on the staged files, where no other hook manager
+# is there: core.hooksPath, which Husky sets, switches every other one off.
+title: Husky and lint-staged
+order: 60
+when:
+  all:
+    - unit: root
+    # the project's choice, not Forge's: without it every project with a linter is told at each apply to add them
+    - dep: [npm:husky, npm:lint-staged]
+    - dep: [npm:eslint, npm:prettier, npm:@biomejs/biome]
+    - not:
+        any:
+          - files:
+              - .pre-commit-config.yaml
+              - "{lefthook,.lefthook}.{yml,yaml,toml,json}"
+              - .config/lefthook.yml
+              - .overcommit.yml
+              - "{.simple-git-hooks,simple-git-hooks}.{cjs,js,json}"
+              - .githooks/pre-commit
+          - {key: simple-git-hooks, file: package.json}
+          - dep: [npm:lefthook, npm:simple-git-hooks, npm:pre-commit, npm:yorkie]
+adds_to: {npm: dev}
+why: "{why}; at each commit lint-staged keeps a backup in git stash and adds what the tools fixed to the commit"
+actions:
+  - add: npm:husky >=9.0.1
+    what: add husky as a development dependency
+  - add: npm:lint-staged
+    what: add lint-staged as a development dependency
+  - when:
+      facts: {js.pm: [npm, pnpm, bun]}
+      not: {key: scripts.prepare, file: package.json}
+    set:
+      package.json: {scripts.prepare: husky}
+    what: run husky after an install (`prepare` in {files})
+    why: everyone's clone then has the hook
+  # a `prepare` of the project's own stays as it is: npm, pnpm and Bun run `postprepare` after it
+  - when:
+      facts: {js.pm: [npm, pnpm, bun]}
+      key: scripts.prepare
+      file: package.json
+      not: {key: scripts.prepare, file: package.json, matches: '\bhusky\b'}
+    set:
+      package.json: {scripts.postprepare: husky}
+    what: run husky after the project's own `prepare` (`postprepare` in {files})
+    why: everyone's clone then has the hook
+  # Yarn 2 and later run no `prepare` on an install, and a published package's postinstall runs at its users'
+  # (typicode.github.io/husky/how-to.html)
+  - when:
+      facts: {js.pm: yarn}
+      key: private
+      file: package.json
+      equals: true
+    set:
+      package.json: {scripts.postinstall: husky}
+    what: run husky after an install (`postinstall` in {files})
+    why: everyone's clone then has the hook
+  # one value: a lint-staged config of the project, wherever it is, stays as it is
+  - when:
+      all:
+        - not:
+            any:
+              - {key: lint-staged, file: package.json}
+              - files: [".lintstagedrc*", "lint-staged.config.*", package.yaml]
+        - dep: npm:eslint
+        - dep: npm:prettier
+    set:
+      package.json:
+        lint-staged: {"*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": [eslint --fix, prettier --write], "*.{json,css,scss,md,yml,yaml}": prettier --write}
+    what: run ESLint and Prettier on the staged files (`lint-staged` in {files})
+    why: a commit then holds what ESLint and Prettier accepts
+  - when:
+      all:
+        - not:
+            any:
+              - {key: lint-staged, file: package.json}
+              - files: [".lintstagedrc*", "lint-staged.config.*", package.yaml]
+        - dep: npm:eslint
+        - not: {dep: "npm:prettier"}
+        - not: {dep: "npm:@biomejs/biome"}
+    set:
+      package.json:
+        lint-staged: {"*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": eslint --fix}
+    what: run ESLint on the staged files (`lint-staged` in {files})
+    why: a commit then holds what ESLint accepts
+  - when:
+      all:
+        - not:
+            any:
+              - {key: lint-staged, file: package.json}
+              - files: [".lintstagedrc*", "lint-staged.config.*", package.yaml]
+        - dep: npm:prettier
+        - not: {dep: "npm:eslint"}
+        - not: {dep: "npm:@biomejs/biome"}
+    set:
+      package.json:
+        lint-staged: {"*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": prettier --write, "*.{json,css,scss,md,yml,yaml}": prettier --write}
+    what: run Prettier on the staged files (`lint-staged` in {files})
+    why: a commit then holds what Prettier accepts
+  - when:
+      all:
+        - not:
+            any:
+              - {key: lint-staged, file: package.json}
+              - files: [".lintstagedrc*", "lint-staged.config.*", package.yaml]
+        - dep: npm:@biomejs/biome
+        - not: {dep: "npm:eslint"}
+        - not: {dep: "npm:prettier"}
+    set:
+      package.json:
+        lint-staged: {"*": biome check --write --no-errors-on-unmatched --files-ignore-unknown=true}
+    what: run Biome on the staged files (`lint-staged` in {files})
+    why: a commit then holds what Biome accepts
+  - lines:
+      file: .husky/pre-commit
+      # Husky runs it with node_modules/.bin on the PATH, whatever the package manager
+      add: lint-staged
+      unless: '\blint-staged\b'
+    what: run lint-staged before each commit ({files})
+  - run: husky/install
+    creates: .husky/_/h
+    what: point git at .husky with `husky` (core.hooksPath)
+    failed: run `npx husky` yourself, from the directory holding .git

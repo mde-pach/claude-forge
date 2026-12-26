@@ -1,0 +1,3 @@
+description: Husky's git hooks, and lint-staged, which runs the project's linter and formatter on what is committed.
+when:
+  files: [package.json]

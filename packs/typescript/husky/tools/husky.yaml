@@ -1,0 +1,17 @@
+# Husky, the project's own. `husky` sets git's core.hooksPath to .husky/_ and writes that directory, which ignores
+# itself; it prints nothing when it did. What it cannot do it prints on stdout (`.git can't be found`,
+# `git command not found`, `HUSKY=0 skip install`) and exits 0 all the same (github.com/typicode/husky, index.js of 9.1.7).
+
+description: Husky, the project's own
+source: [project]
+package: npm:husky
+releases:
+  covers: 9.0.1
+  tested: 9.1.7
+  sources:
+    9.0.1: "github.com/typicode/husky/releases/tag/v9.0.1: `husky` replaces `husky install`"
+# `husky --version` is an install in a directory named --version: core.hooksPath then points there
+version: {from: package}
+operations:
+  install: {args: ["{args}"]}
+errors: {stream: stdout}
