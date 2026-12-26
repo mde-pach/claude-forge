@@ -1325,6 +1325,21 @@ fn s06_4_a_project_tool_with_a_pin_or_a_server_is_refused(
         &format!("invalid tool: gg says `{section}`; Forge downloads and serves only what its bundled packs declare"),
     );
 }
+/// A project's file cannot declare a server either (06.4); a bundled one would be refused with these words.
+#[rstest]
+#[case::another_package("npm:typescript", "typescript-language-server")]
+#[case::another_ecosystem("npm:serena-agent", "serena")]
+#[case::a_download("npm:hadolint", "hadolint")]
+fn s06_123_a_server_whose_pin_is_no_copy_of_its_package_is_refused(#[case] package: &str, #[case] pin: &str) {
+    let p = Load::new();
+    let mut tool = gg();
+    let run = json!({"package": package, "file": "cli.js", "pin": pin});
+    let server = json!({"name": "gg", "run": run, "language_ids": {"ts": "typescript"}});
+    tool["language_server"] = json!({"language": "typescript", "label": "GG", "servers": [server]});
+    p.pack(&Pack::new("t").tool("gg", tool));
+
+    p.assert_refused("tools/gg.yaml", &format!("invalid tool: {pin}'s pin is no copy of {package}"));
+}
 #[rstest]
 #[case::two_files(json!({"a.json": "{file}", "b.json": "{file}"}), "/audit/example_config", "more than 1 property")]
 #[case::no_file(json!({}), "/audit/example_config", "less than 1 property")]
