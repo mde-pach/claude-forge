@@ -134,11 +134,11 @@
 ### File roles
 
 - **03.43** A role's effective patterns are, in order: its tool-config parts that apply (each in order), else its `files`; then each role that is `part_of` it, by name; then `forge.yaml`'s `roles.<role>.add` (07.34); `roles.<role>.set` replaces them all.
-- **03.62** A role's own globs (`files`, a part's `otherwise`) are relative to the unit holding the file: a repository file is of the role when the glob matches its path within the deepest unit holding it. Patterns read from a tool's configuration and `forge.yaml`'s `roles` are repository paths. Vendored directories are found before units (03.19), so the roles marked `vendored` are matched from the repository root.
+- **03.62** A role's own globs (`files`) are relative to the unit holding the file: a repository file is of the role when the glob matches its path within the deepest unit holding it. Patterns read from a tool's configuration and `forge.yaml`'s `roles` are repository paths. Vendored directories are found before units (03.19), so the roles marked `vendored` are matched from the repository root.
 - **03.44** `part_of` is the only way roles compose: a role's patterns never name another role; a pattern starting with `@` is rejected.
 - **03.45** A `part_of` naming an unknown role, or a cycle through `part_of`, is rejected.
 - **03.46** A role's tool config is read as data (INI, TOML, JSON, YAML, text); a code config gives only what its text, through steps, gives.
-- **03.47** A config value that is not a repository path (absolute, leaving the repository, a package resource) is dropped, or makes its part not apply when the value says `invalid: fail`, and shows its note under the role.
+- **03.47** A config value that is not a repository path (absolute, leaving the repository, a package resource) is dropped, or makes its part not apply when the value says `invalid: fail`, and shows its note under the role and the roles it is part of.
 - **03.48** Roles are computed once per command from the packs, the project layer, the tool configs and `forge.yaml`; every site uses the same effective patterns, and reads each file's roles from one index.
 - **03.64** A file's roles depend only on its path, the roles' effective patterns, the units and the vendored directories. The index is kept between commands under those inputs: while they are unchanged a command matches only the files listed since, drops the deleted ones, and answers exactly as matching every file would.
 - **03.65** What Forge observed of a repository file (its text's hash, and the first line each pattern matches) is kept between commands under the file's identity: its size, modification and change times, inode and mode. A file whose identity changed is read again, and its answers stand when its bytes did not change; a file modified within two seconds of when the memory was written is checked by its bytes. Every answer is the one reading the file now would give.
@@ -394,13 +394,12 @@ Part:
 | `values` | map name → Value | Values read, used as `{name}` in `patterns`. |
 | `patterns` | list of template | `{name}` replaced by the value, a name `values`, `each.values` or `nearest` (`{dir}`) of the part gives, checked at load; a list value gives one pattern per item; an empty segment collapses. |
 | `needs` | list of value name | Applies only when one of these values was read non-empty. |
-| `otherwise` | list of glob | Patterns (source `default`) when the part does not apply. |
-| `each` | `{files, matches?, values, needs?, patterns}` | Reads each matching file in turn as the source. |
+| `each` | `{files, values, patterns}` | Reads each matching file in turn as the source; one lacking a value its `patterns` name gives none. |
 | `nearest` | `{file, skip, key, equals}` | Each `file` manifest whose `key` equals `equals` gives `{dir}`; manifests below that do not are excluded. |
 
-Source: `<file>`, `{file, key?, is?, even_empty?, steps?}` (`key`, a key path, `a|b` the first present; `is`, the kind its value must be; `even_empty`: a missing key reads as an empty table; `steps`: its items through them, not found when none is left), or `{exists: path}`, found where the path is there. A file is read as `config-formats` says of its name (03.59) where the source has a `key` or a value takes a `key` from it, and as its text otherwise, whatever its name: `drizzle.config.json` read through `steps` is a text.
+Source: `<file>`, `{file, key?, even_empty?, steps?}` (`key`, a key path, `a|b` the first present; `even_empty`: a missing key reads as an empty table; `steps`: its items through them, not found when none is left), or `{exists: path}`, found where the path is there. A file is read as `config-formats` says of its name (03.59) where the source has a `key` or a value takes a `key` from it, and as its text otherwise, whatever its name: `drizzle.config.json` read through `steps` is a text.
 
-Value: `key` (a key path, chapter 04 Formats; a wildcard path gives the list of what it reaches), `from` (its own Source), `steps`, `path: repo | file`, `nonempty`, `default`, `invalid: drop | fail`, `note` (template with `{source}`, `{value}`, `{raw}`), applied in that order. A value's items are a list's strings, else the value itself; an empty one is not read.
+Value: `key` (a key path, chapter 04 Formats; a wildcard path gives the list of what it reaches), `steps`, `path: repo | file`, `nonempty`, `default`, `invalid: drop | fail`, `note` (template with `{source}`, `{value}`, `{raw}`), applied in that order. A value's items are a list's strings, else the value itself; an empty one is not read.
 
 Step: `{capture: regex}` (each match's first group, else the whole match, is an item; an item with no match is dropped), `{replace: [regex, text]}` (every match replaced; `$1` names a group), `{keep: regex}` (an item that does not match is invalid).
 

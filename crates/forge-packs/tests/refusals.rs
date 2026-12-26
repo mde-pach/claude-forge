@@ -260,12 +260,12 @@ fn s02_55_bad_regexes_and_ranges_are_refused() {
 #[test]
 fn s02_55_a_bad_regex_in_a_role_is_reported_at_its_field() {
     let p = Load::new();
-    let each = json!({"files": ["*.toml"], "matches": "MARK(", "values": {}, "patterns": ["src/**"]});
+    let each = json!({"files": ["*.toml"], "values": {"dirs": {"steps": [{"keep": "MARK("}]}}, "patterns": ["src/**"]});
     p.pack(
         &Pack::new("acme")
             .role("notes", json!({"description": "Notes.", "files": ["notes/**"], "config": [{"each": each}]})),
     );
-    let issue = p.assert_refused_at(".forge/packs/acme/roles/notes.yaml", "/config/0/each/matches");
+    let issue = p.assert_refused_at(".forge/packs/acme/roles/notes.yaml", "/config/0/each/values/dirs/steps/0/keep");
     let message = issue["message"].as_str().unwrap_or_default();
     assert!(message.contains("the regular expression \"MARK(\" does not compile"), "{message}");
 }
