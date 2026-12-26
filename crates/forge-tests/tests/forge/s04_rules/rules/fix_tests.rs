@@ -174,6 +174,22 @@ fn s04_83_c_a_test_s_packages_are_declared_as_the_ecosystem_says(
     p.pack_test(&["started/marker", "kept/marker", "added/marker"]).success();
 }
 
+/// The bundled ecosystems declare a test's packages, none installed where no tool reads them.
+#[rstest::rstest]
+#[case::go("go:example.com/left")]
+fn s04_83_d_a_bundled_ecosystem_declares_a_test_s_packages(#[case] package: &str) {
+    let p = Project::new();
+    p.pack(&marked_with(
+        "acme",
+        json!({
+            "when": {"dep": format!("{package} 1.2.3")},
+            "tests": {"deps": [format!("{package} 1.2.3")], "match": [{"files": {"a.txt": "MARK\n"}}]},
+        }),
+    ));
+
+    p.pack_test(&["acme/marker"]).success();
+}
+
 /// 02.64 is one finding case of `pack test`; here, all four of an expectation and an outcome.
 #[test]
 fn s04_84_a_case_passes_by_its_expectation() {

@@ -394,6 +394,31 @@ fn s03_24_f_a_member_without_a_version_has_the_one_its_project_root_declares() {
     assert_eq!(at("other"), ["own/a.txt"]);
 }
 
+/// 03.25: a dependency of each ecosystem read from words alone: the range declared, then the version locked.
+#[rstest::rstest]
+#[case::go("go:example.com/left", ("go.mod", "module example.com/app\n\ngo 1.24\n\nrequire example.com/left v1.2.3\n"), None)]
+fn s03_76_c_a_dependency_is_its_range_then_its_locked_version(
+    #[case] package: &str,
+    #[case] (manifest, text): (&str, &str),
+    #[case] lock: Option<(&str, &str)>,
+) {
+    let p = Project::new();
+    p.pack(&marked_when("first", json!({"dep": format!("{package} >=1.2.0 <2")})));
+    p.pack(&marked_when("exact", json!({"dep": format!("{package} 1.2.3")})));
+    p.pack(&marked_when("later", json!({"dep": format!("{package} >=1.3.0")})));
+    p.file("a.txt", "MARK\n").file(manifest, text);
+
+    assert!(active_at_root(&p, "first"));
+    // without a lock to say so, only go.mod names one version
+    assert_eq!(active_at_root(&p, "exact"), lock.is_none());
+
+    if let Some((lock, text)) = lock {
+        p.file(lock, text);
+        assert!(active_at_root(&p, "exact"));
+    }
+    assert!(!active_at_root(&p, "later"));
+}
+
 /// 03.76: a manifest that is no document is read by its lines, in its blocks only; a line names a package by itself,
 /// by the key it is under, or not at all.
 #[test]

@@ -126,3 +126,21 @@ fn s03_77_the_python_a_project_runs_on(
 ) {
     allows(file, text, inside, outside);
 }
+
+#[rstest]
+#[case::alone("require example.com/left v1.2.3\n", "1.2.3")]
+#[case::in_a_block("require (\n\texample.com/left v1.2.3 // why\n\texample.com/other v1.0.0 // indirect\n)\n", "1.2.3")]
+#[case::pseudo_version(
+    "require example.com/left v0.0.0-20230101120000-abcdef123456\n",
+    "0.0.0-20230101120000-abcdef123456"
+)]
+#[case::before_modules("require example.com/left v2.0.0+incompatible\n", "2.0.0+incompatible")]
+#[case::not_the_replaced(
+    "require example.com/left v1.2.3\n\nreplace (\n\texample.com/left v1.2.3 => example.com/fork v1.9.0\n)\n",
+    "1.2.3"
+)]
+#[case::not_the_excluded("exclude (\n\texample.com/other v1.1.0\n)\n\nrequire example.com/left v1.2.3\n", "1.2.3")]
+fn s03_76_go(#[case] requires: &str, #[case] version: &str) {
+    let (read, _) = declared("go.mod", &format!("module example.com/app\n\ngo 1.24\n\n{requires}"));
+    assert_eq!(read.to_string(), version);
+}
