@@ -1,6 +1,7 @@
 //! 06.1–06.10 and 06.148: tool files, command models and formatters.
 
 use forge_tests::{Pack, Project, json};
+use rstest::rstest;
 
 use super::support::*;
 
@@ -23,6 +24,16 @@ fn s06_5_b_a_replaced_pinned_tool_keeps_the_bundled_pin() {
     let run = p.check_all();
 
     run.exit(1).has_finding_at("t/workflows", ".github/workflows/ci.yml");
+}
+
+/// The bundled packs that take something of the replaced tool take what stays Forge's: its pin (`typescript`), how it
+/// installs a package (`uv`), and that its server is Forge's to give (`ty`).
+#[rstest]
+fn s06_5_c_a_replaced_tool_other_bundled_tools_run_with_loads(#[values("typescript", "uv", "ty")] tool: &str) {
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool(tool, bundled_for_a_project(tool)));
+
+    p.forge(["pack", "validate"]).success();
 }
 
 #[test]

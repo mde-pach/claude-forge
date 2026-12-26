@@ -7,7 +7,8 @@ use std::time::Duration;
 
 use forge_tests::files::{files_below, wait_until, write_exe};
 use forge_tests::fixtures::{
-    PYPROJECT, bundled_off, on_path, pyproject, ruff_lint_rule, ruff_rule, str_upper_rule, ty_project,
+    PYPROJECT, bundled_for_a_project, bundled_off, on_path, pyproject, ruff_lint_rule, ruff_rule, str_upper_rule,
+    ty_project,
 };
 use forge_tests::gg::{or_broken, shell_rule};
 use forge_tests::lsp::Lsp;
@@ -1402,6 +1403,11 @@ fn s06_139_a_serenas_configuration_holds_forges_servers_and_what_serena_wrote() 
     let p = serena_project();
     p.forge_yaml("packs:\n  remove: [python]\n");
     p.file("go.mod", "module app\n");
+    assert_eq!(serena_config(&p), "projects: []\nls_specific_settings: {}\n");
+
+    // the project's own `ty`, which has no server (06.4)
+    let p = serena_project();
+    p.pack(&Pack::new("t").tool("ty", bundled_for_a_project("ty")));
     assert_eq!(serena_config(&p), "projects: []\nls_specific_settings: {}\n");
 }
 

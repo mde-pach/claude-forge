@@ -177,7 +177,8 @@ ordered, and the first one there is is used.
 - **06.5** A project pack's tool file whose source has a `pinned` entry is refused unless a bundled tool with the same id
   pins a release: `invalid tool: <tool> pins a release no bundled pack pins`. The pin's version and source are always
   the bundled tool's. A project pack's tool file that replaces a pinned bundled tool keeps the bundled pin: its
-  `pinned` entry resolves to it, and its `on_path_when` still applies.
+  `pinned` entry resolves to it, its `on_path_when` and `installer` still apply, and a server that runs on it still
+  does (06.123). A replaced tool's `language_server` is not kept: Forge gives no server from it (06.139).
 - **06.6** Every tool of every pack is known whether or not its pack is active. Activation (chapter 03) decides which rules call a
   tool, not whether the tool exists.
 - **06.7** A tool file that does not parse, or that the tool schema refuses, stops every command that loads packs. The
@@ -908,7 +909,8 @@ ordered, and the first one there is is used.
 - **06.139** Before each start of the server, `forge serve mcp` writes the server's settings file in its home
   (`settings`): the keys of `default` it lacks, and those of `set`, with an entry for each language that holds and whose
   `server` can run here, its `{command}` being `forge serve lsp <language>`. The rest of the file stays as the server
-  wrote it. A `server` that cannot run is a note, and the MCP server uses its own.
+  wrote it. A `server` that cannot run, or whose tool the project replaced (06.5), is a note, and the MCP server uses
+  its own.
 - **06.140** `forge serve mcp` passes lines through between Claude Code and the server. When the server exits during
   the session, it starts it again (06.114), replays the MCP handshake, and answers the calls in flight with an
   error.

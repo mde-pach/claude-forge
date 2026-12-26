@@ -90,12 +90,14 @@ pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
         let mut servers: Vec<(&String, Vec<String>)> = Vec::new();
         for (id, language) in mcp.languages.iter().filter(|(id, _)| holding.contains(*id)) {
             let Some(server) = &language.server else { continue };
-            // a tool with a language server (checked at load)
-            let Some(serves) = places.table.specs().get(server).and_then(|t| t.language_server.as_ref()) else {
-                continue;
+            // the project's own file of a server's tool has none (06.4)
+            let serves = places.table.specs().get(server).and_then(|t| t.language_server.as_ref());
+            let started = match serves {
+                Some(serves) => places.server(server, serves).map(|_| ()).map_err(|why| why.to_string()),
+                None => Err(format!("the project's {server} has no language server")),
             };
-            match places.server(server, serves) {
-                Ok(_) => servers.push((
+            match started {
+                Ok(()) => servers.push((
                     id,
                     vec![forge.to_string_lossy().into_owned(), "serve".to_owned(), "lsp".to_owned(), id.clone()],
                 )),
