@@ -58,12 +58,12 @@ ecosystems:
 | `modules` | Says which packages and local projects an environment holds. | An environment found is taken whatever it holds. |
 | `probe` | Asks an environment its root, package folders and version. | The folder found is the root. |
 | `prepare` | Readies an environment linked into a copy of the project. | The copy gets a folder of links to the packages. |
-| `write-deps` | Writes the manifest of a rule test's project. | `tests.deps` cannot name its packages. |
 
 `manager` is the fact that names a unit's package manager. `environment` is where the project's installed tools are
 (`<venv>/bin`), which a tool's `project` source looks in; its `folder` is the one that installing a project fills
 (`.venv`, `node_modules`), and its `package_manifest` the file each installed package carries (`package.json`).
-`test_install` installs a rule test case's packages into that `folder`. `create` names the package a project initializer
+`test_manifest` says how a rule test case declares the packages of its `tests.deps`, and `test_install` installs them into
+that `folder`. `create` names the package a project initializer
 is (`npm create vite` runs `create-vite`).
 
 ### Package managers

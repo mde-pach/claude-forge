@@ -507,8 +507,7 @@
         "probe",
         "type-service",
         "setup-action",
-        "sandbox-value",
-        "write-deps"
+        "sandbox-value"
       ],
       "description": "The roles pack extensions play (spec 02 Formats, \"Code kinds\"), as written in `code:`."
     },

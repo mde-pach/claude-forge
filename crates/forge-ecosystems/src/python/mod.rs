@@ -10,12 +10,11 @@ mod probe;
 mod reach;
 mod types;
 
-use forge_core::keypath::Segments;
 use forge_core::pattern::{Fixed, fixed};
 use forge_sdk::Registry;
-use forge_sdk::ecosystem::{Allowed, Unwritable, WriteDepsInput, Written, WrittenFile};
+use forge_sdk::ecosystem::{Allowed, Written};
 use forge_sdk::kind;
-use forge_sdk::version::{Requirement, Version, pep440_version, pep503, poetry_lowest, poetry_range};
+use forge_sdk::version::{Version, pep440_version, pep503, poetry_lowest, poetry_range};
 use serde_json::Value;
 
 /// Registers the python pack's code.
@@ -26,8 +25,7 @@ pub fn register(r: &mut Registry) {
         .add::<kind::Modules>("python", modules::holding)
         .add::<kind::Prepare>("python", environment::python_paths)
         .add::<kind::Probe>("python", probe::python_sysconfig)
-        .add::<kind::TypeService>("ty", types::TY)
-        .add::<kind::WriteDeps>("python", pyproject_deps);
+        .add::<kind::TypeService>("ty", types::TY);
 }
 
 /// Versions `python`: a PEP 440 specifier, or a Poetry or Pipenv constraint, which adds a version alone, `^`, `~` and
@@ -55,28 +53,4 @@ fn python_classifiers(input: &Value) -> Vec<Written> {
         _ => format!("{}.{}", last.major(), last.minor() + 1),
     };
     vec![Written { name: "python".to_owned(), version: Some(format!(">={low},<{below}")) }]
-}
-
-/// The manifest a rule test's project declares its PyPI packages in.
-const PYPROJECT: &str = "pyproject.toml";
-
-/// Write-deps `python`: the case's `pyproject.toml` (else a minimal project) with each
-/// package it does not declare yet added to `[project] dependencies` as `name==version`.
-pub fn pyproject_deps(input: &WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Unwritable> {
-    let text = input.files.get(PYPROJECT).map_or("[project]\nname = \"forge-test\"\nversion = \"0\"\n", String::as_str);
-    let mut doc: toml_edit::DocumentMut = text.parse().map_err(|e: toml_edit::TomlError| Unwritable(e.to_string()))?;
-    let project = forge_core::toml_doc::table_mut(doc.as_table_mut(), &Segments::new(["project"]))
-        .ok_or_else(|| Unwritable(format!("{PYPROJECT}: [project] is not a table")))?;
-    let deps = project
-        .entry("dependencies")
-        .or_insert(toml_edit::value(toml_edit::Array::new()))
-        .as_array_mut()
-        .ok_or_else(|| Unwritable(format!("{PYPROJECT}: project.dependencies is not a list")))?;
-    // a package the manifest declares already keeps the case's own requirement (the case may test it)
-    let declared: Vec<String> =
-        deps.iter().filter_map(|v| Requirement::parse(v.as_str()?)).map(|r| pep503(&r.name)).collect();
-    for d in input.deps.iter().filter(|d| !declared.contains(&pep503(&d.name))) {
-        deps.push(format!("{}=={}", d.name, d.version));
-    }
-    Ok(vec![WrittenFile { path: PYPROJECT.to_owned(), text: forge_core::toml_doc::rendered(&doc, text) }])
 }

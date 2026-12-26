@@ -29,6 +29,7 @@ use crate::change::{After, Change, Edit};
 use crate::journal::{Journal, JournalError, Turn, written_hash};
 use crate::place::{ArtifactPath, Bases};
 use crate::write::{Snapshot, Stale, delete, holds, perform_all};
+pub use edit::with_package;
 use edit::{Edited, with_values};
 pub use propose::{Proposer, propose, propose_again};
 

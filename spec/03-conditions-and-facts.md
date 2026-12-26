@@ -212,7 +212,7 @@
 
 - **03.53** An ecosystem id is declared once; a reference to an undeclared ecosystem is rejected.
 - **03.54** An ecosystem's `code` names its own code, one name for every kind it has: `names`, `versions`, `modules`,
-  `probe`, `prepare` and `write-deps` (chapter 02 code kinds). It and a `form` resolve to code entries of the
+  `probe` and `prepare` (chapter 02 code kinds). It and a `form` resolve to code entries of the
   declaring pack or a pack it composes; a project pack's ecosystem (which declares no code, 02.42) may name any bundled
   code entry of the right kind, whether or not the project pack composes the pack that declares it (02.44). A `code`
   no entry of these kinds has is rejected.
@@ -318,10 +318,11 @@ Ecosystem:
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `code` | code name | no | The ecosystem's own code, of every kind it has (03.54): `names` (how package names compare), `versions` (what a version or a range allows, 03.77), `modules` (what an environment's package directories hold, 03.67), `probe` (what an environment says of itself, 03.69), `prepare` (readies an environment linked into a copy of the project, 08.44) and `write-deps` (writes the manifest declaring a rule test's `tests.deps`, 04.83). |
+| `code` | code name | no | The ecosystem's own code, of every kind it has (03.54): `names` (how package names compare), `versions` (what a version or a range allows, 03.77), `modules` (what an environment's package directories hold, 03.67), `probe` (what an environment says of itself, 03.69) and `prepare` (readies an environment linked into a copy of the project, 08.44). |
 | `ranges` | list of Step | no | What makes a declared range one of npm's (03.77); absent: it is one. |
 | `manager` | fact name | no | The fact naming a unit's package manager of this ecosystem. |
 | `environment` | Environment | no | The project's installed environment (chapter 06). |
+| `test_manifest` | `{file, start, add}` | no | How a rule test's project declares a package of `tests.deps` (04.83): the manifest `file`, its text `start` where the case writes none, and `add`, a line at its end or keys to set, a list of one item adding it to a list there; `{name}` and `{version}` are the package's, in keys and values. |
 | `test_install` | [string] | no | The command that installs a rule test's project into `environment.folder` (04.83), its first word a tool Forge pins; it needs that folder. |
 | `create` | map form → package | no | The package a project initializer is, by the form of the name given: `{name}`, `@{scope}` and `@{scope}/{name}`, all three (`npm create vite` runs `create-vite`: 04.112). |
 | `import_names` | map distribution → [module] | no | The modules of a distribution whose module is not its name (08.45). |

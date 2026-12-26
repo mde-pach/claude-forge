@@ -15,7 +15,7 @@ use crate::model::code::{CodeRef, kind};
 use crate::model::condition::{EvalTime, Site};
 use crate::model::ecosystem::{
     DepSource, Ecosystem, EcosystemIndex, EnvEntry, Fact, Language, Lock, Manager, Members, Notation, Signal,
-    SignalValue,
+    SignalValue, TestDeclaration, TestManifest,
 };
 use crate::model::environment::{PackageManifest, Way};
 use crate::model::reading::PackageRead;
@@ -343,6 +343,13 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
         let format = ctx.format(name, file, format!("{p}/environment/package_manifest"))?;
         Some(PackageManifest { file: name.clone(), format })
     });
+    let test_manifest = e.test_manifest.as_ref().and_then(|m| {
+        let format = match &m.add {
+            TestDeclaration::Line(_) => DataFormat::Text,
+            TestDeclaration::Keys(_) => ctx.format(&m.file, file, format!("{p}/test_manifest/file"))?,
+        };
+        Some(TestManifest { file: m.file.clone(), format, start: m.start.clone(), add: m.add.clone() })
+    });
     let read = Ecosystem {
         id,
         notation: Notation {
@@ -353,7 +360,7 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
         modules: part::<kind::Modules>(e, f, &p, ctx),
         probe: part::<kind::Probe>(e, f, &p, ctx),
         prepare: part::<kind::Prepare>(e, f, &p, ctx),
-        write_deps: part::<kind::WriteDeps>(e, f, &p, ctx),
+        test_manifest,
         import_names: e.import_names.clone().unwrap_or_default().into_iter().collect(),
         manager: e.manager.as_deref().and_then(|m| ctx.resolve(m, file, ptr(&p, "manager"))),
         create: e.create.clone(),
@@ -369,8 +376,7 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
         || read.notation.versions.is_some()
         || read.modules.is_some()
         || read.probe.is_some()
-        || read.prepare.is_some()
-        || read.write_deps.is_some();
+        || read.prepare.is_some();
     if let Some(name) = e.code.as_deref().filter(|_| !coded) {
         ctx.issues.error(file, ptr(&p, "code"), format!("no code entry {name} is declared for an ecosystem (02.43)"));
     }

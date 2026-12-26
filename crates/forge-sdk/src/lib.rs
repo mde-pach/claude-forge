@@ -15,7 +15,6 @@
 //! | `type-service` | [`types::TypeServiceCode`]: starts (through [`types::LanguageClients`]) a [`types::TypeServer`] answering code questions |
 //! | `setup-action` | [`setup::SetupActionFn`]: a [`setup::SetupRequest`] → a [`setup::SetupResponse`] |
 //! | `sandbox-value` | [`sandbox::SandboxValueFn`]: declared data → a [`sandbox::SandboxValue`] |
-//! | `write-deps` | [`ecosystem::WriteDepsFn`]: a rule test's packages → the manifest files declaring them |
 //!
 //! The composition root builds one [`Registry`] (each pack-code crate's `register`) and hands the loader an
 //! [`Inventory`](forge_packs::Inventory) made from it ([`registry::Built`]). The pack host (forge-project) is the one

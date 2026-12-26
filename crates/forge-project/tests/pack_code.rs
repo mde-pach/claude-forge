@@ -20,7 +20,7 @@ use forge_project::{SetupGround, Stages};
 use forge_sdk::action::{
     ActionRequest, ActionResponse, Attribution, BaseRun, Candidate, CheckFn, Location, SameAs, Severity,
 };
-use forge_sdk::ecosystem::{PrepareInput, WriteDepsInput};
+use forge_sdk::ecosystem::PrepareInput;
 use forge_sdk::kind;
 use forge_sdk::setup::SetupResponse;
 use forge_sdk::types::{LanguageClients, LanguageConnection, ServerError, ServerLaunch, TypeServiceCode, Wire};
@@ -287,7 +287,6 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
     registry.add::<kind::Modules>("breaks-ecosystem", |_| panic!("modules"));
     registry.add::<kind::Probe>("breaks-ecosystem", |_, _| panic!("probe"));
     registry.add::<kind::Prepare>("breaks-ecosystem", |_, _| panic!("prepare"));
-    registry.add::<kind::WriteDeps>("breaks-ecosystem", |_| panic!("write"));
     registry.add::<kind::SetupAction>("breaks-setup", |_, _| panic!("setup"));
     registry.add::<kind::SandboxValue>("breaks-sandbox", |_, _| panic!("sandbox"));
     registry.add::<kind::TypeService>("breaks-types", TypeServiceCode { start: |_, _, _| panic!("types") });
@@ -300,7 +299,6 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
         ("modules", "breaks-ecosystem"),
         ("probe", "breaks-ecosystem"),
         ("prepare", "breaks-ecosystem"),
-        ("write-deps", "breaks-ecosystem"),
         ("type-service", "breaks-types"),
         ("setup-action", "breaks-setup"),
         ("sandbox-value", "breaks-sandbox"),
@@ -354,9 +352,6 @@ fn asked(repo: &Repo, stages: &Stages<'_, '_>) {
         broke,
         ["the modules breaks-ecosystem broke", "the names breaks-ecosystem broke", "the probe breaks-ecosystem broke"]
     );
-    let write = WriteDepsInput { deps: &[], files: &BTreeMap::new() };
-    let written = host.write_deps(eco.write_deps.as_ref().expect("write-deps"), &write);
-    assert_eq!(written, Err("the write-deps breaks-ecosystem broke".to_owned()));
     let copy = PrepareInput { root: &root, copy: &root, environments: &[] };
     let ready = host.prepare(eco.prepare.as_ref().expect("a prepare"), &copy);
     assert_eq!(ready, Err("the prepare breaks-ecosystem broke".to_owned()));

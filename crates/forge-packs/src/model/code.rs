@@ -91,8 +91,6 @@ code_kinds! {
     SetupAction,
     /// Finds a machine value a sandbox setting needs (a sandbox entry's `{name}` value).
     SandboxValue,
-    /// Writes the manifest declaring a rule test project's packages (an ecosystem's `code`).
-    WriteDeps,
 }
 
 /// A package as a manifest or a lock writes it (03.76).

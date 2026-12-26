@@ -7,7 +7,7 @@ mod types;
 
 use forge_core::pattern::{Fixed, fixed};
 use forge_sdk::Registry;
-use forge_sdk::ecosystem::{Unwritable, WriteDepsInput, Written, WrittenFile};
+use forge_sdk::ecosystem::Written;
 use forge_sdk::kind;
 use serde_json::Value;
 
@@ -15,8 +15,7 @@ use serde_json::Value;
 pub fn register(r: &mut Registry) {
     r.add::<kind::Form>("pnpm-lock", pnpm_lock)
         .add::<kind::TypeService>("typescript", types::TYPESCRIPT)
-        .add::<kind::TypeService>("tsserver", types::TSSERVER)
-        .add::<kind::WriteDeps>("npm", package_json_deps);
+        .add::<kind::TypeService>("tsserver", types::TSSERVER);
 }
 
 /// The version a pnpm lock resolves a dependency to: written alone (`1.2.3(peer@x)`, `1.2.3_peer@x`), or, for an alias, after the
@@ -51,34 +50,4 @@ fn pnpm_lock(v: &Value) -> Vec<Written> {
         }
     }
     out
-}
-
-/// The manifest a rule test's project declares its npm packages in.
-const PACKAGE_JSON: &str = "package.json";
-
-/// Write-deps `npm`: the case's `package.json` (else a minimal private package)
-/// with each package added to `dependencies` at its exact version.
-pub fn package_json_deps(input: &WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Unwritable> {
-    let mut doc: Value = match input.files.get(PACKAGE_JSON) {
-        Some(text) => serde_json::from_str(text).map_err(|e| Unwritable(format!("{PACKAGE_JSON}: {e}")))?,
-        None => serde_json::json!({"name": "forge-test", "version": "0.0.0", "private": true}),
-    };
-    let root = doc.as_object_mut().ok_or_else(|| Unwritable(format!("{PACKAGE_JSON} is not an object")))?;
-    // a package the manifest declares already keeps the case's own range (the case may test it)
-    let declared: Vec<String> = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]
-        .iter()
-        .filter_map(|t| root.get(*t).and_then(Value::as_object))
-        .flat_map(|t| t.keys().cloned())
-        .collect();
-    let deps = root
-        .entry("dependencies")
-        .or_insert_with(|| Value::Object(serde_json::Map::new()))
-        .as_object_mut()
-        .ok_or_else(|| Unwritable(format!("{PACKAGE_JSON}: dependencies is not an object")))?;
-    for d in input.deps.iter().filter(|d| !declared.contains(&d.name)) {
-        deps.insert(d.name.clone(), Value::String(d.version.clone()));
-    }
-    let mut text = serde_json::to_string_pretty(&doc).map_err(|e| Unwritable(e.to_string()))?;
-    text.push('\n');
-    Ok(vec![WrittenFile { path: PACKAGE_JSON.to_owned(), text }])
 }

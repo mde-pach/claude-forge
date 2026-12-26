@@ -3,9 +3,9 @@
 //! One module per pack that binds the code in its `pack.yaml` `code:` list, each registering its own functions:
 //!
 //! - [`python`] (`packs/python`): form `python-classifiers`; type service `ty`; and `python`, the ecosystem
-//!   `pypi`'s own code: names, versions, modules, probe, prepare, write-deps.
+//!   `pypi`'s own code: names, versions, modules, probe, prepare.
 //! - [`typescript`] (`packs/typescript`): form `pnpm-lock`; type services `typescript` (the native compiler's
-//!   language server) and `tsserver`; and `npm`, the ecosystem `npm`'s own code: write-deps.
+//!   language server) and `tsserver`.
 //! - [`docker`] (`packs/docker`): sandbox value `docker-socket`.
 //!
 //! Which files, which keys, which order, and which ecosystem uses which code are the packs' data; this code only

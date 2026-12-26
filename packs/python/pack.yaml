@@ -116,6 +116,3 @@ code:
   - kind: versions
     name: python
     description: "PEP 440 versions and specifiers (`>=3.9,<4`, `~=1.4`, `==1.2.*`), and what Poetry and Pipenv add to them (`1.2`, `^2.0`, `~1.4`, `*`)"
-  - kind: write-deps
-    name: python
-    description: a rule test project's pyproject.toml (the case's, else a minimal project) with each package in [project] dependencies as name==version

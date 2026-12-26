@@ -5,7 +5,6 @@ ecosystems:
   npm:
     # the typescript pack's code (crates/forge-ecosystems/src/typescript): it writes the package.json of
     # a rule test
-    code: npm
     manager: js.pm
     ranges:
       # an alias, `npm:other@^6.0.2`: the range of the package it names
@@ -24,6 +23,15 @@ ecosystems:
       # an installed package (node_modules/<name>/package.json) names itself and its version
       package_manifest: package.json
     # an example project's install, with Forge's Bun
+    test_manifest:
+      file: package.json
+      start: |
+        {
+          "name": "forge-test",
+          "version": "0.0.0",
+          "private": true
+        }
+      add: {dependencies: {"{name}": "{version}"}}
     test_install: [bun, install, --silent]
 # each fact with its value when no signal holds
 facts:

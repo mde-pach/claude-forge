@@ -1,11 +1,9 @@
 //! The contracts of an ecosystem's code (spec 03, `ecosystem.yaml`): `form` (a value of a manifest or a lock → its
 //! packages), `names` (how package names compare), `versions` (what a version or a range allows), `modules` (what an
-//! environment holds), `probe` (what an environment says of itself), `prepare` (a base-tree copy's environment) and
-//! `write-deps` (a rule test's manifest). An ecosystem's `code` names all but the first, one name for every kind it
-//! has. Project facts call them on their hot paths, in process; which files, which keys and in which order are the
-//! ecosystem's data, never this code's.
+//! environment holds), `probe` (what an environment says of itself) and `prepare` (a base-tree copy's environment). An
+//! ecosystem's `code` names all but the first, one name for every kind it has. Project facts call them on their hot
+//! paths, in process; which files, which keys and in which order are the ecosystem's data, never this code's.
 
-use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -83,41 +81,3 @@ pub struct Probed {
 
 /// How an ecosystem's `code` reads an environment: the environment at a path, `None` when the path is none.
 pub type ProbeFn = fn(&ProbeInput<'_>, &Ports<'_>) -> Option<Probed>;
-
-/// A package a rule test's project declares (a `tests.deps` entry of this ecosystem, 04.83).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TestPackage {
-    /// The package's name.
-    pub name: String,
-    /// Its version, exact.
-    pub version: String,
-}
-
-/// What a `write-deps` code is called with: the packages, and the case's own files (repository-relative path →
-/// text, `head` then `files`), so a manifest the case writes is extended, not replaced.
-#[derive(Debug, Clone, Copy)]
-pub struct WriteDepsInput<'a> {
-    /// The packages to declare, in the case's order.
-    pub deps: &'a [TestPackage],
-    /// The case's files.
-    pub files: &'a BTreeMap<String, String>,
-}
-
-/// A file a `write-deps` code writes into the test project.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WrittenFile {
-    /// Repository-relative path.
-    pub path: String,
-    /// Its whole text.
-    pub text: String,
-}
-
-/// A case's manifest that the packages cannot be added to (it does not parse, or its dependency entry has
-/// another shape).
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("cannot declare the test's packages: {0}")]
-pub struct Unwritable(pub String);
-
-/// A `write-deps`'s code (spec 04.83): the manifest declaring a rule test's
-/// packages. The engine writes the files it returns; it never writes a manifest of its own.
-pub type WriteDepsFn = fn(&WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Unwritable>;

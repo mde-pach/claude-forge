@@ -143,6 +143,37 @@ fn s04_83_b_a_fails_case_passes_when_the_failure_says_what_it_expects() {
     assert_eq!(fails, [json!("pass"), json!("fail")], "{run:?}");
 }
 
+/// The packages of `tests.deps` are declared in the case's project: in the manifest the ecosystem starts, or in the
+/// case's own, where one it declares already keeps its version.
+#[rstest::rstest]
+#[case::keys("acme.json", r#"{"private": true}"#, json!({"deps": {"{name}": "{version}"}}), json!({"key": "deps.*", "fields": {"name": "{key}", "version": "."}}), r#"{"deps": {"left": "1.0.0"}}"#)]
+#[case::items("acme.toml", "[acme]\n", json!({"acme": {"deps": ["{name}={version}"]}}), json!({"key": "acme.deps.*", "lines": "^(?P<name>[^=]+)=(?P<version>.+)$"}), "[acme]\ndeps = [\"left=1.0.0\"]\n")]
+#[case::line("acme.mod", "acme 1", json!("need {name} {version}"), json!({"lines": "^need (?P<name>\\S+) (?P<version>\\S+)$"}), "acme 1\nneed left 1.0.0\n")]
+fn s04_83_c_a_test_s_packages_are_declared_as_the_ecosystem_says(
+    #[case] file: &str,
+    #[case] start: &str,
+    #[case] add: Value,
+    #[case] read: Value,
+    #[case] own: &str,
+) {
+    let p = Project::new();
+    p.pack(&Pack::new("acme-packages").when(json!({"files": ["never.flag"]})).ecosystem(json!({
+        "ecosystems": {"acme": {"test_manifest": {"file": file, "start": start, "add": add}}},
+        "dependencies": [{"rank": 1, "ecosystem": "acme", "files": file, "read": read}],
+    })));
+    let changed = |head: Value| json!({"head": head, "files": {"a.txt": "MARK\n"}});
+    // the packages are at 2.0.0, but where the case declares one itself
+    let rule = |when: &str, cases: Value| json!({"when": {"dep": when}, "tests": {"deps": ["acme:left 2.0.0", "acme:right 2.0.0"], "match": cases}});
+    p.pack(&marked_with("started", rule("acme:left 2.0.0", json!([changed(json!({}))]))));
+    p.pack(&marked_with("kept", rule("acme:left 1.0.0", json!([changed(json!({file: own}))]))));
+    p.pack(&marked_with(
+        "added",
+        rule("acme:right 2.0.0", json!([changed(json!({file: own})), {"files": {"a.txt": "MARK\n", file: own}}])),
+    ));
+
+    p.pack_test(&["started/marker", "kept/marker", "added/marker"]).success();
+}
+
 /// 02.64 is one finding case of `pack test`; here, all four of an expectation and an outcome.
 #[test]
 fn s04_84_a_case_passes_by_its_expectation() {

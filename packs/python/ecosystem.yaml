@@ -49,6 +49,13 @@ ecosystems:
     # an example project's install, with Forge's uv and a Python that uv manages, the
     # version of uv's own `installer`: never a system one older than the case's packages need, nor
     # one newer than their wheels
+    test_manifest:
+      file: pyproject.toml
+      start: |
+        [project]
+        name = "forge-test"
+        version = "0"
+      add: {project: {dependencies: ["{name}=={version}"]}}
     test_install: [uv, sync, --quiet, --managed-python, --python, "3.12"]
 # each fact with its value when no signal holds
 facts:

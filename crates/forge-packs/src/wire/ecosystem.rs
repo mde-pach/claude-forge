@@ -5,7 +5,7 @@ use forge_core::template::Template;
 use indexmap::IndexMap;
 
 use crate::ids::ToolId;
-use crate::model::ecosystem::{Create, DeclareHole, OtherHole};
+use crate::model::ecosystem::{Create, DeclareHole, OtherHole, TestDeclaration};
 use crate::model::environment::{Environment, LaunchHole, Way};
 use crate::model::reading::PackageRead;
 use crate::model::role_config::Step;
@@ -41,7 +41,7 @@ pub(crate) struct EcosystemFile {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Ecosystem {
     /// The ecosystem code of the pack's `code:` (03.53), one name for every kind it has: `names`, `versions`,
-    /// `modules`, `probe`, `prepare`, `write-deps`.
+    /// `modules`, `probe`, `prepare`.
     pub(crate) code: Option<String>,
     /// What makes a range as this ecosystem writes it one of npm's, step by step; what is none then is unreadable, and
     /// satisfies every range.
@@ -51,6 +51,8 @@ pub(crate) struct Ecosystem {
     pub(crate) manager: Option<String>,
     /// The project's installed environment.
     pub(crate) environment: Option<Environment>,
+    /// How a rule test's project declares its packages (04.83).
+    pub(crate) test_manifest: Option<TestManifest>,
     /// The command installing the packages of a rule test's project into `environment.folder` (04.83); its first word is
     /// a tool, run as Forge pins it.
     #[schemars(length(min = 1))]
@@ -59,6 +61,18 @@ pub(crate) struct Ecosystem {
     pub(crate) create: Option<Create>,
     /// The modules a package is imported by, where they differ from its name.
     pub(crate) import_names: Option<IndexMap<String, Vec<String>>>,
+}
+
+/// How a rule test's project declares the packages of `tests.deps`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct TestManifest {
+    /// The manifest, at the project's root.
+    pub(crate) file: String,
+    /// Its text where the case writes none.
+    pub(crate) start: String,
+    /// What declares one package, `{name}` at `{version}`: a line at the file's end, or keys to set.
+    pub(crate) add: TestDeclaration,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

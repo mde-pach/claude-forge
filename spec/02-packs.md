@@ -215,7 +215,6 @@ code says (03.27).
 | `type-service` | the `code` of a tool's language server (chapter 06) | Answers type questions through a language server it opens with the engine's language client. |
 | `setup-action` | a setup step (chapter 05) | Performs a setup step. |
 | `sandbox-value` | a sandbox policy value (chapter 04) | Finds a machine value a sandbox setting needs. |
-| `write-deps` | an ecosystem's `code` (03.54) | Writes the manifest of a rule test's project declaring its `tests.deps` (04.83). |
 
 ### Item files (shape)
 

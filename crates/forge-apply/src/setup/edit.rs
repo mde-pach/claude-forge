@@ -1,8 +1,11 @@
-//! What `set` adds to a config file: only what it lacks (05.81).
+//! What `set` adds to a config file: only what it lacks (05.81); and the keys a rule test's manifest declares a package
+//! with (04.83).
 
 use forge_core::json_edit::JsonDoc;
 use forge_core::keypath::{Segments, text as shown};
+use forge_core::template::Template;
 use forge_core::{ini, toml_doc, yaml, yaml_edit};
+use forge_packs::model::ecosystem::{Added, AddedKeys, PackageHole, TestDeclaration, TestManifest};
 use forge_packs::model::setup::{SetValues, ValuePath};
 use forge_packs::model::values::DataFormat;
 use serde_json::{Map, Value};
@@ -42,6 +45,70 @@ fn with_value(
         // read only for a YAML file (05.92)
         ValuePath::Each { list, key } => return yaml_items(text, (list.as_str(), key.as_str()), value),
     };
+    with_key(format, before, key, value)
+}
+
+/// `text`, a rule test's manifest `to`, declaring the package `name` at `version`.
+pub fn with_package(to: &TestManifest, text: &str, package: (&str, &str)) -> Result<String, String> {
+    match &to.add {
+        TestDeclaration::Line(line) => {
+            let end = if text.is_empty() || text.ends_with('\n') { "" } else { "\n" };
+            Ok(format!("{text}{end}{}\n", filled(line, package)))
+        }
+        TestDeclaration::Keys(keys) => with_keys(to.format, text.to_owned(), (&Segments::default(), keys), package),
+    }
+}
+
+/// `text` with `keys`, each under the key `at`.
+fn with_keys(
+    format: DataFormat,
+    mut text: String,
+    (at, keys): (&Segments, &AddedKeys),
+    package: (&str, &str),
+) -> Result<String, String> {
+    let value = |v: &Template<PackageHole>| Value::String(filled(v, package));
+    for (key, added) in &keys.0 {
+        let key = at.child(&filled(key, package));
+        text = match added {
+            Added::Keys(keys) => with_keys(format, text, (&key, keys), package)?,
+            Added::Value(v) => with_key(format, Some(&text), &key, &value(v))?.unwrap_or(text),
+            Added::Item([item]) => with_item(format, &text, &key, &value(item))?,
+        };
+    }
+    Ok(text)
+}
+
+fn filled(text: &Template<PackageHole>, (name, version): (&str, &str)) -> String {
+    text.fill(|hole| match hole {
+        PackageHole::Name => name.into(),
+        PackageHole::Version => version.into(),
+    })
+}
+
+/// `before` with `item` at the end of the list at `key`, made where there is none.
+fn with_item(format: DataFormat, before: &str, key: &Segments, item: &Value) -> Result<String, String> {
+    match format {
+        DataFormat::Toml => {
+            let mut doc = before.parse::<DocumentMut>().map_err(|e| format!("it is not TOML: {}", e.message()))?;
+            let (last, table) = key.split_last().ok_or("the path names no key")?;
+            let at =
+                toml_doc::table_mut(doc.as_table_mut(), &table).ok_or_else(|| format!("{table} is not a table"))?;
+            let list = at.entry(last).or_insert(toml_edit::value(toml_edit::Array::new())).as_array_mut();
+            list.ok_or_else(|| format!("{key} is not a list"))?.extend(toml_doc::value_of(item));
+            Ok(toml_doc::rendered(&doc, before))
+        }
+        DataFormat::Json | DataFormat::Jsonc => {
+            let mut doc = JsonDoc::parse(Some(before)).map_err(|e| e.to_string())?;
+            doc.append(key, item).map_err(|e| e.to_string())?;
+            Ok(doc.text().to_owned())
+        }
+        _ => Err("only a TOML or a JSON file is given items of a list".to_owned()),
+    }
+}
+
+/// `before` with `value` at `key`; `None` when something is there.
+fn with_key(format: DataFormat, before: Option<&str>, key: &Segments, value: &Value) -> Result<Option<String>, String> {
+    let text = before.unwrap_or_default();
     let (last, table) = key.split_last().ok_or("the path names no key")?;
     match format {
         DataFormat::Toml => toml(text, (&table, last), value),

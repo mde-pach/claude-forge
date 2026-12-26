@@ -90,7 +90,7 @@
             "string",
             "null"
           ],
-          "description": "The ecosystem code of the pack's `code:` (03.53), one name for every kind it has: `names`, `versions`,\n`modules`, `probe`, `prepare`, `write-deps`."
+          "description": "The ecosystem code of the pack's `code:` (03.53), one name for every kind it has: `names`, `versions`,\n`modules`, `probe`, `prepare`."
         },
         "ranges": {
           "type": [
@@ -120,6 +120,17 @@
             }
           ],
           "description": "The project's installed environment."
+        },
+        "test_manifest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TestManifest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How a rule test's project declares its packages (04.83)."
         },
         "test_install": {
           "type": [
@@ -353,6 +364,72 @@
         "holds"
       ],
       "description": "An environment's activation (03.71): its root's `bin` first on `PATH` and `var` naming the root, for a root\nholding the file `holds`."
+    },
+    "TestManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The manifest, at the project's root."
+        },
+        "start": {
+          "type": "string",
+          "description": "Its text where the case writes none."
+        },
+        "add": {
+          "$ref": "#/$defs/TestDeclaration",
+          "description": "What declares one package, `{name}` at `{version}`: a line at the file's end, or keys to set."
+        }
+      },
+      "required": [
+        "file",
+        "start",
+        "add"
+      ],
+      "description": "How a rule test's project declares the packages of `tests.deps`."
+    },
+    "TestDeclaration": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "A line, at the end of the text."
+        },
+        {
+          "$ref": "#/$defs/AddedKeys",
+          "description": "Keys to set."
+        }
+      ],
+      "description": "What declares a package in a rule test's manifest, with its `{name}` and its `{version}`."
+    },
+    "AddedKeys": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Added"
+      },
+      "description": "Keys, whose names may hold `{name}`, and what each takes."
+    },
+    "Added": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "The value it is set to."
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 1,
+          "description": "An item added to its list."
+        },
+        {
+          "$ref": "#/$defs/AddedKeys",
+          "description": "Keys in it."
+        }
+      ],
+      "description": "What a key takes."
     },
     "Create": {
       "type": "object",

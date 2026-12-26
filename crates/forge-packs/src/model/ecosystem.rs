@@ -44,8 +44,8 @@ pub struct Ecosystem {
     pub prepare: Option<CodeRef<kind::Prepare>>,
     /// Its code turning the path a way found into the environment's root and values (03.69).
     pub probe: Option<CodeRef<kind::Probe>>,
-    /// Its code writing the manifest that declares a rule test project's packages (`tests.deps`, 04.83).
-    pub write_deps: Option<CodeRef<kind::WriteDeps>>,
+    /// How a rule test's project declares its packages (`tests.deps`, 04.83).
+    pub test_manifest: Option<TestManifest>,
 }
 
 /// How an ecosystem writes package names, versions and ranges.
@@ -59,7 +59,63 @@ pub struct Notation {
     pub ranges: Vec<Step>,
 }
 
+/// How a rule test's project declares its packages (`tests.deps`, 04.83).
+#[derive(Debug, Clone)]
+pub struct TestManifest {
+    /// The manifest, at the project's root.
+    pub file: String,
+    /// How it parses, by its name (03.59); a text where a line is added.
+    pub format: DataFormat,
+    /// Its text where the case writes none.
+    pub start: String,
+    /// What declares one package: a line at the file's end, or keys.
+    pub add: TestDeclaration,
+}
+
+/// What declares a package in a rule test's manifest, with its `{name}` and its `{version}`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(untagged, expecting = "a line, or keys with what each takes: a text, or a list of one item to add to it")]
+pub enum TestDeclaration {
+    /// A line, at the end of the text.
+    Line(Template<PackageHole>),
+    /// Keys to set.
+    Keys(AddedKeys),
+}
+
+/// Keys, whose names may hold `{name}`, and what each takes.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(try_from = "BTreeMap<String, Added>")]
+pub struct AddedKeys(#[schemars(with = "BTreeMap<String, Added>")] pub Vec<(Template<PackageHole>, Added)>);
+
+/// What a key takes.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Added {
+    /// The value it is set to.
+    Value(Template<PackageHole>),
+    /// An item added to its list.
+    Item([Template<PackageHole>; 1]),
+    /// Keys in it.
+    Keys(AddedKeys),
+}
+
+impl TryFrom<BTreeMap<String, Added>> for AddedKeys {
+    type Error = serde_json::Error;
+
+    fn try_from(keys: BTreeMap<String, Added>) -> Result<AddedKeys, serde_json::Error> {
+        let key = |(name, added)| Ok((serde_json::from_value(serde_json::Value::String(name))?, added));
+        keys.into_iter().map(key).collect::<Result<_, _>>().map(AddedKeys)
+    }
+}
+
 holes! {
+    /// What declares a package in a rule test's manifest names.
+    PackageHole {
+        /// Its name.
+        Name,
+        /// Its version, exact.
+        Version,
+    }
     /// What the initializer package of a bare name names.
     NameHole {
         /// The name.

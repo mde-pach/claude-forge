@@ -5,8 +5,8 @@ forge-core's parsers). `register(&mut Registry)` registers everything; each modu
 
 | Module | Pack | Code |
 |---|---|---|
-| `python` | `packs/python` | form `python-classifiers`; type service `ty`; the ecosystem `pypi`'s code `python`: names, versions, modules, probe, prepare, write-deps (`python::pyproject_deps`) |
-| `typescript` | `packs/typescript` | form `pnpm-lock`; type service `typescript` (tsserver and TypeScript 7's language server); the ecosystem `npm`'s code `npm`: write-deps (`typescript::package_json_deps`) |
+| `python` | `packs/python` | form `python-classifiers`; type service `ty`; the ecosystem `pypi`'s code `python`: names, versions, modules, probe, prepare |
+| `typescript` | `packs/typescript` | form `pnpm-lock`; type service `typescript` (tsserver and TypeScript 7's language server) |
 | `docker` | `packs/docker` | sandbox value `docker-socket` (data `sandbox-values`, schema registered) |
 
 The type services drive their servers through forge-sdk's `LanguageClients` port. Both run on one
