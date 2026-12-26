@@ -2,5 +2,6 @@ description: Magento 2 and Adobe Commerce stores.
 when:
   any:
     - files: [bin/magento, app/etc/config.php]
-    - files: [composer.json]
-      content: '"magento/(product-community-edition|product-enterprise-edition|magento2-base|framework)"\s*:'
+    - dep:
+        [composer:magento/product-community-edition, composer:magento/product-enterprise-edition,
+         composer:magento/magento2-base, composer:magento/framework]
