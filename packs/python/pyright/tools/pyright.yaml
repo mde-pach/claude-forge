@@ -1,4 +1,5 @@
-# Pyright: the project's npm package, else Forge's pin, which also serves a project that installs PyPI's `pyright`.
+# Pyright: the project's npm package, else Forge's pin, also where a project installs PyPI's `pyright`, a wrapper that
+# downloads npm's.
 #
 # - Exit 0 is no error (warnings alone leave 0), 1 errors, 2 a crash, 3 a config it cannot read (it then checks with its
 #   defaults and prints a report all the same: not read), 4 a command line it refuses (verified 1.1.414).
