@@ -210,11 +210,9 @@ impl Doing<'_, '_> {
                     self.put(file, text.clone())?;
                 }
             }
-            SetupStep::Operation { creates: Some(c), .. } if self.overlay.exists(&at(c)?) => {}
-            SetupStep::Operation { tool, op, creates } => {
-                let creates = creates.as_deref().map(at).transpose()?;
+            SetupStep::Operation { tool, op } => {
                 let (unit, failed) = (unit.to_owned(), self.failed.to_owned());
-                self.runs.push(Run::Command(Command { unit, tool: tool.clone(), op: op.clone(), creates, failed }));
+                self.runs.push(Run::Command(Command { unit, tool: tool.clone(), op: op.clone(), failed }));
             }
             SetupStep::Delete(path) => self.delete(at(path)?)?,
             SetupStep::Extension { code, value } => match self.runner.extension(setup, code, unit, value) {

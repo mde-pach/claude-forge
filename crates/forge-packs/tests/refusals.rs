@@ -1755,7 +1755,6 @@ fn s05_67_a_setups_text(#[case] field: &str, #[case] value: Value, #[case] point
 #[case::run_no_operation(json!({"run": "uv/no-such-op"}), "/run", "uv has no operation no-such-op")]
 #[case::run_no_code(json!({"run": "forge/no-such-code"}), "/run", "no setup-action code entry no-such-code")]
 #[case::with_a_tool(json!({"run": "uv/lock", "with": 1}), "/with", "`forge/<name>`")]
-#[case::creates_alone(json!({"delete": "a.txt", "creates": "b.txt"}), "", "\"run\" is a required property")]
 #[case::from_alone(json!({"delete": "a.txt", "from": "b.txt"}), "", "\"create\" is a required property")]
 fn s05_110_a_setup_action_that_cannot_be_read(#[case] mut action: Value, #[case] at: &str, #[case] says: &str) {
     action["what"] = json!("do it");

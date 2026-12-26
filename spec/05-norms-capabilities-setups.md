@@ -413,11 +413,11 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   `from` gives (a `.gitignore`, a `package.json` would act on the pack it lies in), only when no file exists at the
   created file's path in the unit; without such a text it is refused at load. A `setup-action` extension is given
   the texts beside its `setup.yaml`, and writes them on the same terms.
-- **05.86** `run: <tool>/<operation>` runs a tool operation (chapter 06); with `creates:`, it has nothing to do when
-  that file exists, and a proposal whose file appears before it is accepted is made again (10.95).
+- **05.86** `run: <tool>/<operation>` runs a tool operation (chapter 06). One that makes a file says in its `when` that
+  the file is not there: `{not: {files: [uv.lock], on_disk: true}}`, `on_disk` so that one git ignores counts.
 - **05.111** `run: forge/<name>` runs the pack's own code: a `setup-action` extension bound in a pack's `code:`
-  (chapter 02), given the value of `with`, whose shape is the extension's. `with` beside a tool's operation, `creates`
-  beside `forge/<name>`, and either without `run`, are refused at load.
+  (chapter 02), given the value of `with`, whose shape is the extension's. `with` beside a tool's operation, or
+  without `run`, is refused at load.
 - **05.87** An include setup is open in a unit where Forge writes Forge's layer for a tool and
   the project's config of that tool there does not include it; accepted, it adds the tool's include
   with the tool's config dialect, or creates the tool's config holding only the include where the unit
@@ -585,5 +585,5 @@ Action keys:
 | `lines` | `{file, each?, header?, add, unless?}` | Adds the lines a text file lacks, under the header: `file`, `add` and `unless` one or a list; `each: "@<role>"` once for each file of the role (05.93). |
 | `add` | `<tool>` or `<ecosystem>:<name> <versions>` | The tool's package, or that package, which the setup waits for until the project declares it (05.82, 05.83). |
 | `create` | path | Creates the file with the text at the same path beside `setup.yaml`, or at the path `from` gives (05.85). |
-| `run` | `<tool>/<operation>` or `forge/<name>` | Runs a tool operation, with `creates: <path>` only where that file is not (05.86); or the pack's own code, given `with` (05.111). |
+| `run` | `<tool>/<operation>` or `forge/<name>` | Runs a tool operation (05.86); or the pack's own code, given `with` (05.111). |
 | `delete` | path | Deletes the file, after what the actions before it do (05.74). |

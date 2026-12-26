@@ -57,7 +57,7 @@ action key:
 | `lines` | The lines a text file lacks (`.gitattributes`, `.dockerignore`), under a header. |
 | `add` | A package the project adds to its dependencies: a tool's (`ruff`, at the oldest release its file drives) or a named one (`pypi:django-stubs >=5`). |
 | `create` | A file, with the text at the same path beside `setup.yaml`, or at the path `from` gives (a `.gitignore` there would act on the pack); only where none exists. |
-| `run` | A tool's operation (`uv/lock`), with `creates: <file>` only where that file is not there; or a pack extension of kind `setup-action` (`forge/<name>`), given `with`. |
+| `run` | A tool's operation (`uv/lock`); one that makes a file says where it is not there in the action's `when` (`not: {files: [uv.lock], on_disk: true}`). Or a pack extension of kind `setup-action` (`forge/<name>`), given `with`. |
 | `delete` | Deletes a file, after what the actions before it do. |
 
 **`set`** reads and writes TOML, JSON, YAML, INI and `key=value` files, whose name says which they are (the

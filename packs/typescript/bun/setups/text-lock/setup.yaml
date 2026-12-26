@@ -9,9 +9,9 @@ when:
   files: [bun.lockb]
   not:
     files: [bun.lock]
+    on_disk: true
 actions:
   - run: bun/text-lock
-    creates: bun.lock
     what: replace bun.lockb with the text bun.lock (`bun install --save-text-lockfile --frozen-lockfile --lockfile-only`, then delete bun.lockb)
     why: reviews and merges then read the lock file
     failed: bring bun.lockb in line with package.json (bun install), then run it yourself

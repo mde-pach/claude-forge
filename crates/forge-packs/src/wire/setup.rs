@@ -43,7 +43,7 @@ pub(crate) struct SetupFile {
         {"required": ["set"]}, {"required": ["lines"]}, {"required": ["add"]}, {"required": ["create"]},
         {"required": ["run"]}, {"required": ["delete"]}
     ],
-    "dependentRequired" = {"creates": ["run"], "with": ["run"], "from": ["create"]}
+    "dependentRequired" = {"with": ["run"], "from": ["create"]}
 ))]
 pub(crate) struct Action {
     /// The name later actions (`after`) and `settings` rules (`new_file_gets`) know it by.
@@ -76,8 +76,6 @@ pub(crate) struct Action {
     pub(crate) from: Option<String>,
     /// A tool's operation (`uv/lock`), or the pack's own code (`forge/<name>`).
     pub(crate) run: Option<Call>,
-    /// Beside a tool's operation: the file it makes; with it there, it does not run.
-    pub(crate) creates: Option<String>,
     /// Beside `run: forge/<name>`: what it is given.
     pub(crate) with: Option<Value>,
     /// A file to delete.
