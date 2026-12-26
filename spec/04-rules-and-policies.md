@@ -465,13 +465,14 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.96** An entry on files covers a call by what the call does to the files it names (09 "What a call does").
   `read` covers a call that reads a matching file: Read, and Grep and Glob on the path they search, a file a command
   is redirected from; a `deny` covers a change of it too. `edit` covers a call that changes one: every tool that
-  edits a file, a file a command is redirected to or that its model says it writes (06 Formats, `<output>`:
-  `cp x F`, `curl -o F`), not the name a file takes in a directory it is put in. `write` covers a call that writes the whole file, which Claude
+  edits a file, a file a command is redirected to or that its model says it writes (06 Formats, `<output>` and `writes`:
+  `cp x F`, `curl -o F`, `tee F`, `sed -i s/a/b/ F`), not the name a file takes in a directory it is put in. `write` covers a call that writes the whole file, which Claude
   Code's own rules do not tell apart: Write, a redirection by `>`. `NotebookEdit(…)` covers its own tool. Any other file a
   command names as a word is an entry on that command's to judge. A path matches as written or once its symbolic links are
   followed. A rule without a path covers every such call (`Grep` and `Glob` alone: their own tool). Paths are
   gitignore-style (`*`, `?` stop at `/`, `**` crosses), `~/…` under home, `//…` absolute, `**/…` at any depth, anything
-  else relative to the project root. A rule that is neither `Tool` nor `Tool(specifier)`, or whose path pattern does not
+  else relative to the project root; `@<role>`, the project's files of a role, one that is loaded and not with
+  `via: settings`, since Claude Code knows no role: both are refused at load. A rule that is neither `Tool` nor `Tool(specifier)`, or whose path pattern does not
   compile, is refused at load.
 - **04.97** A tool server's calls are matched on the paths its `path_inputs` name (a path or a list of them; a
   relative one is from the project's root, where the server runs, wherever the session's shell is), for every server a

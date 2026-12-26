@@ -60,8 +60,14 @@ fn check(judges: &Judges, file: &FileRef, ctx: &mut Ctx<'_>) {
     }
     for decision in [Decision::Deny, Decision::Ask] {
         for entry in judges.entries(decision) {
-            if let Entry::Run(run) = entry {
-                decider(run, decision, file, ctx);
+            match entry {
+                Entry::Run(run) => decider(run, decision, file, ctx),
+                Entry::Calls(calls) => {
+                    for (at, role) in calls.roles.iter().filter(|(_, role)| !ctx.names.roles.contains(role)) {
+                        ctx.issues.error(file, at, format!("no role {role} is loaded"));
+                    }
+                }
+                Entry::Command(_) => {}
             }
         }
     }

@@ -1288,13 +1288,13 @@ reads the files it names, but for those an `<output>` names, or with a `writes` 
 | `<elsewhere>`, `elsewhere` | It aims the command at another environment than the project's (`pip --target`, `npm -g`). |
 | `inline-program` | The program is given inline, not in a file (`python -c`). |
 | `no-op` | The command does nothing (`--dry-run`, `command -v`). |
-| `writes` | A reading command writes (`sed -i`). |
+| `writes` | It changes the files its operands name (`sed -i`). |
 | `locked` | It takes the lock as it is (`--frozen-lockfile`). |
 | `stdin` | An interpreter reads its program from its input (`sh -s`). |
 | `<command>... (;\|+)` | The words after it, up to one of those in the parentheses, are a command it runs (`find -exec`). |
 
 **Operands.** `<value>` (a word that says nothing more; the only one followed by any other), `<command>` (from here on,
-another command), `<program>` (a file to run; a path there is a local one), `<path>...` (files), `<output>` (the file it
-writes; after `<path>...`, the last of several, or each other's name below it when it is a directory, `cp a b`, not read
+another command), `<program>` (a file to run; a path there is a local one; a `<path>...` may follow), `<path>...` (files),
+`<output>` (the files it writes, `tee a b`; after `<path>...`, the last of several, or each other's name below it when it is a directory, `cp a b`, not read
 when an `<output>` option names it; after a text, the word starting with it, `of=<output>`), `<shell>...` (a command
 line, its words joined: `eval`).

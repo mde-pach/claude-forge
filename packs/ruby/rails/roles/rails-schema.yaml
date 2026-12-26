@@ -1,5 +1,0 @@
-description: Rails' schema dumps, written by db:migrate
-# db/schema.rb and db/structure.sql are the primary database's, db/<name>_… another's
-# (guides.rubyonrails.org/active_record_multiple_databases.html)
-files: ["db/schema.rb", "db/*_schema.rb", "db/structure.sql", "db/*_structure.sql"]
-part_of: [generated-sources]

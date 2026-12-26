@@ -3,13 +3,14 @@
 //! - The tool: `Read`, `Edit` and `Write` cover what a call does to a file; any other file tool covers itself;
 //!   `mcp__<server>` covers that server's tools; any other name covers itself.
 //! - A file tool's specifier is a path pattern, gitignore-style: `*` and `?` stop at `/`, `**` crosses directories
-//!   ([`PathStart`] says where it starts).
+//!   ([`PathStart`] says where it starts); `@role`, which only Forge's hook knows, is the files of a role.
 //! - Any other tool's `<words>:*` is a prefix: a command starting with these words.
 //! - Any other specifier is matched as written.
 
 use std::fmt;
 
 use forge_core::glob::{Dialect, Glob, GlobError};
+use forge_core::ids::RoleName;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
@@ -81,6 +82,8 @@ pub enum Spec {
     Any,
     /// A file tool's path pattern; wildcards reach hidden segments.
     Path(PathStart, Glob),
+    /// A file tool's `@<role>`: the files of the role.
+    Role(RoleName),
     /// `<words>:*`: what starts with these words.
     Prefix(Vec<String>),
     /// Anything else, as written.
@@ -104,6 +107,9 @@ pub enum PermissionError {
         /// Why.
         source: GlobError,
     },
+    /// It names no role a pack could have.
+    #[error("{0:?}: {1}")]
+    Role(String, String),
 }
 
 /// One permission rule, read. Its text, as Claude Code's settings take it, is its `Display`; two are equal when they
@@ -126,6 +132,9 @@ impl PermissionRule {
             (_, None) => Spec::Any,
             (RuleTool::File(FileTool::Grep | FileTool::Glob), Some(s)) => {
                 return Err(PermissionError::Search(rule.to_owned(), s.to_owned()));
+            }
+            (RuleTool::File(_), Some(s)) if s.starts_with('@') => {
+                Spec::Role(s[1..].parse().map_err(|e| PermissionError::Role(rule.to_owned(), format!("{e}")))?)
             }
             (RuleTool::File(_), Some(s)) => {
                 path(s).map_err(|source| PermissionError::Path { rule: rule.to_owned(), source })?

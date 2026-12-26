@@ -26,7 +26,7 @@ pub(crate) fn covers(rule: &PermissionRule, decision: Decision, call: &ToolCall<
                 Spec::Any => true,
                 Spec::Prefix(words) => starts_with(line, words),
                 Spec::Exact(s) => line.text.trim() == s,
-                Spec::Path(..) => false,
+                Spec::Path(..) | Spec::Role(_) => false,
             };
     }
     let arg = if let Deed::Other(arg) = call.act.deed { arg } else { None };
@@ -36,7 +36,7 @@ pub(crate) fn covers(rule: &PermissionRule, decision: Decision, call: &ToolCall<
             Spec::Any => true,
             Spec::Exact(s) => arg == Some(s.as_str()),
             Spec::Prefix(words) => arg.is_some_and(|a| a.split_whitespace().take(words.len()).eq(words)),
-            Spec::Path(..) => false,
+            Spec::Path(..) | Spec::Role(_) => false,
         }
 }
 
@@ -59,6 +59,10 @@ fn covers_file(tool: FileTool, spec: &Spec, decision: Decision, act: &Act<'_>, c
     match spec {
         Spec::Any => act.touches().into_iter().any(does),
         Spec::Path(start, glob) => act.files.iter().any(|file| there(file, *start, glob)),
+        Spec::Role(role) => act.files.iter().any(|file| {
+            let holds = |p: &Path| p.strip_prefix(ctx.root).is_ok_and(|rel| ctx.world.has_role(&text(rel), role));
+            file.named == Named::File && does(file.touch) && file.places.iter().any(|p| holds(p))
+        }),
         Spec::Prefix(_) | Spec::Exact(_) => false,
     }
 }
@@ -73,8 +77,12 @@ fn starts_with(line: &Line, words: &[String]) -> bool {
     })
 }
 
+/// `path` as a pattern reads it.
+fn text(path: &Path) -> String {
+    path.to_string_lossy().replace('\\', "/")
+}
+
 fn path_matches(start: PathStart, glob: &Glob, abs: &Path, ctx: &Context<'_>) -> bool {
-    let text = |p: &Path| p.to_string_lossy().replace('\\', "/");
     let rel = abs.strip_prefix(ctx.root).ok().map(text);
     let abs_s = text(abs);
     let abs_s = abs_s.trim_start_matches('/');

@@ -733,6 +733,8 @@ fn s04_133_a_name_is_lowercase() {
 #[rstest]
 #[case::unclosed(json!({"tool": "Grep(docs/**"}), "/deny/tool", "is no permission rule: write Tool or Tool(specifier) (04.96)")]
 #[case::a_glob_that_does_not_compile(json!({"read": ["a", "docs/[a"]}), "/deny/read/1", "docs/[a")]
+#[case::no_role(json!({"edit": ["a", "@no-such-role"]}), "/deny/edit/1", "no role no-such-role")]
+#[case::a_role_of_forge_in_the_settings(json!({"edit": "@lockfiles", "via": "settings"}), "/deny/edit", "Claude Code knows no role")]
 fn s04_96_a_malformed_tool_or_path_is_refused(#[case] entry: Value, #[case] pointer: &str, #[case] says: &str) {
     let p = Load::new();
     p.pack(&Pack::new("acme").policy(

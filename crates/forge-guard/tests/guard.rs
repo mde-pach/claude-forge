@@ -124,6 +124,37 @@ fn judged(pack: &Pack, line: &str, reason: Option<&str>) {
     assert_eq!(got.as_deref(), reason, "{line:?}");
 }
 
+/// What an entry on editing sees of a command that changes files in place: those its model says, whatever the options
+/// are written like, never its program's text.
+#[rstest]
+#[case::sed("sed -i 's/a/b/' app.lock", true)]
+#[case::sed_two_files("sed -i 's/a/b/' x.txt app.lock", true)]
+#[case::sed_with_an_expression("sed -i -e 's/a/b/' app.lock", true)]
+#[case::sed_of_bsd("sed -i '' 's/a/b/' app.lock", true)]
+#[case::sed_suffix("sed -Ei.bak 's/a/b/' app.lock", true)]
+#[case::sed_from_a_directory("cd sub && sed --in-place 's/a/b/' app.lock", true)]
+#[case::sed_that_prints("sed 's/a/b/' app.lock", false)]
+#[case::sed_whose_program_names_it("sed -i 's/a/app.lock' x.txt", false)]
+#[case::sed_of_bsd_whose_program_names_it("sed -i '' 's/a/app.lock' x.txt", false)]
+#[case::perl("perl -pi -e 's/a/b/' app.lock", true)]
+#[case::perl_suffix("perl -pi.bak -e 's/a/b/' app.lock", true)]
+#[case::perl_that_prints("perl -pe 's/a/b/' app.lock", false)]
+#[case::perl_script("perl -i fix.pl app.lock", true)]
+#[case::ruby("ruby -pi -e 'gsub(/a/, %q(b))' app.lock", true)]
+#[case::tee("echo x | tee app.lock", true)]
+#[case::tee_several("echo x | tee -a x.txt app.lock", true)]
+#[case::truncate("truncate -s 0 app.lock", true)]
+#[case::truncate_like("truncate -r app.lock x.txt", false)]
+#[case::one_operand_that_is_read("cp app.lock", false)]
+fn s04_96_an_edit_is_every_file_a_commands_model_says_it_changes(#[case] line: &str, #[case] denied: bool) {
+    let policy = json!({
+        "description": "The lock is generated.",
+        "deny": {"edit": "**/app.lock"},
+        "tests": {"match": ["Edit(app.lock)"], "no_match": ["Read(app.lock)"]},
+    });
+    judged(&acme("lock", policy), line, denied.then_some("The lock is generated."));
+}
+
 #[rstest]
 #[case::bare("deploy prod", true)]
 #[case::assigned("X=1 deploy prod", true)]

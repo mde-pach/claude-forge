@@ -11,10 +11,10 @@ use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
 use super::command_pattern::{CommandFields, CommandMatcher};
-use super::permission::{Decision, FileTool, PermissionRule, RuleTool};
+use super::permission::{Decision, FileTool, PermissionRule, RuleTool, Spec};
 use super::values::FilePatterns;
 use crate::fields::{OneOrMany, part, refused_at};
-use crate::ids::FactName;
+use crate::ids::{FactName, RoleName};
 use crate::issues::ptr;
 use forge_core::duration;
 
@@ -85,6 +85,8 @@ pub struct Calls {
     pub rules: Vec<PermissionRule>,
     /// Whether Claude Code is given them in its settings, and decides them itself.
     pub settings: bool,
+    /// The roles they name, each with where it is written in the policy file.
+    pub(crate) roles: Vec<(String, RoleName)>,
 }
 
 /// Commands an engine decider judges (04.111).
@@ -288,7 +290,7 @@ impl<'de, T: DeserializeOwned> Deserialize<'de> for Written<T> {
 struct EntryFile {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
     command: CommandFields,
-    /// Reading one of these files, with any tool or command: `**/.env`, `~/.netrc`.
+    /// Reading one of these files, with any tool or command: `**/.env`, `~/.netrc`, `@role`.
     read: Option<OneOrMany<String>>,
     /// Changing one of these files.
     edit: Option<OneOrMany<String>>,
@@ -495,15 +497,21 @@ impl EntryFile {
     /// The calls told by `read`, `edit`, `write` or `tool`.
     fn calls(&self, at: &str) -> Result<Calls, String> {
         let settings = self.via.is_some();
-        let mut rules = Vec::new();
+        let (mut rules, mut roles) = (Vec::new(), Vec::new());
         for (key, tool, paths) in [
             ("read", FileTool::Read, &self.read),
             ("edit", FileTool::Edit, &self.edit),
             ("write", FileTool::Write, &self.write),
         ] {
             for (at, path) in paths.iter().flat_map(|p| placed(p, &ptr(at, key))) {
-                let rule = PermissionRule::parse(&format!("{tool}({path})"));
-                rules.push(rule.map_err(|e| refused_at(&at, e))?);
+                let rule = PermissionRule::parse(&format!("{tool}({path})")).map_err(|e| refused_at(&at, e))?;
+                if let Spec::Role(role) = rule.spec() {
+                    if settings {
+                        return Err(refused_at(&at, "Claude Code knows no role: write its paths (04.96)"));
+                    }
+                    roles.push((at, role.clone()));
+                }
+                rules.push(rule);
             }
         }
         for (at, tool) in self.tool.iter().flat_map(|t| placed(t, &ptr(at, "tool"))) {
@@ -525,7 +533,7 @@ impl EntryFile {
         if rules.is_empty() {
             Err(refused_at(at, "no file and no tool is given"))
         } else {
-            Ok(Calls { rules, settings })
+            Ok(Calls { rules, settings, roles })
         }
     }
 }

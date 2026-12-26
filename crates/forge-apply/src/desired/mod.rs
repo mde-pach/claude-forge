@@ -282,7 +282,7 @@ impl Builder<'_, '_, '_, '_> {
             };
             for decision in [Decision::Deny, Decision::Ask] {
                 for entry in p.policy.judges.entries(decision) {
-                    let guard::Entry::Calls(guard::Calls { rules, settings: true }) = entry else { continue };
+                    let guard::Entry::Calls(guard::Calls { rules, settings: true, .. }) = entry else { continue };
                     for rule in rules {
                         let list = Segments::new(["permissions", <&str>::from(decision)]);
                         self.entry(target.clone(), list, one(rule));

@@ -1,0 +1,5 @@
+description: Rails' db/structure.sql, written by db:migrate
+# db/structure.sql is the primary database's, db/<name>_structure.sql another's
+# (guides.rubyonrails.org/active_record_multiple_databases.html)
+files: ["**/db/structure.sql", "**/db/*_structure.sql"]
+part_of: [generated-sources]

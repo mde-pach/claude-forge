@@ -90,7 +90,7 @@ pub enum OptionKind {
     Elsewhere,
     /// Makes the command do nothing.
     NoOp,
-    /// Makes a reading command write.
+    /// Makes the command change the files its operands name.
     Writes,
     /// Takes the lock as it is.
     Locked,
@@ -134,7 +134,7 @@ const KINDS: [Notation; 20] = [
     takes("<elsewhere>", OptionKind::Elsewhere, "Takes another place than the project's environment (`pip --target`)."),
     alone("elsewhere", OptionKind::Elsewhere, "Aims it at another environment than the project's (`npm -g`)."),
     alone("no-op", OptionKind::NoOp, "Makes the command do nothing (`--dry-run`, `command -v`)."),
-    alone("writes", OptionKind::Writes, "Makes a reading command write (`sed -i`)."),
+    alone("writes", OptionKind::Writes, "Makes it change the files its operands name (`sed -i`)."),
     alone("locked", OptionKind::Locked, "Takes the lock as it is (`--frozen-lockfile`)."),
     alone("stdin", OptionKind::Stdin, "Makes an interpreter read its program from stdin (`sh -s`)."),
 ];
@@ -245,7 +245,7 @@ enum Operand {
     Program,
     /// `<path>...`: files.
     Paths,
-    /// `<output>`: a file the command writes, after this text (`of=<output>`).
+    /// `<output>`: the files the command writes, after this text (`of=<output>`).
     Output(String),
     /// `<shell>...`: a command line, its words joined.
     Shell,
@@ -286,12 +286,14 @@ impl TryFrom<Vec<Operand>> for Operands {
         let follows = |pair: &[Operand]| match pair {
             [Operand::Value, _] => true,
             [Operand::Paths, Operand::Output(before)] => before.is_empty(),
+            [Operand::Program, Operand::Paths] => true,
             _ => false,
         };
         match operands.windows(2).position(|pair| !follows(pair)) {
             Some(i) => Err(refused_at(
                 &ptr("", i + 1),
-                "nothing is read here: only <value> has an operand after it, and <path>... an <output>",
+                "nothing is read here: only <value> has an operand after it, <program> a <path>..., and <path>... an \
+                 <output>",
             )),
             None => Ok(Operands(operands)),
         }
@@ -319,7 +321,12 @@ impl Operands {
         self.0.first() == Some(&Operand::Shell)
     }
 
-    /// The text before the file they write; empty: the last of several is that file.
+    /// Whether files are among them.
+    pub fn paths(&self) -> bool {
+        self.0.contains(&Operand::Paths)
+    }
+
+    /// The text before a file they write; empty: the word is the file, after `<path>...` the last of several.
     pub fn output(&self) -> Option<&str> {
         self.0.iter().find_map(|o| if let Operand::Output(before) = o { Some(before.as_str()) } else { None })
     }
