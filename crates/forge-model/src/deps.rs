@@ -56,8 +56,6 @@ pub struct Dependency {
     pub version: DepVersion,
     /// The range the manifest declares, while no lock resolves it (06.158).
     pub declared: Option<VersionRange>,
-    /// The manifest that declares it (repository path).
-    pub file: String,
 }
 
 /// A unit's dependencies, by ecosystem and by named source.
@@ -129,7 +127,6 @@ impl DepReader<'_> {
             written: d.written,
             declared: d.range.clone(),
             version: d.version,
-            file: file.to_owned(),
         };
         entries.into_iter().map(|d| (d.name.clone(), dep(d))).collect()
     }

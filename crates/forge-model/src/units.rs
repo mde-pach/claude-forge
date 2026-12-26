@@ -176,7 +176,7 @@ impl Units {
 fn unit_dirs(eco: &EcosystemIndex, files: &RepoFiles) -> Result<Vec<(String, Option<String>)>, FactsError> {
     let members = &eco.workspace_members;
     let (manifests, candidates) = candidates(eco, files);
-    let mut roots: BTreeMap<String, Option<Declared>> = BTreeMap::new();
+    let mut roots: BTreeMap<String, Option<Globs>> = BTreeMap::new();
     roots.insert(String::new(), declared(members, files, "")?);
     let mut found: Vec<(String, Option<String>)> = Vec::new();
     for dir in candidates {
@@ -186,7 +186,7 @@ fn unit_dirs(eco: &EcosystemIndex, files: &RepoFiles) -> Result<Vec<(String, Opt
         // A declared directory without a manifest is a member only where no member above it was found.
         let inside_member = || found.iter().any(|(d, r)| r.is_some() && under(d, dir));
         match &roots[&root] {
-            Some(decl) if decl.names(below) && (manifest || !inside_member()) => {
+            Some(decl) if decl.is_match(below) && (manifest || !inside_member()) => {
                 found.push((dir.to_owned(), Some(root)));
             }
             Some(_) => {}
@@ -227,21 +227,9 @@ fn is_safe(dir: &str) -> bool {
         && dir.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'@' | b'+' | b'/' | b'-'))
 }
 
-/// A project root's declared packages: globs of directories relative to it, `!` (or an `exclude` key's) entries
-/// removing, by the one list rule.
-#[derive(Debug)]
-struct Declared {
-    members: Globs,
-}
-
-impl Declared {
-    fn names(&self, dir: &str) -> bool {
-        self.members.is_match(dir)
-    }
-}
-
-/// The workspace `base` declares, if it declares one.
-fn declared(members: &[Members], files: &RepoFiles, base: &str) -> Result<Option<Declared>, FactsError> {
+/// The packages the project root `base` declares, if it declares any: globs of directories relative to it, `!` (or an
+/// `exclude` key's) entries removing, by the one list rule.
+fn declared(members: &[Members], files: &RepoFiles, base: &str) -> Result<Option<Globs>, FactsError> {
     let mut entries = Vec::new();
     let clean = |g: &str| g.trim_start_matches("./").trim_end_matches('/').to_owned();
     for m in members {
@@ -269,7 +257,7 @@ fn declared(members: &[Members], files: &RepoFiles, base: &str) -> Result<Option
         named.iter_mut().for_each(|p| p.glob = p.glob.anchored(base));
     }
     files.asked_dirs(&named);
-    Ok(Some(Declared { members }))
+    Ok(Some(members))
 }
 
 /// Where something applies (spec 03.3): every unit (it holds in the root unit, or is placed everywhere), or some

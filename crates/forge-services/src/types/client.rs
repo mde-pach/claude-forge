@@ -13,6 +13,7 @@ use serde_json::Value;
 
 use super::config::TypesConfig;
 use super::{Addressed, Failure, Request, Response, Status};
+use crate::child::Framing;
 use crate::error::{CallError, ServiceError};
 use crate::policy::Waits;
 use crate::server::Fingerprint;
@@ -117,21 +118,23 @@ impl TypesClient {
         }
     }
 
+    fn status(answer: Response) -> Result<Status, TypesError> {
+        answer.status.ok_or_else(|| CallError::Unreadable("no status".to_owned()).into())
+    }
+
     /// The unit run with `config`, the configuration its starter prepared (06.124); its status.
     pub fn load(&self, config: &TypesConfig) -> Result<Status, TypesError> {
-        let r = self.checked(&Request::Load { config: Box::new(config.clone()) })?;
-        r.status.ok_or_else(|| CallError::Unreadable("no status".to_owned()).into())
+        Self::status(self.checked(&Request::Load { config: Box::new(config.clone()) })?)
     }
 
     /// The unit's status; a unit the service has not loaded has no fingerprint and no servers.
     pub fn ping(&self) -> Result<Status, TypesError> {
-        self.checked(&Request::Ping)?.status.ok_or_else(|| CallError::Unreadable("no status".to_owned()).into())
+        Self::status(self.checked(&Request::Ping)?)
     }
 
     /// Registers a session.
     pub fn register(&self, session: &str) -> Result<Status, TypesError> {
-        let r = self.checked(&Request::Register { session: session.to_owned(), held: false })?;
-        r.status.ok_or_else(|| CallError::Unreadable("no status".to_owned()).into())
+        Self::status(self.checked(&Request::Register { session: session.to_owned(), held: false })?)
     }
 
     /// Registers a session for as long as the returned connection lives (06.126): dropping it, or the process
@@ -165,15 +168,8 @@ impl TypesClient {
             more
         };
         let asked = socket::call_while(&self.socket, &self.addressed(&req), self.waits.question.min(left), progressed);
-        let answer = match asked.map_err(TypesError::from).and_then(Self::failure) {
-            Err(TypesError::Call(CallError::Timeout))
-                if self.ping().is_ok_and(|s| s.loading.iter().any(|l| l == lang)) =>
-            {
-                Err(TypesError::Loading)
-            }
-            other => other,
-        };
-        let verdicts = answer?.verdicts.unwrap_or_default();
+        let answer = self.loading_aware(lang, asked.map_err(TypesError::from).and_then(Self::failure))?;
+        let verdicts = answer.verdicts.unwrap_or_default();
         if verdicts.len() == matches.len() {
             Ok(verdicts)
         } else {
@@ -184,13 +180,13 @@ impl TypesClient {
     /// The errors a change added to `files`.
     pub fn diagnostics(&self, lang: &str, files: &[DiagFile]) -> Result<Vec<Diagnostic>, TypesError> {
         let req = Request::Diagnostics { lang: lang.to_owned(), files: files.to_vec() };
-        Ok(self.loading_aware(lang, &req)?.diagnostics.unwrap_or_default())
+        Ok(self.loading_aware(lang, self.checked(&req))?.diagnostics.unwrap_or_default())
     }
 
     /// The diagnostics a served operation asks of the server in `slot` (06.155, 06.156).
     pub fn served(&self, slot: &str, by: &str, asked: Asked) -> Result<Vec<ServedFile>, TypesError> {
         let req = Request::Served { slot: slot.to_owned(), by: by.to_owned(), asked };
-        Ok(self.loading_aware(slot, &req)?.served.unwrap_or_default())
+        Ok(self.loading_aware(slot, self.checked(&req))?.served.unwrap_or_default())
     }
 
     /// Stops the service and waits for its socket to go away.
@@ -200,8 +196,9 @@ impl TypesClient {
         Ok(())
     }
 
-    fn loading_aware(&self, lang: &str, req: &Request) -> Result<Response, TypesError> {
-        match self.checked(req) {
+    /// `answer`, a timeout while `lang` is loading said as [`TypesError::Loading`] (06.132).
+    fn loading_aware(&self, lang: &str, answer: Result<Response, TypesError>) -> Result<Response, TypesError> {
+        match answer {
             Err(TypesError::Call(CallError::Timeout))
                 if self.ping().is_ok_and(|s| s.loading.iter().any(|l| l == lang)) =>
             {
@@ -310,7 +307,7 @@ pub fn relay(socket: &Path, language: &str, config: TypesConfig) -> Result<(), S
     let mut to_service = stream.try_clone().map_err(unavailable)?;
     let req =
         Addressed { unit: None, request: Request::Relay { language: language.to_owned(), config: Box::new(config) } };
-    crate::rpc::write_line(&mut to_service, &serde_json::json!(req)).map_err(unavailable)?;
+    Framing::Line.write(&mut to_service, &serde_json::json!(req).to_string()).map_err(unavailable)?;
     let mut from_service = BufReader::new(stream);
     let mut line = String::new();
     from_service.read_line(&mut line).map_err(unavailable)?;

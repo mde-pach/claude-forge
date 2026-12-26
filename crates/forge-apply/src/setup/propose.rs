@@ -113,8 +113,8 @@ struct Doing<'a, 'o> {
     failed: &'o str,
     changed: Vec<String>,
     runs: Vec<Run>,
-    /// The packages it needs that the unit does not declare (05.82).
-    waiting: Vec<DevPackage>,
+    /// The packages the setup needs that its units do not declare (05.82), each once.
+    waiting: &'o mut Vec<DevPackage>,
     /// Why, as an extension says it of each thing it adds (05.70).
     whys: Vec<String>,
 }
@@ -144,7 +144,11 @@ impl Doing<'_, '_> {
 
     /// Waits for the `packages` the unit does not declare, if any (05.82).
     fn need(&mut self, packages: &[DevPackage]) {
-        self.waiting.extend(self.runner.missing_packages(self.unit, packages));
+        for p in self.runner.missing_packages(self.unit, packages) {
+            if !self.waiting.contains(&p) {
+                self.waiting.push(p);
+            }
+        }
     }
 
     /// The file `lines` adds to, for each file of its role, else the unit's one: the first of the names that exists,
@@ -302,16 +306,11 @@ impl Proposing<'_> {
                 failed,
                 changed: Vec::new(),
                 runs: Vec::new(),
-                waiting: Vec::new(),
+                waiting: &mut self.waiting,
                 whys: Vec::new(),
             };
             doing.step(setup, &action.step).map_err(|e| format!("{}: {failed} ({e})", setup.title))?;
             let (changed, runs, whys) = (doing.changed, doing.runs, doing.whys);
-            for p in doing.waiting {
-                if !self.waiting.contains(&p) {
-                    self.waiting.push(p);
-                }
-            }
             if !changed.is_empty() || !runs.is_empty() {
                 made.extend(&action.id);
                 self.add(action, &changed, runs, whys);

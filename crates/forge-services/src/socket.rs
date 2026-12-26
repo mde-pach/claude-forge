@@ -81,32 +81,27 @@ impl Bound {
     }
 }
 
-/// Sends one request as a JSON line on a new connection to `addr` and reads one JSON line back, within `wait`.
-pub fn call<Q: Serialize, A: DeserializeOwned>(addr: &Path, request: &Q, wait: Duration) -> Result<A, CallError> {
-    opened(addr, request, wait).map(|(_, answer)| answer)
-}
-
-/// One request and its answer, waited for in slices of `slice`: when one ends with no answer, `more` says whether
-/// to wait another (06.162).
-pub fn call_while<Q: Serialize, A: DeserializeOwned>(
+/// Sends one request as a JSON line on a new connection to `addr` and reads one JSON line back, waited for in slices
+/// of `slice`: when one ends with no answer, `more` says whether to wait another (06.162). The connection is still
+/// open.
+fn exchange<Q: Serialize, A: DeserializeOwned>(
     addr: &Path,
     request: &Q,
     slice: Duration,
     mut more: impl FnMut() -> bool,
-) -> Result<A, CallError> {
+) -> Result<(UnixStream, A), CallError> {
     let stream = UnixStream::connect(addr).map_err(|e| CallError::NotRunning(e.to_string()))?;
     let _ = stream.set_read_timeout(Some(slice));
     let _ = stream.set_write_timeout(Some(slice));
     let mut line = serde_json::to_vec(request).map_err(|e| CallError::Unreadable(e.to_string()))?;
     line.push(b'\n');
-    let mut writer = &stream;
-    writer.write_all(&line).map_err(|e| CallError::NotRunning(e.to_string()))?;
+    (&stream).write_all(&line).map_err(|e| CallError::NotRunning(e.to_string()))?;
     let mut reader = BufReader::new(&stream);
     let mut answer = String::new();
     loop {
         match reader.read_line(&mut answer) {
             Ok(0) => return Err(CallError::Closed),
-            Ok(_) => return serde_json::from_str(&answer).map_err(|e| CallError::Unreadable(e.to_string())),
+            Ok(_) => break,
             Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) && more() => {}
             Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
                 return Err(CallError::Timeout);
@@ -114,6 +109,24 @@ pub fn call_while<Q: Serialize, A: DeserializeOwned>(
             Err(e) => return Err(CallError::NotRunning(e.to_string())),
         }
     }
+    let answer = serde_json::from_str(&answer).map_err(|e| CallError::Unreadable(e.to_string()))?;
+    drop(reader);
+    Ok((stream, answer))
+}
+
+/// One request and its answer, within `wait`.
+pub fn call<Q: Serialize, A: DeserializeOwned>(addr: &Path, request: &Q, wait: Duration) -> Result<A, CallError> {
+    opened(addr, request, wait).map(|(_, answer)| answer)
+}
+
+/// One request and its answer, waited for in slices of `slice` while `more` says so (06.162).
+pub fn call_while<Q: Serialize, A: DeserializeOwned>(
+    addr: &Path,
+    request: &Q,
+    slice: Duration,
+    more: impl FnMut() -> bool,
+) -> Result<A, CallError> {
+    exchange(addr, request, slice, more).map(|(_, answer)| answer)
 }
 
 /// One request and its answer, the connection kept open: what it asked lasts while the caller holds it.
@@ -122,23 +135,5 @@ pub fn opened<Q: Serialize, A: DeserializeOwned>(
     request: &Q,
     wait: Duration,
 ) -> Result<(UnixStream, A), CallError> {
-    let stream = UnixStream::connect(addr).map_err(|e| CallError::NotRunning(e.to_string()))?;
-    let _ = stream.set_read_timeout(Some(wait));
-    let _ = stream.set_write_timeout(Some(wait));
-    let mut line = serde_json::to_vec(request).map_err(|e| CallError::Unreadable(e.to_string()))?;
-    line.push(b'\n');
-    let mut writer = &stream;
-    writer.write_all(&line).map_err(|e| CallError::NotRunning(e.to_string()))?;
-    let mut reader = BufReader::new(&stream);
-    let mut answer = String::new();
-    match reader.read_line(&mut answer) {
-        Ok(0) => Err(CallError::Closed),
-        Ok(_) => {
-            let answer = serde_json::from_str(&answer).map_err(|e| CallError::Unreadable(e.to_string()))?;
-            drop(reader);
-            Ok((stream, answer))
-        }
-        Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => Err(CallError::Timeout),
-        Err(e) => Err(CallError::NotRunning(e.to_string())),
-    }
+    exchange(addr, request, wait, || false)
 }

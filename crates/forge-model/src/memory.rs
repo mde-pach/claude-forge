@@ -4,7 +4,7 @@
 //! answers stand still when its bytes did not change.
 //!
 //! The memory is a cache: a lost or stale write costs a read, never a wrong answer, since every entry carries the
-//! identity it is valid for. Where it is kept is a port ([`RepoMemory`]); [`MemoryFile`] keeps it in a state file.
+//! identity it is valid for. It is kept in a state file of Forge's (12.44).
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
@@ -17,41 +17,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::files::ReadText;
 use crate::ports::ReadFile;
-
-/// Where what Forge observed of the repository's files is kept between commands (03.64, 03.65): the last memory,
-/// written whole.
-pub trait RepoMemory: Send + Sync {
-    /// What was kept last (empty when nothing was, or it does not read), with when it was written (nanoseconds since
-    /// the epoch, by the clock that stamps the repository's files; 0 when nothing was kept).
-    fn recall(&self) -> (KeptMemory, u64);
-    /// Keeps `kept` in place of what was kept. A failure costs the next command a read, never a wrong answer.
-    fn keep(&self, kept: &KeptMemory) -> Result<(), StateError>;
-}
-
-/// The memory kept in a state file of Forge's (12.44).
-#[derive(Debug, Clone)]
-pub struct MemoryFile {
-    file: StateFile<KeptMemory>,
-}
-
-impl MemoryFile {
-    /// The memory kept at `path`, a state file of `home`.
-    pub fn new(home: &Home, path: PathBuf) -> MemoryFile {
-        MemoryFile { file: StateFile::new(home, path) }
-    }
-}
-
-impl RepoMemory for MemoryFile {
-    fn recall(&self) -> (KeptMemory, u64) {
-        let kept = self.file.read();
-        let written = Identity::of(self.file.path()).map_or(0, |id| id.modified_ns);
-        (kept, written)
-    }
-
-    fn keep(&self, kept: &KeptMemory) -> Result<(), StateError> {
-        self.file.write(kept)
-    }
-}
 
 /// The clock resolution an identity is not trusted within: a file modified this close to the memory's writing may
 /// have been modified again without its modification time changing (git's "racily clean" entries).
@@ -88,11 +53,8 @@ pub(crate) struct KeptRoles {
 
 /// What is kept.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct KeptMemory {
+struct KeptMemory {
     version: String,
-    /// When it was written: the memory file's modification time, by the clock that stamps the files.
-    #[serde(skip)]
-    written_ns: u64,
     files: BTreeMap<String, Seen>,
     roles: Option<KeptRoles>,
 }
@@ -105,8 +67,10 @@ enum Now {
 
 /// The memory of one command: what was kept, checked file by file as it is asked.
 pub(crate) struct Memory {
-    port: Box<dyn RepoMemory>,
+    file: StateFile<KeptMemory>,
     kept: KeptMemory,
+    /// When it was written: the memory file's modification time, by the clock that stamps the files.
+    written_ns: u64,
     checked: HashMap<String, Now>,
     changed: bool,
 }
@@ -118,13 +82,12 @@ impl std::fmt::Debug for Memory {
 }
 
 impl Memory {
-    /// What `port` kept, when this Forge kept it.
-    pub(crate) fn recall(port: Box<dyn RepoMemory>) -> Memory {
-        let (kept, written_ns) = port.recall();
-        let kept = Some(KeptMemory { written_ns, ..kept })
-            .filter(|k| k.version == forge_core::FORGE_VERSION)
-            .unwrap_or_default();
-        Memory { port, kept, checked: HashMap::new(), changed: false }
+    /// What is kept at `path`, a state file of `home`, when this Forge kept it.
+    pub(crate) fn recall(home: &Home, path: PathBuf) -> Memory {
+        let file = StateFile::<KeptMemory>::new(home, path);
+        let kept = Some(file.read()).filter(|k| k.version == forge_core::FORGE_VERSION).unwrap_or_default();
+        let written_ns = Identity::of(file.path()).map_or(0, |id| id.modified_ns);
+        Memory { file, kept, written_ns, checked: HashMap::new(), changed: false }
     }
 
     /// Makes `path`'s observation valid now: kept as it is when its identity holds, its answers kept when its bytes
@@ -137,7 +100,7 @@ impl Memory {
             self.checked.insert(path.to_owned(), Now::Unknown);
             return false;
         };
-        let written = self.kept.written_ns;
+        let written = self.written_ns;
         let trusted = self.kept.files.get(path).is_some_and(|s| s.id == id && s.id.modified_ns + RACY_NS < written);
         if !trusted {
             // the identity the text was read under, not one seen after
@@ -196,13 +159,13 @@ impl Memory {
     }
 
     /// Writes what changed, the files no longer listed dropped.
-    pub(crate) fn write(&mut self, listed: &dyn Fn(&str) -> bool) -> Result<(), forge_core::state::StateError> {
+    pub(crate) fn write(&mut self, listed: &dyn Fn(&str) -> bool) -> Result<(), StateError> {
         if !self.changed {
             return Ok(());
         }
         self.kept.files.retain(|p, _| listed(p));
         self.kept.version = forge_core::FORGE_VERSION.to_owned();
-        self.port.keep(&self.kept)?;
+        self.file.write(&self.kept)?;
         self.changed = false;
         Ok(())
     }

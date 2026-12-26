@@ -8,25 +8,12 @@ use std::path::Path;
 use forge_core::ids::{RuleId, ToolId};
 use forge_model::{Audience as Binds, Effect, EnforcementHere, NotInEffect, Plan, UnitId};
 use forge_packs::model::support::Tool;
-use forge_tools::config::{self, ConfigWrite, Extends, LayerEntry, LayerFiles, RenderError};
+use forge_tools::config::{self, ConfigWrite, Extends, LayerEntry, LayerFiles};
 
+use super::{Built, DesiredError};
 use crate::actual::Actual;
 use crate::artifact::{Audience, Consent, FileMode, Include, OwnedFile};
 use crate::place::{ArtifactPath, PathError};
-
-/// A tool config apply cannot plan.
-#[derive(Debug, thiserror::Error)]
-pub enum ToolConfigError {
-    /// forge-tools cannot render it.
-    #[error(transparent)]
-    Render(#[from] RenderError),
-    /// A rendered path is not an artifact path.
-    #[error(transparent)]
-    Path(#[from] PathError),
-    /// The tool's include setup has no id (its tool file is not a pack's).
-    #[error("{0} is a project tool; its include setup needs a pack")]
-    NoPack(ToolId),
-}
 
 /// One tool's enforcements in effect, by whom they bind.
 #[derive(Default)]
@@ -94,15 +81,6 @@ fn push_new<T: PartialEq>(list: &mut Vec<T>, item: T) {
     }
 }
 
-/// What one tool's `config` section makes apply write.
-#[derive(Default)]
-pub(crate) struct ToolArtifacts {
-    pub(crate) files: Vec<OwnedFile>,
-    pub(crate) includes: Vec<Include>,
-    /// 06.65: the project keys that replace what Forge's layer sets, one line each.
-    pub(crate) warnings: Vec<String>,
-}
-
 /// A whole file of Forge's, written as it is.
 fn plain(path: &str, content: String, audience: Audience) -> Result<OwnedFile, PathError> {
     Ok(OwnedFile { path: ArtifactPath::base(path)?, content, mode: FileMode::Plain, audience, consent: Consent::None })
@@ -117,9 +95,9 @@ struct ToolAt<'a> {
 
 impl ToolAt<'_> {
     /// The include (or owned keys) `write` puts in the project's config, proposed by the tool's include setup.
-    fn include(&self, write: ConfigWrite) -> Result<Include, ToolConfigError> {
+    fn include(&self, write: ConfigWrite) -> Result<Include, DesiredError> {
         let ConfigWrite { file, keys, edit } = write;
-        let setup = self.spec.include_setup().ok_or_else(|| ToolConfigError::NoPack(self.spec.id.clone()))?;
+        let setup = self.spec.include_setup().ok_or_else(|| DesiredError::NoPack(self.spec.id.clone()))?;
         Ok(Include { file: ArtifactPath::base(&file)?, tool: self.spec.id.clone(), setup, keys, declined: false, edit })
     }
 
@@ -129,8 +107,8 @@ impl ToolAt<'_> {
         extends: &Extends,
         entries: &[LayerEntry],
         dirs: &[String],
-        out: &mut ToolArtifacts,
-    ) -> Result<(), ToolConfigError> {
+        out: &mut Built,
+    ) -> Result<(), DesiredError> {
         let (spec, root) = (self.spec, self.root);
         let Some(layer) = config::own_layer(spec) else { return Ok(()) };
         for found in dirs.iter().filter_map(|dir| config::location(spec, root, dir)) {
@@ -139,32 +117,27 @@ impl ToolAt<'_> {
                 push_new(&mut out.warnings, line);
             }
         }
-        out.files.push(plain(&layer, config::render_layer(spec, entries)?, Audience::Shared)?);
+        out.desired.files.push(plain(&layer, config::render_layer(spec, entries)?, Audience::Shared)?);
         for write in config::include_edits(spec, extends, root, dirs, self.read)? {
-            out.includes.push(self.include(write)?);
+            out.desired.includes.push(self.include(write)?);
         }
         Ok(())
     }
 
     /// The project's rules' codes as keys at their level in the config of each of `dirs`.
-    fn owned_keys(
-        &self,
-        entries: &[LayerEntry],
-        dirs: &[String],
-        out: &mut ToolArtifacts,
-    ) -> Result<(), ToolConfigError> {
+    fn owned_keys(&self, entries: &[LayerEntry], dirs: &[String], out: &mut Built) -> Result<(), DesiredError> {
         let codes: BTreeSet<&str> = entries.iter().flat_map(|e| &e.codes).map(String::as_str).collect();
         for write in config::owned_key_edits(self.spec, self.root, dirs, &codes, self.read)? {
-            out.includes.push(self.include(write)?);
+            out.desired.includes.push(self.include(write)?);
         }
         Ok(())
     }
 
     /// Forge's own layer of a tool whose config extends no file (06.61): the settings of the project's rules, for its runs where
     /// the project has no config for the tool.
-    fn owned_layer(&self, entries: &[LayerEntry], out: &mut ToolArtifacts) -> Result<(), ToolConfigError> {
+    fn owned_layer(&self, entries: &[LayerEntry], out: &mut Built) -> Result<(), DesiredError> {
         let Some(layer) = config::own_layer(self.spec) else { return Ok(()) };
-        out.files.push(plain(&layer, config::render_layer(self.spec, entries)?, Audience::Shared)?);
+        out.desired.files.push(plain(&layer, config::render_layer(self.spec, entries)?, Audience::Shared)?);
         Ok(())
     }
 
@@ -173,32 +146,32 @@ impl ToolAt<'_> {
         &self,
         entries: &[LayerEntry],
         dirs: &BTreeSet<String>,
-        out: &mut ToolArtifacts,
-    ) -> Result<(), ToolConfigError> {
+        out: &mut Built,
+    ) -> Result<(), DesiredError> {
         let mut written: BTreeMap<String, String> = BTreeMap::new();
         for dir in dirs {
             let (path, text) = config::render_personal_layer(self.spec, self.root, dir, entries, self.read)?;
             written.entry(path).or_insert(text);
         }
         for (path, text) in written {
-            out.files.push(plain(&path, text, Audience::Machine)?);
+            out.desired.files.push(plain(&path, text, Audience::Machine)?);
         }
         Ok(())
     }
 }
 
-/// The artifacts of every tool with a `config` section the plan's rules use (those `rules` keeps).
+/// Adds to `out` the artifacts of every tool with a `config` section the plan's rules use (those `rules` keeps), and
+/// the project keys that replace what Forge's layer sets, one line each (06.65).
 pub(crate) fn artifacts<'s>(
     plan: &Plan<'_, '_>,
     rules: &dyn Fn(&RuleId) -> bool,
-    specs: impl Iterator<Item = &'s Tool>,
-    versions: &BTreeMap<ToolId, forge_core::version::Version>,
+    (specs, versions): (impl Iterator<Item = &'s Tool>, &BTreeMap<ToolId, forge_core::version::Version>),
     actual: &Actual,
-) -> Result<ToolArtifacts, ToolConfigError> {
+    out: &mut Built,
+) -> Result<(), DesiredError> {
     let root = actual.bases().base().to_path_buf();
     let read = |rel: &str| actual.read_rel(rel);
     let facts = plan.facts();
-    let mut out = ToolArtifacts::default();
     for spec in specs {
         // 06.159: the config the release here takes
         let at_release = spec.at_release(versions.get(&spec.id));
@@ -281,22 +254,22 @@ pub(crate) fn artifacts<'s>(
         let (dirs, forge_only): (Vec<String>, Vec<String>) = u.project_dirs.iter().cloned().partition(project_config);
         match &cfg.extends {
             _ if u.project.is_empty() => {}
-            Some(extends) => tool.include_layer(extends, &u.project, &dirs, &mut out)?,
+            Some(extends) => tool.include_layer(extends, &u.project, &dirs, out)?,
             None => {
-                tool.owned_keys(&u.project, &dirs, &mut out)?;
+                tool.owned_keys(&u.project, &dirs, out)?;
                 if !forge_only.is_empty() {
-                    tool.owned_layer(&u.project, &mut out)?;
+                    tool.owned_layer(&u.project, out)?;
                 }
             }
         }
         // Personal layers (06.66–06.68): written while a rule this person takes needs one.
         if !u.personal.is_empty() && (cfg.flag.is_some() || cfg.variable.is_some()) {
-            tool.personal_layers(&u.personal, &u.personal_dirs, &mut out)?;
+            tool.personal_layers(&u.personal, &u.personal_dirs, out)?;
         }
     }
     // 07.23: the personal directory is kept out of git on every project-level apply.
-    out.files.push(plain(PERSONAL_IGNORE, "*\n".to_owned(), Audience::Machine)?);
-    Ok(out)
+    out.desired.files.push(plain(PERSONAL_IGNORE, "*\n".to_owned(), Audience::Machine)?);
+    Ok(())
 }
 
 /// The personal directory's ignore file: nothing personal is committed.

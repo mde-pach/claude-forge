@@ -1,6 +1,6 @@
 //! The one supervision lifecycle every server follows, whatever its kind (06.114): a state enum and one transition
 //! function, [`Supervisor::step`]. It decides; it performs nothing. [`Supervisor::drive`] is the one loop that has
-//! a [`Runtime`] (a starter, the type service's language slots, the hub, the MCP proxy) perform the [`Effect`]s
+//! a [`Runtime`] (a starter, the type service's instances, the MCP proxy) perform the [`Effect`]s
 //! (design rules 10 and 12, ARCHITECTURE.md).
 
 use std::collections::{BTreeSet, VecDeque};
@@ -58,8 +58,6 @@ pub enum Event {
     Answering(Fingerprint),
     /// It exited while ready.
     Exited(String),
-    /// Its idle limit was reached, or its repository or socket is gone.
-    Idle,
     /// It was stopped on request (a `stop`, the last session leaving, its client closing).
     Stopped,
 }
@@ -166,10 +164,9 @@ impl Supervisor {
                 (State::Starting, vec![Effect::Stop, Effect::Spawn])
             }
             (State::Ready { .. }, Event::Exited(why)) => self.restart(why, now_ms, policy),
-            (State::Ready { .. }, Event::Idle) => (State::Absent, vec![Effect::Stop]),
             (_, Event::Stopped) => (State::Absent, Vec::new()),
             // Everything else leaves the state as it is: a start asked of a running or starting server, a ready check
-            // of a server not starting, an idle server that is not running.
+            // of a server not starting.
             (state, _) => (state, Vec::new()),
         };
         self.state = next;

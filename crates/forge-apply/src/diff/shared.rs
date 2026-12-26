@@ -7,26 +7,12 @@ use forge_core::keypath::Segments;
 use forge_core::undo::back;
 use serde_json::Value;
 
-use super::{Differ, Pending, sha};
-use crate::artifact::{Audience, Consent, FileMode, Ownership};
+use super::{Differ, sha};
+use crate::artifact::{Audience, FileMode};
 use crate::change::{After, Change, RecordOp, apply_ops};
 use crate::edit::shared::{changes_only, projects_own, says_nothing, stripped};
 use crate::place::ArtifactPath;
 use crate::record::Recorded;
-
-/// An edit of a shared file, before it is judged.
-pub(super) struct SharedEdit<'f> {
-    pub(super) file: &'f ArtifactPath,
-    pub(super) ownership: Ownership,
-    pub(super) audience: Audience,
-    pub(super) consent: Consent,
-    /// It overwrites drift (10.5).
-    pub(super) stuck: bool,
-    pub(super) before: Option<String>,
-    /// The file with what stays of Forge's in it.
-    pub(super) after: String,
-    pub(super) out: Pending,
-}
 
 /// An edit that would change what is not Forge's, or leave a file that does not read: it is not made.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -86,46 +72,38 @@ impl Differ<'_> {
         edits.into_iter().map(|(a, r)| RecordOp::Remove(a, r)).collect()
     }
 
-    /// The change `e` makes. A file nothing of Forge's is left in is the project's own again: back as it was where it
-    /// still is as Forge wrote it, deleted when Forge created it and nothing else is in it (10.62).
-    pub(super) fn change_shared(&mut self, e: SharedEdit<'_>) -> Result<(), Refused> {
-        let SharedEdit { file, ownership, audience, consent, stuck, before, after, mut out } = e;
-        let (own, created) = self.own(file, before.as_deref()).ok_or(Refused)?;
-        let stays = !self.parts_left(file, &out.ops).is_empty();
-        let after = if stays { after } else { own.clone() };
-        let was = before.as_deref().unwrap_or_default();
+    /// Makes `change`, an edit of a shared file whose text after it has what stays of Forge's, once judged, with the
+    /// record of the file's edits. A file nothing of Forge's is left in is the project's own again: back as it was where
+    /// it still is as Forge wrote it, deleted when Forge created it and nothing else is in it (10.62).
+    pub(super) fn change_shared(&mut self, mut change: Change) -> Result<(), Refused> {
+        let file = &change.path.clone();
+        let (own, created) = self.own(file, change.before.as_deref()).ok_or(Refused)?;
+        let stays = !self.parts_left(file, &change.record).is_empty();
+        let after = if stays { change.after.text().unwrap_or_default().to_owned() } else { own.clone() };
+        let was = change.before.as_deref().unwrap_or_default();
         let blocks = |text: &str| {
-            let block = out.ops.iter().map(RecordOp::recorded).find(|r| matches!(r, Recorded::Block { .. }));
+            let block = change.record.iter().map(RecordOp::recorded).find(|r| matches!(r, Recorded::Block { .. }));
             stripped(file, text, block)
         };
         let (Some(was_own), Some(is_own)) = (blocks(was), blocks(&after)) else { return Err(Refused) };
-        if !changes_only(file, &was_own, &is_own, &touched(&out.ops)) || !changes_only(file, &after, &after, &[]) {
+        if !changes_only(file, &was_own, &is_own, &touched(&change.record)) || !changes_only(file, &after, &after, &[])
+        {
             return Err(Refused);
         }
-        if stays {
-            out.ops.extend(self.note_edits(file, audience, (&own, created), &after));
+        change.record.extend(if stays {
+            self.note_edits(file, change.audience, (&own, created), &after)
         } else {
-            out.ops.extend(self.forget_edits(file));
-        }
-        let after = match () {
+            self.forget_edits(file)
+        });
+        change.after = match () {
             () if !stays && created && says_nothing(file, &after) => After::Deleted,
-            () if before.as_ref() == Some(&after) => {
-                self.settle.extend(out.ops);
+            () if change.before.as_ref() == Some(&after) => {
+                self.settle.extend(change.record);
                 return Ok(());
             }
             () => After::Text { text: after, mode: FileMode::Plain },
         };
-        self.changes.push(Change {
-            path: file.clone(),
-            ownership,
-            audience,
-            consent,
-            edits: out.edits,
-            before,
-            after,
-            stuck,
-            record: out.ops,
-        });
+        self.changes.push(change);
         Ok(())
     }
 

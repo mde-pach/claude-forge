@@ -30,7 +30,7 @@ The crate does no I/O of its own. The caller builds these at the edge, with the 
   sections. `Where` is a set of units, or everywhere.
 - `Roles`: each role's effective patterns — defaults, the config parts that apply, `part_of`, `forge.yaml` `roles`.
   Each file's roles are read from one index (03.64). What was observed of the files (their identity, hash,
-  pattern answers and roles) is kept between commands through the `RepoMemory` port (03.65); `RepoFiles` records
+  pattern answers and roles) is kept between commands in a state file (03.65); `RepoFiles` records
   every question asked of the files (`Answers`: a path, a text, a pattern's first line, the files a pattern list
   holds), and `still` asks them again, which says whether the session plan holds (09.20).
 - `PathPattern` and `Vendored`: one pattern of a list and the vendored rule; `PathRules` (owned, saved) and

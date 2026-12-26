@@ -14,7 +14,7 @@ use forge_core::keypath::Segments;
 pub use forge_packs::model::tool_config::{Config, DialectKind, Extends, Location, Within};
 use serde_json::{Map, Value};
 
-pub use dialect::{Dialect, DialectError, HasDialect, IncludeAt, IncludeEdit, ListForm, Removal};
+pub use dialect::{Dialect, DialectError, IncludeAt, IncludeEdit, ListForm, Removal, dialect};
 use forge_packs::model::items::ToolCheck;
 use forge_packs::model::support::Tool;
 use forge_packs::model::values::DataFormat;
@@ -437,7 +437,7 @@ fn code_place(spec: &Tool, code: &str) -> Result<CodePlace, RenderError> {
 fn dialect_of(spec: &Tool) -> Result<(&Config, &'static dyn Dialect), RenderError> {
     let cfg = spec.config.as_ref().ok_or_else(|| RenderError::NoDialect(spec.id.clone()))?;
     let kind = cfg.dialect().ok_or_else(|| RenderError::NoDialect(spec.id.clone()))?;
-    Ok((cfg, kind.dialect()))
+    Ok((cfg, dialect(kind)))
 }
 
 /// The project config each directory edits, once per file: its config location, else the file Forge creates there

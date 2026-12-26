@@ -86,12 +86,12 @@ pub(crate) struct Inputs {
 
 impl Inputs {
     /// A project-level repository.
-    fn project(ground: Ground) -> Inputs {
+    pub(crate) fn project(ground: Ground) -> Inputs {
         Inputs { level: Level::Project, ground }
     }
 
     /// No repository: the user level, or a pack tool outside one.
-    fn bundled(level: Level) -> Inputs {
+    pub(crate) fn bundled(level: Level) -> Inputs {
         Inputs { level, ground: Ground::Bundled }
     }
 
@@ -114,26 +114,11 @@ impl Inputs {
         }
     }
 
-    /// No repository: `forge pack validate <dir>` (02.59).
-    pub(crate) fn none() -> Inputs {
-        Inputs::bundled(Level::Project)
-    }
-
     /// A hook's: the level of its call, with the repository its scope resolved at project level (09 "Project of a
     /// call").
     pub(crate) fn hook(level: Level, repository: Option<(&Path, &RepoId)>) -> Inputs {
         let at = |(root, id): (&Path, &RepoId)| Ground::Git(Repository { root: root.to_path_buf(), id: id.clone() });
         Inputs { level, ground: repository.map_or(Ground::Bundled, at) }
-    }
-
-    /// A pack test case's git repository.
-    pub(crate) fn case(repository: &Repository) -> Inputs {
-        Inputs::project(Ground::Git(repository.clone()))
-    }
-
-    /// A pack test case's directory at `dir`, holding the files `written`.
-    pub(crate) fn written_case(dir: &Path, written: Vec<String>) -> Result<Inputs, ProjectError> {
-        Ok(Inputs::project(Ground::Written(Repository::at(dir.to_path_buf())?, written)))
     }
 
     /// The repository; `None` at user level and outside one.

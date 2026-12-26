@@ -5,7 +5,7 @@ use forge_core::json_edit::JsonDoc;
 use forge_core::keypath::Segments;
 use forge_packs::model::items::Level;
 use forge_packs::model::tool_config::DialectKind;
-use forge_tools::config::HasDialect;
+use forge_tools::config::dialect;
 use serde_json::Value;
 
 use super::runs;
@@ -94,8 +94,8 @@ fn includes<'d>(desired: &'d Desired, actual: &'d Actual) -> impl Iterator<Item 
     desired.includes.iter().flat_map(|inc| {
         inc.keys.iter().filter_map(|(key, value)| {
             let forges = value.as_str().is_some_and(|path| path.split('/').any(|dir| dir == ".forge"));
-            let dialect = DialectKind::of_config(inc.file.rel()).filter(|_| forges)?.dialect();
-            let found = dialect.get(&text(actual, &inc.file)?, key);
+            let kind = DialectKind::of_config(inc.file.rel()).filter(|_| forges)?;
+            let found = dialect(kind).get(&text(actual, &inc.file)?, key);
             forge_tools::config::holds(found.as_ref(), value).then(|| Recorded::Include {
                 file: inc.file.clone(),
                 tool: inc.tool.to_string(),

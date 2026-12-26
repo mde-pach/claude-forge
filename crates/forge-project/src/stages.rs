@@ -9,7 +9,7 @@ use forge_core::ids::ToolId;
 use forge_core::world::env::Switch;
 use forge_core::world::git::RepositoryFiles;
 use forge_model::ports::{Machine, WorkTree};
-use forge_model::{Decisions, EveryToolConfigured, MemoryFile, Plan, ProjectFacts, RepoFiles, ToolConfigs};
+use forge_model::{Decisions, EveryToolConfigured, Plan, ProjectFacts, RepoFiles, ToolConfigs};
 use forge_packs::Catalog;
 use forge_packs::model::items::Level;
 use forge_packs::model::support::Tool;
@@ -148,7 +148,7 @@ impl<'s, 'e> Stages<'s, 'e> {
                 RepoFiles::new(listed.files.clone(), Box::new(WorkTree::new(world.git.repo(root))))
                     .with_inner(listed.inner.clone())
                     .with_links(listed.links.clone(), listed.unstaged.clone())
-                    .with_memory(Box::new(MemoryFile::new(&world.home, world.home.memory_file(id))))
+                    .with_memory(&world.home, world.home.memory_file(id))
             }
         })
     }

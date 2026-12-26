@@ -3,15 +3,17 @@
 //! what was computed from the answers holds while they are the same (09.20, [`Answers`]).
 
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use forge_core::fs::Identity;
 use forge_core::glob::{Dialect, Glob, Polarity};
 use forge_core::hash::Sha256Hex;
+use forge_core::world::home::Home;
 use forge_packs::model::values::{DataFormat, Pattern};
 use serde_json::Value;
 
-use crate::memory::{KeptRoles, LineAnswer, Memory, RepoMemory};
+use crate::memory::{KeptRoles, LineAnswer, Memory};
 use crate::patterns::{By, PathPattern, PathRules, Vendored, holds};
 use crate::ports::ReadFile;
 use crate::questions::{Answers, Asked, Of, Walk, dirs_of, whole};
@@ -140,11 +142,11 @@ impl RepoFiles {
         }
     }
 
-    /// These files with what `memory` kept of them (03.65): answers stand while a file's identity holds, and what
+    /// These files with what the state file `path` of `home` keeps of them (03.65): answers stand while a file's identity holds, and what
     /// this command observes is kept when it ends.
     #[must_use]
-    pub fn with_memory(mut self, memory: Box<dyn RepoMemory>) -> RepoFiles {
-        self.memory = Some(Mutex::new(Memory::recall(memory)));
+    pub fn with_memory(mut self, home: &Home, path: PathBuf) -> RepoFiles {
+        self.memory = Some(Mutex::new(Memory::recall(home, path)));
         self
     }
 
@@ -157,20 +159,20 @@ impl RepoFiles {
     /// Whether `path` is a repository file (recorded).
     pub fn contains(&self, path: &str) -> bool {
         let listed = self.set.contains(path);
-        self.asked().listed.insert(path.to_owned(), listed);
+        self.asked().given.listed.insert(path.to_owned(), listed);
         listed
     }
 
     /// The directories of the inner repositories, sorted (recorded).
     pub(crate) fn inner(&self) -> &[String] {
-        self.asked().inner = Some(self.inner.clone());
+        self.asked().given.inner = Some(self.inner.clone());
         &self.inner
     }
 
     /// Whether `path` is a file on disk, listed or not (recorded).
     pub fn on_disk(&self, path: &str) -> bool {
         let there = self.reader.exists(path);
-        self.asked().on_disk.insert(path.to_owned(), there);
+        self.asked().given.on_disk.insert(path.to_owned(), there);
         there
     }
 
@@ -237,7 +239,7 @@ impl RepoFiles {
     /// text given here.
     pub fn text(&self, path: &str) -> Option<Arc<str>> {
         let text = self.read_text(path).text;
-        self.asked().reads.entry(path.to_owned()).or_insert_with(|| text.as_deref().map(hash));
+        self.asked().given.reads.entry(path.to_owned()).or_insert_with(|| text.as_deref().map(hash));
         text
     }
 
@@ -280,7 +282,7 @@ impl RepoFiles {
             }
             answer
         });
-        self.asked().lines.entry(source.to_owned()).or_default().insert(path.to_owned(), answer);
+        self.asked().given.lines.entry(source.to_owned()).or_default().insert(path.to_owned(), answer);
         answer
     }
 

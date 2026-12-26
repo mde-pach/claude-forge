@@ -3,7 +3,6 @@
 //! way for every caller, and tool codes mapped across renames.
 
 use std::borrow::Cow;
-use std::fmt;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -35,11 +34,13 @@ pub struct OpCall {
 }
 
 /// Why an operation call cannot run (spec 06 "Refusal").
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Refusal {
     /// The tool is unavailable in the unit.
+    #[error(transparent)]
     Unavailable(Unavailable),
     /// The installed release cannot do the operation (06.35).
+    #[error("not enforced: {}", cannot(.tool, .version, .op, .need.as_ref()))]
     Cannot {
         /// The tool that runs.
         tool: ToolId,
@@ -51,6 +52,7 @@ pub enum Refusal {
         need: Option<Version>,
     },
     /// An expected code the installed release does not have (06.52).
+    #[error("{code} needs {tool} ≥ {since}; this project has {version}")]
     CodeTooNew {
         /// The tool.
         tool: ToolId,
@@ -62,6 +64,7 @@ pub enum Refusal {
         version: Version,
     },
     /// The tool declares no such operation (06.41; normally refused at load).
+    #[error("invalid rule: {tool} has no operation {op}")]
     NoOperation {
         /// The tool.
         tool: ToolId,
@@ -85,10 +88,7 @@ impl Refusal {
     pub fn version_problem(&self) -> Option<String> {
         match self {
             Refusal::Unavailable(u) => u.version_problem(),
-            Refusal::Cannot { tool, version, op, need } => Some(match need {
-                Some(n) => format!("{tool} {version} cannot {op} (it needs {tool} {n} or later)"),
-                None => format!("{tool} {version} cannot {op}"),
-            }),
+            Refusal::Cannot { tool, version, op, need } => Some(cannot(tool, version, op, need.as_ref())),
             Refusal::CodeTooNew { .. } | Refusal::NoOperation { .. } => None,
         }
     }
@@ -102,19 +102,10 @@ impl Refusal {
     }
 }
 
-impl fmt::Display for Refusal {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Refusal::Unavailable(u) => u.fmt(f),
-            Refusal::Cannot { .. } => write!(f, "not enforced: {}", self.version_problem().unwrap_or_default()),
-            Refusal::CodeTooNew { tool, code, since, version } => {
-                write!(f, "{code} needs {tool} ≥ {since}; this project has {version}")
-            }
-            Refusal::NoOperation { tool, op } => {
-                write!(f, "invalid rule: {tool} has no operation {op}")
-            }
-        }
-    }
+/// What a release that cannot do `op` leaves, with the first one that can when there is one.
+fn cannot(tool: &ToolId, version: &Version, op: &OpName, need: Option<&Version>) -> String {
+    let later = need.map_or_else(String::new, |n| format!(" (it needs {tool} {n} or later)"));
+    format!("{tool} {version} cannot {op}{later}")
 }
 
 /// How long a run of a tool outside a rule run may take when its caller gives no time (06.165): pack code's call

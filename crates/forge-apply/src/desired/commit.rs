@@ -9,7 +9,7 @@ use forge_packs::model::data::{Block as ManagerBlock, CheckHole, HookManager};
 use serde_json::Value;
 
 use crate::actual::Actual;
-use crate::artifact::{Audience, Block, BlockForm, Consent, FileMode, OwnedFile, Proposal};
+use crate::artifact::{Audience, Block, BlockForm, Consent, Desired, FileMode, OwnedFile, Proposal};
 use crate::place::ArtifactPath;
 
 /// Claude Code's own commits pass: its session is checked as it goes (10.40).
@@ -37,12 +37,6 @@ pub enum HooksDir {
     Outside,
 }
 
-/// The commit-time check's artifact: git's hook or a manager's block.
-pub(crate) enum CommitArtifact {
-    Hook(OwnedFile),
-    Block(Block),
-}
-
 /// The form and the lines of a manager's `block`.
 fn block_of(block: &ManagerBlock) -> (BlockForm, Vec<String>) {
     let yaml = match block {
@@ -61,12 +55,11 @@ fn block_of(block: &ManagerBlock) -> (BlockForm, Vec<String>) {
     }
 }
 
-/// The commit-time check this repository gets, if any. It is a proposal until recorded: the caller keeps or drops
-/// its change by the person's answer, a terminal, `--yes` (git's hook) or `--pre-commit` (a block) (10.43).
-pub(crate) fn artifact(catalog: &Catalog, actual: &Actual, hooks: &HooksDir) -> Option<CommitArtifact> {
-    let HooksDir::Inside(dir) = hooks else {
-        return None;
-    };
+/// Adds to `out` the commit-time check this repository gets, if any: git's hook or a manager's block. It is a
+/// proposal until recorded: the caller keeps or drops its change by the person's answer, a terminal, `--yes` (git's
+/// hook) or `--pre-commit` (a block) (10.43).
+pub(crate) fn artifact(catalog: &Catalog, actual: &Actual, hooks: &HooksDir, out: &mut Desired) {
+    let HooksDir::Inside(dir) = hooks else { return };
     let mut managers: Vec<(&String, &HookManager)> = catalog.engine().hook_managers.iter().collect();
     managers.sort_by_key(|(name, m)| (m.rank, *name));
     for (name, m) in managers {
@@ -74,15 +67,17 @@ pub(crate) fn artifact(catalog: &Catalog, actual: &Actual, hooks: &HooksDir) -> 
             continue;
         };
         let file = m.file.as_ref().unwrap_or(found);
-        let path = ArtifactPath::base(file).ok()?;
+        let Ok(file) = ArtifactPath::base(file) else { return };
         let (form, lines) = block_of(&m.block);
-        return Some(CommitArtifact::Block(Block { file: path, manager: name.clone(), form, lines }));
+        out.blocks.push(Block { file, manager: name.clone(), form, lines });
+        return;
     }
-    Some(CommitArtifact::Hook(OwnedFile {
-        path: ArtifactPath::base(&format!("{dir}/pre-commit")).ok()?,
+    let Ok(path) = ArtifactPath::base(&format!("{dir}/pre-commit")) else { return };
+    out.files.push(OwnedFile {
+        path,
         content: git_hook(),
         mode: FileMode::Executable,
         audience: Audience::Machine,
         consent: Consent::proposed(Proposal::GitHook),
-    }))
+    });
 }

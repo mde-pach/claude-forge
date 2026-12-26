@@ -6,7 +6,7 @@ use forge_core::keypath::Segments;
 use forge_core::undo::undone;
 use forge_core::{jsonc, toml_doc, yaml};
 use forge_packs::model::tool_config::DialectKind;
-use forge_tools::config::{HasDialect, Removal, syntax_errors};
+use forge_tools::config::{Removal, dialect, syntax_errors};
 use serde_json::Value;
 
 use super::block;
@@ -118,8 +118,8 @@ pub(crate) fn stripped<'r>(
                 }
             }
             Recorded::Include { key, value, .. } => {
-                let dialect = DialectKind::of_config(file.name())?.dialect();
-                match dialect.remove_include(&text, key, &value.value(), false) {
+                let kind = DialectKind::of_config(file.name())?;
+                match dialect(kind).remove_include(&text, key, &value.value(), false) {
                     Removal::Text(t) => text = t,
                     Removal::Absent => {}
                     Removal::Delete | Removal::Manual(_) => return None,

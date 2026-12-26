@@ -36,5 +36,5 @@ forge-tools.
 - One lifecycle, one transition function, one effect loop (`drive`), one policy table for every kind. A new case is an `Event` or `State` variant.
 - No server's protocol here: the type service's LSP servers speak JSON-RPC (forge-sdk's `JsonRpc`), and any other protocol is its language code's `Wire`.
 - No `Command::new`, env read or clock outside the World. Children start through `Proc` (detached, or `spawn_piped` for supervised servers).
-- Every failure stays typed until it is rendered (`ServiceError`, `CallError`, `TypesError`, `RequestError`).
+- Every failure stays typed until it is rendered (`ServiceError`, `CallError`, `TypesError`).
 - `[lib] test = false, doctest = false`. Behaviour is tested through the binary (forge-tests).

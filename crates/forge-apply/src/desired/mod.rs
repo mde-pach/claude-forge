@@ -22,15 +22,15 @@ use forge_packs::model::items::{Level, Os, SandboxValue};
 use forge_packs::model::norms_file;
 use forge_packs::model::permission::Decision;
 use forge_tools::ToolSpecs;
+use forge_tools::config::RenderError;
 use serde_json::Value;
 
 use crate::actual::Actual;
-use crate::artifact::{Audience, Consent, Desired, Entry, EntryForm, FileMode, OwnedFile, Runtime};
+use crate::artifact::{Audience, Consent, Desired, Entry, EntryForm, FileMode, OwnedFile};
 use crate::place::{ArtifactPath, Bases, PathError, SettingsFile};
 pub use commit::HooksDir;
 use forge_core::keypath::Segments;
 pub use formatters::{ActiveFormatter, formatters};
-pub use tools::ToolConfigError;
 
 /// The Claude Code version this Forge needs (the record's `claude_code_min`), as written.
 const CLAUDE_CODE_MIN_TEXT: &str = "2.1.295";
@@ -103,12 +103,15 @@ pub struct Inputs<'a> {
 /// A desired state that cannot be built.
 #[derive(Debug, thiserror::Error)]
 pub enum DesiredError {
-    /// A tool config.
+    /// A tool config forge-tools cannot render.
     #[error(transparent)]
-    ToolConfig(#[from] ToolConfigError),
+    Render(#[from] RenderError),
     /// A path a pack or the plan names.
     #[error(transparent)]
     Path(#[from] PathError),
+    /// The include setup of a tool has no id (its tool file is not a pack's).
+    #[error("{0} is a project tool; its include setup needs a pack")]
+    NoPack(ToolId),
 }
 
 /// The files whose edits a project always asks about (10.21): Forge's inputs and outputs are edited only with the
@@ -125,8 +128,7 @@ struct Builder<'a, 'p, 'f, 'c> {
     plan: &'p Plan<'f, 'c>,
     bases: &'a Bases,
     inputs: &'a Inputs<'a>,
-    out: Desired,
-    warnings: Vec<String>,
+    built: Built,
 }
 
 /// A sandbox entry of a policy in effect, with its value on this machine.
@@ -147,11 +149,17 @@ pub struct Built {
     pub warnings: Vec<String>,
 }
 
+impl Built {
+    fn empty(level: Level) -> Built {
+        Built { desired: Desired::empty(level), warnings: Vec::new() }
+    }
+}
+
 /// The desired state of the plan's level.
 pub fn build(plan: &Plan<'_, '_>, actual: &Actual, inputs: &Inputs<'_>) -> Result<Built, DesiredError> {
     let bases = actual.bases();
-    let mut b = Builder { plan, bases, inputs, out: Desired::empty(plan.level()), warnings: Vec::new() };
-    b.out.meta = Some(meta::meta(plan, inputs.tools));
+    let mut b = Builder { plan, bases, inputs, built: Built::empty(plan.level()) };
+    b.built.desired.meta = Some(meta::meta(plan, inputs.tools));
     b.reviewer()?;
     b.permissions();
     b.policies();
@@ -162,18 +170,11 @@ pub fn build(plan: &Plan<'_, '_>, actual: &Actual, inputs: &Inputs<'_>) -> Resul
         }
         b.capabilities();
         b.servers()?;
-        let t = tools::artifacts(plan, &|_| true, inputs.tools.iter().map(AsRef::as_ref), inputs.versions, actual)?;
-        b.out.files.extend(t.files);
-        b.out.includes.extend(t.includes);
-        b.warnings.extend(t.warnings);
-        match commit::artifact(plan.facts().catalog(), actual, &inputs.hooks_dir) {
-            Some(commit::CommitArtifact::Hook(f)) => b.out.files.push(f),
-            Some(commit::CommitArtifact::Block(block)) => b.out.blocks.push(block),
-            None => {}
-        }
+        let specs = inputs.tools.iter().map(AsRef::as_ref);
+        tools::artifacts(plan, &|_| true, (specs, inputs.versions), actual, &mut b.built)?;
+        commit::artifact(plan.facts().catalog(), actual, &inputs.hooks_dir, &mut b.built.desired);
     }
-    let Builder { out, warnings, .. } = b;
-    Ok(Built { desired: out, warnings })
+    Ok(b.built)
 }
 
 /// The tool configs of `plan`'s rule `rule` alone (06.59–06.64): Forge's layer of each tool and the include that
@@ -185,13 +186,21 @@ pub fn tool_configs(
     specs: &ToolSpecs,
     actual: &Actual,
 ) -> Result<Desired, DesiredError> {
-    let t = tools::artifacts(plan, &|id| id == rule, specs.iter().map(AsRef::as_ref), &BTreeMap::new(), actual)?;
-    Ok(Desired { files: t.files, includes: t.includes, ..Desired::empty(plan.level()) })
+    let mut built = Built::empty(plan.level());
+    let specs = specs.iter().map(AsRef::as_ref);
+    tools::artifacts(plan, &|id| id == rule, (specs, &BTreeMap::new()), actual, &mut built)?;
+    Ok(built.desired)
 }
 
 impl Builder<'_, '_, '_, '_> {
     fn owned(&mut self, path: ArtifactPath, content: String, audience: Audience) {
-        self.out.files.push(OwnedFile { path, content, mode: FileMode::Plain, audience, consent: Consent::None });
+        self.built.desired.files.push(OwnedFile {
+            path,
+            content,
+            mode: FileMode::Plain,
+            audience,
+            consent: Consent::None,
+        });
     }
 
     /// The shared entries' file and audience at this level (10.20, 10.69).
@@ -233,8 +242,8 @@ impl Builder<'_, '_, '_, '_> {
     }
 
     fn push_entry(&mut self, e: Entry) {
-        if !self.out.entries.contains(&e) {
-            self.out.entries.push(e);
+        if !self.built.desired.entries.contains(&e) {
+            self.built.desired.entries.push(e);
         }
     }
 
@@ -287,7 +296,7 @@ impl Builder<'_, '_, '_, '_> {
                     SandboxValue::Found(code) => match self.inputs.sandbox.find(code) {
                         Ok(paths) => Value::Array(paths.into_iter().map(Value::String).collect()),
                         Err(why) => {
-                            self.warnings.push(format!("{policy}: {key} is left out: {why}"));
+                            self.built.warnings.push(format!("{policy}: {key} is left out: {why}"));
                             continue;
                         }
                     },
@@ -318,7 +327,7 @@ impl Builder<'_, '_, '_, '_> {
                     kept.push(depth[0].value.clone());
                 } else {
                     let policies: Vec<&str> = depth.iter().map(|s| s.policy.as_str()).collect();
-                    self.warnings.push(format!(
+                    self.built.warnings.push(format!(
                         "{key} is left out: {}, of packs at the same depth, set it to values that do not combine",
                         forge_core::text::and_list(&policies)
                     ));
@@ -374,7 +383,7 @@ impl Builder<'_, '_, '_, '_> {
                 self.owned(ArtifactPath::base(path)?, content.clone(), Audience::Shared);
             }
             for dir in &s.runtime {
-                self.out.runtime.push(Runtime { path: ArtifactPath::base(dir)? });
+                self.built.desired.runtime.push(ArtifactPath::base(dir)?);
             }
             let conflicts = |plugin: &&String| s.conflicts.iter().any(|c| Some(c.as_str()) == plugin.split('@').next());
             for plugin in self.inputs.user_plugins.iter().filter(conflicts) {

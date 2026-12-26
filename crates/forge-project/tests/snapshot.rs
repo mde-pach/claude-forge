@@ -51,24 +51,15 @@ fn s09_20_i_a_forge_yaml_changed_during_a_build_is_not_saved_as_seen() {
     assert!(snapshot(&repo, |_| ()).notes.is_empty(), "the next hook reads the changed forge.yaml");
 }
 
-#[test]
-fn s09_20_j_a_file_changed_during_a_build_is_not_saved_as_seen() {
+#[rstest::rstest]
+#[case::s09_20_j_a_file_changed("a.txt", "on\n")]
+#[case::s09_20_k_a_file_added("b.txt", "new\n")]
+fn a_file_written_during_a_build_is_not_saved_as_seen(#[case] file: &str, #[case] text: &str) {
     let repo = repo();
     let first = snapshot(&repo, |stages| {
         built(stages);
-        repo.write("a.txt", "on\n");
+        repo.write(file, text);
     });
-    assert!(!active(&first), "built from the file it read");
-    assert!(active(&snapshot(&repo, |_| ())), "the next hook reads the changed file");
-}
-
-#[test]
-fn s09_20_k_a_file_added_during_a_build_is_not_saved_as_seen() {
-    let repo = repo();
-    let first = snapshot(&repo, |stages| {
-        built(stages);
-        repo.write("b.txt", "new\n");
-    });
-    assert!(!active(&first), "built from the files it listed");
-    assert!(active(&snapshot(&repo, |_| ())), "the next hook finds the new file");
+    assert!(!active(&first), "built from the files it read and listed");
+    assert!(active(&snapshot(&repo, |_| ())), "the next hook finds what was written");
 }

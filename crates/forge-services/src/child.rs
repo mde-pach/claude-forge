@@ -44,6 +44,16 @@ impl Stderr {
 }
 
 impl Framing {
+    /// Writes one message.
+    pub(crate) fn write(self, w: &mut impl Write, body: &str) -> std::io::Result<()> {
+        let framed = match self {
+            Framing::Frame => format!("Content-Length: {}\r\n\r\n{body}", body.len()),
+            Framing::Line => format!("{body}\n"),
+        };
+        w.write_all(framed.as_bytes())?;
+        w.flush()
+    }
+
     /// The next message of `r`; `None` at its end or on an error.
     fn read(self, r: &mut impl BufRead) -> Option<String> {
         match self {
@@ -73,11 +83,7 @@ impl Input {
         let Some(w) = guard.as_mut() else {
             return false;
         };
-        let written = match self.framing {
-            Framing::Frame => write!(w, "Content-Length: {}\r\n\r\n{body}", body.len()),
-            Framing::Line => writeln!(w, "{body}"),
-        };
-        written.and_then(|()| w.flush()).is_ok()
+        self.framing.write(w, body).is_ok()
     }
 
     fn close(&self) {

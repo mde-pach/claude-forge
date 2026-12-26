@@ -14,7 +14,8 @@ use std::time::{Duration, Instant};
 use serde_json::json;
 
 use super::relay::Out;
-use crate::rpc::{read_frame, write_line};
+use crate::child::Framing;
+use crate::rpc::read_frame;
 use crate::server::Fingerprint;
 use crate::types::config::TypesConfig;
 use crate::types::{Addressed, Failure, Request, Response, Status};
@@ -38,12 +39,12 @@ pub(super) enum HostJob {
 /// What an instance says of its server (06.118).
 #[derive(Debug, Default)]
 pub(super) struct View {
-    /// Its server running: name and version, by slot.
-    pub(super) servers: BTreeMap<String, String>,
-    /// Its server failed or gave up, with why, by slot.
-    pub(super) failed: BTreeMap<String, String>,
-    /// Its slot while its project loads.
-    pub(super) loading: Vec<String>,
+    /// Its server running: name and version.
+    pub(super) server: Option<String>,
+    /// Why its server failed or gave up.
+    pub(super) failed: Option<String>,
+    /// Whether its project loads.
+    pub(super) loading: bool,
     /// What its supervision said.
     pub(super) notes: Vec<forge_core::output::Note>,
 }
@@ -51,6 +52,8 @@ pub(super) struct View {
 /// An instance's state, as the connections read it.
 #[derive(Debug, Default)]
 pub(super) struct InstanceState {
+    /// Its server's slot.
+    pub(super) slot: String,
     /// The folder its server opens, repository-relative.
     pub(super) folder: String,
     /// What it says of its server.
@@ -112,15 +115,15 @@ impl Shared {
         };
         for instance in &instances {
             // the service's own status names each instance by its slot and, beside the root's, its folder
-            let named = |slot: &String| match all && !instance.folder.is_empty() {
-                true => format!("{slot} ({})", instance.folder),
-                false => slot.clone(),
+            let name = match all && !instance.folder.is_empty() {
+                true => format!("{} ({})", instance.slot, instance.folder),
+                false => instance.slot.clone(),
             };
             s.answered += instance.answered.load(Ordering::SeqCst);
             let Ok(view) = instance.view.lock() else { continue };
-            s.servers.extend(view.servers.iter().map(|(k, v)| (named(k), v.clone())));
-            s.failed.extend(view.failed.iter().map(|(k, v)| (named(k), v.clone())));
-            s.loading.extend(view.loading.iter().map(named));
+            s.servers.extend(view.server.iter().map(|v| (name.clone(), v.clone())));
+            s.failed.extend(view.failed.iter().map(|v| (name.clone(), v.clone())));
+            s.loading.extend(view.loading.then_some(name));
             view.notes.iter().for_each(|n| forge_core::output::record(&mut s.notes, n.clone()));
         }
         Some(s)
@@ -176,7 +179,7 @@ fn serve(conn: UnixStream, shared: &Shared, jobs: &Sender<HostJob>) {
             }
             Err(e) => Response::failed(Failure::Unreadable, format!("unreadable request: {e}")),
         };
-        if write_line(&mut out, &json!(response)).is_err() {
+        if Framing::Line.write(&mut out, &json!(response).to_string()).is_err() {
             return;
         }
     }
@@ -202,7 +205,7 @@ fn relay(
         return;
     };
     let taken = response.error.is_none();
-    let written = out.lock().is_ok_and(|mut o| write_line(&mut *o, &json!(response)).is_ok());
+    let written = out.lock().is_ok_and(|mut o| Framing::Line.write(&mut *o, &json!(response).to_string()).is_ok());
     if !taken || !written {
         let _ = jobs.send(HostJob::RelayGone(client));
         return;
