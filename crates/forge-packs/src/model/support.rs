@@ -210,6 +210,11 @@ impl Operation {
         self.takes_files() || self.copies.is_some() || self.in_each_directory
     }
 
+    /// Whether a call with `args` is given the rule's files: it reads files and its own arguments name none (06.71).
+    pub fn reads_the_rules_files(&self, args: &[String]) -> bool {
+        self.reads_files() && args.len() <= self.params()
+    }
+
     /// The codes `output` says it fixed (06.81), each once.
     pub fn fixed(&self, output: &str) -> BTreeSet<String> {
         let codes = output.lines().filter_map(|line| self.fixed.as_ref()?.named(line, "code"));

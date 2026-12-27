@@ -204,6 +204,27 @@ fn s08_23_b_a_changed_config_file_has_every_file_of_the_rule_read() {
 }
 
 #[test]
+fn s08_23_c_a_changed_config_file_says_nothing_where_the_rule_has_no_file() {
+    let p = Project::new();
+    let pyproject = |more: &str| {
+        format!("[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"sqlfluff\"{more}]\n\n[tool.sqlfluff.core]\ndialect = \"postgres\"\n")
+    };
+    p.file("pyproject.toml", &pyproject("")).commit("init");
+    p.file("pyproject.toml", &pyproject(", \"six\"")).stage(&["pyproject.toml"]);
+    // sqlfluff is not installed: a run that is due says so
+    let said = || {
+        let run = p.check_changed();
+        run.notes().iter().any(|n| n["about"] == "sql/sqlfluff")
+    };
+
+    assert!(!said(), "{:?}", p.check_changed());
+
+    p.file("queries/orders.sql", "SELECT 1\n").commit("a query");
+    p.file("pyproject.toml", &pyproject("")).stage(&["pyproject.toml"]);
+    assert!(said(), "{:?}", p.check_changed());
+}
+
+#[test]
 fn s08_23_a_files_action_gets_the_changed_files_in_scope() {
     let p = one_rule(files_rule("lint", r#"for f in {files}; do echo "$f:1 judged"; done; exit 1"#));
     p.file("a.txt", "a\n").file("b.txt", "b\n").file("c.md", "c\n").commit("init");
