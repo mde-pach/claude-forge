@@ -1,2 +1,2 @@
-aliases: [mikro-orm-esm]
+names: [mikro-orm-esm]
 options: {<value>: [-d, --dataSource, --config]}

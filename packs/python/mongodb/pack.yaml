@@ -4,7 +4,7 @@ description: The Python code uses MongoDB, through a driver or an ODM, through a
 when:
   dep: [pypi:pymongo, pypi:motor, pypi:mongoengine, pypi:beanie, pypi:odmantic]
 migrations:
-  - name: pymongo-async
+  pymongo-async:
     from: Motor
     to: PyMongo's async API (AsyncMongoClient)
     when:

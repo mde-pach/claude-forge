@@ -1,4 +1,4 @@
-aliases:
+names:
   [head, tail, tac, less, more, nl, wc, cut, tr, paste, join, comm, column, od, hexdump, strings, ls, tree, du,
    stat, file, diff, cmp, echo, printf, test, basename, dirname, realpath, readlink, cksum, md5, md5sum, shasum,
    sha1sum, sha256sum, sha512sum]

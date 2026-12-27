@@ -2,7 +2,7 @@ description: Vuex, replaced by Pinia as Vue's official store (the move).
 when:
   dep: npm:vuex
 migrations:
-  - name: pinia-from-vuex
+  pinia-from-vuex:
     from: Vuex 3 or 4
     to: Pinia
     when:

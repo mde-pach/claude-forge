@@ -2,7 +2,7 @@ description: Inngest functions, events and their durable steps.
 when:
   dep: npm:inngest
 migrations:
-  - name: inngest-4
+  inngest-4:
     from: Inngest TypeScript SDK 3
     to: Inngest TypeScript SDK 4
     when:

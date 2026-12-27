@@ -2,7 +2,7 @@ description: Helm charts, linted and rendered.
 when:
   files: ["**/Chart.yaml"]
 migrations:
-  - name: helm-4
+  helm-4:
     from: Helm 3
     to: Helm 4
     when:
@@ -25,8 +25,8 @@ migrations:
       - "https://helm.sh/docs/overview/"
       - "https://helm.sh/blog/helm-v3-end-of-life"
 code:
-  - kind: check
-    name: helm
-    description: "helm lint --strict on each changed chart, and helm template validated by kubeconform's validate."
-    roles: [helm-charts]
-    tools: [helm, kubeconform]
+  check:
+    helm:
+      description: "helm lint --strict on each changed chart, and helm template validated by kubeconform's validate."
+      roles: [helm-charts]
+      tools: [helm, kubeconform]

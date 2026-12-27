@@ -1,4 +1,4 @@
-aliases: [virtualenv]
+names: [virtualenv]
 ecosystem: pypi
 does: venv
 options:

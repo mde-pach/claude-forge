@@ -15,7 +15,7 @@ norms:
     text: |
       pnpm 11: `allowBuilds` replaces `onlyBuiltDependencies` / `neverBuiltDependencies` / `ignoredBuiltDependencies` / `ignoreDepScripts`, `allowUnusedPatches` replaces `allowNonAppliedPatches`, `auditConfig.ignoreGhsas` replaces `ignoreCves`.
 migrations:
-  - name: pnpm-11
+  pnpm-11:
     from: pnpm 10 or older
     to: pnpm 11
     when:
@@ -27,7 +27,7 @@ migrations:
       - `npm_config_*` environment variables are no longer read: rename them `pnpm_config_*` (CI, Docker, shells).
       - New defaults: `minimumReleaseAge` 1440 (a day), `blockExoticSubdeps` and `strictDepBuilds` true.
     sources: ["https://pnpm.io/migration", "https://pnpm.io/blog/releases/11.0"]
-  - name: pnpm-12
+  pnpm-12:
     from: pnpm 11
     to: pnpm 12
     when:

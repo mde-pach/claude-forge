@@ -4,7 +4,7 @@ when:
     - files: [wrangler.toml, wrangler.json, wrangler.jsonc]
     - dep: npm:wrangler
 migrations:
-  - name: wrangler-4
+  wrangler-4:
     from: Wrangler 3 or older
     to: Wrangler 4
     when:

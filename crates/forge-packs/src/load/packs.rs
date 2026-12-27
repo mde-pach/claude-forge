@@ -11,7 +11,7 @@ use crate::issues::{FileRef, Issues, ptr};
 use crate::model::condition::Site;
 use crate::model::items::{Norm, Pack, Shape, ToolOff};
 use crate::model::{Owner, Provenance};
-use crate::wire::pack::PackFile;
+use crate::wire::pack::{Line, PackFile};
 
 /// Each pack's composed packs: itself, its parent chain, and the packs its own `when` names positively.
 pub(super) fn composes(packs: &BTreeMap<PackId, PackFile>) -> BTreeMap<PackId, BTreeSet<PackId>> {
@@ -66,17 +66,22 @@ fn compile_pack(id: PackId, w: PackFile, dir: &PackDir, ctx: &mut Ctx<'_>) -> Pa
         norms.push(Norm { text: n.text.clone(), when, tools });
     }
     let settings = w.settings.as_ref().filter(|s| check_shape(s, "/settings", file, &mut ctx.issues));
-    let tool_off = w.tool_off.iter().flatten().enumerate().filter_map(|(i, t)| {
-        let tool = ctx.resolve::<ToolId>(&t.tool, file, ptr(&ptr("/tool_off", i), "tool"))?;
-        Some(ToolOff { tool, code: t.code.clone(), reason: t.reason.clone() })
-    });
-    let tool_off = tool_off.collect();
-    let migrations = (w.migrations.iter().flatten().enumerate())
-        .map(|(i, m)| crate::model::items::Migration {
-            name: m.name.clone(),
+    let mut tool_off = Vec::new();
+    for (tool, codes) in w.tool_off.iter().flatten() {
+        let Some(tool) = ctx.resolve::<ToolId>(tool, file, ptr("/tool_off", tool)) else { continue };
+        let off = |(code, reason): (&String, &Line)| ToolOff {
+            tool: tool.clone(),
+            code: code.clone(),
+            reason: reason.0.clone(),
+        };
+        tool_off.extend(codes.iter().map(off));
+    }
+    let migrations = (w.migrations.iter().flatten())
+        .map(|(name, m)| crate::model::items::Migration {
+            name: name.clone(),
             from: m.from.clone(),
             to: m.to.clone(),
-            when: ctx.plan(Some(&m.when), file, ptr(&ptr("/migrations", i), "when"), Site::Norm),
+            when: ctx.plan(Some(&m.when), file, ptr(&ptr("/migrations", name), "when"), Site::Norm),
             guide: crate::model::tool_release::Guide { guide: m.guide.clone(), sources: m.sources.clone() },
         })
         .collect();

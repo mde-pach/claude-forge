@@ -9,7 +9,7 @@ norms:
       dep: npm:storybook >=9.0.0
 migrations:
   # one major at a time: each upgrade command runs that major's automigrations
-  - name: storybook-9
+  storybook-9:
     from: Storybook 7 or 8
     to: Storybook 9
     when:
@@ -19,7 +19,7 @@ migrations:
       the essential addons, `@storybook/test` and the other folded packages move into `storybook` (imports
       `storybook/test`, `storybook/actions`, …), and the test addon is `@storybook/addon-vitest`.
     sources: ["https://storybook.js.org/docs/9/migration-guide"]
-  - name: storybook-10
+  storybook-10:
     from: Storybook 9
     to: Storybook 10
     when:
@@ -28,7 +28,7 @@ migrations:
       `npx storybook@^10 upgrade`. Storybook 10 is ESM only: `.storybook/main.js|ts` and other presets are valid ES
       modules; Node 20.19 or 22.12.
     sources: ["https://storybook.js.org/docs/releases/migration-guide-from-older-version"]
-  - name: storybook-11
+  storybook-11:
     from: Storybook 10
     to: Storybook 11
     when:

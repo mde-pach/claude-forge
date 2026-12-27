@@ -7,4 +7,6 @@
 "*.yml": yaml
 "*.toml": toml
 "*.ini": ini
+# Bazel's lock is JSON
+MODULE.bazel.lock: json
 "*.cfg": ini

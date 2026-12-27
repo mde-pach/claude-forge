@@ -189,10 +189,8 @@ fn s02_38_data_is_read_by_a_consumer_in_its_schema() {
 }
 #[test]
 fn s02_42_a_project_pack_declares_no_code() {
-    in_file(".forge/packs/acme/pack.yaml", "/code").refuses(
-        &Pack::new("acme")
-            .field("code", json!([{"kind": "check", "name": "my-check", "description": "Checks things."}])),
-    );
+    in_file(".forge/packs/acme/pack.yaml", "/code")
+        .refuses(&Pack::new("acme").field("code", json!({"check": {"my-check": {"description": "Checks things."}}})));
 }
 #[test]
 fn s02_43_a_code_reference_resolves_to_a_declared_entry_of_its_kind() {
@@ -1347,7 +1345,7 @@ fn s06_9_a_command_model_naming_an_unknown_ecosystem_is_refused() {
 #[case::operand(json!({"operands": ["<file>"]}), "/operands/0", "<path>...")]
 #[case::after_a_command(json!({"operands": ["<command>", "<value>"]}), "/operands/1", "nothing is read here")]
 #[case::after_paths(json!({"operands": ["<path>...", "of=<output>"]}), "/operands/1", "nothing is read here")]
-#[case::alias(json!({"aliases": ["thing", "{version}thing"]}), "/aliases/1", "{version}")]
+#[case::other_name(json!({"names": ["thing", "{version}thing"]}), "/names/1", "{version}")]
 #[case::environment(json!({"environment": ["VIRTUAL_ENV"]}), "/environment/0", "its-folder")]
 #[case::downloads(json!({"downloads": "sometimes"}), "/downloads", "")]
 fn s06_166_a_command_model_in_no_notation_is_refused(#[case] model: Value, #[case] at: &str, #[case] says: &str) {
@@ -1362,9 +1360,9 @@ fn s06_166_a_command_model_in_no_notation_is_refused(#[case] model: Value, #[cas
 fn s06_9_b_two_command_models_answering_to_one_alias_are_refused() {
     // the bundled `fly` answers to `flyctl` too
     let p = Load::new();
-    p.pack(&Pack::new("t").command("airfly", json!({"aliases": ["af", "flyctl"]})));
+    p.pack(&Pack::new("t").command("airfly", json!({"names": ["af", "flyctl"]})));
 
-    let issue = p.assert_refused_at("t/commands/airfly.yaml", "/aliases/1");
+    let issue = p.assert_refused_at("t/commands/airfly.yaml", "/names/1");
     let said = issue["message"].as_str().unwrap_or_default();
     assert!(said.contains("airfly") && said.contains("fly") && said.contains("flyctl"), "{said}");
 }
@@ -1734,7 +1732,7 @@ fn s06_168_an_operation_in_each_project(#[case] operation: Value, #[case] says: 
 /// Code data and engine data hold patterns and structural rules too: each is compiled with its file.
 #[rstest]
 #[case::code_pattern("docker", json!({"nonroot_images": "("}), "/nonroot_images")]
-#[case::test_block("test-blocks", json!({"python": [{"id": "forge-test", "rule": {"kind": "no_such_kind"}}]}), "/python")]
+#[case::test_block("test-blocks", json!({"python": {"test": {"rule": {"kind": "no_such_kind"}}}}), "/python/test/rule")]
 fn s02_38_a_data_file(#[case] name: &str, #[case] data: Value, #[case] pointer: &str) {
     let p = Load::new();
     p.items(Pack::new("").data(name, data));
@@ -1746,12 +1744,11 @@ fn s02_38_a_data_file(#[case] name: &str, #[case] data: Value, #[case] pointer: 
 #[case::failed("failed", json!("{why}"), "/actions/0/failed", "{why}")]
 #[case::lines("lines", json!({"file": "{dir}.gitignore", "add": "x"}), "/actions/0/lines/file", "`each`")]
 #[case::added("lines", json!({"file": ".gitignore", "add": ["*.{js,ts}", "{dir}x"]}), "/actions/0/lines/add", "{dir}")]
-#[case::header("lines", json!({"file": ".gitignore", "add": "x", "header": "# {what}"}), "/actions/0/lines/header", "{what}")]
 fn s05_67_a_setups_text(#[case] field: &str, #[case] value: Value, #[case] pointer: &str, #[case] says: &str) {
     let mut action = json!({"lines": {"file": ".gitignore", "add": "x"}, "what": "ignore x"});
     action[field] = value;
     let p = Load::new();
-    p.items(Pack::new("").setup("acme", json!({"title": "Acme", "actions": [action]})));
+    p.items(Pack::new("").setup("acme", json!({"label": "Acme", "actions": [action]})));
     let issue = p.assert_refused_at("setups/acme/setup.yaml", pointer);
     assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{says:?} is not said: {issue:#}");
 }
@@ -1773,20 +1770,19 @@ fn s05_67_a_setups_text(#[case] field: &str, #[case] value: Value, #[case] point
 #[case::ini_list(json!({"set": {"a.ini": {"a.b": [1]}}}), "/set/a.ini/a.b", "not lists or maps")]
 #[case::lines_nothing(json!({"lines": {"file": "a", "add": []}}), "/lines/add", "is empty")]
 #[case::lines_no_role(json!({"lines": {"file": "a", "add": "x", "each": "@no-such-role"}}), "/lines/each", "no role no-such-role")]
-#[case::lines_role_unmarked(json!({"lines": {"file": "a", "add": "x", "each": "dockerfile"}}), "/lines/each", "does not match")]
+#[case::lines_no_glob(json!({"lines": {"file": "a", "add": "x", "each": "[a"}}), "/lines/each", "[a")]
+#[case::lines_not_empty(json!({"lines": {"file": "a", "add": "x", "not": {}}}), "/lines/not", "`content`")]
 #[case::add_no_tool(json!({"add": "no-such-tool"}), "/add", "no-such-tool")]
 #[case::add_elsewhere(json!({"add": "npm:left-pad"}), "/add", "no package of pypi")]
 #[case::add_no_versions(json!({"add": "pypi:attrs newest"}), "/add", "does not parse")]
 #[case::create_no_text(json!({"create": "a.txt"}), "/create", "no a.txt beside setup.yaml")]
-#[case::create_no_from(json!({"create": "a.txt", "from": "b.txt"}), "/from", "no b.txt beside setup.yaml")]
 #[case::run_no_operation(json!({"run": "uv/no-such-op"}), "/run", "uv has no operation no-such-op")]
 #[case::run_no_code(json!({"run": "forge/no-such-code"}), "/run", "no setup-action code entry no-such-code")]
 #[case::with_a_tool(json!({"run": "uv/lock", "with": 1}), "/with", "`forge/<name>`")]
-#[case::from_alone(json!({"delete": "a.txt", "from": "b.txt"}), "", "\"create\" is a required property")]
 fn s05_110_a_setup_action_that_cannot_be_read(#[case] mut action: Value, #[case] at: &str, #[case] says: &str) {
     action["what"] = json!("do it");
     let p = Load::new();
-    let setup = json!({"title": "Acme", "adds_to": {"pypi": "dev"}, "actions": [action]});
+    let setup = json!({"label": "Acme", "adds_to": {"pypi": "dev"}, "actions": [action]});
     p.items(Pack::new("").setup("acme", setup));
     let issue = p.assert_refused_at("setups/acme/setup.yaml", &format!("/actions/0{at}"));
     assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{says:?} is not said: {issue:#}");
@@ -1796,7 +1792,7 @@ fn s05_110_a_setup_action_that_cannot_be_read(#[case] mut action: Value, #[case]
 fn s05_84_a_setup_adds_to_the_dependencies_of_one_ecosystem() {
     let p = Load::new();
     let action = json!({"add": "ruff", "what": "add ruff"});
-    let setup = json!({"title": "Acme", "adds_to": {"pypi": "dev", "npm": "dev"}, "actions": [action]});
+    let setup = json!({"label": "Acme", "adds_to": {"pypi": "dev", "npm": "dev"}, "actions": [action]});
     p.items(Pack::new("").setup("acme", setup));
     p.assert_refused_at("setups/acme/setup.yaml", "/adds_to");
 }
@@ -1804,7 +1800,7 @@ fn s05_84_a_setup_adds_to_the_dependencies_of_one_ecosystem() {
 #[test]
 fn s04_54_a_settings_rule_names_a_setup_action_that_sets_values() {
     let p = Load::new();
-    let setup = json!({"title": "Acme", "actions": [{"id": "lock", "run": "uv/lock", "what": "lock"}]});
+    let setup = json!({"label": "Acme", "actions": [{"id": "lock", "run": "uv/lock", "what": "lock"}]});
     let enforcement = json!({
         "settings": ["a.toml"],
         "new_file_gets": "acme/lock#lock",
@@ -1820,13 +1816,14 @@ fn s04_54_a_settings_rule_names_a_setup_action_that_sets_values() {
 }
 
 #[rstest]
-#[case::an_unknown_hole(json!({"at": "hooks.forge", "entry": "run: {chek}"}))]
-#[case::no_entry(json!({"at": "hooks.forge"}))]
-#[case::no_place(json!({"entry": "run: {check}"}))]
-#[case::no_key(json!({"at": "+", "entry": "run: {check}"}))]
-#[case::several_keys(json!({"at": "hooks.*", "entry": "run: {check}"}))]
+#[case::an_unknown_hole(json!({"hooks.forge": "run: {chek}"}))]
+#[case::no_entry(json!({}))]
+#[case::two_places(json!({"hooks.a": "x", "hooks.b": "y"}))]
+#[case::no_key(json!({"+": "run: {check}"}))]
+#[case::several_keys(json!({"hooks.*": "run: {check}"}))]
+#[case::another_word(json!("bash"))]
 fn s03_60_a_hook_managers_block(#[case] block: Value) {
     let p = Load::new();
-    p.items(Pack::new("").data("hook-managers", json!({"acme": {"rank": 1, "detect": [".acme"], "block": block}})));
+    p.items(Pack::new("").data("hook-managers", json!({"acme": {"rank": 1, "files": [".acme"], "block": block}})));
     p.assert_refused_at("data/hook-managers.yaml", "/acme");
 }

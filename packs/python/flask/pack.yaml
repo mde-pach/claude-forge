@@ -2,7 +2,7 @@ description: Flask applications.
 when:
   dep: pypi:flask
 migrations:
-  - name: flask-3
+  flask-3:
     from: Flask 2
     to: Flask 3
     when:
@@ -21,7 +21,7 @@ migrations:
         `app.got_first_request`, `locked_cached_property` and `signals_available`.
       - 3.0 deprecates `flask.__version__`: use `importlib.metadata.version("flask")`.
     sources: ["https://flask.palletsprojects.com/en/stable/changes/"]
-  - name: flask-cli-from-flask-script
+  flask-cli-from-flask-script:
     from: Flask-Script
     to: Flask's built-in `flask` CLI (Click)
     when:
@@ -33,7 +33,7 @@ migrations:
     sources:
       - "https://github.com/smurfix/flask-script#readme"
       - "https://flask.palletsprojects.com/en/stable/cli/"
-  - name: authlib-from-flask-oauthlib
+  authlib-from-flask-oauthlib:
     from: Flask-OAuthlib
     to: Authlib (its Flask integration)
     when:
@@ -45,7 +45,7 @@ migrations:
     sources:
       - "https://github.com/lepture/flask-oauthlib#readme"
       - "https://docs.authlib.org/en/latest/oauth2/client/web/flask.html"
-  - name: flask-restx
+  flask-restx:
     from: Flask-RESTPlus
     to: Flask-RESTX (the community fork)
     when:
@@ -57,7 +57,7 @@ migrations:
     sources:
       - "https://github.com/noirbizarre/flask-restplus#readme"
       - "https://github.com/python-restx/flask-restx#readme"
-  - name: flask-security-5
+  flask-security-5:
     from: Flask-Security 3.x (the archived original) or the Flask-Security-Too name
     to: Flask-Security 5 (the continued project, published as Flask-Security)
     when:

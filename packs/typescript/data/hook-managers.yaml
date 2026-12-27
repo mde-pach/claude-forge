@@ -5,6 +5,6 @@
 # sets it to .husky/_, older releases to .husky).
 husky:
   rank: 1
-  detect: [.husky]
+  files: [.husky]
   file: .husky/pre-commit
   block: shell

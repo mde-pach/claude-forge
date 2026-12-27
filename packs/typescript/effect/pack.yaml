@@ -7,7 +7,7 @@ norms:
   - text: |
       Failures are typed: `yield* Effect.fail(new MyError())` (a `Data.TaggedError`), not `throw`, inside `Effect.gen`.
 migrations:
-  - name: effect-4
+  effect-4:
     from: Effect 3
     to: Effect 4
     when:

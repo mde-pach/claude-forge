@@ -2,7 +2,7 @@ description: The OpenAI Python SDK (the 1.0 client interface; the move off the 0
 when:
   dep: pypi:openai
 migrations:
-  - name: openai-python-1
+  openai-python-1:
     from: openai 0.x (module-level openai.ChatCompletion, openai.Completion, openai.error)
     to: openai 1.x and later (an OpenAI / AsyncOpenAI client)
     when:

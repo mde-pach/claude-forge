@@ -1,4 +1,4 @@
-aliases: [bash, zsh, dash, ksh, ash, mksh, fish]
+names: [bash, zsh, dash, ksh, ash, mksh, fish]
 options:
   # --command is fish's
   <shell>: [-c, --command]

@@ -274,9 +274,6 @@ pub enum Site {
     /// A capability's `when`.
     #[strum(to_string = "capability when")]
     Capability,
-    /// A catalogue's `when`.
-    #[strum(to_string = "catalogue when")]
-    Catalogue,
     /// A policy's `when`.
     #[strum(to_string = "policy when")]
     Policy,

@@ -16,7 +16,7 @@ norms:
   - text: |
       `{#each}` blocks have a key (`{#each items as item (item.id)}`); no `{@debug}` tag is left in.
 migrations:
-  - name: svelte-5
+  svelte-5:
     from: Svelte 4
     to: Svelte 5
     when:

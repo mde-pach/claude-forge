@@ -2,15 +2,14 @@
 # generated in .gitattributes (linguist-generated, which GitHub collapses in a diff and git/generated-files
 # reads): they are regenerated from their .proto, not edited. Proposed where such a module exists; a
 # line already marking them is the project's.
-title: generated modules marked
-order: 90
+label: generated modules marked
+rank: 90
 actions:
   - lines:
       # where there is a generated module; the lines go to the root's one .gitattributes
       each: "@python-generated"
       file: .gitattributes
-      header: "# Generated from .proto files"
-      add: ["*_pb2.py linguist-generated", "*_pb2.pyi linguist-generated", "*_pb2_grpc.py linguist-generated", "*_pb2_grpc.pyi linguist-generated"]
-      unless: '(?m)_pb2.*linguist-generated'
+      add: ["# Generated from .proto files", "*_pb2.py linguist-generated", "*_pb2.pyi linguist-generated", "*_pb2_grpc.py linguist-generated", "*_pb2_grpc.pyi linguist-generated"]
+      not: {content: '(?m)_pb2.*linguist-generated'}
     what: mark the protobuf-generated modules generated in {files}
     why: they are regenerated from their .proto; a pull request's diff collapses them, and an edit by hand is flagged

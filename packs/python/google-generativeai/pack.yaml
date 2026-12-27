@@ -2,7 +2,7 @@ description: The legacy Google AI SDK for the Gemini API (google-generativeai), 
 when:
   dep: pypi:google-generativeai
 migrations:
-  - name: google-genai
+  google-genai:
     from: google-generativeai
     to: the Google Gen AI SDK (google-genai)
     when:

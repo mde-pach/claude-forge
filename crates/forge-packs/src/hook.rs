@@ -127,10 +127,10 @@ impl CommandModels {
     }
 
     /// The command models, each with its command name (spec 06 Formats). A model's own name is its own whatever
-    /// another's aliases; two models of one alias are refused at load (06.9).
+    /// another's other names; two models of one name are refused at load (06.9).
     fn new(read: ModelsRead) -> CommandModels {
-        let aliases = read.models.iter().flat_map(|(id, m)| m.aliases.iter().map(move |a| (a.clone(), id.clone())));
-        let mut names: HashMap<String, CommandId> = aliases.collect();
+        let others = read.models.iter().flat_map(|(id, m)| m.names.iter().map(move |n| (n.clone(), id.clone())));
+        let mut names: HashMap<String, CommandId> = others.collect();
         names.extend(read.models.keys().map(|id| (id.to_string(), id.clone())));
         CommandModels { read, names }
     }
@@ -328,7 +328,7 @@ impl Catalog {
         let of = |(id, l): (&LanguageId, &crate::model::ecosystem::Language)| {
             let grammar = l.grammar.as_deref()?;
             let blocks = self.engine.test_blocks.get(id.as_str())?;
-            let blocks = blocks.iter().map(|b| (b.id, b.compiled(grammar))).collect();
+            let blocks = blocks.iter().map(|(id, search)| (*id, search.compiled(grammar))).collect();
             Some(BlockLanguage { id: id.clone(), files: l.files.clone(), parses: l.parses.clone(), blocks })
         };
         self.ecosystems.languages.iter().filter_map(of).collect()

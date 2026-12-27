@@ -4,8 +4,8 @@
 # a setting the project has are its choice. Guards:
 # python/config-ratchet, python/pytest/no-socket-opt-out, python/pytest/no-plugin-opt-out,
 # python/pytest/no-new-skip.
-title: pytest
-order: 30
+label: pytest
+rank: 30
 why: a test then fails when it {why}
 adds_to: {pypi: test}
 actions:

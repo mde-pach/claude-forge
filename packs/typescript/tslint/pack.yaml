@@ -2,7 +2,7 @@ description: TSLint, deprecated in favor of ESLint with typescript-eslint (the m
 when:
   dep: [npm:tslint, npm:tslint-react, npm:typescript-tslint-plugin]
 migrations:
-  - name: eslint-from-tslint
+  eslint-from-tslint:
     from: TSLint
     to: ESLint with typescript-eslint
     when:

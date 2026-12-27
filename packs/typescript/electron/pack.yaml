@@ -4,7 +4,7 @@ when:
 migrations:
   # Electron supports its latest three stable majors (43, 44, 45 on 2026-12-12); raise the floor when a
   # major ships (46 is due 2027-01-05, tentative: then 44)
-  - name: electron-supported
+  electron-supported:
     from: an Electron major out of support (before 43)
     to: a supported Electron major (43, 44 or 45)
     when:

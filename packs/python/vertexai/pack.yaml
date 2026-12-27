@@ -2,7 +2,7 @@ description: The Vertex AI SDK (google-cloud-aiplatform), whose generative AI mo
 when:
   dep: pypi:google-cloud-aiplatform
 migrations:
-  - name: google-genai-from-vertexai
+  google-genai-from-vertexai:
     from: Vertex AI SDK generative modules (vertexai.generative_models, language_models, vision_models, caching, tuning)
     to: the Google Gen AI SDK (google-genai)
     when:

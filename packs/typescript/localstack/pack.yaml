@@ -4,7 +4,7 @@ description: The JS/TS code uses AWS services, which LocalStack emulates where t
 when:
   dep: [npm:@aws-sdk/*, npm:aws-sdk]
 migrations:
-  - name: aws-sdk-v3
+  aws-sdk-v3:
     from: AWS SDK for JavaScript v2 (aws-sdk)
     to: AWS SDK for JavaScript v3 (@aws-sdk/client-*)
     when:

@@ -5,7 +5,7 @@ when:
     - dep: [npm:@solana/web3.js, npm:@solana/kit, npm:@coral-xyz/anchor]
     - dep: [cargo:anchor-lang, cargo:solana-program, cargo:pinocchio]
 migrations:
-  - name: solana-web3js-1
+  solana-web3js-1:
     from: "@solana/web3.js 1"
     to: "@solana/web3.js 3 (classes, built on Kit) or @solana/kit"
     when:
@@ -20,7 +20,7 @@ migrations:
         Omitted commitment defaults to `confirmed`.
       - Removed: `PublicKey.unique`, `Account`, `FeeCalculator`, `getRecentBlockhash`, `getFeeCalculatorForBlockhash`.
     sources: ["https://github.com/solana-foundation/solana-web3.js/blob/main/docs/web3js-v1-to-v3-migration.md", "https://github.com/solana-foundation/solana-web3.js#readme", "https://github.com/solana-foundation/solana-web3.js/tree/maintenance/v1.x", "https://github.com/anza-xyz/kit#readme"]
-  - name: solana-kit-from-web3js-2
+  solana-kit-from-web3js-2:
     from: "@solana/web3.js 2"
     to: "@solana/kit"
     when:

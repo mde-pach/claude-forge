@@ -510,7 +510,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   (`cd sub; git checkout -- a.txt` judged on the root's `a.txt` too).
 - **04.102** The guard reads each simple command through its command model: its options, subcommand and `does`; a
   command without a model is read by the shell grammar alone.
-- **04.103** The longest of a subcommand's `names` that matches selects it; an alias ending in `{version}` also matches
+- **04.103** The longest of a subcommand's `names` that matches selects it; a name of a command ending in `{version}` also matches
   its name followed by a version (`python3.12`, `pip3`), and a policy's entry on the command holds for them too: `pip install`
   holds for `pip3.12 install`.
 - **04.104** An option of a kind written in `<>` (`<value>`, `<dir>`: 06 Formats, "Kinds of option") takes the next word;

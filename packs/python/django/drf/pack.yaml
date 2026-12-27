@@ -9,7 +9,7 @@ norms:
   - text: |
       Querysets behind list endpoints and nested serializers use `select_related()` / `prefetch_related()`.
 code:
-  - kind: check
-    name: drf-permissions
-    description: "DRF views set permission_classes unless the settings Django runs with set a restrictive default (the settings module resolved)."
-    roles: [test-files]
+  check:
+    drf-permissions:
+      description: "DRF views set permission_classes unless the settings Django runs with set a restrictive default (the settings module resolved)."
+      roles: [test-files]

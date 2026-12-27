@@ -1,7 +1,7 @@
 # Bun's cooldown (typescript/bun/release-age: bunfig.toml's [install] minimumReleaseAge, in
 # seconds), and a bun.lock where the project has no lock (typescript/bun/lock-sync).
-title: bun
-order: 20
+label: bun
+rank: 20
 actions:
   - when:
       rules: [typescript/bun/release-age]

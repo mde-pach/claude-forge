@@ -10,12 +10,13 @@ when:
       equals: 2
     - dep: [npm:@crxjs/vite-plugin, npm:wxt, npm:plasmo]
 migrations:
-  - name: mv2-to-mv3
+  mv2-to-mv3:
     from: Manifest V2
     to: Manifest V3
     when:
       files: ["manifest.json", "src/manifest.json", "public/manifest.json", "extension/manifest.json"]
-      content: ^\s*"manifest_version"\s*:\s*2\b
+      key: manifest_version
+      equals: 2
     guide: |
       Chrome 139 removed Manifest V2 support and the Web Store removed the remaining V2 extensions; migrate
       without adding features (new permissions disable the extension until accepted). The Extension Manifest

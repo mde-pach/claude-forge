@@ -8,7 +8,7 @@ norms:
     when:
       dep: npm:bullmq
 migrations:
-  - name: bullmq-from-bull
+  bullmq-from-bull:
     from: Bull
     to: BullMQ
     when:
@@ -19,7 +19,7 @@ migrations:
         with producers adding only to the BullMQ queues, until the Bull queues are drained. Then remove them.
       - `job.attemptsMade` counts every finished attempt in BullMQ (a first-try success is 1), only failures in Bull.
     sources: ["https://docs.bullmq.io/guide/migrations/bull-to-bullmq", "https://github.com/OptimalBits/bull#readme"]
-  - name: bullmq-6
+  bullmq-6:
     from: BullMQ 5
     to: BullMQ 6
     when:

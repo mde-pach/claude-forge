@@ -2,8 +2,8 @@
 # runs tsc (typescript/typecheck) and the project does not declare it: everyone then type-checks
 # with the same compiler, at a release its tool file covers. The setup waits until the project
 # declares it (05.82).
-title: TypeScript
-order: 15
+label: TypeScript
+rank: 15
 when:
   rules: [typescript/typecheck]
   not:

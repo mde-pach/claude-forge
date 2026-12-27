@@ -28,7 +28,7 @@ norms:
     when:
       facts: {python.pm: pyproject}
 migrations:
-  - name: pyupgrade-to-ruff
+  pyupgrade-to-ruff:
     from: pyupgrade
     to: ruff's UP rules
     when:
@@ -41,7 +41,7 @@ migrations:
       target-version = "py3X"`; select UP under `[tool.ruff.lint] extend-select`. Remove the pyupgrade hook
       and dependency in the same change.
     sources: ["https://docs.astral.sh/ruff/faq/", "https://docs.astral.sh/ruff/linter/"]
-  - name: autoflake-to-ruff
+  autoflake-to-ruff:
     from: autoflake
     to: ruff's F401 and F841 fixes
     when:
@@ -53,7 +53,7 @@ migrations:
       ruff check --fix removes unused imports (F401) and unused variables (F841), what autoflake does.
       Remove the autoflake hook and dependency in the same change.
     sources: ["https://docs.astral.sh/ruff/faq/", "https://docs.astral.sh/ruff/linter/"]
-  - name: pydantic-2
+  pydantic-2:
     from: Pydantic 1
     to: Pydantic 2
     when:
@@ -71,7 +71,7 @@ migrations:
       - Pydantic 1 does not support Python 3.14 and later: the move comes before that Python upgrade.
     sources: ["https://pydantic.dev/docs/validation/latest/get-started/migration/", "https://pydantic.dev/docs/validation/latest/get-started/version-policy/"]
   # the bound moves when the oldest supported line reaches end of life: 3.11 in 2027-10 (devguide.python.org/versions)
-  - name: python-eol
+  python-eol:
     from: a Python that has reached end of life (3.10 or older)
     to: a supported Python (3.11 or later)
     when:
@@ -84,35 +84,34 @@ migrations:
       - Move the same version in CI matrices, the Dockerfile base image and `.python-version` in the same change.
     sources: ["https://devguide.python.org/versions/", "https://docs.astral.sh/ruff/settings/", "https://docs.astral.sh/ruff/rules/"]
 code:
-  - kind: check
-    name: condor
-    description: "Forge's pinned condor, compared with the base: the Python code the change leaves unused, by kind and privacy."
-    data: [condor]
-    roles: [installed-dependencies, python-environments]
-    tools: [condor]
-  - kind: check
-    name: env-example-py
-    description: "A pydantic-settings class's fields in a changed file are in the .env template next to it."
-    roles: [env-template]
-  - kind: form
-    name: python-classifiers
-    description: "trove classifiers (a list, one per line, or a setup.py's strings): the dependency `python`, from the lowest `Programming Language :: Python :: <version>` to the highest"
-  - kind: type-service
-    name: ty
-    description: "ty's code questions: each expression bound to a fresh name, the type hierarchy, a declaration's package from site-packages, the standard library, typeshed or a -stubs package; typing.Any and ty's Unknown say nothing"
-  # `code: python` of the ecosystem pypi (ecosystem.yaml): one name, a kind for each thing it answers
-  - kind: probe
-    name: python
-    description: "an environment's interpreter (in a directory's bin, or the path itself), its sys.prefix, sysconfig's purelib and platlib and its major.minor version, asked with -I -S"
-  - kind: prepare
-    name: python
-    description: "a copy's linked virtual environments: the repository paths their .pth files and editable finders add, from the copy (PYTHONPATH); each python imports no project module from the working tree"
-  - kind: modules
-    name: python
-    description: "the distributions of the package directories, by their .dist-info, and the local folders they were installed from (direct_url.json)"
-  - kind: names
-    name: python
-    description: "PEP 503: lower case, each run of -, _ and . one -"
-  - kind: versions
-    name: python
-    description: "PEP 440 versions and specifiers (`>=3.9,<4`, `~=1.4`, `==1.2.*`), and what Poetry and Pipenv add to them (`1.2`, `^2.0`, `~1.4`, `*`)"
+  check:
+    condor:
+      description: "Forge's pinned condor, compared with the base: the Python code the change leaves unused, by kind and privacy."
+      data: [condor]
+      roles: [installed-dependencies, python-environments]
+      tools: [condor]
+    env-example-py:
+      description: "A pydantic-settings class's fields in a changed file are in the .env template next to it."
+      roles: [env-template]
+  form:
+    python-classifiers:
+      description: "trove classifiers (a list, one per line, or a setup.py's strings): the dependency `python`, from the lowest `Programming Language :: Python :: <version>` to the highest"
+  type-service:
+    ty:
+      description: "ty's code questions: each expression bound to a fresh name, the type hierarchy, a declaration's package from site-packages, the standard library, typeshed or a -stubs package; typing.Any and ty's Unknown say nothing"
+  probe:
+    # `code: python` of the ecosystem pypi (ecosystem.yaml): one name, a kind for each thing it answers
+    python:
+      description: "an environment's interpreter (in a directory's bin, or the path itself), its sys.prefix, sysconfig's purelib and platlib and its major.minor version, asked with -I -S"
+  prepare:
+    python:
+      description: "a copy's linked virtual environments: the repository paths their .pth files and editable finders add, from the copy (PYTHONPATH); each python imports no project module from the working tree"
+  modules:
+    python:
+      description: "the distributions of the package directories, by their .dist-info, and the local folders they were installed from (direct_url.json)"
+  names:
+    python:
+      description: "PEP 503: lower case, each run of -, _ and . one -"
+  versions:
+    python:
+      description: "PEP 440 versions and specifiers (`>=3.9,<4`, `~=1.4`, `==1.2.*`), and what Poetry and Pipenv add to them (`1.2`, `^2.0`, `~1.4`, `*`)"

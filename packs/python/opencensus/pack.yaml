@@ -2,7 +2,7 @@ description: OpenCensus and OpenTracing, both archived in favour of OpenTelemetr
 when:
   dep: [pypi:opencensus, pypi:opencensus-ext-azure, pypi:opentracing]
 migrations:
-  - name: opentelemetry-from-opencensus
+  opentelemetry-from-opencensus:
     from: OpenCensus
     to: OpenTelemetry
     when:
@@ -15,7 +15,7 @@ migrations:
     sources:
       - "https://opentelemetry.io/docs/migration/opencensus/"
       - "https://github.com/census-instrumentation/opencensus-python#readme"
-  - name: azure-monitor-opentelemetry
+  azure-monitor-opentelemetry:
     from: OpenCensus Azure Monitor exporters (opencensus-ext-azure)
     to: the Azure Monitor OpenTelemetry Distro
     when:
@@ -29,7 +29,7 @@ migrations:
     sources:
       - "https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-python-opencensus-migrate"
       - "https://pypi.org/project/opencensus-ext-azure/"
-  - name: opentelemetry-from-opentracing
+  opentelemetry-from-opentracing:
     from: OpenTracing
     to: OpenTelemetry
     when:

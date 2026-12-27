@@ -20,7 +20,7 @@ norms:
         - facts: {python.requirements: unpinned}
         - not: {files: ["**/requirements*.in", "**/requirements/*.in"]}
 migrations:
-  - name: pip-to-uv
+  pip-to-uv:
     from: pip and requirements files
     to: uv
     when:
@@ -37,6 +37,6 @@ migrations:
       - "https://docs.astral.sh/uv/guides/migration/pip-to-project/"
       - "https://osprey-oss.github.io/migrate-to-uv/supported-package-managers"
 code:
-  - kind: check
-    name: pinned-requirements
-    description: "An entry added to a requirements file pins == where the file does."
+  check:
+    pinned-requirements:
+      description: "An entry added to a requirements file pins == where the file does."

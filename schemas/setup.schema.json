@@ -2,18 +2,18 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "title": {
+    "label": {
       "type": "string",
-      "description": "Its name in the question.",
+      "description": "How the question names it.",
       "pattern": "^[^\\n\\t]+$"
     },
-    "order": {
+    "rank": {
       "type": [
         "integer",
         "null"
       ],
       "format": "int64",
-      "description": "When it is proposed among the others, the lowest first; left out, 100."
+      "description": "Its place among the setups asked, the lowest first; left out, 100."
     },
     "when": {
       "anyOf": [
@@ -65,7 +65,7 @@
     }
   },
   "required": [
-    "title",
+    "label",
     "actions"
   ],
   "description": "A change Forge proposes to the project's own files: actions run in order, under one question.",
@@ -498,13 +498,6 @@
           ],
           "description": "A file, with the text beside `setup.yaml` at the same path; one that is there is left as it is."
         },
-        "from": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Beside `create`: the text's path beside `setup.yaml`, where it is not the file's (a `.gitignore` there would act\non the pack)."
-        },
         "run": {
           "type": [
             "string",
@@ -563,9 +556,6 @@
       "dependentRequired": {
         "with": [
           "run"
-        ],
-        "from": [
-          "create"
         ]
       }
     },
@@ -573,30 +563,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "file": {
-          "$ref": "#/$defs/OneOrMany",
-          "description": "The file, relative to the unit. Several: the first that exists, else the last. With `each`, relative to the\nrepository, with `{path}` and `{dir}`."
-        },
         "each": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Once for each file of this role (`\"@dockerfile\"`): `{path}` is that file, `{dir}` its directory with a `/`\nafter it, empty at the root.",
-          "pattern": "^@"
-        },
-        "header": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The comment line written before the lines, unless the file has it."
-        },
-        "add": {
-          "$ref": "#/$defs/OneOrMany",
-          "description": "The lines."
-        },
-        "unless": {
           "anyOf": [
             {
               "$ref": "#/$defs/OneOrMany"
@@ -605,14 +572,106 @@
               "type": "null"
             }
           ],
-          "description": "Regexes: a file whose text one of them matches is left alone."
+          "description": "Once for each of these files: `{path}` is the file, `{dir}` its directory with a `/` after it, empty at the root."
+        },
+        "file": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "The file, relative to the unit; with `each`, to the repository. Of several, the first there is, else the last."
+        },
+        "add": {
+          "$ref": "#/$defs/OneOrMany6",
+          "description": "The lines. A comment (`# …`) goes in only with one of the lines after it."
+        },
+        "not": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany7"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A file that holds this, or one of these, is left alone."
         }
       },
       "required": [
         "file",
         "add"
       ],
-      "description": "`lines`: adds the lines a text file lacks (05.93), a `.gitattributes`' or a `.dockerignore`'s."
+      "description": "The lines a text file lacks (05.93), a `.gitattributes`' or a `.dockerignore`'s."
+    },
+    "OneOrMany6": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "OneOrMany7": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Held"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Held"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "Held": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Content"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The text of the file holds it."
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
+        },
+        "equals": {
+          "description": "Beside `key`: the value.",
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+        }
+      },
+      "description": "What a file holds: a text, or a value at a key."
     },
     "DependencyRole": {
       "oneOf": [

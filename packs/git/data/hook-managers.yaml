@@ -6,8 +6,7 @@
 # runs lefthook.
 lefthook:
   rank: 2
-  detect: [lefthook.yml, lefthook.yaml, .lefthook.yml]
+  files: [lefthook.yml, lefthook.yaml, .lefthook.yml]
   block:
-    at: pre-commit.commands.forge-check
-    entry: "run: {check}"
-    unless: pre-commit.jobs
+    pre-commit.commands.forge-check: "run: {check}"
+  not: {key: pre-commit.jobs}

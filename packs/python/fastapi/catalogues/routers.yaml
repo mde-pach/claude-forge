@@ -2,7 +2,6 @@ description: "FastAPI routers: add an endpoint to the router of its resource bef
 scope: {language: python}
 entry:
   rule: {pattern: $NAME = APIRouter($$$)}
-  name: NAME
 reach: project
 tests:
   - files:

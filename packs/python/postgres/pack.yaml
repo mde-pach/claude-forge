@@ -4,7 +4,7 @@ description: The Python code uses PostgreSQL, through a client it declares.
 when:
   dep: [pypi:psycopg, pypi:psycopg2, pypi:psycopg2-binary, pypi:asyncpg, pypi:pg8000, pypi:aiopg]
 migrations:
-  - name: psycopg-3
+  psycopg-3:
     from: psycopg2
     to: psycopg 3
     when:

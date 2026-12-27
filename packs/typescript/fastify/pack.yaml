@@ -14,7 +14,7 @@ norms:
   - text: |
       `trustProxy` is a hop count, the proxy addresses or a function, not `true`.
 migrations:
-  - name: fastify-5
+  fastify-5:
     from: Fastify 4 or older
     to: Fastify 5
     when:

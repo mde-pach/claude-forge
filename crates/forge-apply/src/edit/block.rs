@@ -70,10 +70,9 @@ pub(crate) fn insert(text: Option<&str>, form: &BlockForm, lines: &[String]) -> 
     let block = render(form, "", lines);
     match form {
         BlockForm::Shell => Some(splice(text, usize::MAX..usize::MAX, &block)),
-        BlockForm::Yaml { within, unless, .. } => {
-            let docs = forge_core::yaml::parse_lenient(text).ok()?;
-            let ignored = unless.as_ref().is_some_and(|key| docs.iter().any(|doc| key.get(doc).is_some()));
-            if ignored { None } else { append(text, within.segments(), &block) }
+        BlockForm::Yaml { within, .. } => {
+            forge_core::yaml::parse_lenient(text).ok()?;
+            append(text, within.segments(), &block)
         }
     }
 }

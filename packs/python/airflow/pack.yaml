@@ -4,7 +4,7 @@ when:
 migrations:
   # the airflow3 rule (ruff AIR301/302/303/311/312) stays on Airflow 3: the names it asks for (airflow.sdk, the
   # standard provider) do not all exist on 2, so on 2 the same checks are a step of the move, not a rule
-  - name: airflow-3
+  airflow-3:
     from: Airflow 2
     to: Airflow 3
     when:

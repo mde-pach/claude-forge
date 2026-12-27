@@ -9,7 +9,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::fields::{OneOrMany, one_or_many, some_of_text};
+use crate::fields::{OneOrMany, one_or_many, part, some_of_text};
 use crate::model::value_at::all_matches;
 use crate::model::values::{LiteralPath, Pattern};
 
@@ -133,6 +133,36 @@ pub struct FileTest {
     pub content: Option<Content>,
     /// A value, the file read in the format of its name (03.59).
     pub key: Option<KeyTest>,
+}
+
+/// Written where nothing else is loaded yet, in a data file: it names no data entry.
+impl<'de> Deserialize<'de> for FileTest {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<FileTest, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum Written {
+            Regex(String),
+            FirstLines { first_lines: u32, matches: String },
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Text {
+            content: Written,
+        }
+        let written = Value::deserialize(d)?;
+        let read = if written.get("content").is_none() {
+            part(&written, "").map(|key| FileTest { content: None, key: Some(key) })
+        } else {
+            part::<Text>(&written, "").and_then(|Text { content }| {
+                let content = match content {
+                    Written::Regex(matches) => Content::new(None, &matches),
+                    Written::FirstLines { first_lines, matches } => Content::new(Some(first_lines), &matches),
+                };
+                Ok(FileTest { content: Some(content?), key: None })
+            })
+        };
+        read.map_err(serde::de::Error::custom)
+    }
 }
 
 impl FileTest {

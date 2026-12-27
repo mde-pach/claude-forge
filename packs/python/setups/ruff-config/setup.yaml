@@ -1,5 +1,5 @@
-title: ruff
-order: 5
+label: ruff
+rank: 5
 when:
   all:
     - rules:

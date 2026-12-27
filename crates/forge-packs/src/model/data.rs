@@ -7,18 +7,22 @@
 
 use forge_core::keypath::Segments;
 use forge_core::relpath::name_of;
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use forge_core::template::Template;
-use schemars::JsonSchema;
+use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Deserialize, Deserializer, Serialize};
-use serde_json::{Map, Value};
+use serde_json::Value;
 
-use crate::fields::{adding, refusal, schema_of};
+use crate::fields::{OneOrMany, adding, one_or_many, part, refusal, schema_of, words};
 use crate::ids::DataName;
-use crate::model::ast::AstRule;
+use crate::issues::ptr;
+use crate::model::ast::Search;
+use crate::model::file_test::FileTest;
 use crate::model::guard::Wild;
 use crate::model::values::DataFormat;
+use crate::wire::file_test::Held;
 use forge_core::holes;
 
 /// `hook-managers.<manager>` (10.44): a hook manager Forge adds its commit-time check to.
@@ -27,45 +31,54 @@ use forge_core::holes;
 pub struct HookManager {
     /// The order managers are tried in.
     pub rank: u32,
-    /// The files whose presence says the project uses it.
-    pub detect: Vec<String>,
-    /// The file the block goes in; absent: the detected one.
+    /// The files or folders at the root that say the project uses it.
+    pub files: Vec<String>,
+    /// The file the block goes in; left out, the one found.
     pub file: Option<String>,
     /// The block Forge adds.
     pub block: Block,
+    /// A file that holds this is left alone: its manager would not read the block.
+    #[serde(default, deserialize_with = "one_or_many")]
+    #[schemars(with = "Option<OneOrMany<Held>>")]
+    pub not: Vec<FileTest>,
 }
 
 /// The block a hook manager's file gets.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
+#[derive(Debug, Clone)]
 pub enum Block {
-    /// A shell hook.
-    Shell(Shell),
-    /// An entry of a YAML file.
-    Yaml(YamlBlock),
-}
-
-/// `shell`.
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub enum Shell {
-    /// `shell`.
+    /// Lines of a shell hook (`shell`).
     Shell,
+    /// An entry of a YAML file: where it goes, a key or a list written `repos+`, and what it is.
+    Yaml(EntryPlace, Template<CheckHole>),
 }
 
-/// An entry of a YAML file: where it goes and what it is.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct YamlBlock {
-    /// The key path of the entry (`pre-commit.commands.forge-check`); written with `+` at its end, the path of the
-    /// list the entry is added to (`repos+`).
-    #[schemars(with = "String")]
-    pub at: EntryPlace,
-    /// The entry.
-    pub entry: Template<CheckHole>,
-    /// The key path of what makes the manager ignore the entry: a file that has it is left alone.
-    #[schemars(with = "Option<String>")]
-    pub unless: Option<Segments>,
+impl<'de> Deserialize<'de> for Block {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Block, D::Error> {
+        // the schema has `shell` or one key
+        let entries = match Value::deserialize(d)? {
+            Value::Object(entries) => entries,
+            _ => return Ok(Block::Shell),
+        };
+        let (at, text) = entries.iter().next().ok_or_else(|| serde::de::Error::custom("it names no key"))?;
+        let place = EntryPlace::parse(at).map_err(serde::de::Error::custom)?;
+        part(text, &ptr("", at)).map(|entry| Block::Yaml(place, entry)).map_err(serde::de::Error::custom)
+    }
+}
+
+impl JsonSchema for Block {
+    fn schema_name() -> Cow<'static, str> {
+        "Block".into()
+    }
+
+    fn json_schema(_: &mut SchemaGenerator) -> Schema {
+        json_schema!({
+            "description": "What Forge adds: lines of a shell script (`shell`), or a key of a YAML file and its text; `repos+` adds to a list. `{check}` is Forge's command.",
+            "oneOf": [
+                {"const": "shell"},
+                {"type": "object", "minProperties": 1, "maxProperties": 1, "additionalProperties": {"type": "string"}},
+            ],
+        })
+    }
 }
 
 /// Where an entry goes: at a key of its own, or in a list.
@@ -77,15 +90,11 @@ pub struct EntryPlace {
     pub adds: bool,
 }
 
-impl<'de> Deserialize<'de> for EntryPlace {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<EntryPlace, D::Error> {
-        let written = String::deserialize(d)?;
-        let (path, adds) = adding(&written);
-        let path = Segments::parse(path).map_err(serde::de::Error::custom)?;
-        if path.is_empty() {
-            return Err(serde::de::Error::custom("it names no key"));
-        }
-        Ok(EntryPlace { path, adds })
+impl EntryPlace {
+    fn parse(written: &str) -> Result<EntryPlace, String> {
+        let (path, adds) = adding(written);
+        let path = Segments::parse(path)?;
+        if path.is_empty() { Err("it names no key".to_owned()) } else { Ok(EntryPlace { path, adds }) }
     }
 }
 
@@ -97,42 +106,23 @@ holes! {
     }
 }
 
-/// One rule of `test-blocks.<language>` (03.63): an ast-grep rule object naming a block.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct TestBlock {
-    /// What the rule matches.
-    pub(crate) id: TestBlockId,
-    /// The ast-grep rule.
-    pub(crate) rule: Map<String, Value>,
-    /// Its constraints.
-    pub(crate) constraints: Option<Map<String, Value>>,
-    /// Its utility rules.
-    pub(crate) utils: Option<Map<String, Value>>,
-}
+/// The blocks of a language's test files (03.63): what each is, `$NAME` in it the name of the block.
+pub type LanguageBlocks = BTreeMap<TestBlockId, Search>;
 
-impl TestBlock {
-    /// Its rule, for the `grammar` of its language.
-    pub(crate) fn compiled(&self, grammar: &str) -> AstRule {
-        AstRule::new(grammar.to_owned(), &self.rule, self.constraints.as_ref(), self.utils.as_ref())
-    }
-}
-
-/// What a test block rule matches.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema, strum::IntoStaticStr)]
+/// What a block of a test file is.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema, strum::IntoStaticStr,
+)]
+#[serde(rename_all = "lowercase")]
+#[strum(serialize_all = "lowercase")]
+#[schemars(transform = words)]
 pub enum TestBlockId {
-    /// A test.
-    #[serde(rename = "forge-test")]
-    #[strum(serialize = "forge-test")]
-    Test,
-    /// A scope around tests (a `describe`, a test class).
-    #[serde(rename = "forge-test-scope")]
-    #[strum(serialize = "forge-test-scope")]
-    Scope,
-    /// Test support code (fakes, fixtures, helpers).
-    #[serde(rename = "forge-test-support")]
-    #[strum(serialize = "forge-test-support")]
+    /// Code tests rely on: a fake, a fixture, a helper.
     Support,
+    /// A test.
+    Test,
+    /// What groups tests: a class, a `describe`.
+    Group,
 }
 
 /// The data name of the test blocks (03.63).
@@ -175,7 +165,7 @@ engine_data! {
     /// `hook-managers` (10.44), by manager.
     hook_managers: "hook-managers" => HookManager,
     /// `test-blocks` (03.63), by language.
-    test_blocks: TEST_BLOCKS => Vec<TestBlock>,
+    test_blocks: TEST_BLOCKS => LanguageBlocks,
 }
 
 fn entries<T: for<'de> Deserialize<'de>>(

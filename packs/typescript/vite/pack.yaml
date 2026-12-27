@@ -7,7 +7,7 @@ norms:
   - text: |
       `define` in `vite.config.*` never inlines the whole `process.env`, and `server.allowedHosts` / `preview.allowedHosts` list hosts instead of `true`.
 migrations:
-  - name: vite-7
+  vite-7:
     from: Vite 6 or older
     to: Vite 7
     when:
@@ -21,7 +21,7 @@ migrations:
     sources:
       - "https://v7.vite.dev/guide/migration"
       - "https://v6.vite.dev/guide/migration"
-  - name: vite-8
+  vite-8:
     from: Vite 7
     to: Vite 8
     when:

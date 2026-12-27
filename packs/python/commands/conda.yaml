@@ -1,4 +1,4 @@
-aliases: [mamba, micromamba]
+names: [mamba, micromamba]
 ecosystem: pypi
 environment: [$CONDA_PREFIX]
 local: ['file:']

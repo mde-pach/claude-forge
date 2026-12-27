@@ -1,7 +1,7 @@
 # Testcontainers for the JavaScript tests, as for Python's: npm's testcontainers and a
 # @testcontainers/<module> package per service that has one.
-title: Testcontainers
-order: 51
+label: Testcontainers
+rank: 51
 when:
   files: ["@ts-tests"]
   not:

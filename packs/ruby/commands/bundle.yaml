@@ -1,5 +1,5 @@
 # `bundle help <command>`, Bundler 4.1.4
-aliases: [bundler]
+names: [bundler]
 ecosystem: rubygems
 subcommands:
   - names: [add]

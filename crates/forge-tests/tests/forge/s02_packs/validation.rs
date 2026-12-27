@@ -265,7 +265,7 @@ fn s02_67_pack_test_json_is_one_object_per_case() {
     let catalogue = json!({
         "description": "The helpers here.",
         "scope": {"language": "python", "files": ["**/shared.py"]},
-        "entry": {"rule": {"kind": "function_definition", "has": {"field": "name", "pattern": "$NAME"}}, "name": "NAME"},
+        "entry": {"rule": {"kind": "function_definition", "has": {"field": "name", "pattern": "$NAME"}}},
         "reach": "project",
         "tests": [{"files": files, "at": "shared.py", "lists": ["a"]}],
     });

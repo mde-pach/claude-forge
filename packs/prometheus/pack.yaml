@@ -9,7 +9,7 @@ when:
     - files: ["**/*.rules.yml", "**/*.rules.yaml", "**/rules/*.yml", "**/rules/*.yaml", "**/alerts/*.yml", "**/alerts/*.yaml"]
       content: '^[ \t]*-?[ \t]*(alert|record):[ \t]*\S'
 migrations:
-  - name: prometheus-io-client
+  prometheus-io-client:
     from: prom-client
     to: "@prometheus-io/client"
     when:

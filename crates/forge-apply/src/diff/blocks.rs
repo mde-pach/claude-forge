@@ -68,6 +68,7 @@ impl Differ<'_> {
             (true, Some(f)) => (false, proposed, Some(replaced(f))),
             // A manager's file that already runs the check gets no block (10.43).
             (true, None) if text.as_deref().is_some_and(|t| runs(t, "check")) => return Ok(()),
+            (true, None) if b.unread => (false, proposed, None),
             (true, None) => (false, proposed, block::insert(text.as_deref(), &b.form, &b.lines)),
         };
         let edit = after.map(|after| Change {

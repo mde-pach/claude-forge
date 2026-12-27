@@ -43,10 +43,7 @@ fn s04_47_a_tool_enforcement_is_in_effect_where_its_tool_is_configured_and_not_s
     p.apply();
     assert!(first_enforced(&p, "acme/no-eval"));
 
-    p.pack(&Pack::new("off").field(
-        "tool_off",
-        json!([{"tool": "ruff", "code": "S307", "reason": "This project evaluates trusted templates."}]),
-    ));
+    p.pack(&Pack::new("off").field("tool_off", json!({"ruff": {"S307": "This project evaluates trusted templates."}})));
     assert!(!first_enforced(&p, "acme/no-eval"));
 }
 
@@ -54,9 +51,7 @@ fn s04_47_a_tool_enforcement_is_in_effect_where_its_tool_is_configured_and_not_s
 fn s04_47_b_a_code_switched_off_stays_out_of_the_layer_of_a_tool_the_project_does_not_configure() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(&["S307", "S102"], json!({}))));
-    p.pack(
-        &Pack::new("off").field("tool_off", json!([{"tool": "ruff", "code": "S307", "reason": "Trusted templates."}])),
-    );
+    p.pack(&Pack::new("off").field("tool_off", json!({"ruff": {"S307": "Trusted templates."}})));
     p.file("a.py", "x = 1\n").commit("init");
 
     // the first apply's own change set, before the layer it writes makes the tool configured
@@ -369,7 +364,7 @@ fn s04_54_a_created_file_gets_the_setup_edit_before_it_is_checked() {
         &Pack::new("acme")
             .setup(
                 "cfg",
-                json!({"title": "acme", "actions": [{
+                json!({"label": "acme", "actions": [{
                     "id": "defaults",
                     "set": {"tool.toml": {"tool.mode": "strict"}},
                     "what": "set the strict mode",
@@ -415,7 +410,7 @@ fn s04_54_b_the_setup_edit_fills_a_nested_key_of_a_created_file_only() {
         &Pack::new("acme")
             .setup(
                 "cfg",
-                json!({"title": "acme", "actions": [
+                json!({"label": "acme", "actions": [
                     {"id": "nested", "what": "set the limits",
                      "set": {"tool.toml": {"tool.limits.max": 3}}},
                     {"id": "age", "what": "set the age", "set": {"conf.yaml": {"limits.age": 7, "limits.pages": 9}}},

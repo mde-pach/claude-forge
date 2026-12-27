@@ -2,7 +2,7 @@ description: PySpark jobs and Spark DataFrames.
 when:
   dep: [pypi:pyspark, pypi:databricks-connect]
 migrations:
-  - name: pyspark-4
+  pyspark-4:
     from: PySpark 3
     to: PySpark 4
     when:

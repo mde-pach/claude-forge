@@ -1,4 +1,4 @@
-aliases: [nodejs]
+names: [nodejs]
 # what it takes with a value: `node --help` of 24.3.0
 options:
   <value>:

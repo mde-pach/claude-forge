@@ -3,7 +3,7 @@ when:
   dep: npm:expo
 migrations:
   # the floor is the latest SDK: raise it (and the name) when expo's npm `latest` moves to 59
-  - name: expo-sdk-58
+  expo-sdk-58:
     from: an Expo SDK before 58
     to: Expo SDK 58
     when:

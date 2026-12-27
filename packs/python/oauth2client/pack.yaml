@@ -2,7 +2,7 @@ description: oauth2client, deprecated by Google in favour of google-auth.
 when:
   dep: pypi:oauth2client
 migrations:
-  - name: google-auth
+  google-auth:
     from: oauth2client
     to: google-auth (and google-auth-oauthlib for user OAuth flows)
     when:

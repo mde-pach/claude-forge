@@ -2,7 +2,7 @@ description: MCP Python SDK servers.
 when:
   dep: pypi:mcp
 migrations:
-  - name: mcp-2
+  mcp-2:
     from: the MCP Python SDK 1
     to: the MCP Python SDK 2
     when:

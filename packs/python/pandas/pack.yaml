@@ -12,7 +12,7 @@ norms:
     when:
       dep: pypi:pandas >=3.0.0
 migrations:
-  - name: pandas-2
+  pandas-2:
     from: pandas 1.x
     to: pandas 2
     when:
@@ -24,7 +24,7 @@ migrations:
       - Datetime strings are parsed with one format, inferred from the first value: pass `format=` (or
         `format="mixed"`) to `to_datetime` where the values vary.
     sources: ["https://pandas.pydata.org/docs/whatsnew/v2.0.0.html"]
-  - name: pandas-3
+  pandas-3:
     from: pandas 2
     to: pandas 3
     when:

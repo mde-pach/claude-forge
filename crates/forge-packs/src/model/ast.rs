@@ -1,8 +1,32 @@
 //! An ast-grep rule (spec 04.22, 05.96, 03.63), assembled in one place for the three that hold one: a rule's
 //! enforcement, a catalogue's entry and a `test-blocks` block.
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+
+/// The metavariable that names what a catalogue's entry or a test block matches, without `$`.
+pub const NAME: &str = "NAME";
+
+/// A form of code, in ast-grep's own language.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Search {
+    /// ast-grep's `rule`: what is looked for.
+    #[schemars(extend("minProperties" = 1))]
+    pub(crate) rule: Map<String, Value>,
+    /// ast-grep's `constraints`: what a `$NAME` of the rule must be.
+    pub(crate) constraints: Option<Map<String, Value>>,
+    /// ast-grep's `utils`: rules the rule uses by name.
+    pub(crate) utils: Option<Map<String, Value>>,
+}
+
+impl Search {
+    /// Its rule, for `grammar`.
+    pub(crate) fn compiled(&self, grammar: &str) -> AstRule {
+        AstRule::new(grammar.to_owned(), &self.rule, self.constraints.as_ref(), self.utils.as_ref())
+    }
+}
 
 /// A rule object with the grammar it is for; the load refused it if it does not compile.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -1,8 +1,8 @@
 # Yarn's cooldown (typescript/yarn/release-age: .yarnrc.yml's npmMinimalAgeGate, in minutes),
 # only where package.json pins Yarn 4.10 or later: an older Yarn rejects a setting it does not
 # know. A yarn.lock where there is none (typescript/yarn/lock-sync).
-title: yarn
-order: 20
+label: yarn
+rank: 20
 actions:
   - when:
       rules: [typescript/yarn/release-age]

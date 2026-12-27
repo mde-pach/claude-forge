@@ -186,9 +186,9 @@ ordered, and the first one there is is used.
 - **06.8** A project pack's `commands/<cmd>.yaml` that has a bundled command's name replaces that command model whole.
   Otherwise it adds a command.
 - **06.9** A command model that names an `ecosystem` refers to one that some pack declares (chapter 03). Otherwise the
-  model is refused when it loads. So is a model with a name or an alias
+  model is refused when it loads. So is a model with a name
   another model answers to, naming both models and the name.
-- **06.166** A kind of option, an operand, an `environment` or a `{…}` of an alias that is not one of those of Formats is
+- **06.166** A kind of option, an operand, an `environment` or a `{…}` of a name that is not one of those of Formats is
   refused when the model loads, at its place in the file, and so is an operand where none is read.
 - **06.10** A hook on a fresh snapshot loads no pack to decide a call: the snapshot holds the command models and
   everything else the guard and the hooks' decisions read of the packs (09.20). Work that needs the whole plan (the
@@ -1264,7 +1264,7 @@ for it), `not-loaded` (no starter handed the service the unit, 06.124: the next 
 
 | Field | Meaning |
 |---|---|
-| `aliases` | Other command names that share this model (`bash`, `zsh` for `sh`). `{version}` at the end stands for digits and dots: `python{version}` is `python3.12`. |
+| `names` | Other command names that share this model (`bash`, `zsh` for `sh`). `{version}` at the end stands for digits and dots: `python{version}` is `python3.12`. |
 | `ecosystem` | The ecosystem whose packages it installs or runs (chapter 03): its manager owns them, its environment is where they are. |
 | `environment` | Which environment it installs into: `its-folder`, the one its own file is in when it is run by a path; `$NAME`, the one that variable names. |
 | `local` | Argument prefixes that name a local package (`file:`, `link:`). |

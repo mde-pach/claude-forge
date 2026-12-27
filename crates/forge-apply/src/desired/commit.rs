@@ -39,20 +39,31 @@ pub enum HooksDir {
 
 /// The form and the lines of a manager's `block`.
 fn block_of(block: &ManagerBlock) -> (BlockForm, Vec<String>) {
-    let yaml = match block {
-        ManagerBlock::Shell(_) => return (BlockForm::Shell, vec![CHECK.clone()]),
-        ManagerBlock::Yaml(yaml) => yaml,
+    let ManagerBlock::Yaml(at, entry) = block else {
+        return (BlockForm::Shell, vec![CHECK.clone()]);
     };
     let check = Value::from(CHECK.as_str()).to_string();
-    let entry = yaml.entry.fill(|CheckHole::Check| check.as_str().into());
-    let form = |within, item| BlockForm::Yaml { within, item, unless: yaml.unless.clone() };
-    match yaml.at.path.split_last() {
-        Some((key, within)) if !yaml.at.adds => {
+    let entry = entry.fill(|CheckHole::Check| check.as_str().into());
+    let form = |within, item| BlockForm::Yaml { within, item };
+    match at.path.split_last() {
+        Some((key, within)) if !at.adds => {
             let under = entry.lines().map(|l| format!("  {l}"));
             (form(within, false), std::iter::once(format!("{key}:")).chain(under).collect())
         }
-        _ => (form(yaml.at.path.clone(), true), entry.lines().map(str::to_owned).collect()),
+        _ => (form(at.path.clone(), true), entry.lines().map(str::to_owned).collect()),
     }
+}
+
+/// Whether the file at `path` holds what says its manager would not read the block. A hook manager's own file is YAML as
+/// people write it.
+fn unread(m: &HookManager, path: &ArtifactPath, actual: &Actual) -> bool {
+    let Some(text) = actual.text(path).ok().flatten() else { return false };
+    let docs = match &m.block {
+        ManagerBlock::Shell => Vec::new(),
+        ManagerBlock::Yaml(..) => forge_core::yaml::parse_lenient(&text).unwrap_or_default(),
+    };
+    let documents = docs.into_iter().map(Some).chain([None]);
+    documents.into_iter().any(|doc| m.not.iter().any(|test| test.holds(&text, &|| doc.clone())))
 }
 
 /// Adds to `out` the commit-time check this repository gets, if any: git's hook or a manager's block. It is a
@@ -63,13 +74,14 @@ pub(crate) fn artifact(catalog: &Catalog, actual: &Actual, hooks: &HooksDir, out
     let mut managers: Vec<(&String, &HookManager)> = catalog.engine().hook_managers.iter().collect();
     managers.sort_by_key(|(name, m)| (m.rank, *name));
     for (name, m) in managers {
-        let Some(found) = m.detect.iter().find(|p| ArtifactPath::base(p).is_ok_and(|p| actual.exists(&p))) else {
+        let Some(found) = m.files.iter().find(|p| ArtifactPath::base(p).is_ok_and(|p| actual.exists(&p))) else {
             continue;
         };
         let file = m.file.as_ref().unwrap_or(found);
         let Ok(file) = ArtifactPath::base(file) else { return };
         let (form, lines) = block_of(&m.block);
-        out.blocks.push(Block { file, manager: name.clone(), form, lines });
+        let unread = unread(m, &file, actual);
+        out.blocks.push(Block { file, manager: name.clone(), form, lines, unread });
         return;
     }
     let Ok(path) = ArtifactPath::base(&format!("{dir}/pre-commit")) else { return };

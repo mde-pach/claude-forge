@@ -2,7 +2,7 @@ description: Material UI v4 (@material-ui/*), deprecated (the move to v5, @mui/*
 when:
   dep: [npm:@material-ui/core, npm:@material-ui/lab, npm:@material-ui/styles, npm:@material-ui/icons]
 migrations:
-  - name: mui-5
+  mui-5:
     from: Material UI 4 (@material-ui/*)
     to: Material UI 5 (@mui/*)
     when:

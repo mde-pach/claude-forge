@@ -5,7 +5,7 @@ norms:
   - text: |
       The project's dependency-cruiser config (`.dependency-cruiser.*`) declares which modules may import which: read its `forbidden` rules before adding an import across folders.
 code:
-  - kind: check
-    name: dependency-cruiser
-    description: "The project's depcruise: each import, cycle or orphan that breaks one of its rules, at the import's line."
-    tools: [depcruise]
+  check:
+    dependency-cruiser:
+      description: "The project's depcruise: each import, cycle or orphan that breaks one of its rules, at the import's line."
+      tools: [depcruise]

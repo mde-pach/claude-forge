@@ -2,7 +2,7 @@ description: xmldom, no longer published under that name and with unfixed adviso
 when:
   dep: npm:xmldom
 migrations:
-  - name: xmldom-scoped
+  xmldom-scoped:
     from: xmldom (0.6.0 or older)
     to: "@xmldom/xmldom"
     when:

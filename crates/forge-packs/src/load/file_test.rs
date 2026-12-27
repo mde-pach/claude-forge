@@ -83,6 +83,26 @@ fn held<S: Copy>(w: &w::Held, at: &At<'_, S>, names: &mut Names, issues: &mut Is
     compile((w.content.as_ref(), w.key.as_ref(), w.equals.as_ref(), w.matches.as_ref()), at, names, issues)
 }
 
+/// What a file must not hold, written at `at`: each says something.
+pub(crate) fn none_of<S: Copy>(
+    not: Option<&OneOrMany<w::Held>>,
+    at: &At<'_, S>,
+    names: &mut Names,
+    issues: &mut Issues,
+) -> Option<Vec<FileTest>> {
+    let mut none = Vec::new();
+    for (i, entry) in not.into_iter().flat_map(OneOrMany::as_slice).enumerate() {
+        let at = at.sub(i);
+        let test = held(entry, &at, names, issues)?;
+        if test.is_empty() {
+            at.refuse("what the file must not hold is a `content` or a `key`", issues);
+            return None;
+        }
+        none.push(test);
+    }
+    Some(none)
+}
+
 /// The nearest file written at `at`.
 pub(crate) fn nearest<S: Copy>(
     w: &w::Nearest,
@@ -91,16 +111,7 @@ pub(crate) fn nearest<S: Copy>(
     issues: &mut Issues,
 ) -> Option<Nearest> {
     let holds = held(&w.held, at, names, issues)?;
-    let mut not = Vec::new();
-    for (i, entry) in w.not.iter().flat_map(OneOrMany::as_slice).enumerate() {
-        let at = at.sub("not").sub(i);
-        let test = held(entry, &at, names, issues)?;
-        if test.is_empty() {
-            at.refuse("what the file must not hold is a `content` or a `key`", issues);
-            return None;
-        }
-        not.push(test);
-    }
+    let not = none_of(w.not.as_ref(), &at.sub("not"), names, issues)?;
     let (list, at) = (w.files.as_slice(), at.sub("files"));
     if not.iter().chain([&holds]).any(|test| test.key.is_some()) {
         with_format(list, &at, names, issues)?;

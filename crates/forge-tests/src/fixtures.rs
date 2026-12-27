@@ -141,14 +141,14 @@ pub fn any_file_role() -> Value {
 /// A `lines` action adding `pattern` to the root `.gitignore` under `# test`, for the files of [`ANY_FILE`].
 pub fn gitignore(pattern: &str) -> Value {
     json!({
-        "lines": {"each": format!("@{ANY_FILE}"), "file": ".gitignore", "header": "# test", "add": pattern},
+        "lines": {"each": format!("@{ANY_FILE}"), "file": ".gitignore", "add": ["# test", pattern]},
         "what": format!("ignore {pattern}"),
     })
 }
 
 /// A setup adding one line to `.gitignore` under a header ([`gitignore`]).
 pub fn ignore_setup(title: &str, pattern: &str) -> Value {
-    json!({"title": title, "actions": [gitignore(pattern)]})
+    json!({"label": title, "actions": [gitignore(pattern)]})
 }
 
 /// A pack whose `ecosystem.yaml` makes each directory holding `unit.toml` a workspace package (chapter 03, Units).

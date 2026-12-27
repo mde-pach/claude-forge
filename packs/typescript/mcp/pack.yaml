@@ -5,7 +5,7 @@ norms:
   - text: |
       MCP: a server on the stdio transport writes only JSON-RPC to stdout; logs go to stderr (`console.error`), and a file importing `StdioServerTransport` has no `console.log` / `info` / `debug` or `process.stdout.write`.
 migrations:
-  - name: mcp-sdk-2
+  mcp-sdk-2:
     from: MCP TypeScript SDK 1 (@modelcontextprotocol/sdk)
     to: MCP TypeScript SDK 2 (@modelcontextprotocol/server, /client)
     when:

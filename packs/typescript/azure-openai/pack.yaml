@@ -2,7 +2,7 @@ description: "@azure/openai 1.x (OpenAIClient), superseded by AzureOpenAI from t
 when:
   dep: npm:@azure/openai <2.0.0
 migrations:
-  - name: openai-azure-client
+  openai-azure-client:
     from: "@azure/openai 1.x (OpenAIClient)"
     to: "openai's AzureOpenAI"
     when:

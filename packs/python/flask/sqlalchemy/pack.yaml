@@ -7,7 +7,7 @@ norms:
     when:
       dep: pypi:flask-sqlalchemy >=3.1.0
 migrations:
-  - name: flask-sqlalchemy-3
+  flask-sqlalchemy-3:
     from: Flask-SQLAlchemy 2
     to: Flask-SQLAlchemy 3.0
     when:
@@ -24,7 +24,7 @@ migrations:
       - The table-name converter handles more patterns: keep an existing table's name with `__tablename__`.
       - New `db.get_or_404`, `db.first_or_404`, `db.one_or_404` and `db.paginate` use `session.execute(select())`.
     sources: ["https://flask-sqlalchemy.readthedocs.io/en/stable/changes/"]
-  - name: flask-sqlalchemy-3-1
+  flask-sqlalchemy-3-1:
     from: Flask-SQLAlchemy 3.0
     to: Flask-SQLAlchemy 3.1
     when:

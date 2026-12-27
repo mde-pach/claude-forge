@@ -4,7 +4,7 @@ description: The Python code uses Elasticsearch, through a client it declares.
 when:
   dep: [pypi:elasticsearch, pypi:elasticsearch-dsl]
 migrations:
-  - name: elasticsearch-dsl-module
+  elasticsearch-dsl-module:
     from: the elasticsearch-dsl package
     to: the elasticsearch client's dsl module (elasticsearch.dsl)
     when:

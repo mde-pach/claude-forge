@@ -2,7 +2,7 @@ description: The AWS X-Ray SDK, in maintenance mode since 2026-02-25 (AWS recomm
 when:
   dep: pypi:aws-xray-sdk
 migrations:
-  - name: opentelemetry-from-xray
+  opentelemetry-from-xray:
     from: aws-xray-sdk
     to: OpenTelemetry (or AWS Distro for OpenTelemetry) sending traces to X-Ray
     when:

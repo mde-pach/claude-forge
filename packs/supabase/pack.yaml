@@ -5,7 +5,7 @@ when:
     - dep: [npm:@supabase/supabase-js, npm:@supabase/ssr, npm:supabase, npm:@supabase/auth-helpers-nextjs, npm:@supabase/auth-helpers-react, npm:@supabase/auth-helpers-remix, npm:@supabase/auth-helpers-sveltekit, npm:@supabase/auth-helpers-shared]
     - dep: pypi:supabase
 migrations:
-  - name: supabase-cli-3
+  supabase-cli-3:
     from: Supabase CLI 2
     to: Supabase CLI 3
     when:
@@ -20,7 +20,7 @@ migrations:
         picked up by `db diff`. Use `supabase db schema declarative sync`.
       - To stay on v2: `npm install supabase@v2.stable --save-dev` (security and bug fixes only).
     sources: ["https://supabase.com/docs/guides/local-development/cli/migrating-to-v3"]
-  - name: supabase-ssr
+  supabase-ssr:
     from: "@supabase/auth-helpers-*"
     to: "@supabase/ssr"
     when:

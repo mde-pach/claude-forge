@@ -11,7 +11,7 @@ norms:
   - text: |
       Every environment variable the code reads is declared in `turbo.json` `env` (per task) or `globalEnv`, so it is part of the cache key.
 migrations:
-  - name: turbo-2
+  turbo-2:
     from: Turborepo 1
     to: Turborepo 2
     when:

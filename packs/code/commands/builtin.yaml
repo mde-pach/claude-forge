@@ -1,2 +1,2 @@
-aliases: [nohup, chronic, caffeinate]
+names: [nohup, chronic, caffeinate]
 operands: [<command>]

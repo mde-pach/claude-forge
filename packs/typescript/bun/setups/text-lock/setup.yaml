@@ -2,8 +2,8 @@
 # no bun.lock yet: bun's own migration (its tool file's `text-lock`, Bun 1.1.43 and later: it writes
 # bun.lock from bun.lockb with the same versions, installs nothing, and fails on a bun.lockb that
 # no longer matches package.json), then bun.lockb is deleted (Bun 1.2 does it itself).
-title: Bun
-order: 80
+label: Bun
+rank: 80
 when:
   rules: [typescript/bun/text-lockfile]
   files: [bun.lockb]

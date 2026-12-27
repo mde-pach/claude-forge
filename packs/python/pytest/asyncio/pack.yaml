@@ -18,7 +18,7 @@ norms:
     when:
       dep: pypi:pytest-asyncio >=1.4.0
 migrations:
-  - name: pytest-asyncio-1
+  pytest-asyncio-1:
     from: pytest-asyncio 0.x
     to: pytest-asyncio 1
     when:

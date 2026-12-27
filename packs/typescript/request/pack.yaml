@@ -2,7 +2,7 @@ description: request and its promise wrappers, deprecated with an unfixed SSRF a
 when:
   dep: [npm:request, npm:request-promise, npm:request-promise-native]
 migrations:
-  - name: fetch-from-request
+  fetch-from-request:
     from: request (request-promise, request-promise-native)
     to: the global fetch (Node 18 or later)
     when:

@@ -2,7 +2,7 @@ description: influxdb-python (the InfluxDB 1.x client), no longer in development
 when:
   dep: pypi:influxdb
 migrations:
-  - name: influxdb-client-from-influxdb
+  influxdb-client-from-influxdb:
     from: influxdb (v1 client)
     to: influxdb3-python for InfluxDB 3, influxdb-client for InfluxDB 2.x with Flux
     when:

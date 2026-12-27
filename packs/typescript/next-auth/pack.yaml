@@ -2,7 +2,7 @@ description: Auth.js (NextAuth.js), now maintained by the Better Auth team, who 
 when:
   dep: [npm:next-auth, npm:@auth/core, npm:@auth/sveltekit, npm:@auth/express]
 migrations:
-  - name: better-auth-from-authjs
+  better-auth-from-authjs:
     from: Auth.js / NextAuth.js
     to: Better Auth
     when:

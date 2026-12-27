@@ -1,6 +1,6 @@
 # The type checks and the project's own tools run only in its environment; sync never changes the lock.
-title: poetry environment
-order: 5
+label: poetry environment
+rank: 5
 when:
   files: [poetry.lock]
   in: [unit, project]

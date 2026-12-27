@@ -404,7 +404,7 @@ impl<'f, 'c> Plan<'f, 'c> {
         let capabilities = planned(catalog.capabilities(), place(items.collect()));
         let items = catalog
             .catalogues()
-            .map(|c| Item::new(Decidable::Catalogue, &c.id, &c.provenance, When::Plan(&c.when), &c.replaces));
+            .map(|c| Item::new(Decidable::Catalogue, &c.id, &c.provenance, When::Always, &c.replaces));
         let catalogues = planned(catalog.catalogues(), place(items.collect()));
         let items = catalog
             .setups()
@@ -564,6 +564,8 @@ struct Item<'c> {
 /// An item's condition: rules, policies and setups are judged at run time, capabilities at plan time.
 #[derive(Clone, Copy)]
 enum When<'c> {
+    /// None: wherever its owner is active.
+    Always,
     Plan(&'c Condition<PlanTime>),
     Run(&'c Condition<Run>),
 }
@@ -630,6 +632,10 @@ impl<'c> Placer<'_, 'c> {
             .iter()
             .map(|item| {
                 let mut placement = match item.when {
+                    When::Always => match self.owner_at(item.owner) {
+                        Ok(at) => Placement::Active { at, held: Held::Unconditional, replaced: Vec::new() },
+                        Err(why) => Placement::Inactive(why),
+                    },
                     When::Plan(c) => self.place(item.owner, c, judge),
                     When::Run(c) => self.place(item.owner, c, judge),
                 };

@@ -16,7 +16,7 @@ norms:
     when:
       dep: npm:@react-router/dev >=7.0.0
 migrations:
-  - name: react-router-from-remix
+  react-router-from-remix:
     from: Remix 2
     to: React Router 7 (framework mode)
     when:
@@ -27,7 +27,7 @@ migrations:
       `react-router` and `@react-router/*`; then install, add `app/routes.ts` and `react-router.config.ts`, and rename
       `RemixServer`/`RemixBrowser` to `ServerRouter`/`HydratedRouter` in the entry files.
     sources: ["https://reactrouter.com/upgrading/remix"]
-  - name: react-router-7
+  react-router-7:
     from: React Router 6
     to: React Router 7
     when:
@@ -37,7 +37,7 @@ migrations:
       `v7_fetcherPersist`, `v7_normalizeFormMethod`, `v7_partialHydration`, `v7_skipActionErrorRevalidation`), fixing
       what each changes; then upgrade, replacing the `react-router-dom` dependency and imports with `react-router`.
     sources: ["https://reactrouter.com/6.30.0/upgrading/future"]
-  - name: react-router-8
+  react-router-8:
     from: React Router 7
     to: React Router 8
     when:

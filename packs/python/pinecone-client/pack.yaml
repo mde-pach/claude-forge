@@ -2,7 +2,7 @@ description: pinecone-client, renamed to pinecone.
 when:
   dep: pypi:pinecone-client
 migrations:
-  - name: pinecone
+  pinecone:
     from: pinecone-client
     to: pinecone
     when:

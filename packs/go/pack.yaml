@@ -2,7 +2,7 @@ description: Go modules.
 when:
   files: ["**/go.mod"]
 migrations:
-  - name: golangci-lint-v2
+  golangci-lint-v2:
     from: golangci-lint v1 configuration
     to: golangci-lint v2 configuration
     when:

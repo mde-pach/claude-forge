@@ -91,7 +91,7 @@
 
 - **02.40** A code entry names a kind and a name; the pair must be a pack extension compiled into Forge for that pack, else it is rejected.
 - **02.41** Code names are unique per kind across all packs; a second entry of one kind and name is rejected, and a `check` named like an engine function (04.72), since a rule names both `forge/<name>`.
-- **02.42** A project pack's `code:` list is rejected: project packs reference bundled code and declare none.
+- **02.42** A project pack's `code:` is rejected: project packs reference bundled code and declare none.
 - **02.43** An item's code reference (a rule's check, a lock's reader, a setup action) resolves to a declared code entry of the expected kind, else it is rejected.
 - **02.44** An item of a bundled pack may reference only code declared by its own pack or a pack its pack composes; another reference is rejected. An item of a project pack may reference any bundled code entry, whether or not its pack composes the declaring pack (03.54).
 - **02.45** A code entry's `data`, `roles` and `tools` name existing data names, roles and tools, else it is rejected, and `tools` on any kind but `check` and `setup-action` is: no other kind runs a tool. At run time the code reads only what it declares.
@@ -168,17 +168,15 @@ packs/<pack>[/<child>…]/              (bundled)    .forge/packs/<pack>[/<child
 | `description` | string | yes | One line: what the pack knows. |
 | `when` | Condition (chapter 03) | no | The pack's own condition, at plan time; absent: always holds. |
 | `norms` | list of Norm | no | Text the agent reads while the pack is active (chapter 05, Formats). |
-| `code` | list of Code entry | no (bundled only) | The pack extensions bound to this pack. |
+| `code` | map: Code kind → name → Code entry | no (bundled only) | The pack extensions bound to this pack, by what each does and its kebab-case name, unique per kind across packs: what references name. |
 | `settings` | Shape | no | The shape of the pack's section of `forge.yaml`'s `settings` (chapter 07). |
-| `tool_off` | list of Tool off | no | Tool diagnostics the pack switches off where it is active (chapter 04). |
-| `migrations` | list | no | `{name, from, to, when, guide, sources}`: moves to what Forge prefers that no tool file holds (05.107). |
+| `tool_off` | map: tool id → code → reason | no | Tool diagnostics the pack switches off where it is active (chapter 04): each code as the tool names it, with why its fix is harmful there. |
+| `migrations` | map: name → `{from, to, when, guide, sources}` | no | moves to what Forge prefers that no tool file holds (05.107). |
 
 Code entry:
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `kind` | Code kind | yes | The role the code plays. |
-| `name` | kebab-case string | yes | Unique per kind across packs; what references name. |
 | `description` | string | yes | One line: what the code does. |
 | `data` | list of data name | no | Data the code reads. |
 | `roles` | list of role | no | File roles the code reads. |
@@ -186,14 +184,6 @@ Code entry:
 | `runs` | list of `after-edit` \| `turn-end` \| `commit` \| `pull-request` \| `full-report` | `check` only, no | The triggers the check runs at (08.66); absent: every one. |
 
 Shape (`settings`): a JSON Schema subset: `type` (`object`, `array`, `string`, `boolean`, `integer`), `description`, `enum`, `properties`, `items`, `minLength`. An object with `properties` takes no other key than `type: object` and `description`; its `type` is implied.
-
-Tool off:
-
-| Field | Type | Required | Meaning |
-|---|---|---|---|
-| `tool` | tool id | yes | The tool whose diagnostic is switched off. |
-| `code` | string | yes | The diagnostic, as the tool names it. |
-| `reason` | string | yes | Why its fix is harmful where the pack is active. |
 
 ### Package
 
@@ -224,11 +214,11 @@ Each kind's file has these fields; the chapter named defines them, with those of
 | `rules/<name>.yaml` | `description` (required), `scope`, `when` (run time), `unmet`, `severity`, `enforce` (required), `fix`, `hint`, `review`, `tools`, `tests`, `replaces` | chapter 04 |
 | `policies/<name>.yaml` | `description` (required), `when` (plan time), at least one of `deny`, `ask`, `sandbox`, `review`, `let`, `tests`, `replaces` | chapter 04 |
 | `capabilities/<name>.yaml` | `description` (required), `when` (plan time), `relevant`, `threshold`, `deliver`, `text`, `yields_to`, `replaces` | chapter 05 |
-| `catalogues/<name>.yaml` | `description` (required), `when` (plan time), `scope`, `entry`, `reach`, `tests`, `replaces` | chapter 05 |
-| `setups/<name>/setup.yaml` | `title` (required), `order`, `when` (run time, at apply), `why`, `actions` (required), `adds_to`, `replaces` | chapter 05 |
+| `catalogues/<name>.yaml` | `description` (required), `scope`, `entry`, `reach`, `tests`, `replaces` | chapter 05 |
+| `setups/<name>/setup.yaml` | `label` (required), `rank`, `when` (run time, at apply), `why`, `actions` (required), `adds_to`, `replaces` | chapter 05 |
 | `roles/<name>.yaml` | `description` (required), `files`, `config`, `part_of`, `marks` | chapter 03 |
 | `tools/<tool>.yaml` | `description` (required), `source` (required), `label`, `programs`, `runs_on`, `package`, `requires`, `preferred`, `substitutes`, `version`, `releases`, `operations`, `values`, `usage`, `errors`, `env`, `codes`, `renamed`, `config`, `audit`, `pin`, `installer`, `on_path_when`, `language_server`, `mcp` | chapter 06 |
-| `commands/<cmd>.yaml` | `aliases`, `ecosystem`, `environment`, `local`, `does`, `downloads`, `options`, `options_combine`, `operands`, `stdin`, `subcommands`: the command's model for the guard | chapter 06 |
+| `commands/<cmd>.yaml` | `names`, `ecosystem`, `environment`, `local`, `does`, `downloads`, `options`, `options_combine`, `operands`, `stdin`, `subcommands`: the command's model for the guard | chapter 06 |
 | `ecosystem.yaml` | `ecosystems`, `managers`, `facts`, `signals`, `dependencies`, `workspaces`, `languages` | chapter 03 |
 
 `replaces`: list of ids of items of the same kind, each of a pack the item's pack composes (02.20–02.22).

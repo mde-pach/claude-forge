@@ -20,6 +20,7 @@ use forge_core::relpath::within;
 
 use crate::files::{FactNote, RepoFiles};
 use crate::patterns::{By, PathPattern, PathRules, Places, Vendored};
+use crate::plan::ScopePath;
 use crate::ports::EcosystemCode;
 use crate::questions::Answers;
 use crate::roles::{EffectiveRole, RoleIndex, Roles};
@@ -193,6 +194,14 @@ impl<'c> ProjectFacts<'c> {
         self.asked_role(role, Some(unit));
         let dir = self.units.get(unit).dir();
         self.role_paths(role).filter(move |p| self.units.of_path(p) == unit).filter_map(move |p| within(dir, p))
+    }
+
+    /// The files of `unit` that `list` holds (the deepest unit holding each), as repository paths, sorted.
+    pub fn files_in(&self, list: &FilePatterns, unit: UnitId) -> Vec<String> {
+        self.asked(list, unit);
+        let u = self.units.get(unit);
+        let paths = u.files().iter().filter_map(|rel| u.path_of(rel));
+        paths.filter(|p| self.holds(list, u.dir(), ScopePath::Repository(p))).collect()
     }
 
     /// What decides where any path belongs here, owned (09.20).

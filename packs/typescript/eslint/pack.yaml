@@ -13,7 +13,7 @@ norms:
     text: |
       ESLint warnings on added lines are fixed like errors. The type-aware typescript-eslint rules (`no-unsafe-*`, `no-unnecessary-condition`, …) need `parserOptions.projectService`.
 migrations:
-  - name: babel-eslint-parser
+  babel-eslint-parser:
     from: babel-eslint
     to: "@babel/eslint-parser"
     when:
@@ -26,7 +26,7 @@ migrations:
       - Files without a Babel config need `parserOptions.requireConfigFile: false`. For core rules that break on
         experimental syntax, use the companion `@babel/eslint-plugin`.
     sources: ["https://babeljs.io/docs/babel-eslint-parser"]
-  - name: eslint-plugin-n
+  eslint-plugin-n:
     from: eslint-plugin-node
     to: eslint-plugin-n
     when:

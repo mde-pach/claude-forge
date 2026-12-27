@@ -15,7 +15,7 @@ norms:
     when:
       dep: npm:hono >=5.0.0
 migrations:
-  - name: hono-5
+  hono-5:
     from: Hono 4
     to: Hono 5
     when:

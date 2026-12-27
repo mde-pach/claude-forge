@@ -2,7 +2,7 @@ description: ADAL for Python, replaced by Microsoft's MSAL.
 when:
   dep: pypi:adal
 migrations:
-  - name: msal
+  msal:
     from: adal
     to: msal
     when:

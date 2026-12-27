@@ -8,7 +8,7 @@ norms:
     when:
       dep: npm:better-auth
 migrations:
-  - name: better-auth-cli-auth
+  better-auth-cli-auth:
     from: "@better-auth/cli"
     to: the `auth` CLI
     when:
@@ -18,7 +18,7 @@ migrations:
       - Replace the `@better-auth/cli` dev dependency with `auth` at the same version as `better-auth`.
       - `npx auth generate`, `npx auth migrate` and `npx auth init` replace the old commands; `npx auth upgrade` updates Better Auth.
     sources: ["https://better-auth.com/blog/1-5", "https://better-auth.com/docs/concepts/cli", "https://registry.npmjs.org/@better-auth/cli"]
-  - name: better-auth-1-4
+  better-auth-1-4:
     from: Better Auth 1.3 or older
     to: Better Auth 1.4
     when:
@@ -31,7 +31,7 @@ migrations:
       - The OIDC plugin's `redirectURLs` field is `redirectUrls`, which needs a database migration.
       - `advanced.generateId` is removed (use `advanced.database.generateId`). `reactStartCookies` is `tanstackStartCookies`.
     sources: ["https://better-auth.com/blog/1-4"]
-  - name: better-auth-1-5
+  better-auth-1-5:
     from: Better Auth 1.4
     to: Better Auth 1.5
     when:
@@ -43,7 +43,7 @@ migrations:
         `advanced.database.useNumberId` is `generateId: "serial"`).
       - `/forget-password/email-otp` is removed, and `better-auth/adapters/test` is `@better-auth/test-utils/adapter`.
     sources: ["https://better-auth.com/blog/1-5"]
-  - name: better-auth-1-6
+  better-auth-1-6:
     from: Better Auth 1.5
     to: Better Auth 1.6
     when:
@@ -54,7 +54,7 @@ migrations:
       - SAML `InResponseTo` validation is on by default for SP-initiated flows (`enableInResponseToValidation: false` opts out).
       - The in-core `oidcProvider` plugin is deprecated for `@better-auth/oauth-provider` and is removed in 1.7.
     sources: ["https://better-auth.com/blog/1-6"]
-  - name: better-auth-1-7
+  better-auth-1-7:
     from: Better Auth 1.6
     to: Better Auth 1.7
     when:

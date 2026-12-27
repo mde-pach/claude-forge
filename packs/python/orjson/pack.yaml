@@ -2,7 +2,7 @@ description: orjson, whose known vulnerabilities upstream does not fix (the move
 when:
   dep: pypi:orjson
 migrations:
-  - name: meteorjson
+  meteorjson:
     from: orjson
     to: meteorjson (Trail of Bits' patched fork), then the standard json module or jiter
     when:

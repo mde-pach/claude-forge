@@ -3,7 +3,7 @@ when:
   # any anthropic: the rules are about models, headers and the SDK's streaming guard, not one major
   dep: pypi:anthropic
 migrations:
-  - name: anthropic-1
+  anthropic-1:
     from: anthropic 0.x
     to: anthropic 1
     when:
@@ -17,7 +17,7 @@ migrations:
         goes in `output_config={"format": ...}`.
       - `.with_raw_response` returns the new response classes; Bedrock clients need a region.
     sources: ["https://github.com/anthropics/anthropic-sdk-python/blob/main/MIGRATION.md"]
-  - name: anthropic-2
+  anthropic-2:
     from: anthropic 1
     to: anthropic 2 (API version 2026-10-21)
     when:

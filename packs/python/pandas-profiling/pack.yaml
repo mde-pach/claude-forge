@@ -2,7 +2,7 @@ description: pandas-profiling, renamed to ydata-profiling (the old name now erro
 when:
   dep: pypi:pandas-profiling
 migrations:
-  - name: ydata-profiling
+  ydata-profiling:
     from: pandas-profiling
     to: ydata-profiling
     when:

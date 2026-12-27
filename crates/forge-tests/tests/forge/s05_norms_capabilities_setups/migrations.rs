@@ -79,14 +79,13 @@ fn s05_107_c_a_pack_s_migration_holds_where_its_condition_does() {
     let p = Project::new();
     let pack = Pack::new("t").norm("t holds.").field(
         "migrations",
-        json!([{
-            "name": "widgets-2",
+        json!({"widgets-2": {
             "from": "widgets 1",
             "to": "widgets 2",
             "when": {"dep": "npm:widgets <2.0.0"},
             "guide": "widgets 2 renames make() to build().",
             "sources": ["https://example.org/widgets/2"]
-        }]),
+        }}),
     );
     p.pack(&pack);
     p.file("package.json", &package_json(&[("widgets", "1.4.0")]));
@@ -509,7 +508,7 @@ fn s05_109_b_a_text_beside_a_setup_names_a_capability_by_its_whole_id() {
     let validated = |name: &str| {
         let p = Project::new();
         let setup = json!({
-            "title": "notes",
+            "label": "notes",
             "actions": [{"create": "notes.md", "what": "create notes.md"}],
         });
         let template = format!("# Notes\n\n`claude-forge use {name}` has the steps.\n");

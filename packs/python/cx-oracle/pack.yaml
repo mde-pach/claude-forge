@@ -2,7 +2,7 @@ description: cx_Oracle, obsolete and renamed to python-oracledb.
 when:
   dep: pypi:cx-oracle
 migrations:
-  - name: oracledb
+  oracledb:
     from: cx_Oracle 8.3
     to: python-oracledb
     when:

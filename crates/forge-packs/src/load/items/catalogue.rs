@@ -3,9 +3,8 @@
 use super::{Env, patterns};
 use crate::ids::CatalogueId;
 use crate::load::{Ctx, Found};
-use crate::model::ast::AstRule;
-use crate::model::condition::Site;
-use crate::model::items::{Catalogue, EntryRule, Scope, ScopeFiles, Scratch};
+use crate::model::ast::NAME;
+use crate::model::items::{Catalogue, Scope, ScopeFiles, Scratch};
 use crate::wire::catalogue as wk;
 
 pub(super) fn catalogue(
@@ -16,29 +15,27 @@ pub(super) fn catalogue(
     ctx: &mut Ctx<'_>,
 ) -> Option<Catalogue> {
     let file = &f.file.file;
-    let when = ctx.plan(w.when.as_ref(), file, "/when".into(), Site::Catalogue);
     let language = ctx.resolve(&w.scope.language, file, "/scope/language".into());
-    let files = match &w.scope.files {
-        Some(list) => ScopeFiles::Matching(patterns(Some(list), file, "/scope/files".into(), ctx)),
+    let files = match w.scope.files {
+        Some(list) => ScopeFiles::Matching(patterns(Some(&list.into_vec()), file, "/scope/files".into(), ctx)),
         None => ScopeFiles::All,
     };
     let Some(grammar) = language.as_ref().and_then(|l| env.grammars.get(l).cloned().flatten()) else {
         ctx.issues.error(file, "/scope/language", "a catalogue needs a language with a grammar (05.96)");
         return None;
     };
-    let rule = AstRule::new(grammar, &w.entry.rule, w.entry.constraints.as_ref(), None);
-    ctx.check_ast_rule(file, "/entry/rule".into(), &rule);
-    if !rule.names(&w.entry.name) {
-        ctx.issues.error(file, "/entry/name", format!("${} is not a metavariable of entry.rule (05.96)", w.entry.name));
+    let entry = w.entry.compiled(&grammar);
+    ctx.check_ast_rule(file, "/entry/rule".into(), &entry);
+    if !entry.names(NAME) {
+        ctx.issues.error(file, "/entry/rule", format!("${NAME} is in no pattern of it: it names an entry (05.96)"));
     }
     Some(Catalogue {
         id,
         provenance: f.provenance(),
         description: w.description,
         scope: Scope { language, files, scratch: Scratch::Repository, unformatted: false },
-        entry: EntryRule { rule, name: w.entry.name },
+        entry,
         reach: w.reach,
-        when,
         tests: w.tests,
         replaces: w.replaces.iter().flatten().filter_map(|r| CatalogueId::parse(r).ok()).collect(),
     })

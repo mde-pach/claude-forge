@@ -2,7 +2,7 @@ description: appdirs, officially deprecated in favour of its fork platformdirs.
 when:
   dep: pypi:appdirs
 migrations:
-  - name: platformdirs
+  platformdirs:
     from: appdirs
     to: platformdirs
     when:

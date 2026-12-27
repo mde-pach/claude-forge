@@ -6,8 +6,8 @@
 # Guards: the runners' setup-ratchet rules, typescript/no-network-setup,
 # typescript/no-network-opt-out, typescript/vitest/no-shuffle-opt-out, typescript/config-ratchet,
 # typescript/no-test-setup-opt-out.
-title: test runner
-order: 40
+label: test runner
+rank: 40
 why: a test then fails when it {why}
 adds_to: {npm: test}
 actions:

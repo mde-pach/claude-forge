@@ -8,7 +8,7 @@ norms:
     when:
       dep: npm:zustand >=5.0.0
 migrations:
-  - name: zustand-5
+  zustand-5:
     from: zustand 4
     to: zustand 5
     when:

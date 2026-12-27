@@ -8,7 +8,7 @@ norms:
     when:
       dep: npm:vitest >=4.0.0
 migrations:
-  - name: vitest-4
+  vitest-4:
     from: a Vitest older than 4
     to: Vitest 4
     when:
@@ -20,7 +20,7 @@ migrations:
       - `coverage.all` and `coverage.extensions` are removed: list the files in `coverage.include`.
       - Browser providers are separate packages (`@vitest/browser-playwright`, …).
     sources: ["https://v4.vitest.dev/guide/migration"]
-  - name: vitest-5
+  vitest-5:
     from: Vitest 4
     to: Vitest 5
     when:

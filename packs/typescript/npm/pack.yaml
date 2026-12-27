@@ -9,7 +9,7 @@ norms:
   - text: |
       Dependencies come from the registry: no git, GitHub or tarball URL specs, and no `allow-git=all` / `allow-remote=all`.
 migrations:
-  - name: npm-12
+  npm-12:
     from: npm 11 or older (the packageManager pin)
     to: npm 12
     when:

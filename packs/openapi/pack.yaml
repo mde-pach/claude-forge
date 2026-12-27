@@ -8,14 +8,10 @@ when:
     - files: ["**/*.json"]
       content: '"(openapi"\s*:\s*"3\.[0-9]+\.[0-9]+|swagger"\s*:\s*"2\.0)"'
 code:
-  - kind: check
-    name: openapi-lint
-    description: "The repository's OpenAPI documents, found by their content, pass redocly lint (redocly.yaml, or no Spectral ruleset) and spectral lint (a .spectral.* ruleset)."
-    tools:
-      - redocly
-      - spectral
-  - kind: check
-    name: openapi-breaking
-    description: "Each OpenAPI document a change touches, found by its content, has no breaking change against its base (oasdiff)."
-    tools:
-      - oasdiff
+  check:
+    openapi-lint:
+      description: "The repository's OpenAPI documents, found by their content, pass redocly lint (redocly.yaml, or no Spectral ruleset) and spectral lint (a .spectral.* ruleset)."
+      tools: [redocly, spectral]
+    openapi-breaking:
+      description: "Each OpenAPI document a change touches, found by its content, has no breaking change against its base (oasdiff)."
+      tools: [oasdiff]

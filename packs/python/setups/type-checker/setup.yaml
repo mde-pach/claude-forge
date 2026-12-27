@@ -2,8 +2,8 @@
 # and python/ty need ty declared; the mypy pack, mypy configured or declared). Forge recommends ty: fast,
 # and its checks are the python pack's. A more specific pack recommends first (python/django's mypy with
 # django-stubs, a lower order); each recommendation is shown, and declaring any type checker closes them all.
-title: type checker
-order: 21
+label: type checker
+rank: 21
 when:
   not:
     any:
@@ -13,8 +13,8 @@ when:
       - facts: {python.ty: "yes"}
       - files: [pyrightconfig.json]
         in: [unit, project]
-      - key: tool.pyright
-        files: pyproject.toml
+      - files: pyproject.toml
+        key: tool.pyright
 adds_to: {pypi: dev}
 actions:
   - add: ty

@@ -10,7 +10,6 @@ entry:
         all:
           - has: {field: name, pattern: $NAME}
           - has: {field: value, any: [{kind: arrow_function}, {kind: function_expression}]}
-  name: NAME
 reach: inherited
 tests:
   - files:

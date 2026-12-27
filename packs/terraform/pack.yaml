@@ -11,7 +11,7 @@ norms:
   - text: |
       State (`*.tfstate`, `*.tfstate.backup`), `.terraform/` and `crash.log` are never committed; `.terraform.lock.hcl` is.
 migrations:
-  - name: tfsec-to-trivy
+  tfsec-to-trivy:
     from: tfsec
     to: Trivy's misconfiguration scan (trivy config)
     when:
@@ -33,7 +33,7 @@ migrations:
       - "https://github.com/aquasecurity/tfsec/blob/master/tfsec-to-trivy-migration-guide.md"
       - "https://github.com/aquasecurity/tfsec/blob/master/README.md"
       - "https://github.com/aquasecurity/trivy/blob/main/docs/guide/scanner/misconfiguration/config/config.md"
-  - name: terraform-1
+  terraform-1:
     from: Terraform 0.x
     to: Terraform 1.x
     when:
@@ -51,8 +51,8 @@ migrations:
       - "https://developer.hashicorp.com/terraform/language/v1.1.x/upgrade-guides/0-13"
       - "https://developer.hashicorp.com/terraform/language/v1.1.x/upgrade-guides/0-12"
 code:
-  - kind: check
-    name: tflint
-    description: "Forge's pinned tflint with Forge's config and the providers' pinned rulesets (plugin provisioning)."
-    data: [tflint]
-    tools: [tflint, tflint-ruleset-aws, tflint-ruleset-google, tflint-ruleset-azurerm]
+  check:
+    tflint:
+      description: "Forge's pinned tflint with Forge's config and the providers' pinned rulesets (plugin provisioning)."
+      data: [tflint]
+      tools: [tflint, tflint-ruleset-aws, tflint-ruleset-google, tflint-ruleset-azurerm]

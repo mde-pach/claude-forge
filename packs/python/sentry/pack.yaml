@@ -9,7 +9,7 @@ norms:
     when:
       dep: pypi:sentry-sdk >=3.0.0
 migrations:
-  - name: sentry-2
+  sentry-2:
     from: Sentry SDK 1
     to: Sentry SDK 2
     when:
@@ -20,7 +20,7 @@ migrations:
       - `init` options: `with_locals` is `include_local_variables`, `request_bodies` is `max_request_body_size`.
       - A self-hosted Sentry must be 20.6.0 or later.
     sources: ["https://docs.sentry.io/platforms/python/migration/1.x-to-2.x"]
-  - name: sentry-3
+  sentry-3:
     from: Sentry SDK 2
     to: Sentry SDK 3
     when:

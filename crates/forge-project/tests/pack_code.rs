@@ -157,7 +157,7 @@ fn s02_41_a_check_does_not_take_the_name_of_an_engine_function() {
     let mut registry = Registry::new();
     forge_check::register(&mut registry);
     registry.add::<kind::Check>("lock-sync", CheckFn::Tree(says));
-    let code = json!([{"kind": "check", "name": "lock-sync", "description": "Says what it is given."}]);
+    let code = json!({"check": {"lock-sync": {"description": "Says what it is given."}}});
     repo(&pack(code, None, &[]), registry);
 }
 
@@ -168,9 +168,9 @@ fn s08_57_an_extension_is_given_what_its_entry_declares() {
     let mut registry = Registry::new();
     registry.add::<kind::Check>("says", CheckFn::Tree(says)).data::<BTreeMap<String, Value>>("declared");
     let mut files = pack(
-        json!([
-            {"kind": "check", "name": "says", "description": "Says what it is given.", "roles": ["declared"], "data": ["declared"]},
-        ]),
+        json!({"check": {
+            "says": {"description": "Says what it is given.", "roles": ["declared"], "data": ["declared"]},
+        }}),
         Some(json!({
             "ecosystems": {"x": {}},
             "dependencies": [{"rank": 1, "ecosystem": "x", "files": "deps.json", "read": {"key": "deps.*", "fields": {"name": "{key}", "version": "."}}}],
@@ -248,10 +248,10 @@ fn s08_59_a_response_is_attributed_as_it_says() {
             found
         }),
     );
-    let code =
-        ["own", "by-file", "both"].map(|n| json!({"kind": "check", "name": n, "description": "An error in b.txt."}));
+    let breaks = json!({"description": "An error in b.txt."});
+    let code = json!({"check": {"own": breaks, "by-file": breaks, "both": breaks}});
     let rules = [("own", "forge/own"), ("by-file", "forge/by-file"), ("both", "forge/both")];
-    let result = changed(&repo(&pack(json!(code), None, &rules), registry));
+    let result = changed(&repo(&pack(code, None, &rules), registry));
     let rules: Vec<&str> = result.output.findings.iter().map(|f| f.rule.as_str()).collect();
     assert_eq!(rules, ["packs/own"], "{:?}", result.output);
 }
@@ -269,7 +269,7 @@ fn s08_71_a_run_at_the_base_that_breaks_is_not_an_empty_one() {
             answer
         }),
     );
-    let code = json!([{"kind": "check", "name": "breaks-at-base", "description": "An error in b.txt."}]);
+    let code = json!({"check": {"breaks-at-base": {"description": "An error in b.txt."}}});
     let result = changed(&repo(&pack(code, None, &[("old", "forge/breaks-at-base")]), registry));
     assert!(result.output.findings.is_empty(), "{:?}", result.output);
     let notes: Vec<&str> = result.output.notes.iter().map(|n| n.text.as_str()).collect();
@@ -293,8 +293,8 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
     registry.add::<kind::Prepare>("breaks-ecosystem", |_, _| panic!("prepare"));
     registry.add::<kind::SetupAction>("breaks-setup", |_, _| panic!("setup"));
     registry.add::<kind::TypeService>("breaks-types", |_, _, _| panic!("types"));
-    let entry = |kind: &str, name: &str| json!({"kind": kind, "name": name, "description": "Breaks."});
-    let code = [
+    let mut code = json!({});
+    for (kind, name) in [
         ("check", "breaks-check"),
         ("form", "breaks-form"),
         ("names", "breaks-ecosystem"),
@@ -304,8 +304,9 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
         ("prepare", "breaks-ecosystem"),
         ("type-service", "breaks-types"),
         ("setup-action", "breaks-setup"),
-    ]
-    .map(|(k, n)| entry(k, n));
+    ] {
+        code[kind] = json!({name: {"description": "Breaks."}});
+    }
     let ecosystem = json!({
         "ecosystems": {"x": {
             "code": "breaks-ecosystem",
@@ -319,9 +320,9 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
             "locks": [{"file": "x.lock", "read": {"lines": "^(?P<name>.+)=(?P<version>.+)$"}}],
         }},
     });
-    let mut files = pack(json!(code), Some(ecosystem), &[("breaks", "forge/breaks-check")]);
+    let mut files = pack(code, Some(ecosystem), &[("breaks", "forge/breaks-check")]);
     let extension = json!({"run": "forge/breaks-setup", "with": 1, "what": "break"});
-    let setup = json!({"title": "Breaks", "order": 1, "when": {"files": ["a.txt"]}, "actions": [extension]});
+    let setup = json!({"label": "Breaks", "rank": 1, "when": {"files": ["a.txt"]}, "actions": [extension]});
     files.push(("setups/breaks/setup.yaml".to_owned(), setup));
     files.push(json_files());
     let repo = repo(&files, registry);

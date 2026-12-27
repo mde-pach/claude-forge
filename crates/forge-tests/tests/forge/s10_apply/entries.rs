@@ -170,7 +170,7 @@ fn s10_24_b_an_active_catalogue_alone_allows_claude_forge_use() {
     let catalogue = json!({
         "description": "The helpers here.",
         "scope": {"language": "python", "files": ["**/shared.py"]},
-        "entry": {"rule": {"kind": "function_definition", "has": {"field": "name", "pattern": "$NAME"}}, "name": "NAME"},
+        "entry": {"rule": {"kind": "function_definition", "has": {"field": "name", "pattern": "$NAME"}}},
         "reach": "project",
         "tests": [{"files": {"shared.py": "def a():\n    pass\n"}, "at": "shared.py", "lists": ["a"]}],
     });

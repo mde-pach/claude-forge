@@ -46,7 +46,7 @@ fn consented(ctx: &Context<'_>, a: &Analysis<'_, '_>, toured: bool, totals: &mut
         files.retain(|file| totals.answers.proposal(&p, file).is_none());
         if let (Proposal::Include(setup), false, false) = (&p, toured, files.is_empty()) {
             let title =
-                a.level.plan.facts().catalog().setup(setup).map_or_else(|| setup.to_string(), |s| s.title.clone());
+                a.level.plan.facts().catalog().setup(setup).map_or_else(|| setup.to_string(), |s| s.label.clone());
             let files: Vec<String> = files.iter().map(ToString::to_string).collect();
             incomplete(ctx, &title, &format!("add forge's include to {}", files.join(", ")), totals);
             totals.undone = true;

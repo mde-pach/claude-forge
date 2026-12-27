@@ -2,7 +2,7 @@ description: NumPy random generators, arrays and files.
 when:
   dep: pypi:numpy
 migrations:
-  - name: numpy-2
+  numpy-2:
     from: NumPy 1
     to: NumPy 2
     when:

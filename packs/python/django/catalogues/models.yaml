@@ -7,7 +7,6 @@ entry:
     any:
       - has: {field: superclasses, has: {pattern: models.Model}}
       - has: {field: superclasses, has: {pattern: Model}}
-  name: NAME
 reach: project
 tests:
   - files:

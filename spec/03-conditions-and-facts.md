@@ -253,11 +253,11 @@
   the longest pattern it matches, else they are refused at load. The files of one dependency source have one format; a source whose
   `read` names no key reads their whole text, whatever they are named, and one that reads both a key and the whole
   text is rejected.
-- **03.60** `hook-managers` holds, per hook manager, its `rank`, how it is found (`detect`) and the form of Forge's
-  block in its file; apply's commit check uses the first manager found by rank (10.40).
+- **03.60** `hook-managers` holds, per hook manager, its `rank`, how it is found (`files`), the form of Forge's
+  block in its file and what makes it not read one (`not`); apply's commit check uses the first manager found by rank (10.40).
 - **03.63** `test-blocks` holds, per language (its key is a language of chapter 03's `languages`), the ast-grep rules
-  that find a test file's blocks: `forge-test` (a test), `forge-test-scope` (a scope around tests) and
-  `forge-test-support` (test support code), each block named by what `$NAME` captures; the engine function
+  that find a test file's blocks: `test` (a test), `group` (what groups tests) and
+  `support` (code tests rely on), each block named by what `$NAME` captures; the engine function
   `test-edits` (04.72) reads it, and a language without an entry has no test blocks.
 
 ### Regular expressions
@@ -455,8 +455,8 @@ Repository paths: a path relative to a directory is joined to it with its `./` a
 
 ### Engine data (`data/config-formats.yaml`, `data/hook-managers.yaml`, `data/test-blocks.yaml`)
 
-`test-blocks.<language>`: a list of ast-grep rule objects (`id` one of `forge-test`, `forge-test-scope`,
-`forge-test-support`; `rule`, with `constraints` and `utils`), compiled for the language's grammar (04.22).
+`test-blocks.<language>`: `test`, `group` and `support`, each an ast-grep rule object (`rule`, with `constraints` and
+`utils`), compiled for the language's grammar (04.22).
 
 `config-formats.<file name, * any text>`: one of `jsonc`, `json`, `yaml`, `dotted-yaml`, `toml`, `ini`, `kv-lines`,
 `properties`, `text` (`text` is the whole file as one string; `kv-lines` maps each key to its text, quotes dropped, a key
@@ -469,6 +469,7 @@ goes on below, the last of a name's values counts). In `dotted-yaml` and `proper
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `rank` | integer | yes | Lower is looked for first. |
-| `detect` | list of path | yes | Files or directories at the root that show the manager is used. |
-| `file` | path | no | The file Forge's block goes in, when not one of `detect`. |
-| `block` | `shell` \| `{at, entry, unless?}` | yes | Forge's block: shell lines, or the YAML `entry` at the key path `at`, or added to the list there when `at` ends in `+` (`repos+`); `{check}` is the commit check's command; not added where the file has the key path `unless`. |
+| `files` | list of path | yes | Files or directories at the root that show the manager is used. |
+| `file` | path | no | The file Forge's block goes in, when not one of `files`. |
+| `block` | `shell` \| `{<key path>: <text>}` | yes | Forge's block: shell lines, or the YAML text at that key path, added to the list there when the path ends in `+` (`repos+`); `{check}` is the commit check's command. |
+| `not` | `{content}` or `{key, equals?, matches?}`, or a list of them | no | A file that holds one of these is left alone: its manager would not read the block. |

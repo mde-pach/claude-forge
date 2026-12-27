@@ -16,7 +16,7 @@ norms:
     when:
       dep: npm:tailwindcss >=4.0.0
 migrations:
-  - name: tailwind-4
+  tailwind-4:
     from: Tailwind CSS 3
     to: Tailwind CSS 4
     when:

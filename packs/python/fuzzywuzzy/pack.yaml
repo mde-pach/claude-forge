@@ -2,7 +2,7 @@ description: fuzzywuzzy, renamed to thefuzz.
 when:
   dep: pypi:fuzzywuzzy
 migrations:
-  - name: thefuzz
+  thefuzz:
     from: fuzzywuzzy
     to: thefuzz
     when:

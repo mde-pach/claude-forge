@@ -2,7 +2,7 @@ description: Vercel storage SDKs that were renamed or retired (@vercel/edge-conf
 when:
   dep: [npm:@vercel/edge-config, npm:@vercel/kv, npm:@vercel/postgres]
 migrations:
-  - name: vercel-global-config
+  vercel-global-config:
     from: "@vercel/edge-config"
     to: "@vercel/global-config"
     when:
@@ -14,7 +14,7 @@ migrations:
         a project on `@vercel/edge-config` cannot read a newly connected store: upgrade before connecting one.
       - `createClient` with a custom variable keeps working in both packages.
     sources: ["https://vercel.com/docs/global-config/migration-guide"]
-  - name: upstash-redis-from-vercel-kv
+  upstash-redis-from-vercel-kv:
     from: "@vercel/kv"
     to: a Redis integration (existing KV stores were moved to Upstash Redis)
     when:
@@ -27,7 +27,7 @@ migrations:
     sources:
       - "https://vercel.com/docs/redis"
       - "https://upstash.com/docs/redis/sdks/ts/deployment"
-  - name: neon-from-vercel-postgres
+  neon-from-vercel-postgres:
     from: "@vercel/postgres"
     to: Neon (existing Vercel Postgres databases were migrated to Neon)
     when:

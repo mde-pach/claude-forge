@@ -1,7 +1,7 @@
 # The type checks and the project's own tools run only in its environment; sync never changes the lock.
 # Yarn 1 (classic) is no release yarn's tool file drives: its move to Berry is proposed, not this.
-title: yarn environment
-order: 5
+label: yarn environment
+rank: 5
 when:
   all:
     - facts: {js.yarn: berry}

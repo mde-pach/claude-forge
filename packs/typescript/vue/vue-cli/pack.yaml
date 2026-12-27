@@ -2,7 +2,7 @@ description: Vue CLI, in maintenance mode (the move to a Vite project scaffolded
 when:
   dep: [npm:@vue/cli-service, npm:@vue/cli]
 migrations:
-  - name: vite-from-vue-cli
+  vite-from-vue-cli:
     from: Vue CLI (@vue/cli-service, webpack)
     to: Vite (create-vue)
     when:
