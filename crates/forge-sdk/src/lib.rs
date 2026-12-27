@@ -16,8 +16,8 @@
 //! | `setup-action` | [`setup::SetupActionFn`]: a [`setup::SetupRequest`] → a [`setup::SetupResponse`] |
 //! | `sandbox-value` | [`sandbox::SandboxValueFn`]: declared data → a [`sandbox::SandboxValue`] |
 //!
-//! The composition root builds one [`Registry`] (each pack-code crate's `register`) and hands the loader an
-//! [`Inventory`](forge_packs::Inventory) made from it ([`registry::Built`]). The pack host (forge-project) is the one
+//! The composition root builds one [`Registry`] (each pack-code crate's `register`) and hands it to the
+//! loader, as its [`Inventory`](forge_packs::Inventory). The pack host (forge-project) is the one
 //! place that calls a function: it takes it by a resolved [`CodeRef<K>`](forge_packs::CodeRef) ([`Registry::get`],
 //! clippy `disallowed_methods` elsewhere), builds its request and gives its ports (ARCHITECTURE.md invariant 5).
 //!
@@ -50,4 +50,4 @@ pub use forge_packs::CodeKind;
 pub use forge_packs::model::code::kind;
 pub use forge_packs::model::package::PackageOf;
 pub use ports::Ports;
-pub use registry::{Built, Grammars, Registry, RegistryIssue};
+pub use registry::{Registry, RegistryIssue};

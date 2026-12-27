@@ -5,7 +5,7 @@ use std::path::Path;
 
 use forge_core::output::Note;
 use forge_core::world::World;
-use forge_sdk::{Built, Grammars, Registry};
+use forge_sdk::Registry;
 
 use crate::port::{Out, Prompt};
 
@@ -16,8 +16,6 @@ pub struct Context<'a> {
     pub world: &'a World,
     /// The pack code compiled into this Forge.
     pub registry: &'a Registry,
-    /// The grammars this Forge parses sources with.
-    pub grammars: &'a dyn Grammars,
     /// stdout and stderr.
     pub out: &'a dyn Out,
     /// The person at the terminal.
@@ -27,13 +25,6 @@ pub struct Context<'a> {
     pub launcher: Option<&'a Note>,
     /// This Forge's executable: what starts `forge serve …` and what `forge self update` replaces.
     pub exe: &'a Path,
-}
-
-impl<'a> Context<'a> {
-    /// The loader's inventory: the registry's code and the grammars.
-    pub fn inventory(&self) -> Built<'a> {
-        Built { registry: self.registry, grammars: self.grammars }
-    }
 }
 
 impl std::fmt::Debug for Context<'_> {

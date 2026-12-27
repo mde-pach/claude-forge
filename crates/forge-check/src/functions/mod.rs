@@ -13,6 +13,7 @@ use forge_sdk::action::{ActionRequest, ActionResponse, Candidate, Change, Covera
 
 pub use tests::{ApprovedTests, TestBlocks, TestEdit, TestEditKind};
 
+use crate::exec::astgrep;
 use crate::manifest::Manifests;
 
 /// The engine functions, with what they read beyond their request: the catalog (languages), the ecosystems'
@@ -69,7 +70,8 @@ const FUNCTIONS: [(&str, Review, Function); 3] = [
     ("test-edits", Review::Yes, Function::Change(tests::test_edits)),
 ];
 
-/// Registers the engine functions' declarations with the pack code, for the loader (04.72).
+/// Registers with the pack code, for the loader, the engine functions' declarations (04.72) and how an ast-grep rule is
+/// checked (04.22).
 pub fn register(registry: &mut Registry) {
     registry.builtins(FUNCTIONS.iter().map(|(name, review, function)| {
         let reads = match function {
@@ -78,6 +80,7 @@ pub fn register(registry: &mut Registry) {
         };
         (*name, Builtin::Function { reads, review: *review == Review::Yes })
     }));
+    registry.ast_grep(astgrep::grammars(), astgrep::check);
 }
 
 /// A candidate about `file` (unit-relative) as a whole.

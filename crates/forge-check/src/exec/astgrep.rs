@@ -10,7 +10,6 @@ use ast_grep_language::SupportLang;
 use forge_core::output::{NoteKind, record};
 use forge_packs::model::ast::AstRule;
 use forge_packs::model::items::{AstGrep, TypeSpec, TypeTest};
-use forge_sdk::Grammars;
 use forge_sdk::types::{Binding, Match, OneOrMany, Question, Spec, Verdict};
 use serde_json::Value;
 
@@ -59,19 +58,14 @@ pub(crate) fn compiled(id: &str, rule: &AstRule) -> Result<Arc<Compiled>, String
     Ok(COMPILED.lock().unwrap_or_else(PoisonError::into_inner).entry(key).or_insert(new).clone())
 }
 
-/// The grammars this build parses sources with and the check of an ast-grep rule against one: what the composition
-/// root gives the loader (04.22).
-#[derive(Debug, Clone, Copy, Default)]
-pub struct AstGrammars;
+/// The grammars this build parses sources with, as a language names them.
+pub(crate) fn grammars() -> Vec<String> {
+    LINKED.iter().map(|l| l.to_string().to_lowercase()).collect()
+}
 
-impl Grammars for AstGrammars {
-    fn grammars(&self) -> Vec<String> {
-        LINKED.iter().map(|l| l.to_string().to_lowercase()).collect()
-    }
-
-    fn check_ast_grep(&self, rule: &AstRule) -> Result<(), String> {
-        Compiled::new("check", rule).map(|_| ())
-    }
+/// Whether `rule` compiles for its grammar (04.22).
+pub(crate) fn check(rule: &AstRule) -> Result<(), String> {
+    Compiled::new("check", rule).map(|_| ())
 }
 
 /// One match: its 1-based first line, the text of that line within the match, and the code each of `vars` is

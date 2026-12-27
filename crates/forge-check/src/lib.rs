@@ -27,7 +27,6 @@ mod writes;
 pub use change::{Base, Change, Coverage, Edited, Lines, Request};
 pub use error::CheckError;
 pub use exec::action::command_line;
-pub use exec::astgrep::AstGrammars;
 pub use functions::{ApprovedTests, TestBlocks, TestEdit, TestEditKind, register};
 pub use host::{CheckCall, Function, Held, PackCode};
 pub use outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip, lacks};

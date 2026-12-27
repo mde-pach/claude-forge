@@ -150,7 +150,7 @@ impl RuleCases<'_> {
         }
         let (committed, files) = self.commit_head(&git, case, &repository)?;
         let ctx = self.ctx;
-        let open = || Project::case(ctx.world, ctx.inventory(), self.catalog, &repository);
+        let open = || Project::case(ctx.world, ctx.registry, self.catalog, &repository);
         // 04.84: the tool configs `forge apply` writes, committed with the head. A tool is Forge's once its layer is
         // written (06.61), so the project judged is the one opened after them, as `forge check` opens it after apply.
         let applied = open();

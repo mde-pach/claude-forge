@@ -4,12 +4,11 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use forge_check::AstGrammars;
 use forge_core::world::World;
 use forge_core::world::env::Env;
 use forge_packs::{BundledChecks, Catalog, FileTree, Inputs};
 use forge_project::{Project, Repository};
-use forge_sdk::{Built, Registry};
+use forge_sdk::Registry;
 use serde_json::Value;
 
 /// The pack under test: a directory of packs reads as `packs/`, so one that is itself a pack reads, as the bundled
@@ -26,7 +25,8 @@ pub(crate) struct Repo {
 impl Repo {
     /// A repository without a commit; `pack`: the pack's files, by their path in it.
     #[expect(clippy::disallowed_methods, reason = "a test of the stages alone loads its own pack")]
-    pub(crate) fn new(pack: &[(&str, Value)], registry: Registry) -> Repo {
+    pub(crate) fn new(pack: &[(&str, Value)], mut registry: Registry) -> Repo {
+        forge_check::register(&mut registry);
         let dir = tempfile::tempdir().expect("tempdir");
         let vars: Vec<(OsString, OsString)> = vec![
             ("FORGE_HOME".into(), dir.path().join("cache").into_os_string()),
@@ -42,8 +42,7 @@ impl Repo {
             project: FileTree::empty(),
             bundled_checks: BundledChecks::Full,
         };
-        let catalog = Catalog::load(&inputs, &Built { registry: &registry, grammars: &AstGrammars })
-            .unwrap_or_else(|e| panic!("the pack loads: {e:?}"));
+        let catalog = Catalog::load(&inputs, &registry).unwrap_or_else(|e| panic!("the pack loads: {e:?}"));
         let repo = Repo { dir, world, catalog, registry };
         std::fs::create_dir_all(repo.root()).expect("the repository");
         repo.git(&["init", "-q"]);
@@ -63,8 +62,7 @@ impl Repo {
     }
 
     pub(crate) fn project(&self) -> Project<'_> {
-        let code = Built { registry: &self.registry, grammars: &AstGrammars };
-        Project::case(&self.world, code, &self.catalog, &Repository::at(self.root()).expect("a repository"))
+        Project::case(&self.world, &self.registry, &self.catalog, &Repository::at(self.root()).expect("a repository"))
     }
 }
 

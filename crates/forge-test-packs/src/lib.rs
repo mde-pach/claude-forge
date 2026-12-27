@@ -2,9 +2,8 @@
 //! process: the one loader of the in-memory tests in `crates/*/tests` (ADR 0007). It is not part of `forge-tests`,
 //! whose behaviour tests import no `forge_*` crate.
 
-use forge_check::AstGrammars;
 use forge_packs::{BundledChecks, Catalog, FileTree, Inputs, Issues};
-use forge_sdk::{Built, Registry};
+use forge_sdk::Registry;
 use forge_tests::{LoadIssues, Pack, Value, json};
 
 /// The registry as the binary composes it.
@@ -57,7 +56,7 @@ impl Load {
             project: FileTree::project(self.0.path()).expect("the repository reads"),
             bundled_checks: BundledChecks::Trusted,
         };
-        Catalog::load(&inputs, &Built { registry, grammars: &AstGrammars })
+        Catalog::load(&inputs, registry)
     }
 }
 

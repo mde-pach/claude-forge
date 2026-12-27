@@ -41,7 +41,7 @@ pub(super) fn case_project<'c>(
         std::fs::set_permissions(dir.join(rel), std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
     }
     let written = files.keys().cloned().collect();
-    Project::written_case(ctx.world, ctx.inventory(), catalog, dir, written).map_err(|e| e.to_string())
+    Project::written_case(ctx.world, ctx.registry, catalog, dir, written).map_err(|e| e.to_string())
 }
 
 /// Removes what `dir` (at `rel` in the repository) holds but `next` does not write with the same text, and the

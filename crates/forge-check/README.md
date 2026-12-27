@@ -46,8 +46,7 @@ std::process::exit(result.exit_code());
     declaration and function; `register` gives the declarations to the registry).
   - The forge-sdk `Registry`: pack code, the ecosystems' among it (forge-model's `EcosystemCode`, to read a
     manifest's dependencies at two moments, `manifest.rs`: `lock-updated`).
-- `AstGrammars` holds the linked ast-grep grammars, plus the rule check the loader needs. Its type is
-  `forge_sdk::Grammars`.
+- `register` also gives the registry the linked ast-grep grammars and the rule check the loader needs.
 
 ## Executors
 

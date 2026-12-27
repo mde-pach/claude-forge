@@ -24,7 +24,6 @@ use forge_app::remove::RemoveFlags;
 use forge_app::status::Render;
 use forge_app::{AppError, Context, Exit};
 use forge_apply::desired::SettingsTarget;
-use forge_check::AstGrammars;
 use forge_core::ids::ReleaseVersion;
 use forge_core::world::World;
 use forge_launcher::{Command as Launch, Outcome};
@@ -86,18 +85,9 @@ fn parse(args: &[OsString]) -> Result<Cli, clap::Error> {
 
 fn run_in(world: &World, parsed: Result<Cli, clap::Error>, args: &[OsString]) -> u8 {
     let registry = code::registry();
-    let grammars = AstGrammars;
     let exe = world.env.current_exe().map_or_else(|| PathBuf::from(forge_core::PROGRAM), Path::to_path_buf);
     forge_core::world::proc::watch_groups(exe.clone(), &world.env);
-    let ctx = Context {
-        world,
-        registry: &registry,
-        grammars: &grammars,
-        out: &Std,
-        prompt: &Console,
-        launcher: None,
-        exe: &exe,
-    };
+    let ctx = Context { world, registry: &registry, out: &Std, prompt: &Console, launcher: None, exe: &exe };
 
     // 11.30: the agent's own command is refused before anything else.
     let words: Vec<String> = args.iter().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();

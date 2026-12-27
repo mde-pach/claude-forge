@@ -22,8 +22,8 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
 ## Public API
 
 - `Registry`: `add::<K>(name, code)` (K a kind type, `forge_sdk::kind::Check` …), `data::<T: JsonSchema>(name)` (the
-  schema of a data name the code reads), `builtins(..)`; its issues reach the loader through `Built`, the loader's
-  `Inventory` (02.47). `get::<K>(name)` is for the pack host only (clippy.toml).
+  schema of a data name the code reads), `builtins(..)`; `ast_grep(..)` (the linked grammars
+  and the check of a rule against one). It is the loader's `Inventory`, its issues among it (02.47). `get::<K>(name)` is for the pack host only (clippy.toml).
 - `action`: `ActionRequest` / `ActionResponse` and their parts, exactly spec 08 Formats. A response's `Attribution`
   is `SelfAttributed`, `ByFile` or `ByKey` (08.71), which says where its run at the base is made: `OnTree`, or
   `InPlace` for a tool that reads other texts for files (the request's `as_base`). `ActionResponse::failed(SdkError)` is

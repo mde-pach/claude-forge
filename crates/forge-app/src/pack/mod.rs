@@ -30,7 +30,7 @@ use crate::status::pretty;
 /// The Project of a pack command (02.58, 02.62, 11.38) under `trigger` (08.69): the bundled packs, and the
 /// repository's when inside one, the bundled files checked as the project's are.
 fn pack_project<'c>(ctx: &Context<'c>, trigger: Trigger) -> Result<Project<'c>, AppError> {
-    Ok(Project::pack_tool(ctx.world, ctx.inventory(), true, trigger)?)
+    Ok(Project::pack_tool(ctx.world, ctx.registry, true, trigger)?)
 }
 
 fn issue_json(i: &Issue) -> Value {
@@ -40,7 +40,7 @@ fn issue_json(i: &Issue) -> Value {
 /// `forge pack validate [<dir>] [--json]`: every load issue and warning; exit 1 iff a load issue exists (02.58).
 pub fn validate(ctx: &Context<'_>, dir: Option<&Path>, json: bool) -> Result<Exit, AppError> {
     let project = match dir {
-        Some(dir) => Project::packs_dir(ctx.world, ctx.inventory(), dir),
+        Some(dir) => Project::packs_dir(ctx.world, ctx.registry, dir),
         None => pack_project(ctx, HOT_PATH)?,
     };
     let issues = project.load_issues()?;

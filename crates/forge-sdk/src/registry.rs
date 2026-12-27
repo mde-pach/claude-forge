@@ -1,6 +1,6 @@
 //! The registry of pack code: every function compiled into this Forge, by kind and name, with the schema of each
 //! data name the code reads. Each pack-code crate's `register` fills it; the composition root builds it once and
-//! gives the loader an [`Inventory`] of it ([`Built`]), which reports what is wrong with it. The pack host
+//! gives it to the loader, whose [`Inventory`] it is: it reports what is wrong with it. The pack host
 //! (forge-project), alone, takes a function out of it, by the kind and name of a reference the loader resolved.
 
 use std::collections::BTreeMap;
@@ -145,6 +145,15 @@ struct DataType {
     refusal: fn(&Value) -> Option<(String, String)>,
 }
 
+/// How this Forge reads ast-grep rules.
+#[derive(Debug)]
+struct AstGrep {
+    /// The grammars it parses sources with.
+    grammars: Vec<String>,
+    /// Whether a rule compiles for its grammar (spec 04.22); the error says why not.
+    check: fn(&AstRule) -> Result<(), String>,
+}
+
 /// Every function compiled into this Forge.
 #[derive(Debug, Default)]
 pub struct Registry {
@@ -156,6 +165,7 @@ pub struct Registry {
     last: Option<(CodeKind, String)>,
     /// The engine's built-ins (engine functions, deciders), by name.
     builtins: Vec<(String, Builtin)>,
+    ast_grep: Option<AstGrep>,
     issues: Vec<RegistryIssue>,
 }
 
@@ -206,22 +216,19 @@ impl Registry {
         self
     }
 
+    /// Registers the grammars this Forge parses sources with, and the check of an ast-grep rule against its own (spec
+    /// 04.22): the error says why the rule does not compile.
+    pub fn ast_grep(&mut self, grammars: Vec<String>, check: fn(&AstRule) -> Result<(), String>) -> &mut Registry {
+        self.ast_grep = Some(AstGrep { grammars, check });
+        self
+    }
+
     /// The function of kind `K` named `name`. The pack host's alone (ARCHITECTURE.md invariant 5).
     pub fn get<K: Contract>(&self, name: &str) -> Result<K::Code, RegistryIssue> {
         self.code
             .get(&(K::KIND, name.to_owned()))
             .and_then(K::unwrap)
             .ok_or_else(|| RegistryIssue::NotRegistered { kind: K::KIND, name: name.to_owned() })
-    }
-
-    /// Every registered function's kind and name.
-    pub fn entries(&self) -> impl Iterator<Item = (CodeKind, &str)> {
-        self.code.keys().map(|(k, n)| (*k, n.as_str()))
-    }
-
-    /// The schema registered for the data `name`.
-    pub fn data_schema(&self, name: &str) -> Option<&Value> {
-        self.data.get(name).map(|d| &d.schema)
     }
 
     /// The registry's problems, alone and against the bundled `entries` that bind it (02.47).
@@ -253,55 +260,38 @@ impl Registry {
     }
 }
 
-/// What the binary parses sources with, besides its pack code: the grammars and the ast-grep rule check. The
-/// composition root gives them from the code-search crate.
-pub trait Grammars: Sync {
-    /// The grammars this Forge parses sources with.
-    fn grammars(&self) -> Vec<String>;
-    /// Whether an ast-grep rule compiles for its grammar (spec 04.22); the error says why not.
-    fn check_ast_grep(&self, rule: &AstRule) -> Result<(), String>;
-}
-
-/// The loader's [`Inventory`] of a registry and the binary's grammars.
-#[derive(Clone, Copy)]
-pub struct Built<'a> {
-    /// The pack code.
-    pub registry: &'a Registry,
-    /// The grammars.
-    pub grammars: &'a dyn Grammars,
-}
-
-impl Inventory for Built<'_> {
+/// What the loader asks of the code compiled into this Forge.
+impl Inventory for Registry {
     fn code(&self) -> Vec<(CodeKind, String)> {
-        self.registry.entries().map(|(k, n)| (k, n.to_owned())).collect()
+        self.code.keys().cloned().collect()
     }
 
     #[expect(clippy::disallowed_methods, reason = "what the check is declared to read; it is not called")]
     fn check_reads(&self, name: &CodeName) -> Option<Reads> {
-        self.registry.get::<kind::Check>(name.as_str()).ok().map(|check| check.reads())
+        self.get::<kind::Check>(name.as_str()).ok().map(|check| check.reads())
     }
 
     fn code_issues(&self, entries: &[&CodeEntry]) -> Vec<String> {
-        self.registry.issues(entries).iter().map(ToString::to_string).collect()
+        self.issues(entries).iter().map(ToString::to_string).collect()
     }
 
     fn builtins(&self) -> Vec<(String, Builtin)> {
-        self.registry.builtins.clone()
+        self.builtins.clone()
     }
 
     fn grammars(&self) -> Vec<String> {
-        self.grammars.grammars()
+        self.ast_grep.iter().flat_map(|a| a.grammars.iter().cloned()).collect()
     }
 
     fn data_schema(&self, data: &DataName) -> Option<Value> {
-        self.registry.data_schema(data.as_str()).cloned()
+        self.data.get(data.as_str()).map(|d| d.schema.clone())
     }
 
     fn data_refusal(&self, data: &DataName, file: &Value) -> Option<(String, String)> {
-        (self.registry.data.get(data.as_str())?.refusal)(file)
+        (self.data.get(data.as_str())?.refusal)(file)
     }
 
     fn check_ast_grep(&self, rule: &AstRule) -> Result<(), String> {
-        self.grammars.check_ast_grep(rule)
+        self.ast_grep.as_ref().map_or_else(|| Err("this Forge has no grammar".to_owned()), |a| (a.check)(rule))
     }
 }

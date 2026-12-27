@@ -60,7 +60,7 @@ pub fn claude_dir(world: &World) -> Result<PathBuf, AppError> {
 
 /// A command's Project at `target`, under the trigger the command runs under (08.69).
 pub(crate) fn project<'c>(ctx: &Context<'c>, target: Target, trigger: Trigger) -> Result<Project<'c>, AppError> {
-    Ok(Project::command(ctx.world, ctx.inventory(), target.level(), trigger)?)
+    Ok(Project::command(ctx.world, ctx.registry, target.level(), trigger)?)
 }
 
 /// The repository a project-level Project is in (11.36).

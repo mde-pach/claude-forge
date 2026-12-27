@@ -4,14 +4,13 @@
 use std::ffi::OsString;
 use std::sync::LazyLock;
 
-use forge_check::AstGrammars;
 use forge_core::version::{DepVersion, Version, VersionRange};
 use forge_core::world::World;
 use forge_core::world::env::Env;
 use forge_model::Declaration;
 use forge_packs::Catalog;
 use forge_project::{Project, Repository};
-use forge_sdk::{Built, Registry};
+use forge_sdk::Registry;
 use rstest::rstest;
 
 /// The bundled packs and their code, loaded once for every case.
@@ -32,8 +31,7 @@ fn packages(file: &str, text: &str) -> Vec<Declaration> {
     std::fs::create_dir_all(&root).expect("the repository");
     world.git.repo(root.clone()).run(&["init", "-q"]).expect("git init");
     let (registry, catalog) = &*BUNDLED;
-    let code = Built { registry, grammars: &AstGrammars };
-    let project = Project::case(&world, code, catalog, &Repository::at(root).expect("a repository"));
+    let project = Project::case(&world, registry, catalog, &Repository::at(root).expect("a repository"));
     let sources = &catalog.ecosystems().dependencies;
     let read = forge_model::declarations_in(sources, project.host(), file, text).expect("a manifest that parses");
     read.into_iter().flat_map(|(_, found)| found).collect()
@@ -281,7 +279,8 @@ fn s03_77_what_a_manifest_names(#[case] file: &str, #[case] text: &str, #[case] 
     assert_eq!(names(file, text), want);
 }
 
-/// 03.77, 04.72: `pinned-requirements` compares the lines of a file git has, so it reads them itself: as `python/pip` does.
+/// 03.77: `pinned-requirements` reads a requirements line itself, as `python/pip` does: it judges files below the unit,
+/// which are no source of its dependencies, by every entry of their base copy.
 #[test]
 fn s03_77_a_requirements_line_reads_the_same_in_the_rule_on_pins() {
     let lines = [

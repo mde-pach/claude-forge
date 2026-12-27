@@ -114,7 +114,7 @@ fn answer(ctx: Context<'_>, scope: &Scope, envelope: &Envelope, fixed: &Fixed<'_
         Level::User => None,
     };
     let project =
-        forge_project::Project::hook(ctx.world, ctx.inventory(), (scope.level, envelope.name.trigger()), repository);
+        forge_project::Project::hook(ctx.world, ctx.registry, (scope.level, envelope.name.trigger()), repository);
     let kept = Kept::default();
     project.with(|stages| {
         let live = Live::new(ctx, scope, *stages, &kept, (envelope, &state));

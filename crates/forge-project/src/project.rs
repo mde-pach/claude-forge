@@ -14,7 +14,7 @@ use forge_packs::model::ecosystem::DepSource;
 use forge_packs::model::items::Level;
 use forge_packs::source::{FileTree, Inputs as Load};
 use forge_packs::{BundledChecks, Catalog, Issue, PersonalConfig, ProjectConfig};
-use forge_sdk::Built;
+use forge_sdk::Registry;
 
 use crate::error::ProjectError;
 use crate::host::PackHost;
@@ -40,7 +40,7 @@ struct Configs {
 /// built at most once. The only place the catalog, the project facts, the plan and the tool table are assembled.
 pub struct Project<'w> {
     pub(crate) world: &'w World,
-    code: Built<'w>,
+    code: &'w Registry,
     pub(crate) host: PackHost<'w>,
     pub(crate) inputs: Inputs,
     /// The trigger the command or hook runs under (08.69): its run policy decides the downloads (06.96).
@@ -76,15 +76,15 @@ fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, ProjectError> {
 impl<'w> Project<'w> {
     fn of(
         world: &'w World,
-        code: Built<'w>,
+        code: &'w Registry,
         (inputs, trigger): (Inputs, Trigger),
         catalog: CatalogCell<'w>,
     ) -> Project<'w> {
-        let host = PackHost::new(world, code.registry);
+        let host = PackHost::new(world, code);
         Project { world, code, host, inputs, trigger, catalog, written: Written::default(), configs: OnceCell::new() }
     }
 
-    fn loading(world: &'w World, code: Built<'w>, at: (Inputs, Trigger), packs: Packs) -> Project<'w> {
+    fn loading(world: &'w World, code: &'w Registry, at: (Inputs, Trigger), packs: Packs) -> Project<'w> {
         Project::of(world, code, at, CatalogCell::Load(packs, Box::default()))
     }
 
@@ -92,7 +92,7 @@ impl<'w> Project<'w> {
     /// directory (11.36; git installed, 12.7), at user level the bundled packs alone.
     pub fn command(
         world: &'w World,
-        code: Built<'w>,
+        code: &'w Registry,
         level: Level,
         trigger: Trigger,
     ) -> Result<Project<'w>, ProjectError> {
@@ -107,7 +107,7 @@ impl<'w> Project<'w> {
     /// (02.57).
     pub fn pack_tool(
         world: &'w World,
-        code: Built<'w>,
+        code: &'w Registry,
         checked: bool,
         trigger: Trigger,
     ) -> Result<Project<'w>, ProjectError> {
@@ -117,7 +117,7 @@ impl<'w> Project<'w> {
 
     /// `<dir>` as a packs directory beside the bundled packs (`forge pack validate <dir>`, 02.59), under `after-edit`
     /// (08.69: a command not named there).
-    pub fn packs_dir(world: &'w World, code: Built<'w>, dir: &Path) -> Project<'w> {
+    pub fn packs_dir(world: &'w World, code: &'w Registry, dir: &Path) -> Project<'w> {
         let trigger = Trigger::AfterEdit { area: forge_check::Area::Repo };
         Project::loading(world, code, (Inputs::bundled(Level::Project), trigger), Packs::Dir(dir.to_path_buf()))
     }
@@ -126,7 +126,7 @@ impl<'w> Project<'w> {
     /// call"), under the trigger of its event (08.69).
     pub fn hook(
         world: &'w World,
-        code: Built<'w>,
+        code: &'w Registry,
         (level, trigger): (Level, Trigger),
         repository: Option<(&Path, &RepoId)>,
     ) -> Project<'w> {
@@ -136,7 +136,7 @@ impl<'w> Project<'w> {
 
     /// A pack test case's git repository (04.84), over the test's catalog, under `full-report` (08.69:
     /// `forge pack test`).
-    pub fn case(world: &'w World, code: Built<'w>, catalog: &'w Catalog, repository: &Repository) -> Project<'w> {
+    pub fn case(world: &'w World, code: &'w Registry, catalog: &'w Catalog, repository: &Repository) -> Project<'w> {
         let inputs = Inputs::project(Ground::Git(repository.clone()));
         Project::of(world, code, (inputs, Trigger::FullReport), CatalogCell::Lent(catalog))
     }
@@ -145,7 +145,7 @@ impl<'w> Project<'w> {
     /// catalogue's case, 04.126, 05.106), over the test's catalog, under `full-report` (08.69: `forge pack test`).
     pub fn written_case(
         world: &'w World,
-        code: Built<'w>,
+        code: &'w Registry,
         catalog: &'w Catalog,
         dir: &Path,
         written: Vec<String>,
@@ -259,7 +259,7 @@ impl<'w> Project<'w> {
             }
         };
         let load = Load { bundled: FileTree::bundled(), project, bundled_checks };
-        Catalog::load(&load, &self.code).map_err(|issues| ProjectError::Packs(issues.into_vec()))
+        Catalog::load(&load, self.code).map_err(|issues| ProjectError::Packs(issues.into_vec()))
     }
 
     #[expect(clippy::disallowed_methods, reason = "the Project is the one reader of forge.yaml and the personal file")]
