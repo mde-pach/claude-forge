@@ -300,6 +300,24 @@ fn s03_38_b_a_key_with_a_wildcard_holds_where_a_value_it_reaches_passes() {
     assert!(active_at_root(&p, "on"));
 }
 
+/// 03.38: a number and a boolean are read as their text, alone or in a list; `null` and a table's values have none.
+#[rstest::rstest]
+#[case::number("v: 2\n", true)]
+#[case::text("v: \"2\"\n", true)]
+#[case::fraction("v: 2.1\n", true)]
+#[case::boolean("v: true\n", true)]
+#[case::in_a_list("v: [1, 2]\n", true)]
+#[case::another_number("v: 12\n", false)]
+#[case::null("v: null\n", false)]
+#[case::in_a_table("v: {a: 2}\n", false)]
+fn s03_38_c_an_expression_reads_a_number_and_a_boolean_as_their_text(#[case] file: &str, #[case] holds: bool) {
+    let p = Project::new();
+    p.pack(&marked_when("second", json!({"key": "v", "files": "acme.yaml", "matches": "^(2|true$)"})));
+    p.file("a.txt", "MARK\n").file("acme.yaml", file);
+
+    assert_eq!(active_at_root(&p, "second"), holds, "{file}");
+}
+
 #[test]
 fn s03_28_a_manifest_that_makes_a_package_and_does_not_parse_stops_planning() {
     let p = Project::new();

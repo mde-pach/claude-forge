@@ -45,7 +45,8 @@ pub(crate) struct Held {
     /// Beside `key`: the value.
     #[serde(default, deserialize_with = "given")]
     pub(crate) equals: Option<Scalar>,
-    /// Beside `key`: the value matches, or an entry of its list, or a key of its table.
+    /// Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a
+    /// boolean have one: `2`, `true`.
     pub(crate) matches: Option<String>,
 }
 

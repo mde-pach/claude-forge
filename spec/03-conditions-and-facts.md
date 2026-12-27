@@ -110,7 +110,9 @@
   exactly one of `files`, `dep`, `installed` and `facts`. One written without what it speaks of is refused at load, and
   so is a condition's `files` entry starting with `/`: `in: repository` says it. `content` and `key` are what a *file test*
   asks of one file: its text holds the expression, and a value it has at one of the keys passes. Both beside each
-  other are asked of the same file. A role's `nearest` writes the same test (03.44).
+  other are asked of the same file. `matches` reads the text of the value, or of an entry of its list, or a key of its
+  table; a number and a boolean have one (`version: 2` is `2`, `on: true` is `true`; a number is written as its value
+  is, `1.10` as `1.1`), `null` has none. `equals` compares the value itself: `2` is not `"2"`. A role's `nearest` writes the same test (03.44).
 - **03.73** A package is written in one notation, `<ecosystem>:<name> <versions>` (chapter 02 Formats): each package of
   a `dep` has its own versions. A dependency source's name stands for the ecosystem where only what that source
   declares counts, at its declared version. One that does not parse, or names no loaded ecosystem or source, is refused.

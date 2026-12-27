@@ -456,6 +456,11 @@ fn s05_107_j_a_move_keyed_on_a_detected_fact_or_a_file_line_reaches_only_the_pro
     files.agent_use(".", &["migrate-laravel-11"]).success().stdout_has("laravel.com/docs/11.x/upgrade");
     files.agent_use(".", &["migrate-tfsec-to-trivy"]).success().stdout_has("tfsec-to-trivy-migration-guide");
     files.agent_use(".", &["migrate-laravel-12"]).exit(1).stderr_has("No capability named");
+
+    // a version written as a number is read as its text (03.38)
+    files.file(".golangci.yml", "version: 2\n");
+    files.apply();
+    files.agent_use(".", &["migrate-golangci-lint-v2"]).exit(1).stderr_has("No capability named");
 }
 
 #[test]

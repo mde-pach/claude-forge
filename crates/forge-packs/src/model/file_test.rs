@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use forge_core::keypath::KeyPath;
+use forge_core::keypath::{KeyPath, scalar};
 use forge_core::lines::at_offset;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -39,7 +39,7 @@ pub struct ValueTest {
     /// Its value.
     #[serde(default, deserialize_with = "given")]
     pub equals: Option<Scalar>,
-    /// Its text, an entry of its list or a key of its table matches.
+    /// Its text, that of an entry of its list or a key of its table matches; a number and a boolean have one.
     #[serde(default, deserialize_with = "some_of_text")]
     pub matches: Option<Pattern>,
 }
@@ -48,10 +48,9 @@ impl ValueTest {
     /// Whether `value` passes every test.
     pub fn passes(&self, value: &Value) -> bool {
         let matched = |p: &Pattern| match value {
-            Value::String(s) => p.is_match(s),
-            Value::Array(items) => items.iter().filter_map(Value::as_str).any(|s| p.is_match(s)),
             Value::Object(table) => table.keys().any(|k| p.is_match(k)),
-            _ => false,
+            Value::Array(items) => items.iter().filter_map(scalar).any(|s| p.is_match(&s)),
+            one => scalar(one).is_some_and(|s| p.is_match(&s)),
         };
         self.equals.as_ref().is_none_or(|Scalar(e)| e == value) && self.matches.as_ref().is_none_or(matched)
     }
