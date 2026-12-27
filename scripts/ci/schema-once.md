@@ -61,6 +61,7 @@ says what one file needs is not listed: it is said with another field, or the id
 - FileSet.any: one of several sets must change; next: a schema change needs a migration or a version bump
 - FileSet.key: a value must change with the files; next: a package's source with its pyproject version
 - FileSet.matching: a role narrowed by names; next: prisma-migration-sql, a copy of prisma-migrations only to take its .sql
+- FilesVia.data: the tests a changed file concerns, by a table of file names; next: RSpec: app/x.rb is tested by spec/x_spec.rb
 - Findings.json_lines: an output with one JSON document per line; next: go test -json, go vet -json, Gitleaks and TruffleHog reports
 - Findings.needs: an item is a finding only when a field of it is there; next: TypeScript-style notes and summaries in a list of messages
 - Forbidden.added: a file set: created files, a content test, what counts as a change; next: a new file with a forbidden header; frozen SQL where comments may change
