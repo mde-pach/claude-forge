@@ -3,7 +3,11 @@ scope: {files: ["**/*.astro", "@ts-sources"]}
 enforce:
   - run: astro/check
     phase: typecheck
-    when: {dep: [npm:@astrojs/check, npm:typescript]}
+    # from Astro 3 the checker is a package of its own, and needs TypeScript beside it
+    when:
+      any:
+        - dep: npm:astro <3.0.0
+        - all: [{dep: npm:@astrojs/check}, {dep: npm:typescript}]
 tests:
   fails:
     - head: {"astro.config.mjs": "export default {\n"}

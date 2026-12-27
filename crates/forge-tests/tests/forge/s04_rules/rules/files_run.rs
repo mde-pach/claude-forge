@@ -578,3 +578,21 @@ fn s04_131_a_rule_keeps_its_own_state_directory() {
     assert!(runs.is_file(), "no {}", runs.display());
     assert!(!p.git(["status", "--porcelain"]).contains("runs"));
 }
+
+#[test]
+fn s04_76_b_astro_check_runs_where_the_project_has_what_it_needs() {
+    // before Astro 3 the checker is in astro; from it, `@astrojs/check` and `typescript` are both needed, and without
+    // one `astro check` checks nothing and exits 0
+    let runs = |deps: Value| {
+        let p = Project::new();
+        p.file("package.json", &json!({"name": "site", "devDependencies": deps}).to_string());
+        p.file("src/pages/index.astro", "<p>1</p>\n");
+        // nothing is installed: a run that is due says the tool is not there
+        p.check_all().notes().iter().any(|n| n["about"] == "typescript/astro/check")
+    };
+
+    assert!(!runs(json!({"astro": "5.13.0", "typescript": "5.9.2"})));
+    assert!(!runs(json!({"astro": "5.13.0", "@astrojs/check": "0.9.4"})));
+    assert!(runs(json!({"astro": "5.13.0", "@astrojs/check": "0.9.4", "typescript": "5.9.2"})));
+    assert!(runs(json!({"astro": "2.10.0", "typescript": "5.9.2"})));
+}
