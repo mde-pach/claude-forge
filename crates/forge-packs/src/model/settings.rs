@@ -12,7 +12,8 @@ use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
 use crate::ids::{ActionId, SetupId, ToolId};
-use crate::model::value_at::{KeyTest, ValueAt};
+use crate::model::file_test::KeyTest;
+use crate::model::value_at::ValueAt;
 use crate::model::values::{DataFormat, Pattern};
 
 /// A `settings` enforcement.

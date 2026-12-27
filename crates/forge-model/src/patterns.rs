@@ -26,8 +26,8 @@ pub enum By {
     Name,
 }
 
-/// One pattern of a list. Written (its `Display`) and read back as text: `!` when it removes, `u:`, `r:` or `n:` for
-/// what it is matched against, then the glob.
+/// One pattern of a list. Written (its `Display`) and read back as text: `!` when it removes, `u`, `r` or `n` for
+/// what it is matched against, the directories it goes down to, when there are, as JSON, then `:` and the glob.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PathPattern {
     /// Whether it adds or removes.
@@ -36,6 +36,8 @@ pub struct PathPattern {
     pub by: By,
     /// The glob, without its `!`.
     pub glob: Glob,
+    /// The directories it goes down to: it takes nothing in them.
+    pub down_to: Vec<String>,
 }
 
 impl fmt::Display for PathPattern {
@@ -46,20 +48,29 @@ impl fmt::Display for PathPattern {
             By::Repository => 'r',
             By::Name => 'n',
         };
-        write!(f, "{bang}{by}:{}", self.glob)
+        write!(f, "{bang}{by}")?;
+        if !self.down_to.is_empty() {
+            write!(f, "{}", serde_json::json!(self.down_to))?;
+        }
+        write!(f, ":{}", self.glob)
     }
 }
 
 impl PathPattern {
+    /// The pattern `glob`, matched against `by` wherever that is.
+    pub(crate) fn new(polarity: Polarity, by: By, glob: Glob) -> PathPattern {
+        PathPattern { polarity, by, glob, down_to: Vec::new() }
+    }
+
     /// The entries of `globs`, each matched against `by`.
     pub(crate) fn of(globs: &Globs, by: By) -> Vec<PathPattern> {
-        let of = |e: &GlobEntry| PathPattern { polarity: e.polarity, by, glob: e.glob.clone() };
+        let of = |e: &GlobEntry| PathPattern::new(e.polarity, by, e.glob.clone());
         globs.entries().iter().map(of).collect()
     }
 
     /// The files whose name `name` takes, wherever they are.
     pub(crate) fn of_name(name: Glob) -> PathPattern {
-        PathPattern { polarity: Polarity::Include, by: By::Name, glob: name }
+        PathPattern::new(Polarity::Include, By::Name, name)
     }
 
     /// The files named `name`, wherever they are; `None` when `name` is no glob.
@@ -70,14 +81,21 @@ impl PathPattern {
     /// The pattern its text says; `None` when it is not one.
     pub(crate) fn read(text: &str) -> Option<PathPattern> {
         let (polarity, rest) = Polarity::read(text);
-        let (by, glob) = rest.split_once(':')?;
+        let (by, rest) = rest.split_at_checked(1)?;
         let (by, dialect) = match by {
             "u" => (By::Unit, Dialect::Files),
             "r" => (By::Repository, Dialect::Files),
             "n" => (By::Name, Dialect::Names),
             _ => return None,
         };
-        Some(PathPattern { polarity, by, glob: Glob::new(glob, dialect).ok()? })
+        let (down_to, rest) = if rest.starts_with(':') {
+            (Vec::new(), rest)
+        } else {
+            let mut list = serde_json::Deserializer::from_str(rest).into_iter();
+            (list.next()?.ok()?, &rest[list.byte_offset()..])
+        };
+        let glob = Glob::new(rest.strip_prefix(':')?, dialect).ok()?;
+        Some(PathPattern { polarity, by, glob, down_to })
     }
 
     /// The patterns their texts say; `None` when one is not a pattern.
@@ -88,7 +106,7 @@ impl PathPattern {
 
 /// Whether the list `patterns` holds the repository path `path`, in the unit at `unit`.
 pub(crate) fn holds(patterns: &[PathPattern], vendored: &Vendored, unit: &str, path: &str) -> bool {
-    list_matches(patterns, |p| p.polarity, |p| vendored.hits(p.by, &p.glob, unit, path))
+    list_matches(patterns, |p| p.polarity, |p| vendored.takes(p, unit, path))
 }
 
 /// The vendored directories (03.15): directories a path inside which matches a role marked `vendored`.
@@ -105,6 +123,11 @@ impl Vendored {
     /// Whether `dir` (repository-relative) is one.
     pub(crate) fn holds(&self, dir: &str) -> bool {
         self.0.contains(dir)
+    }
+
+    /// Whether `pattern` takes `path` in the unit at `unit`.
+    pub(crate) fn takes(&self, pattern: &PathPattern, unit: &str, path: &str) -> bool {
+        self.hits(pattern.by, &pattern.glob, unit, path) && !pattern.down_to.iter().any(|dir| under(dir, path))
     }
 
     /// Whether `glob`, matched against `by`, matches `path` in the unit at `unit` and reaches it (03.15, 03.16): each

@@ -189,6 +189,13 @@ fn entries<T: for<'de> Deserialize<'de>>(
 }
 
 impl EngineData {
+    /// Refuses the entry `glob` of files a key is read in, when the name it gives them has no format: Forge would read
+    /// nothing in them.
+    pub(crate) fn read_by_key(&self, glob: &str) -> Result<(), String> {
+        let any = |name: &str| name.starts_with(['!', '@']) || name.contains(['{', '[', '?']) || name.ends_with('*');
+        if any(glob) || any(name_of(glob)) { Ok(()) } else { self.format_of(glob).map(|_| ()) }
+    }
+
     /// The format of the file at `path`: the `config-formats` entry of its name, else the longest that matches it
     /// (03.59).
     ///

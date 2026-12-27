@@ -85,8 +85,8 @@
 - **03.28** A manifest that makes a directory a package (`workspaces.packages`) and that a dependency source reads is an
   error for every command that plans when it does not parse at the root unit: without it Forge would judge another
   project than the one there is.
-- **03.72** Any other manifest that does not parse, a file a condition's `key`, a role's source or a workspace
-  declaration reads that does not and a lock that does not parse declare nothing, and each file gives one `config` note, `<file>: <error>`, which `forge status` shows.
+- **03.72** Any other manifest that does not parse, a file a condition, a role's source or a workspace
+  declaration reads by its keys that does not and a lock that does not parse declare nothing, and each file gives one `config` note, `<file>: <error>`, which `forge status` shows.
 
 ### Facts
 
@@ -103,51 +103,14 @@
 
 ### Where a condition looks
 
-- **03.37** `in` says where a condition's `files`, `key`, `dep`, `installed` and `facts` are looked for, in order: `unit` (the unit,
-  the default), `project` (its project root) and `repository` (the root unit). A fact looked for in the repository is
+- **03.37** `in` says where a condition's `files`, `dep`, `installed` and `facts` are looked for, in order: `unit` (the unit,
+  the default), `project` (its project root), `workspace` (every member of its project root's workspace) and `repository` (the root unit). A fact looked for in the repository is
   the root unit's value: whether the repository publishes what it holds is said once, for every unit.
-- **03.38** `content` and `on_disk` stand beside `files`; `file`, `is`, `equals` and `matches` beside `key`; `in`
-  beside exactly one of `files`, `key`, `dep`, `installed` and `facts`. One written without what it speaks of is refused at load, and
-  so is a condition's `files` entry starting with `/`: `in: repository` says it. `key` with `is`, `equals` and
-  `matches` is a *key test*: it holds where one value the path reaches passes them all, and never where it reaches none.
-  A rule's enforcement writes one, without `file`, about a file it already names (04.49,
-  04.58, 04.128).
-- **03.73** A package is written in one notation, `<ecosystem>:<name> <versions>` (chapter 02 Formats): each package of
-  a `dep` has its own versions. A dependency source's name stands for the ecosystem where only what that source
-  declares counts, at its declared version. One that does not parse, or names no loaded ecosystem or source, is refused.
-- **03.74** `installed` asks this machine, not the project's files: a package is installed where the unit's environment
-  has it (03.70, 06.15), at the version it is installed at, whatever a manifest or a lock says. Not installed, or at a
-  version that cannot be read, it does not hold.
-- **03.75** `managers` says how packages are put into a project, by the value of its ecosystem's manager fact (03.8). A
-  project pack's entry replaces the bundled one of its name whole, its locks and its environment with it; two of one
-  origin are refused. `declare` stands
-  without `add`, `requirements` and `sync`: packages are declared by hand only where no command adds them.
-- **03.77** `read` says where a file writes its packages, in a dependency source and in a manager's lock alike; each of
-  its entries is read in turn. `key` gives the values that are packages, one each (chapter 04 Formats, "Key path");
-  without `key` the file is read as a text, whatever its name. `fields` says where a value holds the package's `name` and
-  `version`, by default its own keys of these names: a path or a list of paths, the first that gives a text or a number
-  being read; `.` is the value itself and `{key}` the key it was found under, as in 06.76. `lines` are the forms of a line that
-  names a package by its groups `name` and `version`, read in the file's text or in each value of `key` that is a text (another
-  value names none): of each line, every match of the first form that matches; a form with a `\n` reads the line after
-  too. `within` keeps only the lines of some blocks (chapter 04 Formats, "Block"). `package` names the one meant where the file does
-  not. A value of `fields` that is a list says one package several ways (Poetry's, by Python): its first
-  item is read. An entry that is named nowhere is no package; one without a version, in a manifest, cannot be read (03.26), and
-  in a lock resolves nothing. `toolchain` marks what names the language or the package manager: no registry has it and
-  no lock holds it, so the rules on new dependencies and on stale locks (04.72) leave it out. Where these words cannot say
-  a format clearly, `read_by` names the pack's code reading each value of `key` (pnpm's lock, `key: .`), and nothing
-  else of `key` stands beside it.
-  `refers` is for a package a manifest leaves to its project root (Cargo's `foo.workspace = true`, `"react": "catalog:"`):
-  where the value has `by` (itself when left out), and `matches`, if given, matches that text, the package is the entry at `to`
-  in the root's `file`, read by the same `fields`: its name, its version. `{key}` in `to` is the key the package was found under,
-  as written, and `{<group>}` a named group of `matches`. The first reference that leads to an entry counts; with none, the
-  package has the name written here and cannot be read. A text judged alone (what an edit adds, 04.111) is not followed to the root.
-  Refused at load: a `read` that is an empty list, `{key}` where a path of `key` has no wildcard, a `refers` without
-  `key` or in a lock.
-- **03.78** An ecosystem writes versions and ranges its own way. `ranges` are steps (chapter 04 Formats, "Step"; `capture`, which gives several
-  texts, is refused) that make one, a manifest's or a lock's, a range of npm's, which chapter 06 reads (Versions and ranges): an alias's `npm:other@^6.0.2` becomes
-  `^6.0.2`. What is no such range once they are done cannot be read (03.26): a range Forge does not understand is
-  never read as another. Steps cannot say every notation (PEP 440's `~=` and pre-releases): the ecosystem's `versions` code
-  (03.54) reads it then, in manifests and in locks, and `ranges` is refused beside it.
+- **03.38** `content`, `key` and `on_disk` stand beside `files`, `equals` and `matches` beside `key`, `in` beside
+  exactly one of `files`, `dep`, `installed` and `facts`. One written without what it speaks of is refused at load, and
+  so is a condition's `files` entry starting with `/`: `in: repository` says it. `content` and `key` are what a *file test*
+  asks of one file: its text holds the expression, and a value it has at one of the keys passes. Both beside each
+  other are asked of the same file. A role's `nearest` writes the same test (03.44).
 
 ### Languages
 
@@ -162,15 +125,16 @@
 
 ### File roles
 
-- **03.43** A role's effective patterns are, in order: its tool-config parts that apply (each in order), else its `files`; then each role that is `part_of` it, by name; then `forge.yaml`'s `roles.<role>.add` (07.34); `roles.<role>.set` replaces them all.
+- **03.43** A role's effective patterns are, in order: its config parts that count (each in order), else its `files`; then each role that is `part_of` it, by name; then `forge.yaml`'s `roles.<role>.add` (07.34); `roles.<role>.set` replaces them all.
 - **03.62** A role's own globs (`files`) are relative to the unit holding the file: a repository file is of the role when the glob matches its path within the deepest unit holding it. Patterns read from a tool's configuration and `forge.yaml`'s `roles` are repository paths. Vendored directories are found before units (03.19), so the roles marked `vendored` are matched from the repository root.
 - **03.44** `part_of` is the only way roles compose: a role's patterns never name another role; a pattern starting with `@` is rejected.
 - **03.45** A `part_of` naming an unknown role, or a cycle through `part_of`, is rejected.
-- **03.46** A role's tool config is read as data (INI, TOML, JSON, YAML, text); a code config gives only what its text, through steps, gives.
-- **03.47** A config value that is not a repository path (absolute, leaving the repository, a package resource) is dropped, or makes its part not apply when the value says `invalid: fail`, and shows its note under the role and the roles it is part of.
+- **03.46** A role's tool config is read as data, by its keys in the format of its name (03.59), or as its text through steps: a code config gives only what its text gives. Of the sources a part names under `first`, the first one with a file that holds what is asked is read, and no other. A source of several files reads each on its own: one that lacks a value gives none of the part's patterns, and the others give theirs.
+- **03.79** A part counts when each value its patterns name was read, or has a `default`. A part's `nearest` counts when a manifest passes its test: the directory of each that does, down to the next manifest of the name, whether that one passes or not. A manifest below that passes selects its own directory in turn.
+- **03.47** An item a value's steps or its `path` refuse (a path that is absolute, leaves the repository or is a package resource) is left out, or makes its part not count when the value says `invalid: fail`. Forge says which file wrote it and why, under the role and the roles it is part of, where a pattern names the value.
 - **03.48** Roles are computed once per command from the packs, the project layer, the tool configs and `forge.yaml`; every site uses the same effective patterns, and reads each file's roles from one index.
 - **03.64** A file's roles depend only on its path, the roles' effective patterns, the units and the vendored directories. The index is kept between commands under those inputs: while they are unchanged a command matches only the files listed since, drops the deleted ones, and answers exactly as matching every file would.
-- **03.65** What Forge observed of a repository file (its text's hash, and the first line each pattern matches) is kept between commands under the file's identity: its size, modification and change times, inode and mode. A file whose identity changed is read again, and its answers stand when its bytes did not change; a file modified within two seconds of when the memory was written is checked by its bytes. Every answer is the one reading the file now would give.
+- **03.65** What Forge observed of a repository file (its text's hash, and the first line at which each expression a condition looks for is found) is kept between commands under the file's identity: its size, modification and change times, inode and mode. A file whose identity changed is read again, and its answers stand when its bytes did not change; a file modified within two seconds of when the memory was written is checked by its bytes. Every answer is the one reading the file now would give.
 - **03.49** A role is defined whether its pack is active or not; an item may name any loaded role.
 - **03.50** `forge status` lists each role an active item names, with each pattern's source (`default`, the config file, `forge.yaml`) and `matches no file here` for a role with no file.
 - **03.51** The engine names no role; it reads only these role markers, listed in the `marks` of any number of role files: `vendored` (vendored directories, 03.15), `excluded` (never part of a change, 08.5), `tests` (test files: the engine function `test-edits`, 04.72), `prose` (not read by `grep`, 04.32), `tool_cache` (left out of a base tree copy, 08.44), `type_environment` (a change restarts the type service, 06.128), `packaging` (a change rebuilds the session plan, 09.20) and `locks` (every manager's `locks`, 03.55, are files of the role too, at any depth, beside those it lists). A mark outside this closed list is rejected.
@@ -246,7 +210,7 @@
   its first language (03.39) that has some. `compare: {comments: true}` (04.57) and `related`'s
   `comments: true` (04.63) read it; a file of no such language has no comment lines.
 - **03.59** `config-formats` maps a file name, `*` in it standing for any text, to its format; a file whose settings a rule checks
-  or reads (04.50), a condition's `key`, a dependency source's `files`, a workspace declaration's `file`, a file whose
+  or reads (04.50), a file a condition or a `nearest` reads by its keys, a dependency source's `files`, a workspace declaration's `file`, a file whose
   keys a role reads (Formats, Source) and an environment's `package_manifest` take their file name's format, else that of
   the longest pattern it matches, else they are refused at load. The files of one dependency source have one format; a source whose
   `read` names no key reads their whole text, whatever they are named, and one that reads both a key and the whole
@@ -264,7 +228,9 @@
   key paths, findings, command matchers) is in the Rust `regex` syntax, with look-around and backreferences
   (`fancy-regex`). POSIX bracket classes are not written: `\s` for `[[:space:]]`, `[A-Za-z0-9]` for `[[:alnum:]]`;
   inside a class, `[` and a leading `]` are escaped. A shell enforcement's own `grep`/`sed` text is the shell's, not
-  Forge's. `.` does not match a newline unless the expression says `(?s)`. A match that passes the engine's backtracking limit counts as no match.
+  Forge's. An expression is read on the whole of a text: `^` and `$` are the
+  ends of a line, whether it ends in `\n` or `\r\n`, and `.` does not match a newline unless the expression says
+  `(?s)`; `\s` and a negated class (`[^#]`) do. A match that passes the engine's backtracking limit counts as no match.
 
 ## Formats
 
@@ -275,20 +241,20 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | Atom | Value | Time | Holds in a unit when |
 |---|---|---|---|
 | `files` | list of glob and `@role` | plan | A file of the unit matches the list, `!` taking out: `["**/*.py", "!@non-sources"]`; a glob ending in `/` matches a directory holding a file. |
-| + `content` | regex, or `{data: <data>.<key>}` | plan | … and a line of a matching file of at most 1 MiB matches the pattern (`^`, `$` anchor lines), written here or held by the data entry. |
+| + `content` | regex, `{data: <data>.<key>}` or `{first_lines: n, matches: regex}` | plan | … and the text of a matching file of at most 1 MiB holds the expression, written here, held by the data entry, or looked for in the first n lines. |
 | + `on_disk` | `true` | run | … on this machine, whether git ignores the file or not; `files` are then paths without wildcards. |
-| `key` + `file` | key path, file name | plan | `file` parses, as `config-formats` says of its name (03.59), and holds the key path (chapter 04 Formats; `""`: the file parses). |
-| + `is`, `equals`, `matches` | kind, value, regex | plan | … of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals` (a number by its value, whichever format writes it: `1.0` is `1`), or whose text, an item of its list or a key of its table matches `matches`. |
+| + `key` | key path, or a list | plan | … and a matching file parses, as `config-formats` says of its name (03.59), and holds a value at one of the key paths (chapter 04 Formats; `.`: the file parses). |
+| + `equals`, `matches` | value, regex | plan | … one of those values equals `equals` (a number by its value, whichever format writes it: `1.0` is `1`; `null` is a value), and its text, an item of its list or a key of its table matches `matches`. |
 | `dep` | package (chapter 02), or a list | plan | One of the packages is a dependency of the unit, in its own range; `*`: any package. After a dependency source's name: one that source declares, at its declared version. |
 | `facts` | map fact → value \| [value] | the facts' | Each fact has one of its values in the unit. |
 | `packs` | pack ids | plan | One of the packs is active in the unit. |
 | `rules` | rule ids | plan | One of the rules is active in the unit and decided `project` or undecided (05.68); allowed only at the sites Sites names. |
-| `configured` | tool ids | plan | The project configures one of the tools for the unit: a config location of it (06.56) is found in the unit's directory or one above it; Forge's own layer does not count. Allowed only where `rules` is. |
+| `configured` | tool ids | plan | The project configures one of the tools for the unit: a config location of it (06.56) is found in the unit's directory or one above it; Forge's own layer does not count. |
 | `env` | map variable → regex | run | Each variable is set, not empty, and its value matches (`.`: any value). |
 | `unit` | `root` \| `project` \| `member`, or a list | plan | The unit is one of these: the root unit, a workspace package that is its own project root, a workspace package a project root's declaration names. |
 | `environment` | ecosystem id | run | The unit's environment of that ecosystem is found on this machine (03.66). Not allowed in the `when` of a signal or of a manager's `environment`. |
 | `installed` | package of an ecosystem (chapter 02), or a list | run | One of the packages is installed in the unit's environment on this machine, in its own range (03.74). Not allowed where `environment` is not. |
-| + `in` | `unit` \| `project` \| `repository`, or a list | | Beside `files`, `key`, `dep`, `installed` or `facts`: the places looked in, in order (03.37); default `unit`. |
+| + `in` | `unit` \| `project` \| `workspace` \| `repository`, or a list | | Beside `files`, `dep`, `installed` or `facts`: the places looked in, in order (03.37); default `unit`. |
 
 A list of one may be written without its brackets.
 
@@ -309,10 +275,10 @@ A list of one may be written without its brackets.
 | enforcement `when` (04.76) | run | — |
 | substitute `when` (06.26) | run | — |
 | MCP language `when` (06.141) | run | — |
-| signal `when` | run | `packs` |
-| a manager's `environment.when` (03.66) | run | `packs` |
+| signal `when` | run | `packs`, `configured` |
+| a manager's `environment.when` (03.66) | run | `packs`, `configured` |
 
-`rules` and `configured` are allowed only at the norm, setup and setup action sites. No other condition site exists.
+`rules` is allowed only at the norm, setup and setup action sites. No other condition site exists.
 
 ### `ecosystem.yaml`
 
@@ -375,7 +341,7 @@ Signal:
 | `rank` | integer | yes | Lower decides first. |
 | `value` | string | one of `value`, `source` | The value set when `when` holds. |
 | `source` | dependency source name | one of `value`, `source` | The value is a package that source declares (behaviour 03.36). |
-| `in` | `unit` \| `project` \| `repository`, or a list | no | For `source`: where it is read (03.37). |
+| `in` | `unit` \| `project` \| `workspace` \| `repository`, or a list | no | For `source`: where it is read (03.37). |
 | `when` | Condition | no | Absent: always holds. |
 
 Dependency source:
@@ -425,27 +391,25 @@ Language:
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `description` | string | yes | One line. |
-| `files` | list of glob | no | Default patterns (`!glob` excludes); absent: none. |
-| `config` | list of Part | no | Patterns read from a tool's configuration. |
+| `files` | list of glob | no | Where the files are when no part of `config` counts (`!glob` excludes); absent: nowhere. |
+| `config` | list of Part | no | Where a tool's configuration says they are: each part that counts (03.79), in order. |
 | `part_of` | list of role | no | Umbrella roles whose patterns include this role's. |
 | `marks` | list of `vendored`, `excluded`, `tests`, `prose`, `tool_cache`, `type_environment`, `packaging`, `locks` | no | The role markers (03.51). |
 
-Part:
+Part, with at most one of `from` and `nearest`; with neither, its patterns always count, source `default`:
 
 | Field | Type | Meaning |
 |---|---|---|
-| `from` | Source \| `{first_existing: [Source]}` | The source read, or the first of several that is found; absent (with no `nearest`): the part always applies, source `default`. |
-| `values` | map name → Value | Values read, used as `{name}` in `patterns`. |
-| `patterns` | list of template | `{name}` replaced by the value, a name `values`, `each.values` or `nearest` (`{dir}`) of the part gives, checked at load; a list value gives one pattern per item; an empty segment collapses. |
-| `needs` | list of value name | Applies only when one of these values was read non-empty. |
-| `each` | `{files, values, patterns}` | Reads each matching file in turn as the source; one lacking a value its `patterns` name gives none. |
-| `nearest` | `{file, skip, key, equals}` | Each `file` manifest whose `key` equals `equals` gives `{dir}`; manifests below that do not are excluded. |
+| `from` | Source \| `{first: [Source]}` | What is read, or the first of several that is there (03.46). |
+| `nearest` | `{files, content?, key?, equals?, matches?, not?}` | Every file of the name, or of one of the names, that passes the file test (03.38) and none of the tests of `not`, one or a list: `{dir}` is its directory (03.79). |
+| `values` | map name → Value | What is taken from `from`, by name. |
+| `patterns` | list of template | The files: `{name}` is a value of the part, or `{dir}`, checked at load; a value of several items gives one pattern for each; an empty segment collapses. |
 
-Source: `<file>`, `{file, key?, even_empty?, steps?}` (`key`, a key path, `a|b` the first present; `even_empty`: a missing key reads as an empty table; `steps`: its items through them, not found when none is left), or `{exists: path}`, found where the path is there. A file is read as `config-formats` says of its name (03.59) where the source has a `key` or a value takes a `key` from it, and as its text otherwise, whatever its name: `drizzle.config.json` read through `steps` is a text.
+Source: `<file>`, or `{files, key?, steps?}`: `files`, a path from the repository's root or a glob, or a list; `key`, a key path or a list, each of them (absent: the whole file); `steps`, what the items found there go through. A file that is not there, has nothing at the keys or nothing left after the steps is no source. A file is read as `config-formats` says of its name (03.59) where the source or a value of it has a `key`, and as its text otherwise, whatever its name: `drizzle.config.json` read through `steps` is a text.
 
-Value: `key` (a key path, chapter 04 Formats; a wildcard path gives the list of what it reaches), `steps`, `path: repo | file`, `nonempty`, `default`, `invalid: drop | fail`, `note` (template with `{source}`, `{value}`, `{raw}`), applied in that order. A value's items are a list's strings, else the value itself; an empty one is not read.
+Value: `key` (a key path or a list, each of them; absent: what the source gives), `steps`, `path: repo | file` (it is a path, from the repository's root or from the file it is read in), `default` (one item or a list: what it is when nothing is found or all that was is refused), `invalid: drop | fail` (03.47). A value's items are a list's strings, else the value itself; an empty one is not read.
 
-Step: `{capture: regex}` (each match's first group is an item, or the whole match when the pattern has no group; a match the group takes no part in gives none, and an item with no match is dropped), `{replace: [regex, text]}` (every match replaced; `$1` names a group), `{keep: regex}` (an item that does not match is invalid).
+Step: `{capture: regex}` (each match's first group is an item, or the whole match when the expression has no group; a match the group takes no part in gives none, and an item with no match is dropped), `{replace: [regex, text]}` (every match replaced; `$1` names a group), `{keep: regex}` (an item that does not match is refused), or a Part of the text: `{from: regex}`, that one line, or `{from: regex, until | through: regex}` or `{from: regex, balance: '()'}`, in whole lines, up to and without the line `until` matches, with the line `through` matches, which can be the first, or to the line that closes what the first opens; without such a line, to the end of the text. Each part found is an item.
 
 Glob syntax everywhere: `**` spans directories, `*` and `?` one segment, `[0-9]` and `[!x]` one character, `{a,b}` alternatives, a leading `!` excludes. A text holding `*`, `?`, `[` or `{` is a pattern; any other is a literal path. A glob ending in `/` matches a directory holding the file. A list of globs (and `@role`s where a list takes them) matches a path when one entry without `!` matches it and no `!` entry does, whatever their order. A glob that does not compile, or an `@role` naming no loaded role, is a load issue wherever it is written. A glob of repository files never matches a hidden name (a segment starting with `.`) through a wildcard: only a pattern writing the `.` does (03.15); globs of names (03.39) and of this machine's paths (03.67, 06.123, 06.151) match hidden names too.
 

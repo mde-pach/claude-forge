@@ -4,16 +4,14 @@ part_of: [sql-migrations]
 config:
   # filesystem: locations replace its default
   - from:
-      first_existing:
+      first:
         # flyway.locations' comma-separated locations, trimmed (blank ones left out)
-        - {file: flyway.conf, steps: [{capture: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}, {capture: '[^,\s](?:[^,]*[^,\s])?'}]}
-        - {file: conf/flyway.conf, steps: [{capture: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}, {capture: '[^,\s](?:[^,]*[^,\s])?'}]}
-        - {file: flyway.toml, key: flyway.locations}
+        - {files: flyway.conf, steps: [{capture: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}, {capture: '[^,\s](?:[^,]*[^,\s])?'}]}
+        - {files: conf/flyway.conf, steps: [{capture: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}, {capture: '[^,\s](?:[^,]*[^,\s])?'}]}
+        - {files: flyway.toml, key: flyway.locations}
     values:
       dirs:
         # a filesystem: location
         steps: [{keep: '^filesystem:'}, {replace: ['^filesystem:', '']}]
         path: repo
-        note: "{source}: location {value} is not a directory of the repository (set files: flyway-migrations in forge.yaml)"
-    needs: [dirs]
     patterns: ["{dirs}/**/*.sql"]

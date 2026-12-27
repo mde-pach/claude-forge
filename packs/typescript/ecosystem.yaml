@@ -59,27 +59,27 @@ signals:
       value: "yes"
       when:
         all:
-          - not: {key: private, file: package.json, equals: true}
-          - {key: name, file: package.json, is: string}
+          - not: {files: package.json, key: private, equals: true}
+          - {files: package.json, key: name, matches: .}
           - any:
-              - {key: exports, file: package.json}
+              - {files: package.json, key: exports}
               - all:
                   - any:
-                      - {key: main, file: package.json}
-                      - {key: module, file: package.json}
+                      - {files: package.json, key: main}
+                      - {files: package.json, key: module}
                   - any:
-                      - {key: types, file: package.json}
-                      - {key: typings, file: package.json}
-                      - {key: files, file: package.json}
+                      - {files: package.json, key: types}
+                      - {files: package.json, key: typings}
+                      - {files: package.json, key: files}
           - any:
               - facts: {js.published: "yes"}
               - all:
-                  - {key: publishConfig, file: package.json}
-                  - not: {key: publishConfig, file: package.json, is: "null"}
+                  - {files: package.json, key: publishConfig}
+                  - not: {files: package.json, key: publishConfig, equals: null}
   js.pm:
     # packageManager / devEngines.packageManager: the package's, then the root's
     - {rank: 10, source: package-manager, in: [unit, project]}
-    - {rank: 60, value: npm, when: {key: '', file: package.json}}
+    - {rank: 60, value: npm, when: {key: ., files: package.json}}
 dependencies:
   - rank: 10
     ecosystem: npm

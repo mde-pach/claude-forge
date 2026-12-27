@@ -1,6 +1,6 @@
 description: PHPStan, the project's static analyser.
 when:
-  files: [phpstan.neon, phpstan.neon.dist, phpstan.dist.neon]
+  configured: phpstan
 norms:
   - tools: [phpstan]
     text: |

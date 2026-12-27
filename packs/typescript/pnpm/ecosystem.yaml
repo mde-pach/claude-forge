@@ -14,10 +14,10 @@ managers:
       when:
         any:
           - key: nodeLinker
-            file: pnpm-workspace.yaml
+            files: pnpm-workspace.yaml
             equals: pnp
           - key: node-linker
-            file: .npmrc
+            files: .npmrc
             equals: pnp
       launch: [pnpm, exec, "{program}"]
 signals:

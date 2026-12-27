@@ -3,9 +3,9 @@ files: ["alembic/versions/**", "migrations/versions/**"]
 config:
   # version_locations, split at any of the separators path_separator may choose
   - from:
-      first_existing:
-        - {file: alembic.ini, key: alembic}
-        - {file: pyproject.toml, key: tool.alembic}
+      first:
+        - {files: alembic.ini, key: alembic}
+        - {files: pyproject.toml, key: tool.alembic}
     values:
       versions:
         key: version_locations
@@ -16,13 +16,12 @@ config:
           - replace: ['^%\(here\)s[/\\]?', '']
         path: repo
         invalid: fail
-        note: "{source}: version_locations {raw} is not a path in the repository"
     patterns: ["{versions}/**"]
   # else script_location; a package resource (pkg:dir) is not a path
   - from:
-      first_existing:
-        - {file: alembic.ini, key: alembic}
-        - {file: pyproject.toml, key: tool.alembic}
+      first:
+        - {files: alembic.ini, key: alembic}
+        - {files: pyproject.toml, key: tool.alembic}
     values:
       # a version_locations leaves this part out (no item passes `keep`); values are read by name, so this one
       # fails before script_location is read
@@ -34,5 +33,4 @@ config:
           - replace: ['^\s*%\(here\)s[/\\]?', '']
         path: repo
         invalid: fail
-        note: "{source}: script_location {value} is not a path in the repository (set files: alembic-migrations in forge.yaml)"
     patterns: ["{script}/versions/**"]

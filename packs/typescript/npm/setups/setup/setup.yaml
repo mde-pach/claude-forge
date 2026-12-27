@@ -18,7 +18,7 @@ actions:
         - rules: [typescript/npm/release-age]
         - not:
             key: packageManager
-            file: package.json
+            files: package.json
     # one value: where package.json has a devEngines, whatever it says, it stays the project's
     set:
       package.json:

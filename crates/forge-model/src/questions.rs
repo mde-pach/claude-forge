@@ -171,7 +171,7 @@ impl Asked {
 pub struct Answers {
     /// Each file read whole, with the hash of the text read (`None`: it could not be read).
     pub(crate) reads: BTreeMap<String, Option<String>>,
-    /// By pattern (as written), each file asked for its first matching line, and the answer.
+    /// By content test (as its text), each file asked for its first matching line, and the answer.
     pub(crate) lines: BTreeMap<String, BTreeMap<String, LineAnswer>>,
     /// Each path asked whether it is a file on disk, listed or not.
     pub(crate) on_disk: BTreeMap<String, bool>,

@@ -9,6 +9,7 @@ mod code;
 pub(crate) mod cond;
 mod data;
 mod eco;
+pub(crate) mod file_test;
 mod found;
 pub(crate) mod globs;
 mod items;
@@ -351,6 +352,7 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
         data,
         code,
         engine: std::mem::take(&mut ctx.names.engine),
+        configured: std::mem::take(&mut ctx.names.configured),
         warnings: issues,
     })
 }

@@ -19,7 +19,7 @@ use serde_json::Value;
 
 use crate::facts::{FactOrigin, FactValue, ProjectFacts};
 use crate::ports::Machine;
-use crate::units::{UnitId, Where};
+use crate::units::{Unit, UnitId, Where};
 
 /// A condition's result (spec 03 "Truth"), in Kleene order: `all` is the least of its children, `any` the greatest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -121,7 +121,7 @@ pub enum Seen {
     },
     /// A file was read and no line matched.
     NoLine,
-    /// A `key` atom's file and what it held.
+    /// The file a `key` was read in and what it held.
     Key {
         /// The repository path.
         path: String,
@@ -154,7 +154,7 @@ pub enum Seen {
     Env(EnvSeen),
 }
 
-/// What a `key` atom found at its key.
+/// What was found at a `key`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum KeyFound {
     /// The value (its tests held or not: the truth says).
@@ -220,7 +220,7 @@ impl fmt::Debug for Moment<'_> {
     }
 }
 
-/// The plan state the `packs` and `rules` atoms read: where each pack is active, where each rule is active and
+/// The plan state the `packs`, `rules` and `configured` atoms read: where each pack is active, where each rule is active and
 /// decided `project` or undecided (05.68).
 #[derive(Debug, Clone, Default)]
 pub struct PlanState {
@@ -303,13 +303,15 @@ impl<'a, 'c> Judge<'a, 'c> {
     /// The units an atom looks in, in order (`in`).
     fn places(&self, places: &Places, unit: UnitId) -> Vec<UnitId> {
         let units = self.facts.units();
+        let project = |u: UnitId| units.get(u).project_root();
         let mut out: Vec<UnitId> = Vec::new();
         let place = |p: Place| match p {
-            Place::Unit => unit,
-            Place::Project => units.get(unit).project_root(),
-            Place::Repository => UnitId::ROOT,
+            Place::Unit => vec![unit],
+            Place::Project => vec![project(unit)],
+            Place::Repository => vec![UnitId::ROOT],
+            Place::Workspace => units.all().iter().map(Unit::id).filter(|u| project(*u) == project(unit)).collect(),
         };
-        for u in places.iter().map(place) {
+        for u in places.iter().flat_map(place) {
             if !out.contains(&u) {
                 out.push(u);
             }

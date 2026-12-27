@@ -4,7 +4,7 @@ when:
     - files: [wp-config.php, wp-config-sample.php, wp-cli.yml]
     - dep: [composer:johnpbloch/wordpress, composer:roots/wordpress]
     # any plugin or theme of wpackagist.org
-    - {key: '{require,require-dev}."re:^wpackagist-(plugin|theme)/"', file: composer.json}
+    - {key: '{require,require-dev}."re:^wpackagist-(plugin|theme)/"', files: composer.json}
     - files: ["*.php", "*/*.php"]
       content: '^\s*\*?\s*Plugin Name:'
     - files: [style.css, "*/style.css"]

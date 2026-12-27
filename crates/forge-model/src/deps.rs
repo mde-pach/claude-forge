@@ -168,7 +168,7 @@ impl DepReader<'_> {
     /// against the unit's files.
     fn manifests(&self, source: &DepSource, unit: &Unit) -> Result<Vec<Value>, FactsError> {
         let glob_hits = |glob: &Glob| -> Vec<String> {
-            let pattern = PathPattern { polarity: Polarity::Include, by: By::Unit, glob: glob.clone() };
+            let pattern = PathPattern::new(Polarity::Include, By::Unit, glob.clone());
             let list = [pattern];
             self.files.asked_files(&list, Some(unit.dir()));
             let holds = |r: &&String| {

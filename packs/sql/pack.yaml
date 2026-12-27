@@ -1,8 +1,5 @@
 description: Plain SQL, its migrations (Flyway, Supabase, dbmate, sqitch, Atlas) and its sqlfluff style.
 when:
   any:
-    - files: [flyway.conf, flyway.toml, conf/flyway.conf, supabase/config.toml, sqitch.conf, sqitch.plan, atlas.hcl, "db/migrations/*.sql", .sqlfluff]
-    - files: [pyproject.toml]
-      content: '^\[tool\.sqlfluff(\]|\.)'
-    - files: [setup.cfg, tox.ini]
-      content: '^\[sqlfluff(\]|:)'
+    - files: [flyway.conf, flyway.toml, conf/flyway.conf, supabase/config.toml, sqitch.conf, sqitch.plan, atlas.hcl, "db/migrations/*.sql"]
+    - configured: sqlfluff

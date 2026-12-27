@@ -13,6 +13,7 @@ use serde_json::Value;
 use serde_path_to_error::Segment;
 
 use crate::issues::ptr;
+use forge_core::pattern::Pattern;
 
 /// One value or a list of them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
@@ -143,6 +144,18 @@ pub(crate) fn marker<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> 
 /// A unit variant written as a marker (`{deprecated: true}`).
 pub(crate) fn marker_unit<'de, D: Deserializer<'de>>(d: D) -> Result<(), D::Error> {
     True::deserialize(d).map(|_| ())
+}
+
+/// An expression read on a whole text ([`Pattern::of_text`]).
+pub(crate) fn of_text<'de, D: Deserializer<'de>>(d: D) -> Result<Pattern, D::Error> {
+    Pattern::of_text(&String::deserialize(d)?).map_err(serde::de::Error::custom)
+}
+
+/// [`of_text`] where the field may be left out.
+pub(crate) fn some_of_text<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Pattern>, D::Error> {
+    #[derive(Deserialize)]
+    struct Text(#[serde(deserialize_with = "of_text")] Pattern);
+    Option::<Text>::deserialize(d).map(|o| o.map(|Text(p)| p))
 }
 
 /// The schema of an enum of words whose variants are documented: schemars writes one `const` per word, with its

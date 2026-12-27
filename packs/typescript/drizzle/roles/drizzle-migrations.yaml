@@ -3,7 +3,7 @@ files: ["drizzle/**"]
 config:
   # drizzle.config.*'s out (default ./drizzle), read from the text: a code config is never run
   - from:
-      first_existing:
+      first:
         - drizzle.config.ts
         - drizzle.config.mts
         - drizzle.config.cts

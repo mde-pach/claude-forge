@@ -44,7 +44,7 @@ requires: [pypi:python >=3.0.0]
 config:
   files: [pyrightconfig.json, {file: pyproject.toml, key: tool.pyright}]
 pin: {version: 1.1.414, linked: [pyright]}
-on_path_when: {any: [{files: [pyrightconfig.json]}, {key: tool.pyright, file: pyproject.toml}]}
+on_path_when: {any: [{files: [pyrightconfig.json]}, {key: tool.pyright, files: pyproject.toml}]}
 language_server:
   language: python
   label: Pyright

@@ -10,8 +10,8 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
 use crate::issues::RefusedEntry;
+use crate::model::file_test::Nearest;
 use crate::model::steps::Part;
-use crate::model::value_at::Nearest;
 use crate::model::values::{Anchor, FilePattern, FilePatterns, GlobEntry, LiteralPath, Pattern, Written};
 
 /// What the change made of a file.

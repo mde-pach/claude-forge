@@ -1,11 +1,6 @@
 description: The project's own import-linter contracts (layers, forbidden and independent packages).
 when:
-  any:
-    - files: [.importlinter]
-    - files: [setup.cfg]
-      content: '^\[importlinter[]:]'
-    - files: [pyproject.toml]
-      content: '^\[\[?tool\.importlinter[].]'
+  configured: lint-imports
 norms:
   - text: |
       The project's import-linter contracts (`[importlinter]` / `[tool.importlinter]`) declare which packages may import which: read them before adding an import across packages.

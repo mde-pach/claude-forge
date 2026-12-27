@@ -1,12 +1,12 @@
 //! What each atom observes (spec 03 "Atoms"): the project's files and dependencies, the plan state, the facts and,
 //! at run time, the machine. The evaluator's logic is in the parent module.
 
-use std::cell::RefCell;
-
 use forge_packs::ids::FactName;
-use forge_packs::model::condition::{Atom, DepOf, DepOn, EvalTime, KeyAtom};
+use forge_packs::model::condition::{Atom, DepOf, DepOn, EvalTime};
+use forge_packs::model::file_test::{Content, FileTest};
 use forge_packs::model::package::PackageOf;
-use forge_packs::model::values::{FilePattern, FilePatterns, LiteralPath, Pattern, Places, Polarity, UnitIs};
+use forge_packs::model::values::{DataFormat, FilePattern, FilePatterns, LiteralPath, Pattern, Polarity, UnitIs};
+use serde_json::Value;
 
 use super::{EnvSeen, Judge, KeyFound, Moment, Seen, Truth};
 use crate::LineAnswer;
@@ -31,7 +31,7 @@ fn literal(e: &FilePattern) -> Option<&str> {
 
 impl<'a, 'c> Judge<'a, 'c> {
     /// The first file of `unit` that `list` holds (reach and `dir/` rules) and `extra` takes, as a repository path.
-    fn first_file(&self, list: &FilePatterns, unit: UnitId, extra: &dyn Fn(&str) -> bool) -> Option<String> {
+    fn first_file(&self, list: &FilePatterns, unit: UnitId, mut extra: impl FnMut(&str) -> bool) -> Option<String> {
         let (facts, files) = (self.facts, self.facts.files());
         let u = facts.units().get(unit);
         if let Some(names) = list.entries().iter().map(literal).collect::<Option<Vec<&str>>>() {
@@ -63,15 +63,10 @@ impl<'a, 'c> Judge<'a, 'c> {
         }
         let facts = self.facts;
         match atom {
-            Atom::Files { files, content: None, places } => {
-                let file = self.places(places, unit).into_iter().find_map(|u| self.first_file(files, u, &|_| true));
-                file.map_or((Truth::False, Seen::NoFile), |path| (Truth::True, Seen::File(path)))
+            Atom::Files { files, holds, places } => self.files(files, holds, self.places(places, unit)),
+            Atom::LocalFiles { files, holds, places } => {
+                machine.map_or(DEFERRED, |m| self.local_files(m, files, holds, self.places(places, unit)))
             }
-            Atom::Files { files, content: Some(pattern), places } => self.content(files, pattern, places, unit),
-            Atom::LocalFiles { files, content, places } => {
-                machine.map_or(DEFERRED, |m| self.local_files(m, files, content.as_ref(), self.places(places, unit)))
-            }
-            Atom::Key(key) => self.key(key, unit),
             Atom::Dep { packages, places } => self.dep(packages, self.places(places, unit)),
             Atom::Fact { fact, values, places, .. } => self.fact_in(fact, values, self.places(places, unit)),
             Atom::Packs(packs) => active_in(packs, |p| self.state.packs.get(p).is_some_and(|w| w.contains(unit))),
@@ -91,30 +86,59 @@ impl<'a, 'c> Judge<'a, 'c> {
         }
     }
 
-    /// The first line `pattern` matches in a file of the places that `list` holds (a file over the content limit
-    /// is not read).
-    fn content(&self, list: &FilePatterns, pattern: &Pattern, places: &Places, unit: UnitId) -> (Truth, Seen) {
+    /// The first file of the places that `list` holds and `test` takes, with what was seen in it; else what was seen in
+    /// the first that could be read.
+    fn files(&self, list: &FilePatterns, test: &FileTest, places: Vec<UnitId>) -> (Truth, Seen) {
         let files = self.facts.files();
-        let read_any = std::cell::Cell::new(false);
-        for u in self.places(places, unit) {
-            let found = RefCell::new(None);
-            self.first_file(list, u, &|p| match files.first_line(p, pattern) {
-                LineAnswer::Unreadable => false,
-                LineAnswer::None => {
-                    read_any.set(true);
-                    false
+        let mut first = None;
+        for u in places {
+            let mut taken = None;
+            self.first_file(list, u, |path| {
+                let line = |content: &Content| files.first_line(path, content);
+                let (holds, seen) = self.holds(test, path, line, |format| files.document(path, format));
+                if holds {
+                    taken = Some(seen);
+                } else if seen != Seen::NoFile {
+                    first.get_or_insert(seen);
                 }
-                LineAnswer::At(line) => {
-                    read_any.set(true);
-                    *found.borrow_mut() = Some((p.to_owned(), line));
-                    true
-                }
+                holds
             });
-            if let Some((path, line)) = found.into_inner() {
-                return (Truth::True, Seen::Line { path, line });
+            if let Some(seen) = taken {
+                return (Truth::True, seen);
             }
         }
-        (Truth::False, if read_any.get() { Seen::NoLine } else { Seen::NoFile })
+        (Truth::False, first.unwrap_or(Seen::NoFile))
+    }
+
+    /// Whether the file `path` holds what `test` asks, and what was seen there: `line` finds a text in it, `document`
+    /// reads its values.
+    fn holds(
+        &self,
+        test: &FileTest,
+        path: &str,
+        line: impl FnOnce(&Content) -> LineAnswer,
+        document: impl FnOnce(DataFormat) -> Option<Result<Value, String>>,
+    ) -> (bool, Seen) {
+        let path = path.to_owned();
+        let at = match test.content.as_ref().map(line) {
+            Some(LineAnswer::Unreadable) => return (false, Seen::NoFile),
+            Some(LineAnswer::None) => return (false, Seen::NoLine),
+            Some(LineAnswer::At(line)) => Some(line),
+            None => None,
+        };
+        let Some(key) = &test.key else {
+            return (true, at.map_or(Seen::File(path.clone()), |line| Seen::Line { path, line }));
+        };
+        let format = self.facts.catalog().engine().format_of(&path).ok();
+        let (holds, found) = match format.and_then(document) {
+            None => return (false, Seen::NoFile),
+            Some(Err(e)) => (false, KeyFound::Unparsable(e)),
+            Some(Ok(doc)) => match key.found(&doc) {
+                None => (false, KeyFound::Missing),
+                Some((value, passes)) => (passes, KeyFound::Value(value)),
+            },
+        };
+        (holds, Seen::Key { path, found })
     }
 
     /// The first of the packages that is a dependency in the places, in its range, else the first that is one.
@@ -161,30 +185,29 @@ impl<'a, 'c> Judge<'a, 'c> {
         all.fold(first, |best, next| if next.0 > best.0 { next } else { best })
     }
 
-    /// The first of the places where the machine has one of `files` (with a line `pattern` matches, when given).
+    /// The first of `files` this machine has in one of the places and `test` takes.
     fn local_files(
         &self,
         machine: &dyn Machine,
         files: &[LiteralPath],
-        pattern: Option<&Pattern>,
+        test: &FileTest,
         places: Vec<UnitId>,
     ) -> (Truth, Seen) {
-        let mut seen = Seen::NoFile;
+        let mut first = None;
         for (u, file) in places.into_iter().flat_map(|u| files.iter().map(move |f| (u, f))) {
             let Some(path) = join(self.facts.units().get(u).dir(), file.as_str()) else { continue };
-            let Some(bytes) = machine.read_local(&path) else {
-                continue;
-            };
-            let Some(pattern) = pattern else {
-                return (Truth::True, Seen::File(path));
-            };
-            match first_line_of(&String::from_utf8_lossy(&bytes), pattern) {
-                LineAnswer::At(line) => return (Truth::True, Seen::Line { path, line }),
-                LineAnswer::None => seen = Seen::NoLine,
-                LineAnswer::Unreadable => {}
+            let Some(bytes) = machine.read_local(&path) else { continue };
+            let text = String::from_utf8_lossy(&bytes);
+            let line = |content: &Content| first_line_of(&text, content);
+            match self.holds(test, &path, line, |format| Some(format.parse(&text))) {
+                (true, seen) => return (Truth::True, seen),
+                (false, Seen::NoFile) => {}
+                (false, seen) => {
+                    first.get_or_insert(seen);
+                }
             }
         }
-        (Truth::False, seen)
+        (Truth::False, first.unwrap_or(Seen::NoFile))
     }
 
     /// The first of the packages installed in the places' environments, in its range, else the first installed.
@@ -204,30 +227,6 @@ impl<'a, 'c> Judge<'a, 'c> {
             first.get_or_insert(seen);
         }
         (Truth::False, first.unwrap_or(Seen::NotInstalled))
-    }
-
-    fn key(&self, key: &KeyAtom, unit: UnitId) -> (Truth, Seen) {
-        let mut first: Option<Seen> = None;
-        for u in self.places(&key.places, unit) {
-            let Some(path) = join(self.facts.units().get(u).dir(), key.at.file.as_str()) else { continue };
-            let Some(parsed) = self.facts.files().document(&path, key.at.format) else { continue };
-            let (found, holds) = match parsed {
-                Err(e) => (KeyFound::Unparsable(e), false),
-                Ok(v) => {
-                    // of the values it reaches, one that passes, else the first
-                    let mut values: Vec<_> = key.at.matches(&v).into_iter().map(|(_, m)| m.value).collect();
-                    let passing = values.iter().position(|v| key.test.passes(v));
-                    let first = (!values.is_empty()).then(|| values.swap_remove(passing.unwrap_or(0)));
-                    (first.map_or(KeyFound::Missing, KeyFound::Value), passing.is_some())
-                }
-            };
-            let seen = Seen::Key { path, found };
-            if holds {
-                return (Truth::True, seen);
-            }
-            first.get_or_insert(seen);
-        }
-        (Truth::False, first.unwrap_or(Seen::NoFile))
     }
 }
 

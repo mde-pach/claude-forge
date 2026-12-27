@@ -19,7 +19,7 @@ managers:
       # a Bun project that asks for Bun's runtime in place of Node (bunfig.toml `run.bun = true`,
       # bun.com/docs/runtime/bunfig): its tools run on Bun, except one whose file names Node
       # (`runs_on: [node]`: Playwright, 06.21), which runs from node_modules/.bin
-      when: {key: run.bun, file: bunfig.toml, equals: true}
+      when: {key: run.bun, files: bunfig.toml, equals: true}
       launch: [bun, run, --bun, "{program}"]
       runs_on: bun
 signals:

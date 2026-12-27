@@ -3,9 +3,7 @@ description: The project type-checks with its own Pyright; Forge prefers ty, and
 # pre-commit hook, or a declared pyright (PyPI's or npm's). Its Pyright checks the code in place of ty.
 when:
   any:
-    - key: tool.pyright
-      file: pyproject.toml
-    - files: [pyrightconfig.json]
+    - configured: pyright
     - files: [.pre-commit-config.yaml]
       content: 'repo:\s*https://github\.com/RobertCraigie/pyright-python(\.git)?\s*$'
     - dep: [pypi:pyright, npm:pyright]

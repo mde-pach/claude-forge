@@ -59,5 +59,6 @@ usage: {exit: [2], pattern: "^Error: (No such option|Invalid value for '-|Got un
 errors: {stream: stderr, lines: '^error: '}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
 requires: [pypi:python >=3.0.0]
+config: {files: [{file: pyproject.toml, key: tool.black}]}
 # on the agent's PATH where the project declares black (06.101); Forge's pin stands in when its environment has none
 pin: {version: 26.12.0, linked: [black]}

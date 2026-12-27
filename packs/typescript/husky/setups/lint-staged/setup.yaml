@@ -17,7 +17,7 @@ when:
               - .overcommit.yml
               - "{.simple-git-hooks,simple-git-hooks}.{cjs,js,json}"
               - .githooks/pre-commit
-          - {key: simple-git-hooks, file: package.json}
+          - {key: simple-git-hooks, files: package.json}
           - dep: [npm:lefthook, npm:simple-git-hooks, npm:pre-commit, npm:yorkie]
 adds_to: {npm: dev}
 why: "{why}; at each commit lint-staged keeps a backup in git stash and adds what the tools fixed to the commit"
@@ -28,7 +28,7 @@ actions:
     what: add lint-staged as a development dependency
   - when:
       facts: {js.pm: [npm, pnpm, bun]}
-      not: {key: scripts.prepare, file: package.json}
+      not: {key: scripts.prepare, files: package.json}
     set:
       package.json: {scripts.prepare: husky}
     what: run husky after an install (`prepare` in {files})
@@ -37,8 +37,8 @@ actions:
   - when:
       facts: {js.pm: [npm, pnpm, bun]}
       key: scripts.prepare
-      file: package.json
-      not: {key: scripts.prepare, file: package.json, matches: '\bhusky\b'}
+      files: package.json
+      not: {key: scripts.prepare, files: package.json, matches: '\bhusky\b'}
     set:
       package.json: {scripts.postprepare: husky}
     what: run husky after the project's own `prepare` (`postprepare` in {files})
@@ -48,7 +48,7 @@ actions:
   - when:
       facts: {js.pm: yarn}
       key: private
-      file: package.json
+      files: package.json
       equals: true
     set:
       package.json: {scripts.postinstall: husky}
@@ -59,7 +59,7 @@ actions:
       all:
         - not:
             any:
-              - {key: lint-staged, file: package.json}
+              - {key: lint-staged, files: package.json}
               - files: [".lintstagedrc*", "lint-staged.config.*", package.yaml]
         - dep: npm:eslint
         - dep: npm:prettier
@@ -72,7 +72,7 @@ actions:
       all:
         - not:
             any:
-              - {key: lint-staged, file: package.json}
+              - {key: lint-staged, files: package.json}
               - files: [".lintstagedrc*", "lint-staged.config.*", package.yaml]
         - dep: npm:eslint
         - not: {dep: "npm:prettier"}
@@ -86,7 +86,7 @@ actions:
       all:
         - not:
             any:
-              - {key: lint-staged, file: package.json}
+              - {key: lint-staged, files: package.json}
               - files: [".lintstagedrc*", "lint-staged.config.*", package.yaml]
         - dep: npm:prettier
         - not: {dep: "npm:eslint"}
@@ -100,7 +100,7 @@ actions:
       all:
         - not:
             any:
-              - {key: lint-staged, file: package.json}
+              - {key: lint-staged, files: package.json}
               - files: [".lintstagedrc*", "lint-staged.config.*", package.yaml]
         - dep: npm:@biomejs/biome
         - not: {dep: "npm:eslint"}

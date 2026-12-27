@@ -8,11 +8,10 @@ when:
       - not:
           any:
             - packs: [python/black]
-            - key: tool.isort
-              file: pyproject.toml
+            - configured: isort
             - key: tool.pylint
-              file: pyproject.toml
-            - files: [.isort.cfg, .pylintrc, pylintrc]
+              files: pyproject.toml
+            - files: [.pylintrc, pylintrc]
             - dep: [pypi:isort, pypi:pylint]
 scope: {language: python}
 enforce:

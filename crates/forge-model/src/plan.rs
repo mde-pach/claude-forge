@@ -25,7 +25,7 @@ use crate::decisions::{Binding, Decisions};
 use crate::eval::{Judge, Moment, PerUnit, PlanState, Truth, Verdict};
 use crate::facts::ProjectFacts;
 use crate::ports::{Machine, ToolConfigs};
-use crate::units::{UnitId, Where};
+use crate::units::{Unit, UnitId, Where};
 
 /// How an item's own condition placed it.
 #[derive(Debug, Clone)]
@@ -349,9 +349,8 @@ impl<'f, 'c> Plan<'f, 'c> {
         tools: &dyn ToolConfigs,
     ) -> Plan<'f, 'c> {
         let catalog = facts.catalog();
-        let activation = Activation::compute(facts, decisions.project(), level);
-        let configured = configured_tools(facts, tools);
-        let mut state = PlanState { packs: activation.active().clone(), rules: BTreeMap::new(), configured };
+        let mut state = PlanState { configured: configured_tools(facts, tools), ..PlanState::default() };
+        let activation = Activation::compute(facts, decisions.project(), &mut state, level);
         let placer = Placer { facts, activation: &activation, tools };
 
         // Rules and policies are one kind for `replaces` (02.22).
@@ -724,30 +723,11 @@ impl<'c> Placer<'_, 'c> {
     }
 }
 
-/// For each tool a `configured` atom of a norm or setup names, the units the project configures it for (06.56).
-fn configured_tools<'c>(facts: &ProjectFacts<'c>, tools: &dyn ToolConfigs) -> BTreeMap<ToolId, BTreeSet<UnitId>> {
-    let catalog = facts.catalog();
-    let setups = catalog
-        .setups()
-        .flat_map(|s| std::iter::once(&s.when).chain(s.actions.iter().map(|a| &a.when)))
-        .flat_map(|c| c.atoms());
-    let norms = catalog.packs().flat_map(|p| p.norms.iter().flat_map(|n| n.when.atoms()));
-    let named: BTreeSet<&ToolId> = setups
-        .chain(norms)
-        .filter_map(|a| match a {
-            forge_packs::model::condition::Atom::Configured(tools) => Some(tools.iter()),
-            _ => None,
-        })
-        .flatten()
-        .collect();
-    let units = facts.units();
-    named
-        .into_iter()
-        .map(|t| {
-            let at = units.all().iter().filter(|u| tools.project_configures(t, u.dir())).map(|u| u.id()).collect();
-            (t.clone(), at)
-        })
-        .collect()
+/// For each tool a `configured` atom names, the units the project configures it for (06.56).
+fn configured_tools(facts: &ProjectFacts<'_>, tools: &dyn ToolConfigs) -> BTreeMap<ToolId, BTreeSet<UnitId>> {
+    let units = facts.units().all();
+    let at = |t| units.iter().filter(|u| tools.project_configures(t, u.dir())).map(Unit::id).collect();
+    facts.catalog().configured().iter().map(|t| (t.clone(), at(t))).collect()
 }
 
 /// 04.132: an `unformatted` rule's scope in a unit leaves out the files of each formatter rule (one with a `format`

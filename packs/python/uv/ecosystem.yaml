@@ -29,7 +29,7 @@ signals:
           - files: [uv.toml]
             in: [unit, project]
           - key: tool.uv
-            file: pyproject.toml
+            files: pyproject.toml
             in: [unit, project]
 workspaces:
   members:

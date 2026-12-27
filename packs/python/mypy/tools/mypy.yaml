@@ -74,5 +74,6 @@ usage: {exit: [2], pattern: "^mypy: error: "}
 errors: {stream: stderr, lines: '^mypy: error: '}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
 requires: [pypi:python >=3.0.0]
+config: {files: [mypy.ini, .mypy.ini, {file: pyproject.toml, key: tool.mypy}, {file: setup.cfg, key: mypy}]}
 # on the agent's PATH where the project declares mypy (06.101); Forge's pin stands in when its environment has none
 pin: {version: 2.4.1, linked: [mypy]}

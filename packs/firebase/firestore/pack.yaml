@@ -3,7 +3,7 @@ when:
   any:
     - files: ["**/firestore.rules", "**/firestore.indexes.json"]
     - files: ["**/firebase.json"]
-      content: '^\s*"firestore"\s*:'
+      key: firestore
     - files: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs"]
       content: "from\\s+[\"'](firebase/firestore|firebase-admin/firestore|@google-cloud/firestore)[\"']"
     - files: ["**/*.py"]

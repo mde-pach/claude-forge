@@ -2,10 +2,12 @@ description: Chrome and Chromium browser extensions (Manifest V3; a Manifest V2 
 when:
   any:
     - files: ["manifest.json", "src/manifest.json", "public/manifest.json", "extension/manifest.json"]
-      content: ^\s*"manifest_version"\s*:\s*3\b
+      key: manifest_version
+      equals: 3
     # Manifest V2: Chrome no longer runs it; the move to V3 is a guide
     - files: ["manifest.json", "src/manifest.json", "public/manifest.json", "extension/manifest.json"]
-      content: ^\s*"manifest_version"\s*:\s*2\b
+      key: manifest_version
+      equals: 2
     - dep: [npm:@crxjs/vite-plugin, npm:wxt, npm:plasmo]
 migrations:
   - name: mv2-to-mv3

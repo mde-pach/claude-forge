@@ -64,11 +64,16 @@ pub struct Activation<'c> {
 
 impl<'c> Activation<'c> {
     /// Activates the catalog's packs over `facts` for a plan of `level`, with `forge.yaml`'s pack selection (ignored
-    /// at user level: there is no `forge.yaml`, 07.5).
-    pub fn compute(facts: &ProjectFacts<'c>, config: &ProjectConfig, level: Level) -> Activation<'c> {
+    /// at user level: there is no `forge.yaml`, 07.5). Their conditions are judged in `state`, which gets each active pack.
+    pub(crate) fn compute(
+        facts: &ProjectFacts<'c>,
+        config: &ProjectConfig,
+        state: &mut PlanState,
+        level: Level,
+    ) -> Activation<'c> {
         let catalog = facts.catalog();
         let added: BTreeSet<&PackId> = config.add.iter().collect();
-        let mut run = Activator { facts, config, added, level, state: PlanState::default(), packs: BTreeMap::new() };
+        let mut run = Activator { facts, config, added, level, state, packs: BTreeMap::new() };
         for pack in order(catalog.packs().collect()) {
             let st = run.decide(pack);
             if let PackState::Active { at, .. } = &st {
@@ -77,7 +82,7 @@ impl<'c> Activation<'c> {
             run.packs.insert(pack.id.clone(), st);
         }
         let Activator { packs, state, .. } = run;
-        Activation { packs, active: state.packs }
+        Activation { packs, active: state.packs.clone() }
     }
 
     /// Every pack's state, by id.
@@ -107,7 +112,7 @@ struct Activator<'a, 'c> {
     config: &'a ProjectConfig,
     added: BTreeSet<&'a PackId>,
     level: Level,
-    state: PlanState,
+    state: &'a mut PlanState,
     packs: BTreeMap<PackId, PackState<'c>>,
 }
 
@@ -155,7 +160,7 @@ impl<'c> Activator<'_, 'c> {
         // Judged in the parent's units and at the root, whose holding counts for every unit (02.10).
         let mut judged: BTreeSet<UnitId> = parent_at.units(self.facts.units()).collect();
         judged.insert(UnitId::ROOT);
-        let judge = self.facts.judge(Moment::Plan, &self.state);
+        let judge = self.facts.judge(Moment::Plan, self.state);
         let per_unit = judge.eval_units(when, &Where::Units(judged));
         match per_unit.holding().and_then(|h| h.intersect(&parent_at)) {
             Some(at) => PackState::Active { at, cause: Cause::Condition(per_unit) },

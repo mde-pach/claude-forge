@@ -10,6 +10,7 @@ pub mod data;
 pub mod ecosystem;
 pub mod environment;
 pub mod file_set;
+pub mod file_test;
 pub mod files;
 pub mod grep;
 pub mod guard;

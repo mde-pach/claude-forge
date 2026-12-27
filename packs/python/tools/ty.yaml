@@ -53,7 +53,7 @@ audit:
 # on the agent's PATH where the project declares ty (06.101); Forge's pin stands in when its environment has none
 pin: {version: 1.4.0, linked: [ty]}
 # on the agent's PATH only where the project uses it itself (06.101): a project that configures ty (a declared ty counts by its package)
-on_path_when: {any: [{files: [ty.toml]}, {key: tool.ty, file: pyproject.toml}]}
+on_path_when: {any: [{files: [ty.toml]}, {key: tool.ty, files: pyproject.toml}]}
 language_server:
   language: python
   label: Python

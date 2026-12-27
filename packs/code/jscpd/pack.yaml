@@ -1,6 +1,3 @@
 description: The project's own jscpd (duplicated blocks), as its config sets it up.
 when:
-  any:
-    - files: [.jscpd.json]
-    - files: [package.json]
-      content: '^\s*"jscpd"\s*:\s*\{'
+  configured: jscpd

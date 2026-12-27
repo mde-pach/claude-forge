@@ -79,8 +79,8 @@ signals:
             in: [unit, project]
           - files: [ty.toml]
             in: [unit, project]
-          - key: tool.ty
-            file: pyproject.toml
+          - files: pyproject.toml
+            key: tool.ty
             in: [unit, project]
   python.ruff:
     - rank: 10
@@ -88,8 +88,8 @@ signals:
       when:
         any:
           - files: [ruff.toml, .ruff.toml]
-          - key: tool.ruff
-            file: pyproject.toml
+          - files: pyproject.toml
+            key: tool.ruff
           - dep: pypi:ruff
           - files: [.pre-commit-config.yaml]
             content: 'repo:\s*https://github\.com/astral-sh/ruff-pre-commit(\.git)?\s*$'
@@ -108,27 +108,26 @@ signals:
       value: "yes"
       when:
         all:
-          - {key: project, file: pyproject.toml, is: table}
-          - {key: project.name, file: pyproject.toml, is: string}
-          - {key: build-system, file: pyproject.toml}
-          - not: {key: project.scripts, file: pyproject.toml}
-          - not: {key: project.gui-scripts, file: pyproject.toml}
+          - {files: pyproject.toml, key: project.*}
+          - {files: pyproject.toml, key: project.name, matches: .}
+          - {files: pyproject.toml, key: build-system}
+          - not: {files: pyproject.toml, key: project.scripts}
+          - not: {files: pyproject.toml, key: project.gui-scripts}
           - not: {files: ["**/manage.py"]}
-          - not: {key: project.classifiers, file: pyproject.toml, matches: "^Private ::"}
+          - not: {files: pyproject.toml, key: project.classifiers, matches: "^Private ::"}
           - any:
               - facts: {python.published: "yes"}
-              - {key: project.classifiers, file: pyproject.toml, matches: .}
+              - {files: pyproject.toml, key: project.classifiers, matches: .}
   python.pm:
     # a pyproject.toml that declares the project, no manager's mark: any installer's (`pip install -e .`)
     - rank: 70
       value: pyproject
       when:
         any:
-          - key: project
-            file: pyproject.toml
-            is: table
-          - key: dependency-groups
-            file: pyproject.toml
+          - files: pyproject.toml
+            key: project.*
+          - files: pyproject.toml
+            key: dependency-groups
 dependencies:
   # PEP 621 and PEP 735
   - rank: 10

@@ -43,5 +43,13 @@ operations:
       lines:
         - '^::\w+ title=(?P<code>[^,]*),file=(?P<path>[^,]*),line=(?P<line>[0-9]+),col=(?P<column>[0-9]+)[^:]*::(?P<message>.*)$'
       exits: {ok: [0], found: [1]}
+config:
+  files:
+    - .sqlfluff
+    - {file: pyproject.toml, key: tool.sqlfluff}
+    - {file: setup.cfg, key: sqlfluff}
+    - {file: setup.cfg, key: "sqlfluff:rules"}
+    - {file: tox.ini, key: sqlfluff}
+    - {file: tox.ini, key: "sqlfluff:rules"}
 usage: {exit: [2], pattern: "^Try .[^ ]+ [a-z-]+ (-h|--help). for help"}
 errors: {stream: stderr, lines: '^(\w+Error|User Error): '}

@@ -252,12 +252,12 @@ fn s03_72_a_lock_that_does_not_parse_is_a_note_of_status() {
 fn s03_72_b_any_file_a_fact_is_read_from_that_does_not_parse_is_a_note_of_status() {
     // a workspace declaration, a condition's key, a role's source: each is read by one reader
     let p = Project::new();
-    p.pack(&marked_when("keyed", json!({"key": "on", "file": "acme.toml"})));
+    p.pack(&marked_when("keyed", json!({"key": "on", "files": "acme.toml"})));
     p.pack(&Pack::new("acme-roles").role(
         "acme-src",
         json!({
             "description": "The sources acme names.",
-            "config": [{"from": {"file": "acme.json", "key": "src"}, "values": {"src": {}}, "patterns": ["{src}/**"]}]
+            "config": [{"from": "acme.json", "values": {"src": {"key": "src"}}, "patterns": ["{src}/**"]}]
         }),
     ));
     p.file("package.json", "{\"name\": \"app\"}\n").file("pnpm-workspace.yaml", "packages: [\n");
@@ -275,7 +275,7 @@ fn s03_72_b_any_file_a_fact_is_read_from_that_does_not_parse_is_a_note_of_status
 #[test]
 fn s03_14_a_key_is_not_read_from_an_ignored_file() {
     let p = Project::new();
-    p.pack(&marked_when("keyed", json!({"key": "on", "file": "acme.toml"})));
+    p.pack(&marked_when("keyed", json!({"key": "on", "files": "acme.toml"})));
     p.file("a.txt", "MARK\n").file("acme.toml", "on = true\n");
     assert!(active_at_root(&p, "keyed"));
 
@@ -288,8 +288,8 @@ fn s03_14_a_key_is_not_read_from_an_ignored_file() {
 #[test]
 fn s03_38_b_a_key_with_a_wildcard_holds_where_a_value_it_reaches_passes() {
     let p = Project::new();
-    p.pack(&marked_when("there", json!({"key": "tools.\"re:^acme-\"", "file": "acme.toml"})));
-    p.pack(&marked_when("on", json!({"key": "tools.*", "file": "acme.toml", "equals": "on"})));
+    p.pack(&marked_when("there", json!({"key": "tools.\"re:^acme-\"", "files": "acme.toml"})));
+    p.pack(&marked_when("on", json!({"key": "tools.*", "files": "acme.toml", "equals": "on"})));
     p.file("a.txt", "MARK\n").file("acme.toml", "[tools]\nother = \"off\"\n");
     assert!(!active_at_root(&p, "there"));
     assert!(!active_at_root(&p, "on"));
@@ -786,7 +786,7 @@ fn s03_37_in_says_the_places_a_condition_looks_in() {
     p.pack(&Pack::new("libraries").ecosystem(json!({
         "facts": {"acme.library": "no"},
         "signals": {"acme.library": [
-            {"rank": 10, "value": "yes", "when": {"key": "library", "file": "deps.toml", "equals": true}},
+            {"rank": 10, "value": "yes", "when": {"key": "library", "files": "deps.toml", "equals": true}},
         ]},
     })));
     p.pack(&marked_when("own", json!({"facts": {"acme.library": "yes"}})));

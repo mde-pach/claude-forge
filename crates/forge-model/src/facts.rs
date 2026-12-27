@@ -166,7 +166,7 @@ impl<'c> ProjectFacts<'c> {
         for e in list.entries() {
             match e {
                 FilePattern::Glob { polarity, glob, .. } => {
-                    globs.push(PathPattern { polarity: *polarity, by: By::Unit, glob: glob.clone() });
+                    globs.push(PathPattern::new(*polarity, By::Unit, glob.clone()));
                 }
                 FilePattern::Role { polarity: Polarity::Include, role } => self.asked_role(role, Some(unit)),
                 // it only takes out of what the others hold

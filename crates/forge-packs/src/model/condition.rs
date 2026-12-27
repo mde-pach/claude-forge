@@ -10,8 +10,8 @@ use std::fmt;
 use std::marker::PhantomData;
 
 use crate::ids::{EcosystemId, FactName, PackId, RuleId, SourceName, ToolId};
+use crate::model::file_test::FileTest;
 use crate::model::package::{Package, PackageOf};
-use crate::model::value_at::{ValueAt, ValueTest};
 use crate::model::values::{FilePatterns, LiteralPath, Pattern, Places, UnitIs};
 
 /// When a condition or a fact is judged (spec 03).
@@ -141,17 +141,6 @@ impl Node {
     }
 }
 
-/// A `key` atom (spec 03): a file parses and holds a key.
-#[derive(Debug, Clone)]
-pub struct KeyAtom {
-    /// The file, relative to each place, and the key.
-    pub at: ValueAt,
-    /// The tests of its value.
-    pub test: ValueTest,
-    /// Where the file is looked for.
-    pub places: Places,
-}
-
 /// Whose dependencies a `dep` atom reads.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DepOf {
@@ -183,8 +172,8 @@ pub enum Atom {
     Files {
         /// The list.
         files: FilePatterns,
-        /// A line of the file, of at most 1 MiB, matches (`^`, `$` anchor lines).
-        content: Option<Pattern>,
+        /// What the file, of at most 1 MiB where a text is looked for, holds.
+        holds: FileTest,
         /// Where they are looked for.
         places: Places,
     },
@@ -193,13 +182,11 @@ pub enum Atom {
     LocalFiles {
         /// The files.
         files: Vec<LiteralPath>,
-        /// A line of the file matches.
-        content: Option<Pattern>,
+        /// What the file holds.
+        holds: FileTest,
         /// Where they are looked for.
         places: Places,
     },
-    /// A file parses and holds a key.
-    Key(KeyAtom),
     /// One of the packages is a dependency of the unit, in its range.
     Dep {
         /// The packages, any of which counts.
@@ -223,7 +210,7 @@ pub enum Atom {
     Packs(Vec<PackId>),
     /// One of the rules is active in the unit and decided `project` or undecided (setup sites only).
     Rules(Vec<RuleId>),
-    /// The project configures one of the tools for the unit (06.56, setup and norm sites only).
+    /// The project configures one of the tools for the unit (06.56).
     Configured(Vec<ToolId>),
     /// The unit's environment of that ecosystem is found on this machine (03.66; run time).
     Environment(EcosystemId),
@@ -329,9 +316,9 @@ impl Site {
     /// Whether an atom of this kind may be written here (the Sites table; time is checked apart).
     pub(crate) fn allows(self, kind: AtomKind) -> bool {
         match kind {
-            AtomKind::Rules | AtomKind::Configured => matches!(self, Site::Norm | Site::Setup | Site::SetupAction),
-            // what environment entries find: their own `when` and the signals they read cannot ask it
-            AtomKind::Packs | AtomKind::Environment | AtomKind::Installed => {
+            AtomKind::Rules => matches!(self, Site::Norm | Site::Setup | Site::SetupAction),
+            // the facts are read before the plan, and the environments found by their entries: neither can ask it
+            AtomKind::Packs | AtomKind::Configured | AtomKind::Environment | AtomKind::Installed => {
                 !matches!(self, Site::Signal | Site::Environment)
             }
             _ => true,

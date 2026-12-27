@@ -4,11 +4,7 @@ description: The project type-checks with its own mypy; Forge prefers ty, and th
 # (python/typecheck, python/ty); mypy's `preferred` gives the move to ty (05.107).
 when:
   any:
-    - key: tool.mypy
-      file: pyproject.toml
-    - files: [mypy.ini, .mypy.ini]
-    - files: [setup.cfg]
-      content: '^\[mypy\]'
+    - configured: mypy
     - files: [.pre-commit-config.yaml]
       content: 'repo:\s*https://github\.com/pre-commit/mirrors-mypy(\.git)?\s*$'
     - dep: pypi:mypy

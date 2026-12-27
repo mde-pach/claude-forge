@@ -3,7 +3,7 @@ config:
   # drizzle.config.*'s schema: a path or a list of them, read from the text; the migrations
   # table's own schema (a database schema name, no path) is left out
   - from:
-      first_existing:
+      first:
         - drizzle.config.ts
         - drizzle.config.mts
         - drizzle.config.cts

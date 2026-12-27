@@ -1260,5 +1260,5 @@ fn s04_63_a_text_keeps_the_lines_of_what_a_replacement_leaves() {
     assert_eq!(["one", "four", "six"].map(|w| at(&cut, w)), [1, 4, 5]);
     let grown = replaced(r"(four) (five)", "$2\n$1\n");
     assert_eq!(["five", "four", "six"].map(|w| at(&grown, w)), [4, 4, 5], "what stands for a match is on its line");
-    assert_eq!(replaced("seven", "x"), Traced::of("one\n# two\n# three\nfour five\nsix").part(0..32));
+    assert_eq!(replaced("seven", "x"), Traced::of("one\n# two\n# three\nfour five\nsix").part(0..31));
 }

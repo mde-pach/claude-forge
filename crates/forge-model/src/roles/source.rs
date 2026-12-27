@@ -1,46 +1,56 @@
-//! A config part's sources and values (spec 03 Formats, `roles/<name>.yaml`: Source, Value): the file a part reads,
-//! and the items each of its values takes from it.
+//! What a config part reads (spec 03 Formats, `roles/<name>.yaml`: Source, Value): its files, and the items each of its
+//! values takes from one.
 
-use forge_core::keypath::scalar;
+use forge_core::glob::Polarity;
+use forge_core::keypath::{KeyPath, scalar};
 use forge_core::lines::Traced;
-use forge_packs::model::role_config::{Invalid, NoteHole, PathBase, RoleValue, Source};
-use forge_packs::model::steps;
+use forge_core::relpath::dir_of;
+use forge_packs::model::data::EngineData;
+use forge_packs::model::role_config::{PathBase, RoleValue, Source};
+use forge_packs::model::steps::{self, Step};
 use forge_packs::model::values::DataFormat;
 use serde_json::Value;
 
-use forge_core::relpath::dir_of;
-
 use crate::files::RepoFiles;
+use crate::patterns::{By, PathPattern};
 
-/// A source as read: the file it was read from and its value.
+/// A file as read, and what is there: its whole document, or the values at the source's keys, through its steps.
 pub(super) struct Doc {
     pub(super) file: String,
-    pub(super) value: Value,
+    values: Vec<Value>,
 }
 
-/// The first of `s`'s file that exists, at its key, through its steps; `None` when it gives nothing.
-pub(super) fn read_source(s: &Source, files: &RepoFiles) -> Option<Doc> {
-    if let Some(path) = &s.exists {
-        let exists = files.contains(path) || files.holds_dir(path);
-        return exists.then(|| Doc { file: path.clone(), value: Value::String(path.clone()) });
+/// What `source` finds, by file: nothing where no file of it is there with what it reads.
+pub(super) fn read_source(source: &Source, files: &RepoFiles, formats: &EngineData) -> Vec<Doc> {
+    let named = PathPattern::of(&source.files, By::Repository);
+    let literal = |p: &PathPattern| p.polarity == Polarity::Include && p.glob.is_literal();
+    let literal = named.iter().all(literal).then(|| named.iter().map(|p| p.glob.as_str()).collect::<Vec<_>>());
+    let listed = literal.unwrap_or_else(|| files.matching(&named));
+    listed.into_iter().filter_map(|file| doc(source, file, files, formats)).collect()
+}
+
+fn doc(source: &Source, file: &str, files: &RepoFiles, formats: &EngineData) -> Option<Doc> {
+    let format = if source.by_key { formats.format_of(file).ok()? } else { DataFormat::Text };
+    let document = files.document(file, format)?.ok()?;
+    let mut values = at(&source.keys, vec![document]);
+    if !source.steps.is_empty() {
+        let found = values.iter().flat_map(items).flat_map(|i| through(&source.steps, &i)).flatten();
+        values = found.map(Value::String).collect();
     }
-    let file = s.file.as_ref()?;
-    let parsed = files.document(file, s.format.unwrap_or(DataFormat::Text))?.ok()?;
-    let value = match s.key.as_ref().map_or_else(|| Some(parsed.clone()), |k| k.value(&parsed)) {
-        Some(v) => v,
-        None if s.even_empty => Value::Object(serde_json::Map::new()),
-        None => return None,
-    };
-    if s.steps.is_empty() {
-        return Some(Doc { file: file.clone(), value });
+    (!values.is_empty()).then(|| Doc { file: file.to_owned(), values })
+}
+
+/// The values at each of `keys` in `values`; without one, `values`.
+fn at(keys: &[KeyPath], values: Vec<Value>) -> Vec<Value> {
+    if keys.is_empty() {
+        return values;
     }
-    let items: Vec<Value> = items(&value)
-        .into_iter()
-        .flat_map(|i| steps::run(&s.steps, Traced::of(&i)))
-        .flatten()
-        .map(|i| Value::String(i.text))
-        .collect();
-    (!items.is_empty()).then(|| Doc { file: file.clone(), value: Value::Array(items) })
+    values.iter().flat_map(|v| keys.iter().filter_map(|key| key.value(v))).collect()
+}
+
+/// The items `item` gives through `steps`; `None` for each a step refuses.
+fn through(steps: &[Step], item: &str) -> Vec<Option<String>> {
+    steps::run(steps, Traced::of(item)).into_iter().map(|x| x.map(|x| x.text)).collect()
 }
 
 /// A value's items: a list's strings, else the value itself.
@@ -51,37 +61,31 @@ fn items(v: &Value) -> Vec<String> {
     }
 }
 
-/// An invalid item of a `fail` value: the part does not apply.
-pub(super) struct Failed;
+/// What a value takes from a file.
+#[derive(Default)]
+pub(super) struct Taken {
+    pub(super) items: Vec<String>,
+    /// Why some of what is there is no item of it.
+    pub(super) refused: Vec<String>,
+}
 
-/// A value's items as read from `doc` (before its default).
-pub(super) fn read_value(doc: &Doc, spec: &RoleValue, notes: &mut Vec<String>) -> Result<Vec<String>, Failed> {
-    let Some(raw) = spec.key.as_ref().map_or_else(|| Some(doc.value.clone()), |k| k.value(&doc.value)) else {
-        return Ok(Vec::new());
-    };
-    let mut kept = Vec::new();
-    for item in items(&raw) {
-        for x in steps::run(&spec.steps, Traced::of(&item)) {
-            match x.and_then(|x| as_path(x.text, spec.path, doc)) {
-                Some(x) if spec.nonempty && x.is_empty() => {}
-                Some(x) => kept.push(x),
-                None => invalid(spec, doc, &item, &raw, notes)?,
+/// The items of the value `spec` in `doc`, before its default.
+pub(super) fn read_value(doc: &Doc, spec: &RoleValue) -> Taken {
+    let mut taken = Taken::default();
+    for item in at(&spec.keys, doc.values.clone()).iter().flat_map(items) {
+        for found in through(&spec.steps, &item) {
+            let read = match found {
+                None => Err(format!("{}: {item} is not what this role reads there", doc.file)),
+                Some(x) => as_path(x, spec.path, doc)
+                    .ok_or_else(|| format!("{}: {item} is not a path in the repository", doc.file)),
+            };
+            match read {
+                Ok(x) => taken.items.push(x),
+                Err(why) => taken.refused.push(why),
             }
         }
     }
-    Ok(kept)
-}
-
-/// An item a value cannot use: its note is said, and the part fails when the value says so.
-fn invalid(spec: &RoleValue, doc: &Doc, item: &str, raw: &Value, notes: &mut Vec<String>) -> Result<(), Failed> {
-    if let Some(n) = &spec.note {
-        notes.push(n.fill(|h| match h {
-            NoteHole::Source => doc.file.as_str().into(),
-            NoteHole::Value => item.into(),
-            NoteHole::Raw => raw.to_string().into(),
-        }));
-    }
-    if spec.invalid == Invalid::Fail { Err(Failed) } else { Ok(()) }
+    taken
 }
 
 /// An item as a repository path relative to `base`; `None`: it is not one (03.47). Without a base a value still

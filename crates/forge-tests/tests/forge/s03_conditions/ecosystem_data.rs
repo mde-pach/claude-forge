@@ -10,7 +10,7 @@ use forge_tests::fixtures::*;
 fn s03_56_packs_give_engine_data_keys_and_the_project_overrides_them() {
     // engine data needs no consumer of its own (02.38); the project's key replaces the pack's
     let p = Project::new();
-    let on = json!({"key": "on", "file": "app.acfg", "is": "number"});
+    let on = json!({"key": "on", "files": "app.acfg", "equals": 1});
     p.pack(
         &Pack::new("acme")
             .data("config-formats", json!({"*.acfg": "kv-lines"}))
@@ -105,7 +105,7 @@ fn s03_59_config_formats_give_a_settings_file_its_format() {
         "strict",
         json!({
             "description": "A strict project keeps no a.txt.",
-            "when": {"key": "strict", "file": "settings.acme"},
+            "when": {"key": "strict", "files": "settings.acme"},
             "enforce": [{"files": {"says": "{file} is there", "forbidden": {"files": ["a.txt"]}}}],
             "tests": {"match": [{"files": {"settings.acme": "strict = true\n", "a.txt": "x\n"}}]},
         }),

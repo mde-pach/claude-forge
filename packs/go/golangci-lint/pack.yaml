@@ -1,6 +1,6 @@
 description: golangci-lint, the project's Go linters.
 when:
-  files: [.golangci.yml, .golangci.yaml, .golangci.toml, .golangci.json]
+  configured: golangci-lint
 norms:
   - tools: [golangci-lint]
     text: |

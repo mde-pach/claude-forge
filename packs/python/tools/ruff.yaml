@@ -172,7 +172,7 @@ audit:
   also_when: {files: "**/*.py", not: {files: [setup.py, setup.cfg, Pipfile]}}
 pin: {version: 0.17.1, linked: [ruff]}
 # on the agent's PATH only where the project uses it itself (06.101): a project that configures ruff (a declared ruff counts by its package)
-on_path_when: {any: [{files: [ruff.toml, .ruff.toml]}, {key: tool.ruff, file: pyproject.toml}]}
+on_path_when: {any: [{files: [ruff.toml, .ruff.toml]}, {key: tool.ruff, files: pyproject.toml}]}
 language_server:
   language: python
   label: ruff

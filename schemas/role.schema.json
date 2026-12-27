@@ -4,6 +4,7 @@
   "properties": {
     "description": {
       "type": "string",
+      "description": "What the files are.",
       "pattern": "^[^\\n\\t]+$"
     },
     "files": {
@@ -14,7 +15,8 @@
       "items": {
         "type": "string"
       },
-      "description": "Default patterns (`!glob` excludes)."
+      "description": "Where they are when no part of `config` counts (`!glob` excludes).",
+      "minItems": 1
     },
     "config": {
       "type": [
@@ -22,9 +24,10 @@
         "null"
       ],
       "items": {
-        "$ref": "#/$defs/Part"
+        "$ref": "#/$defs/RolePart"
       },
-      "description": "Patterns read from a tool's configuration."
+      "description": "Where a tool's configuration says they are: each part that counts, in order.",
+      "minItems": 1
     },
     "part_of": {
       "type": [
@@ -34,7 +37,7 @@
       "items": {
         "type": "string"
       },
-      "description": "Umbrella roles whose patterns include this role's."
+      "description": "The wider roles these files are in too."
     },
     "marks": {
       "type": "array",
@@ -42,62 +45,30 @@
       "items": {
         "$ref": "#/$defs/RoleMarker"
       },
-      "description": "What the role's files are, for the engine (03.51)."
+      "description": "What Forge itself must know of them (03.51)."
     }
   },
   "required": [
     "description"
   ],
-  "description": "A named set of repository files.",
+  "description": "A named set of files: `@<name of the file>` anywhere a glob is written.",
   "title": "RoleFile",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
-    "Part": {
+    "RolePart": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "from": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Sources"
+              "$ref": "#/$defs/From"
             },
             {
               "type": "null"
             }
           ],
-          "description": "What it reads: a source, or the first of several that is found (`first_existing`); absent (with no `nearest`): the\npart always applies."
-        },
-        "values": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/RoleValue"
-          },
-          "description": "The values read, by name (`{name}` in `patterns`)."
-        },
-        "patterns": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The pattern templates."
-        },
-        "needs": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "It applies only when one of these values was read non-empty."
-        },
-        "each": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Each"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Each matching file read in turn as the source."
+          "description": "What is read; without it, the patterns always count."
         },
         "nearest": {
           "anyOf": [
@@ -108,80 +79,99 @@
               "type": "null"
             }
           ],
-          "description": "The manifests whose key selects their directory."
+          "description": "Every file of this name that passes the test: `{dir}` is its directory, down to the next one."
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/RoleValue"
+          },
+          "description": "What is taken from it, by name."
+        },
+        "patterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The files, where `{name}` is a value, one pattern for each it has. When a value they name has nothing, and no\n`default`, the part does not count.",
+          "minItems": 1
         }
       },
-      "description": "One part of a role's `config`."
+      "required": [
+        "patterns"
+      ],
+      "description": "One place that says where the files are."
     },
-    "Sources": {
+    "From": {
       "anyOf": [
         {
-          "$ref": "#/$defs/RoleSource",
-          "description": "One source."
+          "$ref": "#/$defs/RoleSource"
         },
         {
-          "$ref": "#/$defs/FirstSource",
-          "description": "The first of these that is found: a file that is there, holding its `key` when it has one."
+          "$ref": "#/$defs/FirstSource"
         }
-      ]
+      ],
+      "description": "What a part reads: a source, or the first of several that is there."
     },
     "RoleSource": {
       "anyOf": [
         {
-          "type": "string",
-          "description": "A file."
+          "type": "string"
         },
         {
-          "$ref": "#/$defs/RoleSourcePart",
-          "description": "A part of a file, or a path that is there."
+          "$ref": "#/$defs/RoleSourcePart"
         }
       ],
-      "description": "Where a part reads: a file, or a path whose presence is what is read."
+      "description": "A file, whole; or a file, or each of several, and what of it is read."
     },
     "RoleSourcePart": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "file": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The file, relative to the repository: read by its keys in the format of its name (03.59) where the source or a\nvalue of it has a `key`, else as its text."
-        },
-        "exists": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A path whose presence (a file, or a directory holding one) is the source."
+        "files": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "The files, relative to the repository: read by their keys in the format of their name (03.59) where the source or\na value of it has a `key`, else as their text."
         },
         "key": {
-          "type": [
-            "string",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "description": "The key path (`a|b` the first present); absent: the whole document."
+          "description": "The key path, or several, each of them; absent: the whole file."
         },
         "steps": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/Step"
           },
-          "description": "The steps its value goes through; a source they leave no item is not found."
-        },
-        "even_empty": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "A missing key reads as an empty table."
+          "description": "The steps what is there goes through; a file they leave nothing of is not there."
         }
       },
-      "description": "A source written as a mapping."
+      "required": [
+        "files"
+      ],
+      "description": "A file, or each of several, and what of it is read."
+    },
+    "OneOrMany": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
     },
     "Step": {
-      "oneOf": [
+      "anyOf": [
         {
           "type": "object",
           "properties": {
@@ -193,7 +183,7 @@
             "capture"
           ],
           "additionalProperties": false,
-          "description": "Each match's first group (else the whole match) is an item; an item with no match is dropped."
+          "description": "Each match is a value: its first group, else all of it."
         },
         {
           "type": "object",
@@ -216,7 +206,7 @@
             "replace"
           ],
           "additionalProperties": false,
-          "description": "Every match is replaced (`[pattern, text]`, where `$1` names a group)."
+          "description": "What matches the first is replaced by the second, where `${1}` is a group."
         },
         {
           "type": "object",
@@ -229,38 +219,252 @@
             "keep"
           ],
           "additionalProperties": false,
-          "description": "An item that does not match is invalid."
+          "description": "Only the values that match."
+        },
+        {
+          "$ref": "#/$defs/Part",
+          "description": "Only this part of it; of several, each is a value."
         }
       ],
-      "description": "One step an item goes through."
+      "description": "One step from a text to the values in it."
+    },
+    "Part": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "The line the part starts with; every such line starts one. Alone: that one line."
+        },
+        "through": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "It ends with this line, which can be the first one; or with the text."
+        },
+        "until": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "It ends before this line, or with the text."
+        },
+        "balance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "It ends with the line that closes what its first line opens: `()`."
+        }
+      },
+      "required": [
+        "from"
+      ],
+      "description": "A part of a text, in whole lines: from a line matching `from` to its end, else to the end of the text."
     },
     "FirstSource": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "first_existing": {
+        "first": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/RoleSource"
           },
-          "description": "The sources, the first found read.",
+          "description": "The sources, in order.",
           "minItems": 2
         }
       },
       "required": [
-        "first_existing"
-      ]
+        "first"
+      ],
+      "description": "The first of these that is there."
+    },
+    "Nearest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "Its name, or its names."
+        },
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Content"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The text of the file holds it."
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
+        },
+        "equals": {
+          "description": "Beside `key`: the value.",
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+        },
+        "not": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it must not hold; of a list, none of them."
+        }
+      },
+      "required": [
+        "files"
+      ],
+      "description": "The nearest file of this name, in the file's directory or above it, and what is asked of it. `{dir}` is its directory."
+    },
+    "Content": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/DataRef"
+        },
+        {
+          "$ref": "#/$defs/FirstLines"
+        }
+      ],
+      "description": "What the text of a file holds: a regular expression read on the whole of it (`^` and `$` are the ends of a line), one\na data entry holds, or one looked for in the first lines."
+    },
+    "DataRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "description": "A value kept in a data file, `<data>.<key>`."
+    },
+    "FirstLines": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "first_lines": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "description": "How many lines are read."
+        },
+        "matches": {
+          "type": "string",
+          "description": "The expression."
+        }
+      },
+      "required": [
+        "first_lines",
+        "matches"
+      ],
+      "description": "An expression looked for in the first lines of a text."
+    },
+    "OneOrMany2": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Held"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Held"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "Held": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Content"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The text of the file holds it."
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
+        },
+        "equals": {
+          "description": "Beside `key`: the value.",
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+        }
+      },
+      "description": "What a file holds: a text, or a value at a key."
     },
     "RoleValue": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "key": {
-          "type": [
-            "string",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "description": "The key path (`*` every entry, `a|b` the first present); absent: the source's value."
+          "description": "The key paths, each of them; absent: what the source gives."
         },
         "steps": {
           "type": "array",
@@ -278,32 +482,26 @@
               "type": "null"
             }
           ],
-          "description": "What an item's path is relative to."
-        },
-        "nonempty": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Empty items are dropped."
+          "description": "It is a path, from the root of the repository or from the file it is read in."
         },
         "default": {
-          "$ref": "#/$defs/OneOrMany",
-          "description": "The items when none is read."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it is when nothing is found, or all that was is refused."
         },
         "invalid": {
           "$ref": "#/$defs/Invalid",
-          "description": "What an invalid item does."
-        },
-        "note": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The note an invalid item gives."
+          "description": "What an item that a step or `path` refuses does; absent: `drop`."
         }
       },
-      "description": "How a value is read and changed, in the field order of the spec."
+      "description": "One value, or several.",
+      "minProperties": 1
     },
     "PathBase": {
       "oneOf": [
@@ -320,98 +518,20 @@
       ],
       "description": "What a path read is relative to."
     },
-    "OneOrMany": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      ],
-      "description": "One value or a list of them."
-    },
     "Invalid": {
       "oneOf": [
         {
           "type": "string",
           "const": "drop",
-          "description": "It is dropped."
+          "description": "It is left out."
         },
         {
           "type": "string",
           "const": "fail",
-          "description": "The part does not apply."
+          "description": "The part does not count."
         }
       ],
       "description": "What an invalid item does."
-    },
-    "Each": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "files": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The file templates."
-        },
-        "values": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/RoleValue"
-          },
-          "description": "The values read from each file."
-        },
-        "patterns": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The pattern templates."
-        }
-      },
-      "required": [
-        "files",
-        "values",
-        "patterns"
-      ],
-      "description": "A part's `each`."
-    },
-    "Nearest": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string",
-          "description": "The manifest's file name."
-        },
-        "skip": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Directory names whose manifests are not read."
-        },
-        "key": {
-          "type": "string",
-          "description": "The key path."
-        },
-        "equals": {
-          "type": "string",
-          "description": "The value that selects."
-        }
-      },
-      "required": [
-        "file",
-        "key",
-        "equals"
-      ],
-      "description": "A part's `nearest`: each `file` manifest whose `key` equals `equals` gives `{dir}`."
     },
     "RoleMarker": {
       "type": "string",

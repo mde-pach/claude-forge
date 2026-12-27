@@ -262,6 +262,8 @@ pub enum Place {
     Project,
     /// The repository's root unit.
     Repository,
+    /// Every package of the unit's workspace, its root included.
+    Workspace,
 }
 
 /// The places looked in, in order; never empty (default: the unit).

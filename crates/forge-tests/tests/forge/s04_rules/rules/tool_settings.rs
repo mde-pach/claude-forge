@@ -639,7 +639,7 @@ fn s04_128_listed_in_asks_only_of_the_names_another_file_lists() {
         }]}),
     );
     // the tool that reads the list may hold it itself: the rule's own condition says so
-    rule["when"] = json!({"not": {"key": "mode", "file": "shared.json", "equals": "strict"}});
+    rule["when"] = json!({"not": {"key": "mode", "files": "shared.json", "equals": "strict"}});
     p.pack(&Pack::new("acme").rule("shared", rule));
     p.file("app.json", r#"{"deps": {"a": "1", "b": "shared", "c": "2", "d": "3"}}"#)
         .file("shared.json", r#"{"names": ["b", "c"], "pinned": {"a": "1"}}"#);

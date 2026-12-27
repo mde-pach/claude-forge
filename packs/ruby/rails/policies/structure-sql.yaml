@@ -3,7 +3,7 @@ description: "Rails writes db/structure.sql from the database; it is never edite
 when:
   any:
     - files: ["**/config/application.rb", "**/config/environments/*.rb", "**/config/initializers/*.rb"]
-      content: '^[^#]*\bschema_format\s*=\s*:sql\b'
+      content: '^[^#\n]*\bschema_format\s*=\s*:sql\b'
     - files: ["**/config/database.yml"]
       content: '^\s*schema_format:\s*:?["'']?sql\b'
 deny:

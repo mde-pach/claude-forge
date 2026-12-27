@@ -4,5 +4,5 @@ config:
   # adr-tools
   - from: .adr-dir
     values:
-      dir: {path: repo, nonempty: true}
+      dir: {steps: [{keep: '[^./\s]'}], path: repo}
     patterns: ["{dir}/**"]

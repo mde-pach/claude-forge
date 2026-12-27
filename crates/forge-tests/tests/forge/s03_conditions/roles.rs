@@ -173,10 +173,9 @@ fn configured_role(invalid: &str) -> Value {
     role(json!({
         "files": ["default/**"],
         "config": [{
-            "from": {"file": "acme.toml", "key": "acme"},
-            "values": {"dirs": {"key": "dirs", "invalid": invalid, "note": "{value} is not in the repository"}},
+            "from": {"files": "acme.toml", "key": "acme"},
+            "values": {"dirs": {"key": "dirs", "invalid": invalid}},
             "patterns": ["{dirs}/**"],
-            "needs": ["dirs"],
         }],
     }))
 }
@@ -219,7 +218,7 @@ fn s03_47_a_value_outside_the_repository_is_dropped_or_fails_its_part() {
     p.file("spec/a.txt", "MARK\n").file("default/a.txt", "MARK\n");
     assert_eq!(p.check().finding_paths("acme/in-configured"), ["spec/a.txt"]);
     let status = p.status_json();
-    let said = json!({"kind": "config", "about": null, "text": "/etc is not in the repository"});
+    let said = json!({"kind": "config", "about": null, "text": "acme.toml: /etc is not a path in the repository"});
     for name in ["configured", "umbrella"] {
         let role = status["roles"].as_array().into_iter().flatten().find(|r| r["role"] == name).cloned();
         let notes = role.as_ref().and_then(|r| r["notes"].as_array());
@@ -231,29 +230,30 @@ fn s03_47_a_value_outside_the_repository_is_dropped_or_fails_its_part() {
     assert_eq!(q.check().finding_paths("acme/in-configured"), ["default/a.txt"]);
 }
 
-/// A part's `nearest` manifests: the ones of vendored directories are not the project's.
+/// A manifest that passes selects its own directory, down to the next manifest whether that one passes or not.
 #[test]
 fn s03_44_the_nearest_manifest_selects_its_directory_down_to_the_next() {
-    let nearest = json!({"nearest": {"file": "acme.toml", "skip": ["libs"], "key": "kind", "equals": "app"}, "patterns": ["{dir}/**/*.txt"]});
+    let nearest =
+        json!({"nearest": {"files": "acme.toml", "key": "kind", "equals": "app"}, "patterns": ["{dir}/**/*.txt"]});
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
             .role("apps", role(json!({"files": ["apps/*.txt"], "config": [nearest]})))
             .rule("in-apps", in_role("apps", "apps/a.txt")),
     );
-    for (dir, kind) in [("one", "app"), ("one/inner", "other"), ("two", "other"), ("two/libs/x", "app")] {
+    for (dir, kind) in [("one", "app"), ("one/inner", "other"), ("one/inner/again", "app"), ("two", "other")] {
         p.file(&format!("{dir}/acme.toml"), &format!("kind = \"{kind}\"\n")).file(&format!("{dir}/a.txt"), "MARK\n");
     }
     p.file("one/deep/b.txt", "MARK\n");
 
-    assert_eq!(p.check().finding_paths("acme/in-apps"), ["one/a.txt", "one/deep/b.txt"]);
+    assert_eq!(p.check().finding_paths("acme/in-apps"), ["one/a.txt", "one/deep/b.txt", "one/inner/again/a.txt"]);
 }
 
 /// A key path that reaches several values: one of them that equals the value is enough.
 #[test]
 fn s03_44_b_one_of_the_values_the_key_reaches_selects_the_manifest() {
     let nearest =
-        json!({"nearest": {"file": "acme.toml", "key": "kinds.*", "equals": "app"}, "patterns": ["{dir}/*.txt"]});
+        json!({"nearest": {"files": "acme.toml", "key": "kinds.*", "equals": "app"}, "patterns": ["{dir}/*.txt"]});
     let p = Project::new();
     p.pack(
         &Pack::new("acme").role("apps", role(json!({"config": [nearest]}))).rule("in-apps", in_role("apps", "a.txt")),

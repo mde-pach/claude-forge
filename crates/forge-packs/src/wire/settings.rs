@@ -10,8 +10,8 @@ use serde_json::Value;
 
 use super::{OneOrMany, True, marker, one_or_many};
 use crate::fields::part;
+use crate::model::file_test::KeyTest;
 use crate::model::settings::{Cut, SettingValue};
-use crate::model::value_at::KeyTest;
 use crate::model::values::{LiteralPath, Pattern};
 
 /// Checks of the values in the project's configuration files.

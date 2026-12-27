@@ -1,17 +1,9 @@
 description: generated API and database clients
 config:
-  # each generator block's output in the Prisma schema, relative to it
-  - from:
-      first_existing:
-        - {file: package.json, key: prisma.schema}
-        - {exists: prisma/schema.prisma}
-        - {exists: schema.prisma}
+  # each generator block's output in a Prisma schema, relative to it
+  - from: {files: "**/*.prisma"}
     values:
-      schema: {path: repo, invalid: fail}
-    each:
-      files: ["{schema}", "{schema}/**/*.prisma"]
-      values:
-        outputs:
-          steps: [{capture: '(?m)^\s*generator\s+\w+\s*\{([^}]*)\}'}, {capture: '(?m)^\s*output\s*=\s*"([^"]+)"'}]
-          path: file
-      patterns: ["{outputs}/**"]
+      outputs:
+        steps: [{capture: '^\s*generator\s+\w+\s*\{([^}]*)\}'}, {capture: '^\s*output\s*=\s*"([^"]+)"'}]
+        path: file
+    patterns: ["{outputs}/**"]

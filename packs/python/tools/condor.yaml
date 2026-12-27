@@ -32,4 +32,4 @@ usage: {exit: [2], pattern: "^condor: error: "}
 errors: {stream: stderr, lines: '^Error: '}
 pin: {version: 0.5.0}
 # on the agent's PATH only where the project uses it itself (06.101): a project that configures condor or vulture
-on_path_when: {any: [{key: tool.condor, file: pyproject.toml}, {key: tool.vulture, file: pyproject.toml}]}
+on_path_when: {any: [{key: tool.condor, files: pyproject.toml}, {key: tool.vulture, files: pyproject.toml}]}

@@ -9,12 +9,13 @@ use super::compile::Compile;
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, globs};
 use crate::model::file_set::{Beside, BesidePath, Change, FileSet, GroupFiles, Ignore, Ignored, OwnPath};
+use crate::model::file_test::{FileTest, Nearest};
 use crate::model::files::{
     Asks, FilesCheck, FilesForm, Forbade, Forbidden, Names, Need, Needs, PairSays, Report, Said, Says,
 };
 use crate::model::items::Phase;
 use crate::model::steps::{End, Part, Step};
-use crate::model::value_at::{Nearest, ValueAt};
+use crate::model::value_at::ValueAt;
 use crate::model::values::FilePatterns;
 use crate::wire::files as wf;
 
@@ -142,11 +143,11 @@ impl Compile<'_, '_> {
 
     /// The file whose directory groups a pair's changes: `unless` reads it.
     fn nearest(&mut self, w: &wf::Group, p: &str) -> Option<Nearest> {
-        let format = match &w.unless {
-            Some(_) => Some(self.ctx.format(w.nearest.as_str(), self.file, ptr(p, "nearest"))?),
-            None => None,
-        };
-        Some(Nearest { file: w.nearest.clone(), format, key: None, not: w.unless.clone() })
+        if w.unless.is_some() {
+            self.ctx.format(w.nearest.as_str(), self.file, ptr(p, "nearest"))?;
+        }
+        let not = w.unless.iter().map(|key| FileTest { key: Some(key.clone()), ..FileTest::default() }).collect();
+        Some(Nearest { files: vec![w.nearest.clone()], holds: FileTest::default(), not })
     }
 
     /// A need, whose files may name the directory of the pair's group when it is `grouped`.

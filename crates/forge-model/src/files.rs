@@ -7,14 +7,14 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use forge_core::fs::Identity;
-use forge_core::glob::{Dialect, Glob, Polarity};
 use forge_core::hash::Sha256Hex;
 use forge_core::world::home::Home;
-use forge_packs::model::values::{DataFormat, Pattern};
+use forge_packs::model::file_test::Content;
+use forge_packs::model::values::DataFormat;
 use serde_json::Value;
 
 use crate::memory::{KeptRoles, LineAnswer, Memory};
-use crate::patterns::{By, PathPattern, PathRules, Vendored, holds};
+use crate::patterns::{PathPattern, PathRules, Vendored, holds};
 use crate::ports::ReadFile;
 use crate::questions::{Answers, Asked, Of, Walk, dirs_of, whole};
 
@@ -30,12 +30,12 @@ pub fn is_forges_own(path: &str) -> bool {
 /// The most bytes a `content` atom reads of a file (spec 03 Formats).
 const CONTENT_LIMIT: usize = 1 << 20;
 
-/// The first line of `text` that `pattern` matches; a text over the content limit is not read.
-pub(crate) fn first_line_of(text: &str, pattern: &Pattern) -> LineAnswer {
+/// The first line of `text` that `content` finds; a text over the content limit is not read.
+pub(crate) fn first_line_of(text: &str, content: &Content) -> LineAnswer {
     if text.len() > CONTENT_LIMIT {
         return LineAnswer::Unreadable;
     }
-    pattern.line_in(text).map_or(LineAnswer::None, |i| LineAnswer::At(i + 1))
+    content.line(text).map_or(LineAnswer::None, LineAnswer::At)
 }
 
 /// Something read that could not be used, said under the facts (03.72; an error only at a strict root manifest).
@@ -217,22 +217,6 @@ impl RepoFiles {
         whole(patterns, dirs_of(self.paths.iter().map(String::as_str)))
     }
 
-    /// Whether a file is under the directory `dir` (recorded).
-    pub(crate) fn holds_dir(&self, dir: &str) -> bool {
-        let dir = dir.trim_end_matches('/');
-        let prefix = format!("{dir}/");
-        let first = self.paths.partition_point(|p| p.as_str() < prefix.as_str());
-        match self.paths.get(first).filter(|p| p.starts_with(&prefix)) {
-            Some(p) => self.contains(p),
-            None => {
-                if let Ok(glob) = Glob::new(dir, Dialect::Files) {
-                    self.asked_dirs(&[PathPattern { polarity: Polarity::Include, by: By::Repository, glob }]);
-                }
-                false
-            }
-        }
-    }
-
     fn ask(&self, of: Of, patterns: &[PathPattern], unit: Option<&str>) {
         self.asked().walk(Walk::new(of, patterns, self.vendored.is_some()), unit);
     }
@@ -282,14 +266,14 @@ impl RepoFiles {
         self.unread().iter().cloned().collect()
     }
 
-    /// The first line of `path`'s text that `pattern` matches (03.65): the kept answer while the file's identity
+    /// The first line of `path`'s text that `content` finds (03.65): the kept answer while the file's identity
     /// holds, else read; a file larger than the content limit is unreadable (recorded).
-    pub fn first_line(&self, path: &str, pattern: &Pattern) -> LineAnswer {
-        let source = pattern.as_str();
+    pub fn first_line(&self, path: &str, content: &Content) -> LineAnswer {
+        let source = &content.to_string();
         let kept = self.memory().and_then(|mut m| m.line(path, source, self.reader.as_ref(), &|| self.read_text(path)));
         let answer = kept.unwrap_or_else(|| {
             let text = self.read_text(path).text;
-            let answer = text.map_or(LineAnswer::Unreadable, |t| first_line_of(&t, pattern));
+            let answer = text.map_or(LineAnswer::Unreadable, |t| first_line_of(&t, content));
             if let Some(mut m) = self.memory() {
                 m.keep_line(path, source, answer);
             }
@@ -307,17 +291,13 @@ impl RepoFiles {
     /// Whether every one of `answers`, taken of the listing `listing` under `rules`, is still what the files give
     /// (09.20). Only files whose identity changed are read, and the listing is walked only when it is another one: the
     /// same listing answers every question over it the same.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the source of an expression that compiled at load, kept in the snapshot"
-    )]
     pub fn still(&self, answers: &Answers, rules: &PathRules, listing: &str) -> bool {
         answers.inner.as_ref().is_none_or(|inner| *inner == self.inner)
             && answers.reads.iter().all(|(path, read)| self.hash_of(path) == *read)
             && answers.on_disk.iter().all(|(path, there)| self.reader.exists(path) == *there)
             && answers.lines.iter().all(|(source, files)| {
-                Pattern::new(source)
-                    .is_ok_and(|p| files.iter().all(|(path, answer)| self.first_line(path, &p) == *answer))
+                Content::read(source)
+                    .is_some_and(|c| files.iter().all(|(path, answer)| self.first_line(path, &c) == *answer))
             })
             && (self.listing() == listing
                 || answers.listed.iter().all(|(path, listed)| self.set.contains(path) == *listed)

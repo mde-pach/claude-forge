@@ -2,7 +2,7 @@ description: "Prisma migrations' SQL: each migration directory's migration.sql"
 files: ["prisma/migrations/**/migration.sql"]
 config:
   # package.json's prisma.schema: a file (its directory) or a directory
-  - from: {file: package.json, key: prisma.schema}
+  - from: {files: package.json, key: prisma.schema}
     values:
       dir: {steps: [{replace: ['[^/\\]*\.prisma\s*$', '.']}], path: repo, invalid: fail}
     patterns: ["{dir}/migrations/**/migration.sql"]

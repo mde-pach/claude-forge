@@ -1,14 +1,13 @@
 //! The `when:` Condition (spec 03, Formats "Condition"), one wire type for every site.
 
+use super::file_test::Content;
+use super::{OneOrMany, True};
+use crate::model::file_test::{Scalar, given};
+use crate::model::package::{Package, PackageOf};
+pub(crate) use crate::model::values::{Place, UnitIs};
 use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::Deserialize;
-use serde_json::Value;
-
-use super::{OneOrMany, True};
-use crate::model::package::{Package, PackageOf};
-pub(crate) use crate::model::value_at::ValueKind;
-pub(crate) use crate::model::values::{Place, UnitIs};
 
 /// A condition: a mapping of atoms and combinators, holding when each of its keys holds.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -24,27 +23,24 @@ pub(crate) struct Condition {
     /// A file of the unit matches the list: globs and `@role`s, `!` taking out; a glob ending in `/` matches a
     /// directory holding a file.
     pub(crate) files: Option<OneOrMany<String>>,
-    /// Beside `files`: a line of a matching file matches.
-    pub(crate) content: Option<Lines>,
+    /// Beside `files`: the text of a matching file holds it.
+    pub(crate) content: Option<Content>,
+    /// Beside `files`: a matching file, read as its name says, has a value at one of these keys (`.`: the whole file).
+    pub(crate) key: Option<OneOrMany<String>>,
+    /// Beside `key`: the value.
+    #[serde(default, deserialize_with = "given")]
+    pub(crate) equals: Option<Scalar>,
+    /// Beside `key`: the value matches, or an entry of its list, or a key of its table.
+    pub(crate) matches: Option<String>,
     /// Beside `files`: the file is on this machine, git-ignored or not (run time).
     pub(crate) on_disk: Option<True>,
-    /// A file parses and holds this key (dotted; `""`: the file parses).
-    pub(crate) key: Option<String>,
-    /// Beside `key`: the file, read as its name says.
-    pub(crate) file: Option<String>,
-    /// Beside `key`: the kind of its value.
-    pub(crate) is: Option<ValueKind>,
-    /// Beside `key`: its value.
-    pub(crate) equals: Option<Value>,
-    /// Beside `key`: its text, an item of its list or a key of its table matches.
-    pub(crate) matches: Option<String>,
     /// One of the packages is a dependency of the unit, in its range: `npm:next >=15`. A dependency source's name
     /// stands for the ecosystem where only what that source declares counts, and `*` for any package.
     pub(crate) dep: Option<OneOrMany<Package>>,
     /// One of the packages is installed in the unit's environment on this machine, in its range, whatever is declared
     /// (run time).
     pub(crate) installed: Option<OneOrMany<PackageOf>>,
-    /// Beside `files`, `key`, `dep`, `installed` or `facts`: where they are looked for, in order (absent: the unit).
+    /// Beside `files`, `dep`, `installed` or `facts`: where they are looked for, in order (absent: the unit).
     #[serde(rename = "in")]
     pub(crate) places: Option<OneOrMany<Place>>,
     /// Each fact has one of its values in the unit.
@@ -53,8 +49,7 @@ pub(crate) struct Condition {
     pub(crate) packs: Option<OneOrMany<String>>,
     /// One of the rules is active in the unit and decided `project` or undecided (norm and setup sites only).
     pub(crate) rules: Option<OneOrMany<String>>,
-    /// The project configures one of the tools for the unit: in its directory or one above it (06.56; norm and
-    /// setup sites only).
+    /// The project configures one of the tools for the unit: in its directory or one above it (06.56).
     pub(crate) configured: Option<OneOrMany<String>>,
     /// Each environment variable is set, not empty, and matches (run time).
     pub(crate) env: Option<IndexMap<String, String>>,
@@ -94,19 +89,4 @@ impl Condition {
             .flat_map(|(c, _)| c.packs.iter().flat_map(OneOrMany::as_slice))
             .collect()
     }
-}
-
-/// The lines a condition looks for: a regex, or the one a data entry holds.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub(crate) enum Lines {
-    Regex(String),
-    Data(DataRef),
-}
-
-/// A value kept in a data file, `<data>.<key>`.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct DataRef {
-    pub(crate) data: String,
 }

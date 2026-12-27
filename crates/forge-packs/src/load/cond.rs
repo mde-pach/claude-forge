@@ -7,15 +7,13 @@ use crate::ids::{
     CapabilityId, DataName, EcosystemId, FactName, LanguageId, PackId, RoleName, RuleId, SourceName, ToolId,
 };
 use crate::issues::{FileRef, Issues, RefusedEntry, ptr};
-use crate::load::globs;
-use crate::model::condition::{Atom, Condition, DepOf, DepOn, EvalTime, KeyAtom, Node, Site, Time};
+use crate::load::{file_test, globs};
+use crate::model::condition::{Atom, Condition, DepOf, DepOn, EvalTime, Node, Site, Time};
 use crate::model::data::EngineData;
 use crate::model::package::Package;
-use crate::model::value_at::{ValueAt, ValueTest};
 use crate::model::values::{Anchor, DataEntry, FilePattern, LiteralPath, Pattern, Places};
 use crate::wire::OneOrMany;
 use crate::wire::condition as w;
-use forge_core::keypath::KeyPath;
 
 /// A fact as conditions see it.
 #[derive(Debug, Clone)]
@@ -46,6 +44,8 @@ pub(crate) struct Names {
     pub(crate) engine: EngineData,
     /// The data names some item reads (02.38).
     pub(crate) data_read: BTreeSet<DataName>,
+    /// The tools a `configured` atom names.
+    pub(crate) configured: BTreeSet<ToolId>,
 }
 
 /// A name an item references: it parses, and names something loaded (02.54).
@@ -165,19 +165,20 @@ impl Names {
     }
 }
 
-/// Where a condition is being compiled, for issues.
-pub(crate) struct At<'a> {
+/// Where something is being compiled, for issues.
+pub(crate) struct At<'a, S = Site> {
     pub(crate) file: &'a FileRef,
     pub(crate) pointer: String,
-    pub(crate) site: Site,
+    /// The kind of condition, where it is one.
+    pub(crate) site: S,
 }
 
-impl At<'_> {
-    fn sub(&self, seg: impl std::fmt::Display) -> At<'_> {
+impl<'a, S: Copy> At<'a, S> {
+    pub(crate) fn sub(&self, seg: impl std::fmt::Display) -> At<'a, S> {
         At { file: self.file, pointer: ptr(&self.pointer, seg), site: self.site }
     }
 
-    fn refuse(&self, why: impl Into<String>, issues: &mut Issues) {
+    pub(crate) fn refuse(&self, why: impl Into<String>, issues: &mut Issues) {
         issues.error(self.file, self.pointer.clone(), why);
     }
 }
@@ -193,9 +194,8 @@ pub(crate) fn compile<T: Time>(
     c.and_then(|c| node::<T>(c, at, names, issues)).map_or_else(Condition::always, Condition::of)
 }
 
-#[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-fn pattern(text: &str, at: &At<'_>, issues: &mut Issues) -> Option<Pattern> {
-    Pattern::new(text).map_err(|e| issues.error(at.file, at.pointer.clone(), e.to_string())).ok()
+pub(crate) fn pattern<S>(text: &str, at: &At<'_, S>, issues: &mut Issues) -> Option<Pattern> {
+    Pattern::of_text(text).map_err(|e| issues.error(at.file, at.pointer.clone(), e.to_string())).ok()
 }
 
 /// Checks an atom against its site, then adds it.
@@ -236,7 +236,6 @@ fn node<T: Time>(c: &w::Condition, at: &At<'_>, names: &mut Names, issues: &mut 
     let places = &Places::new(c.places.as_ref());
     let o = &mut out;
     add::<T>(o, at.sub("files"), issues, |_, issues| files_atom(c, places, at, names, issues));
-    add::<T>(o, at.sub("key"), issues, |at, issues| key_atom(c, places, at, &names.engine, issues).map(Atom::Key));
     add::<T>(o, at.sub("dep"), issues, |at, issues| dep_atom(c.dep.as_ref()?.as_slice(), places, at, names, issues));
     for (name, values) in c.facts.iter().flatten() {
         let atom = |at: &At<'_>, issues: &mut Issues| fact_atom((name, values), places, at, names, issues);
@@ -245,7 +244,9 @@ fn node<T: Time>(c: &w::Condition, at: &At<'_>, names: &mut Names, issues: &mut 
     add::<T>(o, at.sub("packs"), issues, |at, issues| names.all_at(&c.packs, at, issues).map(Atom::Packs));
     add::<T>(o, at.sub("rules"), issues, |at, issues| names.all_at(&c.rules, at, issues).map(Atom::Rules));
     add::<T>(o, at.sub("configured"), issues, |at, issues| {
-        names.all_at(&c.configured, at, issues).map(Atom::Configured)
+        let tools: Vec<ToolId> = names.all_at(&c.configured, at, issues)?;
+        names.configured.extend(tools.iter().cloned());
+        Some(Atom::Configured(tools))
     });
     add::<T>(o, at.sub("environment"), issues, |at, issues| {
         names.at(c.environment.as_ref()?, at, issues).map(Atom::Environment)
@@ -267,24 +268,21 @@ fn node<T: Time>(c: &w::Condition, at: &At<'_>, names: &mut Names, issues: &mut 
 
 /// The keys that say more of another one stand beside it.
 fn check_beside(c: &w::Condition, at: &At<'_>, issues: &mut Issues) {
-    let (files, key) = (c.files.is_some(), c.key.is_some());
-    let of = [
-        ("content", c.content.is_some(), files, "files"),
-        ("on_disk", c.on_disk.is_some(), files, "files"),
-        ("file", c.file.is_some(), key, "key"),
-        ("is", c.is.is_some(), key, "key"),
-        ("equals", c.equals.is_some(), key, "key"),
-        ("matches", c.matches.is_some(), key, "key"),
+    let files = c.files.is_some();
+    let of_files = [
+        ("content", c.content.is_some()),
+        ("key", c.key.is_some()),
+        ("equals", c.equals.is_some()),
+        ("matches", c.matches.is_some()),
+        ("on_disk", c.on_disk.is_some()),
     ];
-    for (name, _, _, beside) in of.into_iter().filter(|(_, given, held, _)| *given && !held) {
-        at.sub(name).refuse(format!("{name} is written beside {beside}"), issues);
+    for (name, _) in of_files.into_iter().filter(|(_, given)| *given && !files) {
+        at.sub(name).refuse(format!("{name} is written beside files: `files: package.json`"), issues);
     }
-    let looked_for = [files, key, c.dep.is_some(), c.installed.is_some(), c.facts.is_some()]
-        .into_iter()
-        .filter(|given| *given)
-        .count();
+    let looked_for =
+        [files, c.dep.is_some(), c.installed.is_some(), c.facts.is_some()].into_iter().filter(|given| *given).count();
     if c.places.is_some() && looked_for != 1 {
-        at.sub("in").refuse("in is written beside one of files, key, dep, installed and facts", issues);
+        at.sub("in").refuse("in is written beside one of files, dep, installed and facts", issues);
     }
 }
 
@@ -309,14 +307,15 @@ fn add<T: Time>(
 fn files_atom(c: &w::Condition, places: &Places, at: &At<'_>, names: &mut Names, issues: &mut Issues) -> Option<Atom> {
     let list = c.files.as_ref()?.as_slice();
     let refused = |e: RefusedEntry, issues: &mut Issues| at.sub("files").sub(e.index).refuse(e.why, issues);
-    let content = match &c.content {
-        None => None,
-        Some(lines) => Some(content(lines, &at.sub("content"), names, issues)?),
-    };
+    let held = (c.content.as_ref(), c.key.as_ref(), c.equals.as_ref(), c.matches.as_ref());
+    let holds = file_test::compile(held, at, names, issues)?;
+    if holds.key.is_some() {
+        file_test::with_format(list, &at.sub("files"), names, issues)?;
+    }
     let places = places.clone();
     if c.on_disk.is_some() {
         let files = RefusedEntry::each(list, |f| LiteralPath::try_from(f.clone()));
-        return Some(Atom::LocalFiles { files: files.map_err(|e| refused(e, issues)).ok()?, content, places });
+        return Some(Atom::LocalFiles { files: files.map_err(|e| refused(e, issues)).ok()?, holds, places });
     }
     let files = globs::patterns(list, &names.roles).map_err(|e| refused(e, issues)).ok()?;
     let anchored = |e: &FilePattern| matches!(e, FilePattern::Glob { anchor: Anchor::Repository, .. });
@@ -326,22 +325,7 @@ fn files_atom(c: &w::Condition, places: &Places, at: &At<'_>, names: &mut Names,
         refused(RefusedEntry { index, why }, issues);
         return None;
     }
-    Some(Atom::Files { files, content, places })
-}
-
-/// The lines looked for: a pattern, or the one a data entry holds (`data`).
-fn content(lines: &w::Lines, at: &At<'_>, names: &mut Names, issues: &mut Issues) -> Option<Pattern> {
-    let entry = match lines {
-        w::Lines::Regex(p) => return pattern(p, at, issues),
-        w::Lines::Data(d) => names.data_entry(&d.data, at.file, ptr(&at.pointer, "data"), issues)?,
-    };
-    match &names.data[entry.data()][entry.key()] {
-        serde_json::Value::String(p) => pattern(p, &at.sub("data"), issues),
-        _ => {
-            at.sub("data").refuse(format!("the data entry {entry} is no pattern"), issues);
-            None
-        }
-    }
+    Some(Atom::Files { files, holds, places })
 }
 
 fn dep_atom(list: &[Package], places: &Places, at: &At<'_>, names: &Names, issues: &mut Issues) -> Option<Atom> {
@@ -383,27 +367,4 @@ fn fact_atom(
         return None;
     }
     Some(Atom::Fact { fact: fact.clone(), values, places: places.clone(), time: info.time })
-}
-
-fn key_atom(
-    c: &w::Condition,
-    places: &Places,
-    at: &At<'_>,
-    engine: &EngineData,
-    issues: &mut Issues,
-) -> Option<KeyAtom> {
-    let key = c.key.as_ref()?;
-    let Some(file) = &c.file else {
-        at.refuse("a key is looked for in a file: name it beside, `file: package.json`", issues);
-        return None;
-    };
-    let format = engine.format_of(file).map_err(|e| at.refuse(e, issues)).ok()?;
-    let matches = match &c.matches {
-        Some(m) => Some(pattern(m, at, issues)?),
-        None => None,
-    };
-    let key = KeyPath::parse(key).map_err(|e| at.refuse(e, issues)).ok()?;
-    let file = LiteralPath::try_from(file.clone()).map_err(|e| at.refuse(e, issues)).ok()?;
-    let test = ValueTest { is: c.is, equals: c.equals.clone(), matches };
-    Some(KeyAtom { at: ValueAt { file, format, keys: vec![key] }, test, places: places.clone() })
 }

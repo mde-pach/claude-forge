@@ -18,8 +18,8 @@ managers:
       when:
         all:
           - facts: {js.yarn: berry}
-          - not: {key: nodeLinker, file: .yarnrc.yml, equals: node-modules}
-          - not: {key: nodeLinker, file: .yarnrc.yml, equals: pnpm}
+          - not: {key: nodeLinker, files: .yarnrc.yml, equals: node-modules}
+          - not: {key: nodeLinker, files: .yarnrc.yml, equals: pnpm}
       launch: [yarn, run, "{program}"]
 signals:
   js.pm:

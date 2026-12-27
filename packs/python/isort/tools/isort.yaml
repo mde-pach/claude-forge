@@ -56,5 +56,13 @@ operations:
 usage: {exit: [2], pattern: "^isort: error: "}
 errors: {stream: stderr, lines: '^ERROR: isort was told'}
 requires: [pypi:python >=3.0.0]
+config:
+  files:
+    - .isort.cfg
+    - {file: pyproject.toml, key: tool.isort}
+    - {file: setup.cfg, key: isort}
+    - {file: setup.cfg, key: "tool:isort"}
+    - {file: tox.ini, key: isort}
+    - {file: tox.ini, key: "tool:isort"}
 # on the agent's PATH where the project declares isort (06.101); Forge's pin stands in when its environment has none
 pin: {version: 9.0.2, linked: [isort]}

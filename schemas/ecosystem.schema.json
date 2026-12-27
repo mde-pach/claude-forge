@@ -170,7 +170,7 @@
       }
     },
     "Step": {
-      "oneOf": [
+      "anyOf": [
         {
           "type": "object",
           "properties": {
@@ -182,7 +182,7 @@
             "capture"
           ],
           "additionalProperties": false,
-          "description": "Each match's first group (else the whole match) is an item; an item with no match is dropped."
+          "description": "Each match is a value: its first group, else all of it."
         },
         {
           "type": "object",
@@ -205,7 +205,7 @@
             "replace"
           ],
           "additionalProperties": false,
-          "description": "Every match is replaced (`[pattern, text]`, where `$1` names a group)."
+          "description": "What matches the first is replaced by the second, where `${1}` is a group."
         },
         {
           "type": "object",
@@ -218,10 +218,49 @@
             "keep"
           ],
           "additionalProperties": false,
-          "description": "An item that does not match is invalid."
+          "description": "Only the values that match."
+        },
+        {
+          "$ref": "#/$defs/Part",
+          "description": "Only this part of it; of several, each is a value."
         }
       ],
-      "description": "One step an item goes through."
+      "description": "One step from a text to the values in it."
+    },
+    "Part": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "The line the part starts with; every such line starts one. Alone: that one line."
+        },
+        "through": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "It ends with this line, which can be the first one; or with the text."
+        },
+        "until": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "It ends before this line, or with the text."
+        },
+        "balance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "It ends with the line that closes what its first line opens: `()`."
+        }
+      },
+      "required": [
+        "from"
+      ],
+      "description": "A part of a text, in whole lines: from a line matching `from` to its end, else to the end of the text."
     },
     "Environment": {
       "type": "object",
@@ -635,7 +674,7 @@
         "within": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Block"
+              "$ref": "#/$defs/Part"
             },
             {
               "type": "null"
@@ -778,37 +817,6 @@
       ],
       "description": "How a manifest leaves a package to its project root, and where the root declares it (`foo.workspace = true`,\n`\"react\": \"catalog:\"`)."
     },
-    "Block": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "from": {
-          "type": "string"
-        },
-        "through": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "until": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "balance": {
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "from"
-      ],
-      "description": "A block of lines: from a line matching `from` to its end."
-    },
     "ManagerEnvironment": {
       "type": "object",
       "additionalProperties": false,
@@ -900,13 +908,40 @@
         "content": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Lines"
+              "$ref": "#/$defs/Content"
             },
             {
               "type": "null"
             }
           ],
-          "description": "Beside `files`: a line of a matching file matches."
+          "description": "Beside `files`: the text of a matching file holds it."
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Beside `files`: a matching file, read as its name says, has a value at one of these keys (`.`: the whole file)."
+        },
+        "equals": {
+          "description": "Beside `key`: the value.",
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
         },
         "on_disk": {
           "enum": [
@@ -914,41 +949,6 @@
             null
           ],
           "description": "Beside `files`: the file is on this machine, git-ignored or not (run time)."
-        },
-        "key": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A file parses and holds this key (dotted; `\"\"`: the file parses)."
-        },
-        "file": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Beside `key`: the file, read as its name says."
-        },
-        "is": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ValueKind"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Beside `key`: the kind of its value."
-        },
-        "equals": {
-          "description": "Beside `key`: its value."
-        },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Beside `key`: its text, an item of its list or a key of its table matches."
         },
         "dep": {
           "anyOf": [
@@ -981,7 +981,7 @@
               "type": "null"
             }
           ],
-          "description": "Beside `files`, `key`, `dep`, `installed` or `facts`: where they are looked for, in order (absent: the unit)."
+          "description": "Beside `files`, `dep`, `installed` or `facts`: where they are looked for, in order (absent: the unit)."
         },
         "facts": {
           "type": [
@@ -1024,7 +1024,7 @@
               "type": "null"
             }
           ],
-          "description": "The project configures one of the tools for the unit: in its directory or one above it (06.56; norm and\nsetup sites only)."
+          "description": "The project configures one of the tools for the unit: in its directory or one above it (06.56)."
         },
         "env": {
           "type": [
@@ -1058,16 +1058,19 @@
       "description": "A condition: a mapping of atoms and combinators, holding when each of its keys holds.",
       "minProperties": 1
     },
-    "Lines": {
+    "Content": {
       "anyOf": [
         {
           "type": "string"
         },
         {
           "$ref": "#/$defs/DataRef"
+        },
+        {
+          "$ref": "#/$defs/FirstLines"
         }
       ],
-      "description": "The lines a condition looks for: a regex, or the one a data entry holds."
+      "description": "What the text of a file holds: a regular expression read on the whole of it (`^` and `$` are the ends of a line), one\na data entry holds, or one looked for in the first lines."
     },
     "DataRef": {
       "type": "object",
@@ -1082,17 +1085,26 @@
       ],
       "description": "A value kept in a data file, `<data>.<key>`."
     },
-    "ValueKind": {
-      "type": "string",
-      "enum": [
-        "string",
-        "list",
-        "table",
-        "bool",
-        "number",
-        "null"
+    "FirstLines": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "first_lines": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "description": "How many lines are read."
+        },
+        "matches": {
+          "type": "string",
+          "description": "The expression."
+        }
+      },
+      "required": [
+        "first_lines",
+        "matches"
       ],
-      "description": "The kind of a value a `key` atom tests (`is`)."
+      "description": "An expression looked for in the first lines of a text."
     },
     "OneOrMany4": {
       "anyOf": [
@@ -1141,7 +1153,8 @@
       "enum": [
         "unit",
         "project",
-        "repository"
+        "repository",
+        "workspace"
       ],
       "description": "Where an atom is looked for (spec 03: `in`)."
     },

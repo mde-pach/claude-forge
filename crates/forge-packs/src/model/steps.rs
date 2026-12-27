@@ -8,8 +8,9 @@ use forge_core::lines::Traced;
 use forge_core::pattern::Replacement;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::Value;
 
-use crate::fields::refused_at;
+use crate::fields::{of_text, part, refused_at};
 use crate::model::values::Pattern;
 
 /// How a part of a text ends.
@@ -25,10 +26,10 @@ pub enum End {
     Balance(char, char),
 }
 
-/// A part of a text: from a line matching `from` to its end, else to the end of the text.
+/// A part of a text, in whole lines: from a line matching `from` to its end, else to the end of the text.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(try_from = "Block", into = "Block")]
-#[schemars(with = "Block", rename = "Block")]
+#[schemars(with = "Block", rename = "Part")]
 pub struct Part {
     /// Its first line.
     pub from: Pattern,
@@ -36,13 +37,17 @@ pub struct Part {
     pub end: End,
 }
 
-/// A block as written: `from`, then `through`, `until` or `balance`, one of them.
+/// A part of a text, in whole lines.
 #[derive(Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Block {
+    /// The line the part starts with; every such line starts one. Alone: that one line.
     from: Pattern,
+    /// It ends with this line, which can be the first one; or with the text.
     through: Option<Pattern>,
+    /// It ends before this line, or with the text.
     until: Option<Pattern>,
+    /// It ends with the line that closes what its first line opens: `()`.
     balance: Option<String>,
 }
 
@@ -57,7 +62,8 @@ impl TryFrom<Block> for Part {
                 &[open, close] => End::Balance(open, close),
                 _ => return Err(format!("balance is an opening and a closing character, not {pair:?}")),
             },
-            _ => return Err("a block ends by through, until or balance, one of them".to_owned()),
+            (None, None, None) => End::Line,
+            _ => return Err("a part ends by through, until or balance, one of them".to_owned()),
         };
         Ok(Part { from: b.from, end })
     }
@@ -125,25 +131,57 @@ fn count(l: &str, c: char) -> i64 {
     i64::try_from(l.matches(c).count()).unwrap_or(i64::MAX)
 }
 
-/// One step an item goes through.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+/// One step from a text to the values in it.
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "lowercase", deny_unknown_fields)]
 pub enum Step {
-    /// Each match's first group (else the whole match) is an item; an item with no match is dropped.
+    /// Each match is a value: its first group, else all of it.
     Capture(Pattern),
-    /// Every match is replaced (`[pattern, text]`, where `$1` names a group).
-    #[serde(deserialize_with = "replacement")]
+    /// What matches the first is replaced by the second, where `${1}` is a group.
     #[schemars(with = "(Pattern, String)")]
     Replace(Replacement),
-    /// An item that does not match is invalid.
+    /// Only the values that match.
     Keep(Pattern),
-    /// Each such part of an item is one; no steps written today say it, `names` does by its `within`.
-    #[serde(skip)]
+    /// Only this part of it; of several, each is a value.
+    #[serde(untagged)]
     Part(Part),
 }
 
+/// A step told by its own key; a part is told by its `from`.
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Named {
+    #[serde(deserialize_with = "of_text")]
+    Capture(Pattern),
+    #[serde(deserialize_with = "replacement")]
+    Replace(Replacement),
+    #[serde(deserialize_with = "of_text")]
+    Keep(Pattern),
+}
+
+// each form is read with its own error, which an untagged one would lose
+impl<'de> Deserialize<'de> for Step {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Step, D::Error> {
+        let written = Value::deserialize(d)?;
+        let read = if written.get("from").is_some() {
+            part(&written, "").map(Step::Part)
+        } else {
+            part(&written, "").map(|named| match named {
+                Named::Capture(re) => Step::Capture(re),
+                Named::Replace(replacement) => Step::Replace(replacement),
+                Named::Keep(re) => Step::Keep(re),
+            })
+        };
+        read.map_err(serde::de::Error::custom)
+    }
+}
+
+/// An expression of a step.
+#[derive(Deserialize)]
+struct Text(#[serde(deserialize_with = "of_text")] Pattern);
+
 fn replacement<'de, D: Deserializer<'de>>(d: D) -> Result<Replacement, D::Error> {
-    let (pattern, with) = <(Pattern, String)>::deserialize(d)?;
+    let (Text(pattern), with) = <(Text, String)>::deserialize(d)?;
     Replacement::new(pattern, with).map_err(|e| serde::de::Error::custom(refused_at("/1", e)))
 }
 

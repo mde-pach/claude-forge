@@ -2,7 +2,9 @@ description: Sqitch's deploy scripts
 part_of: [sql-migrations]
 config:
   # under core.top_dir, the root when sqitch.conf names none
-  - from: {first_existing: [{file: sqitch.conf, key: core, even_empty: true}, {exists: sqitch.plan}]}
+  - from: {files: sqitch.conf, key: core|.}
     values:
       top: {key: top_dir, path: repo, default: ""}
     patterns: ["{top}/deploy/**/*.sql"]
+  - from: sqitch.plan
+    patterns: ["deploy/**/*.sql"]

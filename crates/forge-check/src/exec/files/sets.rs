@@ -4,7 +4,7 @@ use forge_core::glob::Polarity;
 use forge_core::relpath::{dir_of, upward};
 use forge_packs::model::ecosystem::EcosystemIndex;
 use forge_packs::model::file_set::{Change, FileSet, Ignore, Ignored};
-use forge_packs::model::values::{DataFormat, FilePattern, FilePatterns};
+use forge_packs::model::values::{FilePattern, FilePatterns, LiteralPath};
 
 use super::Tree;
 
@@ -131,8 +131,10 @@ impl<'t, 'a> Set<'t, 'a> {
     /// The directory of the nearest file the set asks for above `path`; `None`: there is none, or it is not one meant.
     pub(super) fn nearest(&self, path: &str) -> Option<String> {
         let (nearest, tree) = (self.of.nearest.as_ref()?, self.tree);
-        let (dir, _, file) = upward(dir_of(path), &[nearest.file.as_str()]).find(|(_, _, f)| tree.exists(f))?;
-        let read = |format: DataFormat| format.parse(&tree.now(&file)?).ok();
-        nearest.passes(nearest.format.and_then(read).as_ref()).then(|| dir.to_owned())
+        let names: Vec<&str> = nearest.files.iter().map(LiteralPath::as_str).collect();
+        let (dir, _, file) = upward(dir_of(path), &names).find(|(_, _, f)| tree.exists(f))?;
+        let text = tree.now(&file);
+        let format = || tree.exec.catalog.engine().format_of(&file).ok();
+        nearest.passes(text.as_deref(), &|| format()?.parse(text.as_deref()?).ok()).then(|| dir.to_owned())
     }
 }

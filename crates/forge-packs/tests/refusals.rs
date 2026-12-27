@@ -246,12 +246,10 @@ fn s02_55_bad_regexes_and_ranges_are_refused() {
 #[test]
 fn s02_55_a_bad_regex_in_a_role_is_reported_at_its_field() {
     let p = Load::new();
-    let each = json!({"files": ["*.toml"], "values": {"dirs": {"steps": [{"keep": "MARK("}]}}, "patterns": ["src/**"]});
-    p.pack(
-        &Pack::new("acme")
-            .role("notes", json!({"description": "Notes.", "files": ["notes/**"], "config": [{"each": each}]})),
-    );
-    let issue = p.assert_refused_at(".forge/packs/acme/roles/notes.yaml", "/config/0/each/values/dirs/steps/0/keep");
+    let part =
+        json!({"from": "acme.toml", "values": {"dirs": {"steps": [{"keep": "MARK("}]}}, "patterns": ["{dirs}/**"]});
+    p.pack(&Pack::new("acme").role("notes", json!({"description": "Notes.", "files": ["notes/**"], "config": [part]})));
+    let issue = p.assert_refused_at(".forge/packs/acme/roles/notes.yaml", "/config/0/values/dirs/steps/0/keep");
     let message = issue["message"].as_str().unwrap_or_default();
     assert!(message.contains("the regular expression \"MARK(\" does not compile"), "{message}");
 }
@@ -361,11 +359,11 @@ fn s03_8_a_fact_atom_names_a_value_the_fact_can_take() {
 
 #[rstest]
 #[case::content(json!({"content": "x"}), "/when/content", "content is written beside files")]
-#[case::on_disk(json!({"key": "a", "file": "a.json", "on_disk": true}), "/when/on_disk", "beside files")]
+#[case::on_disk(json!({"facts": {"acme.kind": "a"}, "on_disk": true}), "/when/on_disk", "beside files")]
 #[case::equals(json!({"files": ["a"], "equals": 1}), "/when/equals", "equals is written beside key")]
-#[case::nothing_to_look_for(json!({"packs": ["python"], "in": "project"}), "/when/in", "files, key, dep, installed and facts")]
+#[case::nothing_to_look_for(json!({"packs": ["python"], "in": "project"}), "/when/in", "files, dep, installed and facts")]
 #[case::two_to_look_for(json!({"files": ["a"], "dep": "npm:x", "in": "project"}), "/when/in", "one of files")]
-#[case::no_file(json!({"key": "a"}), "/when/key", "name it beside")]
+#[case::no_file(json!({"key": "a"}), "/when/key", "key is written beside files")]
 #[case::anchored(json!({"files": ["b", "/a"]}), "/when/files/1", "in: repository")]
 #[case::no_role(json!({"files": ["@acme-nothing"]}), "/when/files/0", "no role acme-nothing is loaded")]
 fn s03_38_what_says_more_of_a_key_stands_beside_it(#[case] when: Value, #[case] at: &str, #[case] says: &str) {
@@ -454,7 +452,7 @@ fn s03_59_a_dependency_source_reads_files_of_one_format(#[case] files: Value, #[
 #[case::code_and_words(json!({"key": "deps", "read_by": "pnpm-lock", "lines": "^(?P<name>.+)$"}), "/lines", "beside it")]
 #[case::a_group_of_another_thing(json!({"lines": "^(?P<name>.+) (?P<extra>.+)$"}), "/lines", "the group extra")]
 #[case::no_name(json!({"lines": "^x (?P<version>.+)$"}), "/lines", "nothing names the package")]
-#[case::nothing_in_a_list(json!([]), "", "none of the accepted forms")]
+#[case::nothing_in_a_list(json!([]), "", "less than 1 item")]
 #[case::a_key_no_wildcard_gives(
     json!({"key": "deps.left", "fields": {"name": "{key}", "version": "."}}), "/fields", "no wildcard"
 )]
@@ -598,13 +596,12 @@ fn s03_45_part_of_names_a_known_role_without_cycles() {
             .role("two", role(json!({"files": ["b/**"], "part_of": ["one"]}))),
     );
 }
-/// A source is a file or a path that exists, read by its keys only in a format its name has (03.59).
+/// A source is a file, read by its keys only in a format its name has (03.59).
 #[rstest]
-#[case::no_format(json!({"file": "acme.conf", "key": "dirs"}), "/config/0/from", "acme.conf has no format")]
-#[case::a_later_one(json!({"first_existing": ["a.json", {"file": "acme.conf", "key": "dirs"}]}), "/config/0/from/first_existing/1", "acme.conf has no format")]
-#[case::a_file_and_a_path(json!({"file": "a.json", "exists": "b"}), "/config/0/from", "one of `file` and `exists`")]
-#[case::neither(json!({"key": "dirs"}), "/config/0/from", "one of `file` and `exists`")]
-#[case::a_format(json!({"file": "a.json", "format": "json"}), "/config/0/from/format", "format is not a field")]
+#[case::no_format(json!({"files": "acme.conf", "key": "dirs"}), "/config/0/from", "acme.conf has no format")]
+#[case::a_later_one(json!({"first": ["a.json", {"files": "acme.conf", "key": "dirs"}]}), "/config/0/from/first/1", "acme.conf has no format")]
+#[case::no_file(json!({"key": "dirs"}), "/config/0/from", "files")]
+#[case::a_format(json!({"files": "a.json", "format": "json"}), "/config/0/from/format", "format is not a field")]
 #[case::a_list(json!(["a.json", "b.json"]), "/config/0/from", "")]
 fn s03_46_what_a_role_reads(#[case] from: Value, #[case] at: &str, #[case] says: &str) {
     let p = Load::new();
@@ -629,10 +626,6 @@ fn s03_44_b_a_placeholder_no_value_gives_is_refused() {
     let pattern = config(json!({"from": from, "values": values, "patterns": ["{folder}/**"]}));
     let said = pattern.assert_refused_at(file, "/config/0/patterns/0");
     assert!(said["message"].as_str().is_some_and(|m| m.contains("{folder}")), "{said}");
-    config(json!({"from": from, "values": values, "patterns": ["{dir}/**"], "needs": ["folder"]}))
-        .assert_refused_at(file, "/config/0/needs/0");
-    config(json!({"from": from, "values": {"dir": {"key": "dir", "note": "{file}: no"}}, "patterns": ["{dir}/**"]}))
-        .assert_refused_at(file, "/config/0/values/dir/note");
 
     in_file(".forge/packs/t/ecosystem.yaml", "/managers/none/environment/launch/2").refuses(&Pack::new("t").ecosystem(
         json!({
@@ -1718,7 +1711,6 @@ fn s04_36_unless_key_reads_a_table() {
 
 #[rstest]
 #[case::two_ends(json!({"from": "a", "through": "b", "until": "c"}), "one of them")]
-#[case::no_end(json!({"from": "a"}), "one of them")]
 #[case::balance(json!({"from": "a", "balance": "(x)"}), "(x)")]
 fn s04_57_a_block(#[case] block: Value, #[case] says: &str) {
     let immutable = json!({"immutable": {"files": ["a"], "compare": {"blocks": [block]}}, "says": "x"});

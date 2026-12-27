@@ -88,8 +88,7 @@ impl EffectiveRole {
 
     /// Whether the repository path `path`, in the unit at `unit` (the deepest holding it, 03.62), is one of its files.
     pub fn matches(&self, vendored: &Vendored, unit: &str, path: &str) -> bool {
-        let hits = |p: &PathPattern| vendored.hits(p.by, &p.glob, unit, path);
-        list_matches(&self.patterns, |r| r.pattern.polarity, |r| hits(&r.pattern))
+        list_matches(&self.patterns, |r| r.pattern.polarity, |r| vendored.takes(&r.pattern, unit, path))
     }
 
     /// Its patterns alone.
@@ -132,10 +131,8 @@ impl Roles {
             let mut notes = Vec::new();
             let patterns = match config.roles.get(&role.name) {
                 Some(RoleChange::Set(globs)) => project(globs),
-                _ => from_config(role, files, &mut notes).map_or_else(
-                    || given(&role.files, &PatternSource::Default),
-                    |read| read.into_iter().map(|(entry, source)| pattern(entry, source)).collect(),
-                ),
+                _ => from_config(role, (files, catalog.engine()), &mut notes)
+                    .unwrap_or_else(|| given(&role.files, &PatternSource::Default)),
             };
             own.insert(&role.name, (patterns, notes));
         }
@@ -174,7 +171,7 @@ fn given(globs: &Globs, source: &PatternSource) -> Vec<RolePattern> {
 /// repository paths (03.62).
 fn pattern(GlobEntry { polarity, glob }: GlobEntry, source: PatternSource) -> RolePattern {
     let by = if source == PatternSource::Default { By::Unit } else { By::Repository };
-    RolePattern { pattern: PathPattern { polarity, by, glob }, source }
+    RolePattern { pattern: PathPattern::new(polarity, by, glob), source }
 }
 
 /// A role's own patterns and notes, then those of each role part of it (by name), recursively. `part_of` is acyclic

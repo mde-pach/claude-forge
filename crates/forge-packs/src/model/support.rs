@@ -283,13 +283,8 @@ pub struct Usage {
     pub exit: Vec<i32>,
     /// What it says then, looked for in its whole output, standard output first: `^` and `$` are the ends of a line, `\A`
     /// the start of the output.
-    #[serde(deserialize_with = "of_text")]
+    #[serde(deserialize_with = "crate::fields::of_text")]
     pub pattern: Pattern,
-}
-
-/// A pattern read on a whole text ([`Pattern::of_text`]).
-fn of_text<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Pattern, D::Error> {
-    Pattern::of_text(&String::deserialize(d)?).map_err(serde::de::Error::custom)
 }
 
 /// One of a process's output streams.

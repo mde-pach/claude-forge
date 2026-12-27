@@ -1,6 +1,6 @@
 description: "the charts chart-testing versions: ct.yaml's chart-dirs (default charts/), unless check-version-increment is false"
 config:
-  - from: {first_existing: [ct.yaml, ct.yml]}
+  - from: {first: [ct.yaml, ct.yml]}
     values:
       dirs: {key: chart-dirs, path: repo, default: [charts]}
       # check-version-increment: false leaves the part out (an item `keep` refuses fails it)

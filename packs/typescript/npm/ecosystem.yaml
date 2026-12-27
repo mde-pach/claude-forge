@@ -21,7 +21,7 @@ managers:
       # bin-links=false in .npmrc: npm links no node_modules/.bin (docs.npmjs.com/cli/v11/using-npm/config);
       # the project's tools then run through npm, which never installs with --no
       # (docs.npmjs.com/cli/v11/commands/npm-exec)
-      when: {key: bin-links, file: .npmrc, equals: "false"}
+      when: {key: bin-links, files: .npmrc, equals: "false"}
       launch: [npm, exec, --no, --, "{program}"]
 signals:
   js.pm:

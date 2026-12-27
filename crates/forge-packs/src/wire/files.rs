@@ -5,10 +5,10 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::model::file_set::{Attribute, Content, Matching};
+use crate::model::file_test::KeyTest;
 use crate::model::files::{Placement, Report};
 use crate::model::items::{BaseRef, Phase};
 use crate::model::steps::Part;
-use crate::model::value_at::KeyTest;
 use crate::model::values::{LiteralPath, Pattern, True};
 
 /// A `files` enforcement as written: the four forms as fields, exactly one given.

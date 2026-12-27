@@ -42,4 +42,5 @@ operations:
 usage: {exit: [2], pattern: "^flake8: error: "}
 errors: {stream: stderr, lines: '^flake8: error: '}
 requires: [pypi:python >=3.0.0]
+config: {files: [.flake8, {file: setup.cfg, key: flake8}, {file: tox.ini, key: flake8}]}
 pin: {version: 7.5.0, linked: [flake8]}

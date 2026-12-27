@@ -1,7 +1,7 @@
 //! The [`Catalog`]: every loaded pack and item, validated and resolved, by id. A value: no global cache; the
 //! caller keeps it for as long as a command runs.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use serde_json::Value;
@@ -33,6 +33,7 @@ pub struct Catalog {
     pub(crate) data: BTreeMap<DataName, BTreeMap<String, Value>>,
     pub(crate) engine: crate::model::data::EngineData,
     pub(crate) code: BTreeMap<(CodeKind, CodeName), CodeEntry>,
+    pub(crate) configured: BTreeSet<ToolId>,
     pub(crate) warnings: Issues,
 }
 
@@ -134,6 +135,11 @@ impl Catalog {
     /// The value of an entry the loader found.
     pub fn entry(&self, entry: &DataEntry) -> &Value {
         &self.data[entry.data()][entry.key()]
+    }
+
+    /// The tools a condition asks the project's configuration of (06.56).
+    pub fn configured(&self) -> &BTreeSet<ToolId> {
+        &self.configured
     }
 
     /// The engine data, each name in its type (03.56).

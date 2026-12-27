@@ -15,8 +15,9 @@ use forge_project::model::{
 use forge_project::packs::Origin;
 use forge_project::packs::ids::Decidable;
 use forge_project::packs::model::condition::Atom;
+use forge_project::packs::model::file_test::FileTest;
 use forge_project::packs::model::items::Level;
-use forge_project::packs::model::values::{LiteralPath, Pattern};
+use forge_project::packs::model::values::LiteralPath;
 use forge_tools::audit::AuditStatus;
 
 use super::{
@@ -79,17 +80,15 @@ pub(crate) fn atom_text(atom: &Atom) -> String {
     fn list<T: std::fmt::Display>(items: impl IntoIterator<Item = T>) -> String {
         format!("[{}]", items.into_iter().map(|i| i.to_string()).collect::<Vec<_>>().join(", "))
     }
-    fn lines(content: Option<&Pattern>) -> String {
-        content.map(|c| format!(" /{c}/")).unwrap_or_default()
+    fn held(test: &FileTest) -> String {
+        let content = test.content.iter().map(|c| format!(" {c}/"));
+        let key = test.key.iter().flat_map(|k| &k.keys).map(|key| format!(" {key}"));
+        content.chain(key).collect()
     }
     let arg = match atom {
-        Atom::Files { files, content, .. } => format!("{}{}", list(files.patterns()), lines(content.as_ref())),
-        Atom::LocalFiles { files, content, .. } => {
-            format!("{}{}", list(files.iter().map(LiteralPath::as_str)), lines(content.as_ref()))
-        }
-        Atom::Key(k) => {
-            let keys = k.at.keys.iter().map(ToString::to_string).filter(|key| !key.is_empty());
-            std::iter::once(k.at.file.as_str().to_owned()).chain(keys).collect::<Vec<_>>().join(" ")
+        Atom::Files { files, holds, .. } => format!("{}{}", list(files.patterns()), held(holds)),
+        Atom::LocalFiles { files, holds, .. } => {
+            format!("{}{}", list(files.iter().map(LiteralPath::as_str)), held(holds))
         }
         Atom::Dep { packages, .. } => packages.iter().map(|on| on.package.to_string()).collect::<Vec<_>>().join(" | "),
         Atom::Fact { fact, values, .. } => format!("{fact} = {}", values.join(" | ")),

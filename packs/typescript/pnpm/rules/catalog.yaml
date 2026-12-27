@@ -2,7 +2,7 @@ description: "A dependency added or changed in a package.json whose name is in t
 scope: {files: ["**/package.json"]}
 severity: advice
 # in strict mode pnpm enforces the catalog itself
-when: {not: {key: catalogMode, file: pnpm-workspace.yaml, equals: strict, in: [unit, project]}}
+when: {not: {key: catalogMode, files: pnpm-workspace.yaml, equals: strict, in: [unit, project]}}
 enforce:
   # a dependency whose name pnpm-workspace.yaml's catalog has, added or changed without catalog:
   - settings: ["**/package.json"]

@@ -10,6 +10,7 @@ pub(crate) mod capability;
 pub(crate) mod catalogue;
 pub(crate) mod condition;
 pub(crate) mod ecosystem;
+pub(crate) mod file_test;
 pub(crate) mod files;
 pub(crate) mod pack;
 pub(crate) mod policy;
@@ -61,28 +62,12 @@ impl Kind {
 /// - An undefined field is one error per field, at the field itself (02.49): jsonschema reports it at the object
 ///   holding it.
 /// - A failed choice (`anyOf`/`oneOf`: an untagged or tagged enum) says nothing of why each branch failed: it is
-///   replaced by the deepest errors of its branches, which name the field actually wrong, or by the only one.
+///   replaced by the errors of the branch it was meant for ([`choice`]).
 /// - An optional field's schema allows `null` too: "is not of type null" beside another error at the same place
 ///   says nothing, and is dropped.
 pub(crate) fn schema_errors(validator: &jsonschema::Validator, value: &Value) -> Vec<(String, String)> {
     let mut out = Vec::new();
-    for e in validator.iter_errors(value) {
-        let at = e.instance_path().as_str();
-        let (ValidationErrorKind::AnyOf { context } | ValidationErrorKind::OneOfNotValid { context }) = e.kind() else {
-            leaves(&e, &mut out);
-            continue;
-        };
-        let mut inside = Vec::new();
-        context.iter().flatten().for_each(|e| leaves(e, &mut inside));
-        inside.retain(|e| !e.null);
-        let depth = |p: &str| p.matches('/').count();
-        let deepest = inside.iter().map(|e| depth(&e.at)).max().unwrap_or(0);
-        if deepest <= depth(at) && inside.len() != 1 {
-            out.push(Leaf { at: at.to_owned(), message: "matches none of the accepted forms".into(), null: false });
-        } else {
-            out.extend(inside.into_iter().filter(|e| depth(&e.at) == deepest));
-        }
-    }
+    validator.iter_errors(value).for_each(|e| leaves(&e, &mut out));
     let alone = |at: &str| out.iter().filter(|e| e.at == at).count() == 1;
     out.iter().filter(|e| !e.null || alone(&e.at)).map(|e| (e.at.clone(), e.message.clone())).collect()
 }
@@ -93,6 +78,46 @@ struct Leaf {
     message: String,
     /// It only says the value is not `null`.
     null: bool,
+    /// It is a field the form does not have.
+    undefined: bool,
+}
+
+impl Leaf {
+    fn of(at: &str, message: String) -> Leaf {
+        Leaf { at: at.to_owned(), message, null: false, undefined: false }
+    }
+}
+
+/// The errors to report of a failed choice at `at`: those of the branches the value is nearest to, by its form and then
+/// by its fields; of several such branches, their deepest, which name the field actually wrong.
+fn choice(at: &str, branches: &[Vec<ValidationError<'_>>]) -> Vec<Leaf> {
+    let depth = |p: &str| p.matches('/').count();
+    let other_form = |e: &ValidationError<'_>| {
+        e.instance_path().as_str() == at && matches!(e.kind(), ValidationErrorKind::Type { .. })
+    };
+    // how far a branch is: of another form altogether, then by the fields it lacks or does not have
+    let far = |errors: &[ValidationError<'_>], inside: &[Leaf]| {
+        let fields = inside.iter().filter(|e| e.undefined && depth(&e.at) == depth(at) + 1 || e.at == at);
+        (errors.iter().any(other_form), fields.count())
+    };
+    let read = |errors: &Vec<ValidationError<'_>>| {
+        let mut inside = Vec::new();
+        errors.iter().for_each(|e| leaves(e, &mut inside));
+        (far(errors, &inside), inside)
+    };
+    let mut read: Vec<_> = branches.iter().map(read).filter(|(_, inside)| !inside.iter().all(|e| e.null)).collect();
+    let nearest = read.iter().map(|(far, _)| *far).min();
+    read.retain(|(far, _)| Some(*far) == nearest);
+    if let [(_, only)] = &mut read[..] {
+        return std::mem::take(only);
+    }
+    let mut inside: Vec<Leaf> = read.into_iter().flat_map(|(_, inside)| inside).collect();
+    let deepest = inside.iter().map(|e| depth(&e.at)).max().unwrap_or(0);
+    if deepest <= depth(at) {
+        return vec![Leaf::of(at, "matches none of the accepted forms".into())];
+    }
+    inside.retain(|e| depth(&e.at) == deepest);
+    inside
 }
 
 /// An error as the leaves to report: a choice's by its branches' leaves, an undefined field's per field.
@@ -100,17 +125,17 @@ fn leaves(e: &ValidationError<'_>, out: &mut Vec<Leaf>) {
     let at = e.instance_path().as_str();
     match e.kind() {
         ValidationErrorKind::AdditionalProperties { unexpected }
-        | ValidationErrorKind::UnevaluatedProperties { unexpected } => out.extend(unexpected.iter().map(|key| Leaf {
-            at: crate::issues::ptr(at, key),
-            message: undefined_field(key),
-            null: false,
-        })),
+        | ValidationErrorKind::UnevaluatedProperties { unexpected } => out.extend(
+            unexpected
+                .iter()
+                .map(|key| Leaf { undefined: true, ..Leaf::of(&crate::issues::ptr(at, key), undefined_field(key)) }),
+        ),
         ValidationErrorKind::AnyOf { context } | ValidationErrorKind::OneOfNotValid { context } => {
-            context.iter().flatten().for_each(|e| leaves(e, out));
+            out.extend(choice(at, context));
         }
         kind => {
             let null = matches!(kind, ValidationErrorKind::Type { kind: TypeKind::Single(JsonType::Null) });
-            out.push(Leaf { at: at.to_owned(), message: e.to_string(), null });
+            out.push(Leaf { null, ..Leaf::of(at, e.to_string()) });
         }
     }
 }

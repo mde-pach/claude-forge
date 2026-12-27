@@ -3,13 +3,12 @@ files: ["**/test_*.py", "**/*_test.py", "**/conftest.py"]
 config:
   # pytest's options, from its first config file: testpaths x python_files
   - from:
-      first_existing:
-        - {file: pytest.ini, key: pytest, even_empty: true}
-        - {file: pyproject.toml, key: tool.pytest.ini_options|tool.pytest}
-        - {file: tox.ini, key: pytest}
-        - {file: setup.cfg, key: "tool:pytest"}
+      first:
+        - {files: pytest.ini, key: pytest|.}
+        - {files: pyproject.toml, key: tool.pytest.ini_options|tool.pytest}
+        - {files: tox.ini, key: pytest}
+        - {files: setup.cfg, key: "tool:pytest"}
     values:
       dirs: {key: testpaths, steps: [{capture: '\S+'}], path: repo, default: [""]}
       names: {key: python_files, steps: [{capture: '\S+'}], default: ["test_*.py", "*_test.py"]}
-    needs: [dirs, names]
     patterns: ["{dirs}/**/{names}", "**/conftest.py"]

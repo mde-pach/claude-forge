@@ -72,6 +72,11 @@ pub mod packs {
             };
         }
 
+        /// What is asked of a file.
+        pub mod file_test {
+            pub use forge_packs::model::file_test::FileTest;
+        }
+
         /// Rules, policies, setups, catalogues and their parts.
         pub mod items {
             pub use forge_packs::model::items::{

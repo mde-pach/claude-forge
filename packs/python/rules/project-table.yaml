@@ -5,8 +5,8 @@ when:
   not:
     all:
       - key: tool.uv.workspace
-        file: pyproject.toml
-      - not: {key: project, file: pyproject.toml}
+        files: pyproject.toml
+      - not: {key: project, files: pyproject.toml}
 scope: {files: [pyproject.toml]}
 enforce:
   - settings: [pyproject.toml]

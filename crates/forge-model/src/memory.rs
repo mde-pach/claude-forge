@@ -1,5 +1,5 @@
 //! What Forge observed of the repository's files, kept between commands (03.64, 03.65): each file's identity and
-//! hash, the answers its text gave (the first line a pattern matches), and the files' roles. An answer stands while
+//! hash, the answers its text gave (the first line a content test finds), and the files' roles. An answer stands while
 //! the file's identity is the one it was observed under; a file whose identity changed is read again, and its
 //! answers stand still when its bytes did not change.
 //!
@@ -22,7 +22,7 @@ use crate::ports::ReadFile;
 /// have been modified again without its modification time changing (git's "racily clean" entries).
 const RACY_NS: u64 = 2_000_000_000;
 
-/// The answer of a pattern over a file's text: the first matching line (from 1), none, or a file that could not be
+/// The answer of a content test over a file's text: the first matching line (from 1), none, or a file that could not be
 /// read (missing, or larger than the content limit).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

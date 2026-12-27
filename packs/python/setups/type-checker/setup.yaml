@@ -14,7 +14,7 @@ when:
       - files: [pyrightconfig.json]
         in: [unit, project]
       - key: tool.pyright
-        file: pyproject.toml
+        files: pyproject.toml
 adds_to: {pypi: dev}
 actions:
   - add: ty

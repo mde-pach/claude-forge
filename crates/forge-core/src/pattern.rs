@@ -23,6 +23,9 @@ pub type Match<'t> = fancy_regex::Match<'t>;
 /// What a text starts with that is a regular expression where a plain text could stand.
 pub const RE: &str = "re:";
 
+/// What makes `^` and `$` the ends of a line, whichever way it ends.
+const TEXT: &str = "(?mR)";
+
 /// A text that is not a regular expression.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("the regular expression {pattern:?} does not compile: {reason}")]
@@ -69,7 +72,9 @@ impl Pattern {
     /// Compiles `source` for a whole text: its `^` and `$` are the ends of a line, its `\A` and `\z` those of the text.
     #[expect(clippy::disallowed_methods, reason = "the one place an expression compiles")]
     pub fn of_text(source: &str) -> Result<Pattern, PatternError> {
-        Pattern::new(&format!("(?m){source}"))
+        let source = source.strip_prefix(TEXT).unwrap_or(source);
+        // the error is of the text as it is written, its positions too
+        Pattern::new(&format!("{TEXT}{source}")).map_err(|e| Pattern::new(source).err().unwrap_or(e))
     }
 
     /// The expression of a text that says it is one (`re:^warn_`); `None` for any other text.
@@ -165,7 +170,7 @@ fn compile(source: &str) -> Result<Regex, fancy_regex::Error> {
 }
 
 /// Whether the syntax of `source` says it compiles: it holds only what both engines read alike (no look-around,
-/// backreference, Unicode class, escape of another letter, flag but `i`, `m`, `s` and `x`, or class with more than
+/// backreference, Unicode class, escape of another letter, flag but `i`, `m`, `s`, `x` and `R`, or class with more than
 /// characters, ranges and escapes), and counts too small to make it too large.
 fn is_plain(source: &str) -> bool {
     let mut rest = source;
@@ -189,7 +194,7 @@ fn is_plain(source: &str) -> bool {
             }
             '&' | '~' | '-' if class => !rest.starts_with(c),
             '(' if !class && rest.starts_with('?') => {
-                let after = rest[1..].trim_start_matches(['i', 'm', 's', 'x']);
+                let after = rest[1..].trim_start_matches(['i', 'm', 's', 'x', 'R']);
                 after.starts_with([':', ')']) || rest.starts_with("?P<") || rest.starts_with("?<")
             }
             '{' if !class => {
@@ -280,9 +285,10 @@ impl PartialEq for Pattern {
 
 impl Eq for Pattern {}
 
+/// As it is written, without what [`Pattern::of_text`] adds.
 impl fmt::Display for Pattern {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
+        f.write_str(self.as_str().strip_prefix(TEXT).unwrap_or(self.as_str()))
     }
 }
 
