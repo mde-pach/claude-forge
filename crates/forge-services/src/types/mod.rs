@@ -109,8 +109,6 @@ pub enum Request {
 pub enum Failure {
     /// The request could not be read (06.127).
     Unreadable,
-    /// The language's server is still loading the project (06.132).
-    Loading,
     /// The language's server failed or did not start.
     Failed,
     /// The service is not configured for the language.

@@ -280,9 +280,6 @@ pub struct FileDiagnostics {
 /// A server failure, said as a note by the type service.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ServerError {
-    /// The server is still loading the project (06.132).
-    #[error("still loading")]
-    Loading,
     /// The server failed.
     #[error("{0}")]
     Failed(String),

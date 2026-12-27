@@ -1253,8 +1253,8 @@ is refused at load (06.38).
 | `stop` | | answered once the servers have exited |
 | `relay` | `language` (a language of an MCP server, 06.133), `config`: the configuration of its server, as the client's starter prepared it (06.133) | nothing; then the connection carries `Content-Length` framed LSP messages both ways (06.133) |
 
-Every request may name its `unit` (06.124; absent: the root). An answer that fails has `error` (for the person) and `failure`, its kind: `unreadable` (06.127), `loading`
-(06.132), `failed` (the language's server failed or did not start), `unknown-language` (the service is not configured
+Every request may name its `unit` (06.124; absent: the root). An answer that fails has `error` (for the person) and `failure`, its kind: `unreadable` (06.127),
+`failed` (the language's server failed or did not start), `unknown-language` (the service is not configured
 for it), `not-loaded` (no starter handed the service the unit, 06.124: the next starter loads it), `stopping`.
 
 ### `commands/<cmd>.yaml`
