@@ -10,9 +10,9 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::model::holes::holes;
 use crate::model::items::PatternMode;
 use crate::model::values::Pattern;
+use forge_core::holes;
 
 /// A `grep` enforcement.
 #[derive(Debug, Clone)]
@@ -117,12 +117,12 @@ pub struct Installs {
 
 holes! {
     /// What the message of an install holds.
-    CommandHole {
+    pub CommandHole {
         /// The command.
         Command,
     }
     /// What the message of an install that does not take the lock holds.
-    UnlockedHole {
+    pub UnlockedHole {
         /// The command.
         Command,
         /// The form of it that takes the lock.

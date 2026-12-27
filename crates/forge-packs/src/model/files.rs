@@ -15,11 +15,11 @@ use crate::ids::FactName;
 use crate::issues::RefusedEntry;
 use crate::model::condition::KeyTest;
 use crate::model::ecosystem::ManagerCommand;
-use crate::model::holes::holes;
 use crate::model::items::{BaseRef, Phase};
 use crate::model::values::{
     Anchor, DataFormat, FilePattern, FilePatterns, GlobEntry, Globs, LiteralPath, Pattern, True, Written,
 };
+use forge_core::holes;
 use forge_core::pattern::Replacement;
 
 /// A `files` enforcement.
@@ -98,14 +98,14 @@ pub type Says<H> = Template<Said<H>>;
 
 holes! {
     /// The message of a pair about one file (04.60).
-    PairFile {
+    pub PairFile {
         /// The file.
         File,
         /// The first group of the first `if` set's content.
         If,
     }
     /// The message of a pair about one group (04.60).
-    PairGroup {
+    pub PairGroup {
         /// The group's directory.
         Dir,
         /// The value a need's key has now.
@@ -114,7 +114,7 @@ holes! {
         If,
     }
     /// The message of a pair about the whole change (04.60).
-    PairOnce {
+    pub PairOnce {
         /// The first files, and how many more.
         Files,
         /// Every group's directory.
@@ -123,40 +123,40 @@ holes! {
         If,
     }
     /// The message about a file with no companion (04.59).
-    NoCompanion {
+    pub NoCompanion {
         /// The file.
         File,
     }
     /// The message about a companion without its line (04.59).
-    Unmatched {
+    pub Unmatched {
         /// The file.
         File,
         /// Its companion.
         Companion,
     }
     /// The path of a companion (04.59).
-    CompanionPath {
+    pub CompanionPath {
         /// The file.
         File,
         /// Its directory.
         Dir,
     }
     /// The message about an immutable file (04.61).
-    Changed {
+    pub Changed {
         /// The file.
         File,
         /// `modified` or `deleted`.
         What,
     }
     /// The message about a forbidden file (04.62).
-    Forbade {
+    pub Forbade {
         /// The file.
         File,
         /// The file it copies (`copy_of`).
         Original,
     }
     /// The message about the names a related file lacks (04.63).
-    Lacking {
+    pub Lacking {
         /// The file.
         File,
         /// Its directory.
@@ -169,7 +169,7 @@ holes! {
         Missing,
     }
     /// The message about a name of a file no related file mentions (04.63).
-    Unmentioned {
+    pub Unmentioned {
         /// The file.
         File,
         /// Its directory.
@@ -182,7 +182,7 @@ holes! {
         Name,
     }
     /// A path or a mention made of a file's own (04.63).
-    OwnPath {
+    pub OwnPath {
         /// The file.
         File,
         /// Its directory.
@@ -195,7 +195,7 @@ holes! {
         Module,
     }
     /// A path a `files_via` rule makes of a file's (04.129).
-    ViaPath {
+    pub ViaPath {
         /// The file.
         File,
         /// Its directory.
@@ -206,7 +206,7 @@ holes! {
         Stem,
     }
     /// The group a need is asked for (04.58).
-    OfGroup {
+    pub OfGroup {
         /// The group's directory.
         Dir,
     }
@@ -241,7 +241,7 @@ impl TryFrom<String> for NameGlob {
     type Error = String;
 
     fn try_from(text: String) -> Result<NameGlob, String> {
-        let entry = GlobEntry::parse(&text, Dialect::FILES).map_err(|e| e.to_string())?;
+        let entry = GlobEntry::parse(&text, Dialect::Files).map_err(|e| e.to_string())?;
         match entry.polarity {
             Polarity::Include => Ok(NameGlob(entry)),
             Polarity::Exclude => Err(format!("{text}: these globs exclude nothing (04.57)")),
@@ -293,7 +293,7 @@ impl TryFrom<String> for Via {
     fn try_from(text: String) -> Result<Via, String> {
         let path = Template::parse(&text).map_err(|e| e.to_string())?;
         if has_wildcard(&path.fill(|_| "".into())) {
-            GlobTemplate::parse(&text, Dialect::FILES).map(Via::Glob).map_err(|e| e.to_string())
+            GlobTemplate::parse(&text, Dialect::Files).map(Via::Glob).map_err(|e| e.to_string())
         } else {
             Ok(Via::Path(path))
         }
@@ -497,7 +497,7 @@ impl GroupFiles {
     pub(crate) fn parse(list: &[String]) -> Result<GroupFiles, RefusedEntry> {
         RefusedEntry::each(list, |text| {
             if let Written::Glob { polarity, anchor, glob } = Written::of(text) {
-                let template = GlobTemplate::parse(glob, Dialect::FILES).map_err(|e| e.to_string())?;
+                let template = GlobTemplate::parse(glob, Dialect::Files).map_err(|e| e.to_string())?;
                 if template.holes().next().is_some() {
                     return Ok(GroupPattern::InGroup { polarity, anchor, glob: template });
                 }

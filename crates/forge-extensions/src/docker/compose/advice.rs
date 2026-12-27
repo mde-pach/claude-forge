@@ -6,7 +6,7 @@
 //!
 //! The services `forge.yaml` names in the pack's `not-dependencies` setting do not count.
 
-use forge_sdk::action::{ActionResponse, Attribution, Candidate, Location, Nowhere};
+use forge_sdk::action::{ActionResponse, Attribution, Candidate, Location};
 
 use super::services::{DATA, Data, Settings, TestLanguage};
 use crate::support::{Answer, Call, ExtError, candidate};
@@ -55,7 +55,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
 fn at_first(call: &Call<'_>, message: String) -> Candidate {
     match call.files().first() {
         Some(f) => call.at_file(f, message),
-        None => candidate(Location::Nowhere(Nowhere::Nowhere), message, call.severity()),
+        None => candidate(Location::Nowhere, message, call.severity()),
     }
 }
 

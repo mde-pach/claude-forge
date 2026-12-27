@@ -64,7 +64,7 @@ impl PathPattern {
 
     /// The files named `name`, wherever they are; `None` when `name` is no glob.
     pub(crate) fn named(name: &str) -> Option<PathPattern> {
-        Glob::new(name, Dialect::NAMES).ok().map(PathPattern::of_name)
+        Glob::new(name, Dialect::Names).ok().map(PathPattern::of_name)
     }
 
     /// The pattern its text says; `None` when it is not one.
@@ -72,9 +72,9 @@ impl PathPattern {
         let (polarity, rest) = Polarity::read(text);
         let (by, glob) = rest.split_once(':')?;
         let (by, dialect) = match by {
-            "u" => (By::Unit, Dialect::FILES),
-            "r" => (By::Repository, Dialect::FILES),
-            "n" => (By::Name, Dialect::NAMES),
+            "u" => (By::Unit, Dialect::Files),
+            "r" => (By::Repository, Dialect::Files),
+            "n" => (By::Name, Dialect::Names),
             _ => return None,
         };
         Some(PathPattern { polarity, by, glob: Glob::new(glob, dialect).ok()? })

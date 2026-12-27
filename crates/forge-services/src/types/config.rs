@@ -104,7 +104,7 @@ fn patterns<S: Serializer>(globs: &Globs, s: S) -> Result<S::Ok, S::Error> {
 /// Repository file globs (spec 03's dialect, the roles') from their written patterns.
 fn file_globs<'de, D: Deserializer<'de>>(d: D) -> Result<Globs, D::Error> {
     let patterns = Vec::<String>::deserialize(d)?;
-    Globs::new(&patterns, Dialect::FILES).map_err(serde::de::Error::custom)
+    Globs::new(&patterns, Dialect::Files).map_err(serde::de::Error::custom)
 }
 
 /// What preparing a unit's service needs.

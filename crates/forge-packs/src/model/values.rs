@@ -89,7 +89,7 @@ impl FilePattern {
             Written::Glob { polarity, anchor, glob } => FilePattern::Glob {
                 polarity,
                 anchor,
-                glob: Glob::new(glob, Dialect::FILES).map_err(|e| e.to_string())?,
+                glob: Glob::new(glob, Dialect::Files).map_err(|e| e.to_string())?,
             },
         })
     }

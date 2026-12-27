@@ -41,8 +41,8 @@ impl FileTool {
     }
 }
 
-/// What a policy decides.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, strum::IntoStaticStr)]
+/// What a policy decides, the stronger first (04.90).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, JsonSchema, strum::IntoStaticStr)]
 #[serde(rename_all = "lowercase")]
 #[schemars(transform = crate::fields::words)]
 #[strum(serialize_all = "lowercase")]
@@ -179,7 +179,7 @@ fn path(s: &str) -> Result<Spec, GlobError> {
     } else {
         (PathStart::Root, s.strip_prefix('/').unwrap_or(s))
     };
-    Ok(Spec::Path(start, Glob::new(glob, Dialect::NAMES)?))
+    Ok(Spec::Path(start, Glob::new(glob, Dialect::Names)?))
 }
 
 impl PartialEq for PermissionRule {

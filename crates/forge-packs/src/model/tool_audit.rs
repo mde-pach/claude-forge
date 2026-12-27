@@ -7,16 +7,16 @@ use serde::Deserialize;
 
 use crate::ids::OpName;
 use crate::model::condition::{Condition, Plan};
-use crate::model::holes::holes;
+use forge_core::holes;
 
 holes! {
     /// What the name of the config file an audit writes names (`example_config`).
-    ExampleFileHole {
+    pub ExampleFileHole {
         /// A name no other file has.
         Unique,
     }
     /// What the text of that file names (`example_config`).
-    ExampleTextHole in program {
+    pub ExampleTextHole in program {
         /// The test's file.
         File,
     }

@@ -7,8 +7,8 @@ use forge_core::version::Version;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::model::holes::holes;
 use crate::model::values::DataFormat;
+use forge_core::holes;
 
 /// The manifest an installed package carries in its directory (`environment.package_manifest`): a file whose `name` and
 /// `version` keys are the package's.
@@ -118,12 +118,12 @@ impl TryFrom<String> for Variable {
 
 holes! {
     /// What the path of a file of the machine names.
-    MachineHole {
+    pub MachineHole {
         /// The user's configuration directory.
         ConfigDir,
     }
     /// What a word of an environment's `launch` names.
-    LaunchHole {
+    pub LaunchHole {
         /// The tool's program.
         Program,
     }

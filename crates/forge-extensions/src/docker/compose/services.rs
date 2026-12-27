@@ -9,9 +9,10 @@
 
 use std::collections::BTreeMap;
 
+use forge_core::holes;
 use forge_core::pattern::Pattern;
 use forge_core::relpath::name_of;
-use forge_core::template::{Hole, Template, one_of};
+use forge_core::template::Template;
 use forge_sdk::files::FileView;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -124,16 +125,10 @@ pub(super) struct TestLanguage {
     pub(super) service_pack: Template<ServicePack>,
 }
 
-/// What `service_pack` holds.
-#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
-#[strum(serialize_all = "snake_case")]
-pub(super) enum ServicePack {
-    Module,
-}
-
-impl Hole for ServicePack {
-    fn parse(name: &str) -> Result<ServicePack, String> {
-        one_of(name)
+holes! {
+    /// What `service_pack` holds.
+    pub(super) ServicePack {
+        Module,
     }
 }
 

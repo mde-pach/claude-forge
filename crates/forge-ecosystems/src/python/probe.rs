@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use forge_core::world::proc::Invocation;
 use forge_sdk::Ports;
-use forge_sdk::ecosystem::{ProbeInput, Probed};
+use forge_sdk::ecosystem::Probed;
 
 /// Prints the prefix (a virtual environment's: the folder holding `pyvenv.cfg` above the interpreter's), the
 /// version and the package directories, one per line.
@@ -27,9 +27,9 @@ for k in ("purelib", "platlib"):
 /// An interpreter answers in well under this; one that does not is none.
 const LIMIT: Duration = Duration::from_secs(10);
 
-/// The environment at `input.path`; `None` when it holds no interpreter that answers.
-pub(super) fn python_sysconfig(input: &ProbeInput<'_>, ports: &Ports<'_>) -> Option<Probed> {
-    let exe = interpreter(input.path)?;
+/// The environment at `path`; `None` when it holds no interpreter that answers.
+pub(super) fn python_sysconfig(path: &Path, ports: &Ports<'_>) -> Option<Probed> {
+    let exe = interpreter(path)?;
     let inv = Invocation::new(&exe).args(["-I", "-S", "-c", PY_PATHS]).timeout(LIMIT);
     let out = ports.proc.run(&inv).ok().filter(|o| o.status.success())?;
     let text = out.stdout_text();

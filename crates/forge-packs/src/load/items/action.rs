@@ -150,14 +150,14 @@ fn shell(written: &str, tools: Option<&[String]>, here: &Here<'_>, pointer: &str
 fn codes(a: &wr::Action, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Option<Vec<String>> {
     a.codes.as_ref().map(|codes| match codes {
         wr::FindingCodes::These(codes) => codes.clone(),
-        wr::FindingCodes::Data(d) => {
+        wr::FindingCodes::Data { data } => {
             let at = ptr(&ptr(pointer, "codes"), "data");
-            let listed = ctx.data_entry(&d.data, here.file, at.clone()).map(|entry| {
+            let listed = ctx.data_entry(data, here.file, at.clone()).map(|entry| {
                 let value = ctx.names.data.get(entry.data()).and_then(|all| all.get(entry.key()));
                 value.and_then(|v| Vec::<String>::deserialize(v).ok())
             });
             if listed == Some(None) {
-                ctx.issues.error(here.file, at, format!("{} is no list of codes", d.data));
+                ctx.issues.error(here.file, at, format!("{data} is no list of codes"));
             }
             listed.flatten().unwrap_or_default()
         }

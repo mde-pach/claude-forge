@@ -13,7 +13,8 @@ use serde::Deserialize;
 
 use super::services::{DATA, Data, Settings};
 use crate::support::{ExtError, Setup};
-use forge_core::template::{Hole, Template, one_of};
+use forge_core::holes;
+use forge_core::template::Template;
 
 /// The action's value.
 #[derive(Debug, Clone, Deserialize)]
@@ -44,33 +45,19 @@ struct Modules {
     skip: Vec<String>,
 }
 
-/// What the first package with the modules as extras holds.
-#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
-#[strum(serialize_all = "snake_case")]
-enum ExtrasHole {
-    /// `{package}`: the package.
-    Package,
-    /// `{modules}`: the modules, joined by `,`.
-    Modules,
-}
-
-impl Hole for ExtrasHole {
-    fn parse(name: &str) -> Result<ExtrasHole, String> {
-        one_of(name)
+holes! {
+    /// What the first package with the modules as extras holds.
+    ExtrasHole {
+        /// `{package}`: the package.
+        Package,
+        /// `{modules}`: the modules, joined by `,`.
+        Modules,
     }
-}
 
-/// What a module's own package holds.
-#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
-#[strum(serialize_all = "snake_case")]
-enum ModuleHole {
-    /// `{module}`: the module.
-    Module,
-}
-
-impl Hole for ModuleHole {
-    fn parse(name: &str) -> Result<ModuleHole, String> {
-        one_of(name)
+    /// What a module's own package holds.
+    ModuleHole {
+        /// `{module}`: the module.
+        Module,
     }
 }
 

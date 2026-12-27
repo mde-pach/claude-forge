@@ -14,13 +14,13 @@ fn globs<S: AsRef<str>>(patterns: &[S], dialect: Dialect) -> Result<Globs, Refus
 
 /// Globs matching repository files (atoms, roles, setups): `*` stays in a segment.
 pub(crate) fn files<S: AsRef<str>>(patterns: &[S]) -> Result<Globs, RefusedEntry> {
-    globs(patterns, Dialect::FILES)
+    globs(patterns, Dialect::Files)
 }
 
 /// A language's `files` (03): globs of file names, so wildcards match a hidden name too (`*.yml` takes
 /// `.gitlab-ci.yml`); reaching a hidden path stays the scope's job (03.16).
 pub(crate) fn names<S: AsRef<str>>(patterns: &[S]) -> Result<Globs, RefusedEntry> {
-    globs(patterns, Dialect::NAMES)
+    globs(patterns, Dialect::Names)
 }
 
 /// A role's own globs: `part_of` is the only way roles compose, so a pattern never names a role (03.44).

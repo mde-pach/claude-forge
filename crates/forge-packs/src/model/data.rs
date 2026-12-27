@@ -18,8 +18,8 @@ use crate::fields::{adding, refusal, schema_of};
 use crate::ids::DataName;
 use crate::model::ast::AstRule;
 use crate::model::guard::Wild;
-use crate::model::holes::holes;
 use crate::model::values::DataFormat;
+use forge_core::holes;
 
 /// `hook-managers.<manager>` (10.44): a hook manager Forge adds its commit-time check to.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -91,7 +91,7 @@ impl<'de> Deserialize<'de> for EntryPlace {
 
 holes! {
     /// What the text of a hook manager's block holds.
-    CheckHole in program {
+    pub CheckHole in program {
         /// Forge's command, quoted.
         Check,
     }

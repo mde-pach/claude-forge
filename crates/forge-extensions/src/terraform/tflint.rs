@@ -7,8 +7,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use forge_core::holes;
 use forge_core::pattern::{Pattern, PatternError, escape};
-use forge_core::template::{Hole, Template, one_of};
+use forge_core::template::Template;
 use forge_sdk::action::{ActionResponse, Attribution};
 use forge_sdk::tools::{RunDir, ToolCall};
 use schemars::JsonSchema;
@@ -86,31 +87,17 @@ struct Plugin {
     block: Template<PluginHole>,
 }
 
-/// What `used` holds.
-#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
-#[strum(serialize_all = "snake_case")]
-enum UsedHole {
-    Provider,
-}
-
-impl Hole for UsedHole {
-    fn parse(name: &str) -> Result<UsedHole, String> {
-        one_of(name)
+holes! {
+    /// What `used` holds.
+    UsedHole {
+        Provider,
     }
-}
 
-/// What a plugin's directory and config block hold.
-#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
-#[strum(serialize_all = "snake_case")]
-enum PluginHole {
-    Name,
-    Provider,
-    Version,
-}
-
-impl Hole for PluginHole {
-    fn parse(name: &str) -> Result<PluginHole, String> {
-        one_of(name)
+    /// What a plugin's directory and config block hold.
+    PluginHole {
+        Name,
+        Provider,
+        Version,
     }
 }
 

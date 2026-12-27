@@ -155,7 +155,7 @@ fn leaf_paths(map: &Map<String, Value>, at: &mut Vec<String>, out: &mut Vec<Vec<
 fn files_action(r: &wr::Run, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
     let Some(wr::Judging { action, .. }) = &r.on_files else { return };
     // `files_via: tool`: the tool selects the files itself.
-    if matches!(r.files_via, Some(wr::FilesVia::Tool(_))) {
+    if matches!(r.files_via, Some(wr::FilesVia::Tool)) {
         return;
     }
     let receives = match &action.run {

@@ -57,6 +57,40 @@ fn misspells(written: &str, name: &str) -> bool {
         }
 }
 
+/// The closed list of placeholders one text takes, an enum whoever fills the template matches on;
+/// `in program`, a text in another language (a file's content), whose braces are its own unless they hold a
+/// placeholder, well or badly spelt.
+#[macro_export]
+macro_rules! holes {
+    (@program $written:ident) => {
+        !$crate::template::means($written, <Self as strum::VariantNames>::VARIANTS.iter().copied())
+    };
+    ($($(#[$doc:meta])* $vis:vis $name:ident $(in $form:ident)? { $($(#[$each:meta])* $hole:ident),+ $(,)? })+) => {
+        $(
+            $(#[$doc])*
+            #[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString, strum::VariantNames)]
+            #[strum(serialize_all = "snake_case")]
+            $vis enum $name {
+                $($(#[$each])* $hole,)+
+            }
+
+            impl $crate::template::Hole for $name {
+                fn parse(name: &str) -> Result<$name, String> {
+                    $crate::template::one_of(name)
+                }
+
+                $(
+                    fn is_text(_before: &str, written: &str) -> bool {
+                        $crate::holes!(@$form written)
+                    }
+
+                    const ESCAPED: bool = true;
+                )?
+            }
+        )+
+    };
+}
+
 /// [`Hole::parse`] of a closed list of names: `H`'s strum words.
 pub fn one_of<H: FromStr + strum::VariantNames>(name: &str) -> Result<H, String> {
     name.parse().map_err(|_| {

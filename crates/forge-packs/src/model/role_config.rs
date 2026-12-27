@@ -13,12 +13,13 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
 use crate::fields::{OneOrMany, True, marker, part, refused_at, some_one_or_many};
-use crate::model::holes::{holes, names};
+use crate::model::holes::names;
 use crate::model::values::{DataFormat, Pattern};
+use forge_core::holes;
 
 holes! {
     /// What the note of an item a value cannot use names.
-    NoteHole {
+    pub NoteHole {
         /// The file it was read from.
         Source,
         /// The item.
@@ -51,14 +52,14 @@ impl<'de> Deserialize<'de> for RoleGlob {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<RoleGlob, D::Error> {
         let text = String::deserialize(d)?;
         let (polarity, glob) = Polarity::read(&text);
-        let glob = GlobTemplate::parse(glob, Dialect::FILES).map_err(serde::de::Error::custom)?;
+        let glob = GlobTemplate::parse(glob, Dialect::Files).map_err(serde::de::Error::custom)?;
         Ok(RoleGlob { polarity, glob })
     }
 }
 
 /// A glob of file names.
 fn name<'de, D: Deserializer<'de>>(d: D) -> Result<Glob, D::Error> {
-    Glob::new(&String::deserialize(d)?, Dialect::NAMES).map_err(serde::de::Error::custom)
+    Glob::new(&String::deserialize(d)?, Dialect::Names).map_err(serde::de::Error::custom)
 }
 
 /// One part of a role's `config`.

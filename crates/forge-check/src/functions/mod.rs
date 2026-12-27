@@ -9,7 +9,7 @@ use forge_model::{EcosystemCode, ProjectFacts};
 use forge_packs::Catalog;
 use forge_packs::model::code::{Builtin, Reads};
 use forge_sdk::Registry;
-use forge_sdk::action::{ActionRequest, ActionResponse, Candidate, Change, Coverage, Location, Nowhere, Severity};
+use forge_sdk::action::{ActionRequest, ActionResponse, Candidate, Change, Coverage, Location, Severity};
 
 pub use tests::{ApprovedTests, TestBlocks, TestEdit, TestEditKind};
 
@@ -94,12 +94,5 @@ fn at_file(file: &str, message: String, severity: Severity) -> Candidate {
 
 /// A candidate about no file.
 fn nowhere(message: String, severity: Severity) -> Candidate {
-    Candidate {
-        location: Location::Nowhere(Nowhere::Nowhere),
-        message,
-        code: None,
-        severity,
-        unread: false,
-        same: None,
-    }
+    Candidate { location: Location::Nowhere, message, code: None, severity, unread: false, same: None }
 }

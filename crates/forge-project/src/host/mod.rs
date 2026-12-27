@@ -33,12 +33,12 @@ use forge_packs::ids::PackId;
 use forge_packs::model::code::{Allowed, CodeEntry, CodeRef, RunsAt, Written, kind};
 use forge_packs::model::items::Setup;
 use forge_packs::{Catalog, CodeKind};
-use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, ResolvedTool, ToolSlot, Trigger, UnitRequest};
+use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, ResolvedTool, Trigger, UnitRequest};
 use forge_sdk::data::DataSet;
-use forge_sdk::ecosystem::{EnvVar, Holding, PrepareInput, ProbeInput, Probed};
+use forge_sdk::ecosystem::{EnvVar, Holding, PrepareInput, Probed};
 use forge_sdk::files::FileView;
 use forge_sdk::registry::Contract;
-use forge_sdk::sandbox::{SandboxRequest, SandboxValue};
+use forge_sdk::sandbox::SandboxValue;
 use forge_sdk::setup::{SetupRequest, SetupResponse};
 use forge_sdk::tools::Refused;
 use forge_sdk::types::{LanguageClients, ServerError, ServerLaunch, TypeServer};
@@ -199,7 +199,7 @@ impl<'w> PackHost<'w> {
 
     /// The environment at `path` (03.69), `None` when the path is none.
     pub fn probe(&self, code: &CodeRef<kind::Probe>, path: &Path) -> Option<Probed> {
-        self.without_tools(code.kind(), |ports| self.answer(code, |f| f(&ProbeInput { path }, ports))).flatten()
+        self.without_tools(code.kind(), |ports| self.answer(code, |f| f(path, ports))).flatten()
     }
 
     /// What an environment's package directories hold (03.67).
@@ -210,8 +210,8 @@ impl<'w> PackHost<'w> {
     /// The paths a sandbox value stands for on this machine, or why it has none (04.117).
     pub fn sandbox_value(&self, catalog: &Catalog, code: &CodeRef<kind::SandboxValue>) -> Result<Vec<String>, String> {
         let entry = catalog.code_entry(code.kind(), code.name());
-        let request = SandboxRequest { data: data_of(catalog, &Declares::of(entry).data) };
-        let found = self.without_tools(code.kind(), |ports| self.enter(code, |f| f(&request, ports)));
+        let data = data_of(catalog, &Declares::of(entry).data);
+        let found = self.without_tools(code.kind(), |ports| self.enter(code, |f| f(&data, ports)));
         match found.map_err(|e| e.to_string())?.map_err(|e| e.to_string())? {
             SandboxValue::Found(paths) => Ok(paths.iter().map(|p| p.to_string_lossy().into_owned()).collect()),
             SandboxValue::Missing(why) => Err(why),
@@ -269,20 +269,23 @@ impl UnitCall<'_> {
             let slot = match self.tools.resolve(&held.dir, tool) {
                 Ok(r) => {
                     let mut argv = r.argv.iter().cloned();
-                    let slot = ToolSlot::Resolved(ResolvedTool {
+                    let slot = ResolvedTool {
                         program: argv.next().unwrap_or_default().into(),
                         args: argv.collect(),
                         version: r.version.as_ref().map(ToString::to_string),
-                    });
+                    };
                     resolved.push(r);
-                    slot
+                    Ok(slot)
                 }
-                Err(u) => ToolSlot::Unavailable { note: u.note() },
+                Err(u) => Err(u.note()),
             };
             slots.insert(tool.as_str().to_owned(), slot);
         }
         let places = |t: &&ToolId| {
-            (t.as_str().to_owned(), self.tools.spec(t).map(forge_tools::config::places).unwrap_or_default())
+            (
+                t.as_str().to_owned(),
+                self.tools.spec(t).map(forge_tools::config::places).unwrap_or_default(),
+            )
         };
         let role = |r: &&str| held.roles.get(*r).map(|files| ((*r).to_owned(), files.clone()));
         let request = UnitRequest {
@@ -379,7 +382,7 @@ impl LanguageCode for PackHost<'_> {
         let failed = |e: HostError| ServerError::Failed(e.to_string());
         let code = self.code::<kind::TypeService>(name).map_err(failed)?;
         let kind = CodeKind::TypeService;
-        let server = self.without_tools(kind, |ports| caught(kind, name, || (code.start)(launch, clients, ports)));
+        let server = self.without_tools(kind, |ports| caught(kind, name, || code(launch, clients, ports)));
         Ok(Box::new(server::Guarded::new(name, server.map_err(failed)??)))
     }
 }

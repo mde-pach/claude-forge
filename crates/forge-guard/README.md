@@ -20,7 +20,7 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; call counts
 | `permission` (private) | Whether a forge-packs `PermissionRule`, read at load, covers a call (04.96): a file tool's path pattern, a command tool's command line, any other tool's specifier as written. |
 | `repeated` (private) | Counting for the policies on repeated calls: classify a call without reading state, then step its `CallCounts`. |
 | `guard` | `Guard`: models + the policies in effect; `judge` → `Judged`, whose `verdicts` are every policy's. |
-| `answer` | `Verdict`, `Reason` (renders ` Here: <detail>.`), `Origin`, `Answer`, and `precedence`. |
+| `answer` | `Verdict`, `Reason` (renders ` Here: <detail>.`), `Origin`, and `precedence`. |
 
 ## Public API
 
@@ -33,7 +33,7 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; call counts
   `counts()`, `Judged::count(&mut AgentCounts, now) -> Vec<Verdict>` is the one transition that counts the call and
   answers from the counts as they are then (04.118, 04.119): the caller makes it under the counts' lock.
   `Judged::verdicts(counted) -> Vec<Verdict>` puts the two together.
-- `precedence(verdicts) -> Answer`: callers combining other answers (a server tool's refusal, the test-edit ask)
+- `precedence(verdicts) -> Option<Verdict>`: callers combining other answers (a server tool's refusal, the test-edit ask)
   add their `Verdict`s and call it again; the result does not depend on order.
 - `installs(&Line, &CommandModels, &Context) -> Vec<Install>`.
 

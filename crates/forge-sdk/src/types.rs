@@ -559,12 +559,5 @@ pub trait LanguageClients {
     fn start(&self, launch: &ServerLaunch, wire: Box<dyn Wire>) -> Result<Box<dyn LanguageConnection>, ServerError>;
 }
 
-/// Starts a server, its connections opened through `clients`.
+/// A `type-service`'s code: starts a server, its connections opened through the clients given.
 pub type StartFn = fn(&ServerLaunch, &dyn LanguageClients, &Ports<'_>) -> Result<Box<dyn TypeServer>, ServerError>;
-
-/// A `type-service`'s code.
-#[derive(Debug, Clone, Copy)]
-pub struct TypeServiceCode {
-    /// Starts the server.
-    pub start: StartFn,
-}

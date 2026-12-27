@@ -8,9 +8,10 @@
 
 use std::collections::BTreeMap;
 
+use forge_core::holes;
 use forge_core::keypath::Segments;
 use forge_core::pattern::Pattern;
-use forge_core::template::{Hole, Template, one_of};
+use forge_core::template::Template;
 use forge_sdk::PackageOf;
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use forge_sdk::version::{DepVersion, npm_lowest};
@@ -94,17 +95,11 @@ struct Since {
     shuffle: PackageOf,
 }
 
-/// What the text of a created config holds.
-#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
-#[strum(serialize_all = "snake_case")]
-enum CreatedHole {
-    /// `{members}`: a line of each member added.
-    Members,
-}
-
-impl Hole for CreatedHole {
-    fn parse(name: &str) -> Result<CreatedHole, String> {
-        one_of(name)
+holes! {
+    /// What the text of a created config holds.
+    CreatedHole {
+        /// `{members}`: a line of each member added.
+        Members,
     }
 }
 

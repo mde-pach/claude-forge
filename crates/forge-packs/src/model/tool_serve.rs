@@ -14,20 +14,20 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::model::condition::{Condition, Run as AtRun};
-use crate::model::holes::holes;
 use crate::model::package::PackageOf;
 use crate::model::tool_ops::ValueHole;
+use forge_core::holes;
 
 holes! {
     /// What an MCP server's project files name.
-    McpFileHole in program {
+    pub McpFileHole in program {
         /// The repository's name, as JSON.
         Name,
         /// The ids of the languages that hold, as a JSON list.
         Languages,
     }
     /// What a language's entry in an MCP server's settings names.
-    CommandHole {
+    pub CommandHole {
         /// The command of Forge's language server, a list of words.
         Command,
     }

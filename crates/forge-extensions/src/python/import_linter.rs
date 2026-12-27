@@ -11,7 +11,7 @@
 
 use forge_sdk::SdkError;
 use forge_sdk::action::{
-    ActionResponse, Attribution, BaseRun, Candidate, ConfigPlace, Location, Note, NoteKind, Nowhere, SameAs, Within,
+    ActionResponse, Attribution, BaseRun, Candidate, ConfigPlace, Location, Note, NoteKind, SameAs, Within,
 };
 use forge_sdk::files::find_python_module;
 use forge_sdk::tools::{Passed, RunDir, ToolCall};
@@ -118,7 +118,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         let message = format!(
             "the import-linter contract `{contract}` is broken: {text}. It is a dependency between packages the contract forbids (for a cycle, where import-linter would cut it): remove the import that makes it; the contracts are the project's, change them only if the user asks."
         );
-        let nowhere = candidate(Location::Nowhere(Nowhere::Nowhere), message, call.severity());
+        let nowhere = candidate(Location::Nowhere, message, call.severity());
         found.push(Candidate { same: Some(same), ..nowhere });
     }
     Ok(ActionResponse::ran(found, Attribution::ByKey(BaseRun::OnTree)))
@@ -138,7 +138,7 @@ fn placed(call: &Call<'_>, py: &[String], chain: &Chain) -> (Location, Vec<Strin
     let at = match importers().find(|(f, _)| call.is_changed(f)).or_else(|| importers().next()) {
         Some((file, Some(line))) => Location::Line { file, line, column: None },
         Some((file, None)) => Location::File { file },
-        None => Location::Nowhere(Nowhere::Nowhere),
+        None => Location::Nowhere,
     };
     (at, about)
 }

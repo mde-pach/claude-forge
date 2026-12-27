@@ -1,37 +1,5 @@
-//! The two ways a place's placeholders are given ([`forge_core::template::Hole`]): a closed list ([`holes!`]), an enum
-//! whoever fills the template matches on, and the names the file itself declares ([`names!`]), which the loader checks.
-
-/// The closed list of placeholders one text takes; `in program`, a text in another language (a file's content), whose
-/// braces are its own unless they hold a placeholder, well or badly spelt.
-macro_rules! holes {
-    (@program $written:ident) => {
-        !forge_core::template::means($written, <Self as strum::VariantNames>::VARIANTS.iter().copied())
-    };
-    ($($(#[$doc:meta])* $name:ident $(in $form:ident)? { $($(#[$each:meta])* $hole:ident),+ $(,)? })+) => {
-        $(
-            $(#[$doc])*
-            #[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString, strum::VariantNames)]
-            #[strum(serialize_all = "snake_case")]
-            pub enum $name {
-                $($(#[$each])* $hole,)+
-            }
-
-            impl forge_core::template::Hole for $name {
-                fn parse(name: &str) -> Result<$name, String> {
-                    forge_core::template::one_of(name)
-                }
-
-                $(
-                    fn is_text(_before: &str, written: &str) -> bool {
-                        $crate::model::holes::holes!(@$form written)
-                    }
-
-                    const ESCAPED: bool = true;
-                )?
-            }
-        )+
-    };
-}
+//! The placeholders a file itself declares ([`forge_core::template::Hole`]), beside the closed lists of
+//! [`forge_core::holes!`].
 
 /// A placeholder naming what the file declares; the loader refuses a name it does not.
 macro_rules! names {
@@ -57,4 +25,4 @@ macro_rules! names {
     };
 }
 
-pub(crate) use {holes, names};
+pub(crate) use names;

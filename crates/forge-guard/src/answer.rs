@@ -63,28 +63,9 @@ pub struct Verdict {
     pub review: Option<String>,
 }
 
-/// The combined answer on a call.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Answer {
-    /// No opinion: Claude Code's own permissions decide.
-    NoOpinion,
-    /// Decided.
-    Decided(Verdict),
-}
-
-/// How strong a decision is: deny over ask.
-fn strength(d: Decision) -> u8 {
-    match d {
-        Decision::Deny => 2,
-        Decision::Ask => 1,
-    }
-}
-
 /// The one precedence (04.90): deny over ask over no opinion; among answers of the winning decision, the first
-/// by origin. The result does not depend on the order of `verdicts`.
-pub fn precedence(verdicts: impl IntoIterator<Item = Verdict>) -> Answer {
-    verdicts
-        .into_iter()
-        .min_by(|a, b| strength(b.decision).cmp(&strength(a.decision)).then_with(|| a.origin.cmp(&b.origin)))
-        .map_or(Answer::NoOpinion, Answer::Decided)
+/// by origin. `None`, no opinion: Claude Code's own permissions decide. The result does not depend on the order of
+/// `verdicts`.
+pub fn precedence(verdicts: impl IntoIterator<Item = Verdict>) -> Option<Verdict> {
+    verdicts.into_iter().min_by(|a, b| (a.decision, &a.origin).cmp(&(b.decision, &b.origin)))
 }

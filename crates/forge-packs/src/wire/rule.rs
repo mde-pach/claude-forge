@@ -216,21 +216,9 @@ pub(crate) struct Run {
 
 /// `{data: <key>}` or `tool` (the tool selects its own files).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub(crate) enum FilesVia {
-    Data(FilesViaData),
-    Tool(FilesViaTool),
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct FilesViaData {
-    pub(crate) data: String,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-pub(crate) enum FilesViaTool {
+pub(crate) enum FilesVia {
+    Data(String),
     Tool,
 }
 
@@ -292,10 +280,10 @@ pub(crate) struct Action {
 
 /// The codes, or the data entry (`<data>.<key>`) that lists them.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
+#[serde(untagged, deny_unknown_fields)]
 pub(crate) enum FindingCodes {
     These(Vec<String>),
-    Data(FilesViaData),
+    Data { data: String },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]

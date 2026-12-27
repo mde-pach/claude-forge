@@ -241,18 +241,6 @@ pub enum Coverage {
     Change(Change),
 }
 
-/// A declared tool as the run's tool table resolved it (chapter 06).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ToolSlot {
-    /// It runs as this command line.
-    Resolved(ResolvedTool),
-    /// It cannot run here: the tool table's note (06.29), the one the rule's own tool would give.
-    Unavailable {
-        /// Its note.
-        note: Note,
-    },
-}
-
 /// A resolved tool: the command line that runs it, and its version.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResolvedTool {
@@ -291,7 +279,7 @@ pub struct UnitRequest {
     /// The declared data, in its consumer's schema.
     pub data: DataSet,
     /// The declared tools.
-    pub tools: BTreeMap<String, ToolSlot>,
+    pub tools: BTreeMap<String, Result<ResolvedTool, Note>>,
     /// Every declared tool's config places, in its search order (its tool file's `config.files`, 06.56).
     pub config: BTreeMap<String, Vec<ConfigPlace>>,
     /// The ids of the rules active for the unit, sorted.
@@ -353,8 +341,8 @@ impl UnitRequest {
     /// The declared tool `id`, resolved; an unavailable one is [`SdkError::ToolUnavailable`].
     pub fn tool(&self, id: &str) -> Result<&ResolvedTool, SdkError> {
         match self.tools.get(id) {
-            Some(ToolSlot::Resolved(t)) => Ok(t),
-            Some(ToolSlot::Unavailable { note }) => Err(SdkError::ToolUnavailable(note.clone())),
+            Some(Ok(t)) => Ok(t),
+            Some(Err(note)) => Err(SdkError::ToolUnavailable(note.clone())),
             None => Err(SdkError::Undeclared { slot: Slot::Tool, name: id.to_owned() }),
         }
     }
@@ -466,13 +454,6 @@ pub enum Location {
         files: Vec<String>,
     },
     /// No file.
-    Nowhere(Nowhere),
-}
-
-/// The `nowhere` location.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Nowhere {
-    /// `"nowhere"`.
     Nowhere,
 }
 

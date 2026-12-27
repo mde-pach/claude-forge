@@ -13,11 +13,11 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
 | `versions` | `VersionsFn = fn(&str) -> Allowed` (a version or a range → its lowest version and npm's range) | `ecosystem` |
 | `names` | `NamesFn = fn(&str) -> String` | `ecosystem` |
 | `modules` | `ModulesFn = fn(&[FileView]) -> Holding` | `ecosystem` |
-| `probe` | `ProbeFn = fn(&ProbeInput, &Ports) -> Option<Probed>` | `ecosystem` |
+| `probe` | `ProbeFn = fn(&Path, &Ports) -> Option<Probed>` | `ecosystem` |
 | `prepare` | `PrepareFn = fn(&PrepareInput, &Ports) -> Result<Vec<EnvVar>, NotIsolated>` | `ecosystem` |
-| `type-service` | `TypeServiceCode { start: StartFn, .. }`: a `Box<dyn TypeServer>`, a `RunningServer` with the questions | `types` |
+| `type-service` | `StartFn = fn(&ServerLaunch, &dyn LanguageClients, &Ports) -> Result<Box<dyn TypeServer>, ServerError>`: a `TypeServer`, a `RunningServer` with the questions | `types` |
 | `setup-action` | `SetupActionFn = fn(&SetupRequest, &Ports) -> SetupResponse` (edits proposed, never written) | `setup` |
-| `sandbox-value` | `SandboxValueFn = fn(&SandboxRequest, &Ports) -> Result<SandboxValue, SdkError>` | `sandbox` |
+| `sandbox-value` | `SandboxValueFn = fn(&DataSet, &Ports) -> Result<SandboxValue, SdkError>` | `sandbox` |
 
 ## Public API
 

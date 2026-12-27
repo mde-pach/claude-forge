@@ -267,7 +267,7 @@ fn declared(members: &[Members], files: &RepoFiles, base: &str) -> Result<Option
             // a member names a directory: its trailing `/` is not a directory glob's
             let (excluded, body) = g.strip_prefix('!').map_or((m.exclude, g.as_str()), |rest| (true, rest));
             let written = format!("{}{}", if excluded { "!" } else { "" }, clean(body));
-            let entry = GlobEntry::parse(&written, Dialect::FILES)
+            let entry = GlobEntry::parse(&written, Dialect::Files)
                 .map_err(|e| FactsError::Manifest { file: file.clone(), message: e.to_string() })?;
             entries.push(entry);
         }

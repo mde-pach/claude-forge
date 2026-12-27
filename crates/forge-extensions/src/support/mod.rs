@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 
 use forge_sdk::Ports;
 use forge_sdk::SdkError;
-use forge_sdk::action::{ActionRequest, ActionResponse, Candidate, Change, Coverage, Location, Nowhere, Severity};
+use forge_sdk::action::{ActionRequest, ActionResponse, Candidate, Change, Coverage, Location, Severity};
 use forge_sdk::files::FileView;
 use forge_sdk::setup::{SetupRequest, SetupResponse};
 use forge_sdk::tools::ToolFinding;
@@ -248,7 +248,7 @@ impl<'a> Call<'a> {
         let location = match (f.file, f.line) {
             (Some(file), Some(line)) if line > 0 => Location::Line { file, line, column: f.column },
             (Some(file), _) => Location::File { file },
-            (None, _) => Location::Nowhere(Nowhere::Nowhere),
+            (None, _) => Location::Nowhere,
         };
         Candidate { code: f.code, unread: f.unread, ..candidate(location, f.message, self.severity()) }
     }

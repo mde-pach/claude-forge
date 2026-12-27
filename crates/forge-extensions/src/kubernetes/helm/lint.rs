@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 
 use forge_sdk::SdkError;
-use forge_sdk::action::{ActionResponse, Attribution, Candidate, Downloads, Location, Note, NoteKind, Nowhere};
+use forge_sdk::action::{ActionResponse, Attribution, Candidate, Downloads, Location, Note, NoteKind};
 use forge_sdk::tools::{RunDir, ToolCall, ToolFinding};
 
 use crate::support::text::{ancestors, dir_of};
@@ -27,7 +27,7 @@ struct Found {
 
 impl Found {
     fn finding(&mut self, call: &Call<'_>, message: String) {
-        self.candidates.push(candidate(Location::Nowhere(Nowhere::Nowhere), message, call.severity()));
+        self.candidates.push(candidate(Location::Nowhere, message, call.severity()));
     }
 }
 

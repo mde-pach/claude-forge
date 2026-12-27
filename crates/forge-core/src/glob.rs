@@ -4,12 +4,12 @@
 //! match `/`-separated paths as whole strings.
 //!
 //! `*` and `?` stay within one path segment everywhere (spec 03 Formats; 04.96 for permission paths); only `**`
-//! crosses `/`. One choice is explicit in a [`Dialect`], never implied by the call site: [`Hidden`], whether
+//! crosses `/`. One choice is explicit in a [`Dialect`], never implied by the call site: whether
 //! wildcards may match into a hidden segment (one starting with `.`). Spec 03: at every site that matches repository
-//! files they may not ([`Dialect::FILES`]); a hidden segment is reached only by naming it literally (03.16), and that
+//! files they may not ([`Dialect::Files`]); a hidden segment is reached only by naming it literally (03.16), and that
 //! literal opens the segment for that glob alone: each glob of a list is judged on its own. A glob of names (a
 //! language's file names, 03.39) and a glob of this machine's paths ([`expand`]: launch candidates, environment
-//! folders, `kept_by`) match hidden names too ([`Dialect::NAMES`]).
+//! folders, `kept_by`) match hidden names too ([`Dialect::Names`]).
 //!
 //! A glob that fails to compile is an error at construction: it never silently matches nothing (or the empty path).
 //!
@@ -24,27 +24,14 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::template::{Braces, Hole, Template, TemplateError};
 
-/// Whether wildcards match into hidden segments.
+/// How a glob is read: whether its wildcards match a hidden segment (one starting with `.`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Hidden {
-    /// A wildcard never matches a segment starting with `.`; such a segment must be written literally.
-    Skipped,
-    /// Wildcards match hidden segments like any other.
-    Matched,
-}
-
-/// How a glob is read.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Dialect {
-    /// Whether wildcards reach hidden segments.
-    pub hidden: Hidden,
-}
-
-impl Dialect {
-    /// Repository file globs (conditions, roles, setups, rule scopes; spec 03 and 04).
-    pub const FILES: Dialect = Dialect { hidden: Hidden::Skipped };
-    /// Globs of names and of this machine's paths: a wildcard matches a hidden name too (03.39, 03.67, 06.123).
-    pub const NAMES: Dialect = Dialect { hidden: Hidden::Matched };
+pub enum Dialect {
+    /// A glob of repository files (conditions, roles, setups, rule scopes; spec 03 and 04): they never do, such a
+    /// segment must be written literally.
+    Files,
+    /// A glob of names or of this machine's paths: they do, as any other (03.39, 03.67, 06.123).
+    Names,
 }
 
 /// A glob that does not compile.
@@ -121,9 +108,7 @@ impl Glob {
         let matcher = if has_wildcard(pattern) {
             let chars: Vec<char> = pattern.chars().collect();
             let error = |reason: String| GlobError { pattern: pattern.to_owned(), reason };
-            let plain = Compiler { dialect: Dialect { hidden: Hidden::Matched }, guards: false }
-                .source(&chars, true)
-                .map_err(error)?;
+            let plain = Compiler { dialect: Dialect::Names, guards: false }.source(&chars, true).map_err(error)?;
             let plain = format!("^{plain}$");
             regex_syntax::ast::parse::Parser::new().parse(&plain).map_err(|e| error(e.kind().to_string()))?;
             let guarded = Compiler { dialect, guards: true }.source(&chars, true).map_err(error)?;
@@ -191,7 +176,7 @@ impl Glob {
 /// load issue).
 impl<'de> serde::Deserialize<'de> for Glob {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Glob, D::Error> {
-        Glob::new(&String::deserialize(d)?, Dialect::FILES).map_err(serde::de::Error::custom)
+        Glob::new(&String::deserialize(d)?, Dialect::Files).map_err(serde::de::Error::custom)
     }
 }
 
@@ -302,7 +287,7 @@ impl<H> GlobTemplate<H> {
 impl<'de, H: Hole> serde::Deserialize<'de> for GlobTemplate<H> {
     #[expect(clippy::disallowed_methods, reason = "a glob compiles into an engine here alone")]
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<GlobTemplate<H>, D::Error> {
-        GlobTemplate::parse(&String::deserialize(d)?, Dialect::FILES).map_err(serde::de::Error::custom)
+        GlobTemplate::parse(&String::deserialize(d)?, Dialect::Files).map_err(serde::de::Error::custom)
     }
 }
 
@@ -352,7 +337,7 @@ pub fn has_wildcard(pattern: &str) -> bool {
 }
 
 /// The paths on this machine `pattern` matches: a path relative to `base` (or absolute) whose segments are each a
-/// glob of one name ([`Dialect::NAMES`]: hidden names too). Matches come in name order, so every machine chooses
+/// glob of one name ([`Dialect::Names`]: hidden names too). Matches come in name order, so every machine chooses
 /// alike; a literal path is itself when it exists. A segment that does not compile matches nothing.
 pub fn expand(base: &Path, pattern: &str) -> Vec<PathBuf> {
     let start = if pattern.starts_with('/') { PathBuf::from("/") } else { base.to_path_buf() };
@@ -362,7 +347,7 @@ pub fn expand(base: &Path, pattern: &str) -> Vec<PathBuf> {
             found.iter_mut().for_each(|p| p.push(seg));
             continue;
         }
-        let Ok(glob) = Glob::new(seg, Dialect::NAMES) else { return Vec::new() };
+        let Ok(glob) = Glob::new(seg, Dialect::Names) else { return Vec::new() };
         found = found
             .iter()
             .flat_map(|dir| {
@@ -484,7 +469,7 @@ struct Compiler {
 impl Compiler {
     /// [`GUARD`] before a wildcard that starts a segment, when hidden segments are skipped.
     fn guard(&self, seg_start: bool) -> &'static str {
-        if seg_start && self.dialect.hidden == Hidden::Skipped { GUARD } else { "" }
+        if seg_start && self.dialect == Dialect::Files { GUARD } else { "" }
     }
 
     /// A segment that is not hidden (when hidden segments are skipped), possibly empty.

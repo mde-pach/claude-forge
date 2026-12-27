@@ -9,7 +9,7 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use forge_sdk::action::{ActionResponse, Attribution, Location, Nowhere};
+use forge_sdk::action::{ActionResponse, Attribution, Location};
 use forge_sdk::files::{find_python_module, python_module};
 
 use super::public_api::python_files;
@@ -51,7 +51,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         }
     }
     if !found.is_empty() {
-        found.push(candidate(Location::Nowhere(Nowhere::Nowhere), HINT, call.severity()));
+        found.push(candidate(Location::Nowhere, HINT, call.severity()));
     }
     Ok(ActionResponse::ran(found, Attribution::ByFile))
 }

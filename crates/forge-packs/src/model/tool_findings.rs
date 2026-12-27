@@ -14,13 +14,14 @@ use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
 use crate::fields::{OneOrMany, True, marker, one_or_many, part};
-use crate::model::holes::{holes, names};
+use crate::model::holes::names;
 use crate::model::reading::FieldPath;
 use crate::model::values::Pattern;
+use forge_core::holes;
 
 holes! {
     /// What the note of a run that is not ready names (`not_ready[].says`).
-    NotReadyHole {
+    pub NotReadyHole {
         /// The tool that ran.
         Tool,
         /// The file of a run on one file.
@@ -31,7 +32,7 @@ holes! {
         Why,
     }
     /// What a file written for the run names (`prepares.<file>`): a line holding it is written once per code.
-    CodeHole in program {
+    pub CodeHole in program {
         /// A code the call names.
         Code,
     }

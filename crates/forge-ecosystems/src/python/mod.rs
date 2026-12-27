@@ -25,7 +25,7 @@ pub fn register(r: &mut Registry) {
         .add::<kind::Modules>("python", modules::holding)
         .add::<kind::Prepare>("python", environment::python_paths)
         .add::<kind::Probe>("python", probe::python_sysconfig)
-        .add::<kind::TypeService>("ty", types::TY);
+        .add::<kind::TypeService>("ty", types::ty);
 }
 
 /// Versions `python`: a PEP 440 specifier, or a Poetry or Pipenv constraint, which adds a version alone, `^`, `~` and

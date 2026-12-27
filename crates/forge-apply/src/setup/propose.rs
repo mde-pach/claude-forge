@@ -204,8 +204,7 @@ impl Doing<'_, '_> {
                 self.need(&package.into_iter().collect::<Vec<_>>());
             }
             SetupStep::AddPackage(package) => {
-                let version = package.range.as_ref().map(|r| r.as_str().to_owned()).unwrap_or_default();
-                self.need(&[DevPackage { name: package.name.clone(), version }]);
+                self.need(&[package.into()]);
             }
             SetupStep::Create { file, from } => {
                 let file = at(file)?;

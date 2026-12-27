@@ -9,8 +9,8 @@ use std::sync::LazyLock;
 use forge_core::ids::RoleName;
 use forge_guard::line::{Line, Start};
 use forge_guard::{
-    Act, Answer, CommandModels, Context, Decision, Guard, Moment, Permissions, Surroundings, ToolCall, TurnChanges,
-    Verdict, precedence,
+    Act, CommandModels, Context, Decision, Guard, Moment, Permissions, Surroundings, ToolCall, TurnChanges, Verdict,
+    precedence,
 };
 use forge_packs::ids::FactName;
 use forge_packs::model::permission::FileTool;
@@ -104,10 +104,7 @@ fn verdict(guard: &Guard, world: &World, act: &Act<'_>, tool: &str) -> Option<Ve
     let ctx = Context { root: Path::new(ROOT), home: Some(Path::new(HOME)), world };
     let judged = guard.judge(&ToolCall { tool, act, adds: &[] }, &ctx);
     let counted = judged.count(&mut BTreeMap::new(), Moment(0));
-    match precedence(judged.verdicts(counted)) {
-        Answer::NoOpinion => None,
-        Answer::Decided(verdict) => Some(verdict),
-    }
+    precedence(judged.verdicts(counted))
 }
 
 /// The reason of the answer on the Bash line `line`, `None` for no opinion; panics when the decision is not `want`.

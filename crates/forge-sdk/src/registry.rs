@@ -19,7 +19,7 @@ use crate::action::CheckFn;
 use crate::ecosystem::{FormFn, ModulesFn, NamesFn, PrepareFn, ProbeFn, VersionsFn};
 use crate::sandbox::SandboxValueFn;
 use crate::setup::SetupActionFn;
-use crate::types::TypeServiceCode;
+use crate::types::StartFn;
 
 /// A code kind's contract: the type of its functions.
 pub trait Contract: Kind {
@@ -77,7 +77,7 @@ contracts!(
     Modules => ModulesFn,
     Prepare => PrepareFn,
     Probe => ProbeFn,
-    TypeService => TypeServiceCode,
+    TypeService => StartFn,
     SetupAction => SetupActionFn,
     SandboxValue => SandboxValueFn,
 );

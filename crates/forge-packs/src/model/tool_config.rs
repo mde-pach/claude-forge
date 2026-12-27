@@ -148,7 +148,7 @@ impl<'de> Deserialize<'de> for Location {
                 (file, Within::Table(key), always)
             }
         };
-        let anywhere = Glob::new(&format!("**/{file}"), Dialect::FILES).map_err(serde::de::Error::custom)?;
+        let anywhere = Glob::new(&format!("**/{file}"), Dialect::Files).map_err(serde::de::Error::custom)?;
         // the loader says its format, once the packs' data is read
         Ok(Location { file, anywhere, format: None, within, always })
     }

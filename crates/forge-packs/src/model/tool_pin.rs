@@ -11,24 +11,24 @@ use serde::{Deserialize, Deserializer};
 use strum::VariantNames as _;
 
 use crate::model::condition::{Condition, Plan};
-use crate::model::holes::holes;
 use crate::model::package::PackageOf;
+use forge_core::holes;
 
 holes! {
     /// What a pin's address names.
-    VersionHole {
+    pub VersionHole {
         /// The pinned version.
         Version,
     }
     /// What the launcher of an installed package names (`installer.launch`).
-    LauncherHole {
+    pub LauncherHole {
         /// The installer's executable.
         Installer,
         /// Where the package's executable was installed.
         Path,
     }
     /// What names a pinned package (`installer`).
-    PackageHole {
+    pub PackageHole {
         /// The package's name.
         Package,
         /// The pinned version.

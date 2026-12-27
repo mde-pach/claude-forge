@@ -212,7 +212,7 @@ impl RepoFiles {
         match self.paths.get(first).filter(|p| p.starts_with(&prefix)) {
             Some(p) => self.contains(p),
             None => {
-                if let Ok(glob) = Glob::new(dir, Dialect::FILES) {
+                if let Ok(glob) = Glob::new(dir, Dialect::Files) {
                     self.asked_dirs(&[PathPattern { polarity: Polarity::Include, by: By::Repository, glob }]);
                 }
                 false

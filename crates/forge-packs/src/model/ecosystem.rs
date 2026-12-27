@@ -13,10 +13,10 @@ use crate::ids::{EcosystemId, FactName, LanguageId, SourceName, ToolId};
 use crate::model::code::{CodeRef, kind};
 use crate::model::condition::{Condition, EvalTime, Run};
 use crate::model::environment::{Environment, LaunchHole, PackageManifest, Way};
-use crate::model::holes::holes;
 use crate::model::reading::PackageRead;
 use crate::model::role_config::Step;
 use crate::model::values::{DataFormat, Globs};
+use forge_core::holes;
 
 /// An ecosystem (spec 03).
 #[derive(Debug, Clone)]
@@ -110,36 +110,36 @@ impl TryFrom<BTreeMap<String, Added>> for AddedKeys {
 
 holes! {
     /// What declares a package in a rule test's manifest names.
-    PackageHole {
+    pub PackageHole {
         /// Its name.
         Name,
         /// Its version, exact.
         Version,
     }
     /// What the initializer package of a bare name names.
-    NameHole {
+    pub NameHole {
         /// The name.
         Name,
     }
     /// What the initializer package of `@scope` names.
-    ScopeHole {
+    pub ScopeHole {
         /// The scope, without its `@`.
         Scope,
     }
     /// What the initializer package of `@scope/name` names.
-    ScopedHole {
+    pub ScopedHole {
         /// The scope, without its `@`.
         Scope,
         /// The name.
         Name,
     }
     /// What the reason of a manager's refusal names.
-    OtherHole {
+    pub OtherHole {
         /// The command that is not the manager.
         Other,
     }
     /// What the way to declare packages by hand names.
-    DeclareHole {
+    pub DeclareHole {
         /// The packages as the command names them, each in backquotes.
         Packages,
         /// The packages, as words of a command.

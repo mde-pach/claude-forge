@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 
 use ast_grep_core::tree_sitter::LanguageExt;
 use ast_grep_language::Tsx;
-use forge_sdk::action::{ActionResponse, Attribution, Change, LineRange, Location, Nowhere};
+use forge_sdk::action::{ActionResponse, Attribution, Change, LineRange, Location};
 use forge_sdk::files::script_import;
 
 use crate::support::{Answer, Call, ExtError, candidate, regex};
@@ -56,7 +56,7 @@ pub(crate) fn check(call: &Call<'_>, change: &Change) -> Answer {
         found.push(call.at_file(f, format!("imported by {t}, which compares output with snapshots or golden files")));
     }
     if !found.is_empty() {
-        found.push(candidate(Location::Nowhere(Nowhere::Nowhere), HINT, call.severity()));
+        found.push(candidate(Location::Nowhere, HINT, call.severity()));
     }
     Ok(ActionResponse::ran(found, Attribution::ByFile))
 }

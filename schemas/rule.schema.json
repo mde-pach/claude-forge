@@ -1355,22 +1355,19 @@
           }
         },
         {
-          "$ref": "#/$defs/FilesViaData"
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "data"
+          ]
         }
       ],
       "description": "The codes, or the data entry (`<data>.<key>`) that lists them."
-    },
-    "FilesViaData": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "data": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "data"
-      ]
     },
     "NewFile": {
       "type": "string",
@@ -1559,21 +1556,27 @@
       }
     },
     "FilesVia": {
-      "anyOf": [
+      "oneOf": [
         {
-          "$ref": "#/$defs/FilesViaData"
+          "type": "string",
+          "enum": [
+            "tool"
+          ]
         },
         {
-          "$ref": "#/$defs/FilesViaTool"
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "data"
+          ],
+          "additionalProperties": false
         }
       ],
       "description": "`{data: <key>}` or `tool` (the tool selects its own files)."
-    },
-    "FilesViaTool": {
-      "type": "string",
-      "enum": [
-        "tool"
-      ]
     },
     "EnforcementKind": {
       "oneOf": [

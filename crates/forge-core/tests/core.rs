@@ -73,7 +73,7 @@ fn template_fill_lines_repeats_the_lines_holding_a_placeholder() {
 #[case::text_in_alternatives_is_one("{{dir},lib}/x", "a,b", "a/x", false)]
 #[case::empty_is_no_segment("{dir}/**/*.{ts,tsx}", "", "x/y.tsx", true)]
 fn glob_template_text_is_literal(#[case] t: &str, #[case] dir: &str, #[case] path: &str, #[case] want: bool) {
-    let t: GlobTemplate<Word> = GlobTemplate::parse(t, Dialect::FILES).expect("a glob template");
+    let t: GlobTemplate<Word> = GlobTemplate::parse(t, Dialect::Files).expect("a glob template");
     assert_eq!(t.fill(|_| Filling::Text(Cow::Borrowed(dir))).is_match(path), want, "{t} with {dir}: {path}");
 }
 
@@ -85,13 +85,13 @@ fn glob_template_text_is_literal(#[case] t: &str, #[case] dir: &str, #[case] pat
 fn literal_path_matches_that_path(#[case] path: &str, #[case] written: &str) {
     let entry = literal_path(path);
     assert_eq!(entry, written);
-    assert!(Globs::new(&[entry], Dialect::FILES).expect("a list of globs").is_match(path), "{written}: {path}");
+    assert!(Globs::new(&[entry], Dialect::Files).expect("a list of globs").is_match(path), "{written}: {path}");
 }
 
 #[test]
 fn glob_template_a_glob_keeps_its_wildcards() {
-    let t: GlobTemplate<Word> = GlobTemplate::parse("{dir}/**/{name}", Dialect::FILES).expect("a glob template");
-    let names = Glob::new("test_*.py", Dialect::FILES).expect("a glob");
+    let t: GlobTemplate<Word> = GlobTemplate::parse("{dir}/**/{name}", Dialect::Files).expect("a glob template");
+    let names = Glob::new("test_*.py", Dialect::Files).expect("a glob");
     let glob = t.fill(|w| if *w == Word::Dir { Filling::Text("t".into()) } else { Filling::Glob(&names) });
     assert!(glob.is_match("t/a/test_x.py") && !glob.is_match("t/a/x.py"));
 }
@@ -101,7 +101,7 @@ fn glob_template_a_glob_keeps_its_wildcards() {
 #[case::placeholder_in_a_class("[{dir}]/*")]
 #[case::unclosed("{dir}/[a")]
 fn glob_template_refusals(#[case] text: &str) {
-    assert!(GlobTemplate::<Word>::parse(text, Dialect::FILES).is_err(), "{text}");
+    assert!(GlobTemplate::<Word>::parse(text, Dialect::Files).is_err(), "{text}");
 }
 
 // ----- patterns -----
@@ -347,28 +347,28 @@ fn keypath_reads_each_item_of_a_list() {
 #[case::s03_16_hidden_skipped("**/*.yml", ".github/ci.yml", false)]
 #[case::s03_16_hidden_star("*", ".env", false)]
 fn glob_files_dialect(#[case] glob: &str, #[case] path: &str, #[case] want: bool) {
-    assert_eq!(Glob::new(glob, Dialect::FILES).expect("a glob").is_match(path), want, "{glob} on {path}");
+    assert_eq!(Glob::new(glob, Dialect::Files).expect("a glob").is_match(path), want, "{glob} on {path}");
 }
 
 /// Names and this machine's paths (03.39, 03.67, 06.123): a wildcard matches a hidden name too.
 #[test]
 fn glob_names_dialect_matches_hidden_names() {
-    assert!(Glob::new("**/*.yml", Dialect::NAMES).expect("a glob").is_match(".github/ci.yml"));
-    assert!(Glob::new("*.yml", Dialect::NAMES).expect("a glob").is_match(".gitlab-ci.yml"));
-    assert!(!Glob::new("*.yml", Dialect::FILES).expect("a glob").is_match(".gitlab-ci.yml"));
+    assert!(Glob::new("**/*.yml", Dialect::Names).expect("a glob").is_match(".github/ci.yml"));
+    assert!(Glob::new("*.yml", Dialect::Names).expect("a glob").is_match(".gitlab-ci.yml"));
+    assert!(!Glob::new("*.yml", Dialect::Files).expect("a glob").is_match(".gitlab-ci.yml"));
 }
 
 /// Spec 03 Formats: a glob ending in `/` matches a directory holding the file, at every site, anchored or not.
 #[test]
 fn glob_ending_in_slash_matches_a_directory_holding_the_file() {
-    let g = Glob::new("*.py", Dialect::FILES).expect("a glob").anchored("pkg");
+    let g = Glob::new("*.py", Dialect::Files).expect("a glob").anchored("pkg");
     assert!(g.is_match("pkg/a.py") && !g.is_match("a.py") && !g.is_match("pkg/x/a.py"));
     assert_eq!(g.as_str(), "pkg/*.py");
-    let dir = Glob::new("build/", Dialect::FILES).expect("a glob");
+    let dir = Glob::new("build/", Dialect::Files).expect("a glob");
     assert!(dir.is_match("build/out/a.o") && !dir.is_match("src/build.rs") && !dir.is_match("build"));
-    assert!(Glob::new("**/gen/", Dialect::FILES).expect("a glob").is_match("src/gen/x/a.py"));
+    assert!(Glob::new("**/gen/", Dialect::Files).expect("a glob").is_match("src/gen/x/a.py"));
     assert!(dir.anchored("pkg").is_match("pkg/build/a.o") && !dir.anchored("pkg").is_match("build/a.o"));
-    assert!(Globs::new(&["dist/"], Dialect::FILES).expect("globs").is_match("dist/app.js"));
+    assert!(Globs::new(&["dist/"], Dialect::Files).expect("globs").is_match("dist/app.js"));
 }
 
 /// The one match rule (03 Formats, 04.7): some including entry and no `!` entry, whatever the order.
@@ -382,7 +382,7 @@ fn glob_ending_in_slash_matches_a_directory_holding_the_file() {
 #[case::exclusions_only(&["!ci.yml"], "other.yml", false)]
 #[case::empty(&[], "a", false)]
 fn globs_match_rule_is_order_independent(#[case] list: &[&str], #[case] path: &str, #[case] want: bool) {
-    assert_eq!(Globs::new(list, Dialect::FILES).expect("globs").is_match(path), want, "{list:?} on {path}");
+    assert_eq!(Globs::new(list, Dialect::Files).expect("globs").is_match(path), want, "{list:?} on {path}");
 }
 
 /// One question decides whether a text is a glob: brace sets are glob syntax (03 Formats).
@@ -406,7 +406,7 @@ fn glob_has_wildcard_is_the_one_pattern_test(#[case] text: &str, #[case] want: b
 #[case::unclosed_inside_alternatives("{a,b[c}")]
 #[case::reversed_class("v[z-a].txt")]
 fn glob_that_does_not_compile_is_refused(#[case] glob: &str) {
-    assert!(Glob::new(glob, Dialect::FILES).is_err(), "{glob}");
+    assert!(Glob::new(glob, Dialect::Files).is_err(), "{glob}");
 }
 
 /// Only the pattern is a glob: the directory it is expanded under is a path, whatever it holds (`HOME=/Users/a[1]`).
@@ -489,16 +489,16 @@ proptest! {
     /// A path without wildcard characters matches itself as a literal glob and as `**/<name>` of its last segment.
     #[test]
     fn glob_a_plain_path_matches_itself(path in "[a-z]{1,6}(/[a-z]{1,6}){0,3}") {
-        prop_assert!(Glob::new(&path, Dialect::FILES).expect("a glob").is_match(&path));
+        prop_assert!(Glob::new(&path, Dialect::Files).expect("a glob").is_match(&path));
         let any_dir = format!("**/{}", path.rsplit('/').next().unwrap_or(&path));
-        prop_assert!(Glob::new(&any_dir, Dialect::FILES).expect("a glob").is_match(&path));
+        prop_assert!(Glob::new(&any_dir, Dialect::Files).expect("a glob").is_match(&path));
     }
 
     /// `*` never crosses a `/`.
     #[test]
     fn glob_star_stays_in_its_segment(a in "[a-z]{1,6}", b in "[a-z]{1,6}") {
         let path = [a, b].join("/");
-        prop_assert!(!Glob::new("*", Dialect::FILES).expect("a glob").is_match(&path));
+        prop_assert!(!Glob::new("*", Dialect::Files).expect("a glob").is_match(&path));
     }
 }
 

@@ -7,13 +7,6 @@ use crate::data::DataSet;
 use crate::error::SdkError;
 use crate::ports::Ports;
 
-/// What a sandbox value is called with: the data its code entry declares.
-#[derive(Debug, Clone)]
-pub struct SandboxRequest {
-    /// The declared data.
-    pub data: DataSet,
-}
-
 /// What a sandbox value found.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SandboxValue {
@@ -23,5 +16,5 @@ pub enum SandboxValue {
     Missing(String),
 }
 
-/// A `sandbox-value`'s code.
-pub type SandboxValueFn = fn(&SandboxRequest, &Ports<'_>) -> Result<SandboxValue, SdkError>;
+/// A `sandbox-value`'s code, called with the data its code entry declares.
+pub type SandboxValueFn = fn(&DataSet, &Ports<'_>) -> Result<SandboxValue, SdkError>;

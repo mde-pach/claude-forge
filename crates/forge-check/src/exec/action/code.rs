@@ -153,7 +153,7 @@ fn response(exec: &Exec<'_>, job: &Job<'_>, r: ActionResponse) -> Performed {
                                 None => f,
                             }
                         }
-                        ReqLocation::Nowhere(_) => f,
+                        ReqLocation::Nowhere => f,
                     }
                 })
                 .collect(),
@@ -176,7 +176,7 @@ fn base_key(exec: &Exec<'_>, c: &Candidate, at: &dyn Fn(&str) -> String) -> Opti
     let same = c.same.as_ref()?;
     let file = match &c.location {
         ReqLocation::Line { file, .. } | ReqLocation::File { file } => at(file),
-        ReqLocation::Files { .. } | ReqLocation::Nowhere(_) => String::new(),
+        ReqLocation::Files { .. } | ReqLocation::Nowhere => String::new(),
     };
     if change.created(&file) || change.deleted().any(|d| *d == file) {
         return change.deleted().next().map(|_| format!("moved\0{}", same.key));

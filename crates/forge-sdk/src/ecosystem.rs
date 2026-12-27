@@ -63,13 +63,6 @@ pub struct NotIsolated(pub String);
 /// A `prepare`'s code (spec 08.44): the variables runs in the copy set.
 pub type PrepareFn = fn(&PrepareInput<'_>, &Ports<'_>) -> Result<Vec<EnvVar>, NotIsolated>;
 
-/// What a probe is given: the path an environment way found (a directory, or an executable), absolute.
-#[derive(Debug, Clone, Copy)]
-pub struct ProbeInput<'a> {
-    /// The path.
-    pub path: &'a Path,
-}
-
 /// What a probe says of an environment (spec 03.69).
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Probed {
@@ -79,5 +72,6 @@ pub struct Probed {
     pub values: std::collections::BTreeMap<String, Vec<String>>,
 }
 
-/// How an ecosystem's `code` reads an environment: the environment at a path, `None` when the path is none.
-pub type ProbeFn = fn(&ProbeInput<'_>, &Ports<'_>) -> Option<Probed>;
+/// How an ecosystem's `code` reads an environment: the environment at the absolute path a way found (a directory, or
+/// an executable), `None` when the path is none.
+pub type ProbeFn = fn(&Path, &Ports<'_>) -> Option<Probed>;

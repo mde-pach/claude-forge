@@ -23,7 +23,7 @@ use forge_sdk::action::{
 use forge_sdk::ecosystem::PrepareInput;
 use forge_sdk::kind;
 use forge_sdk::setup::SetupResponse;
-use forge_sdk::types::{LanguageClients, LanguageConnection, ServerError, ServerLaunch, TypeServiceCode, Wire};
+use forge_sdk::types::{LanguageClients, LanguageConnection, ServerError, ServerLaunch, Wire};
 use forge_sdk::{Ports, Registry};
 use forge_services::types::service::LanguageCode as _;
 use forge_tools::UnitView;
@@ -136,7 +136,7 @@ fn says(request: &ActionRequest, _: &Ports<'_>) -> ActionResponse {
         "settings": request.settings,
     });
     let candidate = Candidate {
-        location: Location::Nowhere(forge_sdk::action::Nowhere::Nowhere),
+        location: Location::Nowhere,
         message: held.to_string(),
         code: None,
         severity: Severity::Error,
@@ -289,7 +289,7 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
     registry.add::<kind::Prepare>("breaks-ecosystem", |_, _| panic!("prepare"));
     registry.add::<kind::SetupAction>("breaks-setup", |_, _| panic!("setup"));
     registry.add::<kind::SandboxValue>("breaks-sandbox", |_, _| panic!("sandbox"));
-    registry.add::<kind::TypeService>("breaks-types", TypeServiceCode { start: |_, _, _| panic!("types") });
+    registry.add::<kind::TypeService>("breaks-types", |_, _, _| panic!("types"));
     let entry = |kind: &str, name: &str| json!({"kind": kind, "name": name, "description": "Breaks."});
     let code = [
         ("check", "breaks-check"),

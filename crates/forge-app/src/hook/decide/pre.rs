@@ -3,7 +3,7 @@
 
 use forge_capabilities::deliver::ON_DEMAND_HEADING;
 use forge_core::is_forge;
-use forge_guard::{Act, Answer, Decision as Kind, File, Line, Moment, Origin, Reason, ToolCall, Verdict};
+use forge_guard::{Act, Decision as Kind, File, Line, Moment, Origin, Reason, ToolCall, Verdict};
 
 use super::ask::route;
 use super::events::{applied_project, hook_call, machine, outside_path, repo_path};
@@ -52,9 +52,14 @@ fn command_line(ctx: &Ctx<'_>, line: &Line) -> Option<String> {
 }
 
 /// Every policy of this level on the call, with what a server's tool file refuses, under the one precedence (09.41).
-fn policies(ctx: &Ctx<'_>, call: &Call, reading: &Reading<'_>, effects: &mut Vec<Effect>) -> Result<Answer, HookError> {
+fn policies(
+    ctx: &Ctx<'_>,
+    call: &Call,
+    reading: &Reading<'_>,
+    effects: &mut Vec<Effect>,
+) -> Result<Option<Verdict>, HookError> {
     if !ctx.scope.applied() {
-        return Ok(Answer::NoOpinion);
+        return Ok(None);
     }
     ctx.ports.session_plan()?;
     let adds = manifest_adds(ctx, reading.edit())?;
@@ -144,8 +149,8 @@ fn answer(ctx: &Ctx<'_>, call: &Call, reading: &Reading<'_>, effects: &mut Vec<E
             effects.push(failed(&e, "The policies could not be judged"));
             Response::NoOpinion
         }
-        Ok(Answer::NoOpinion) => Response::NoOpinion,
-        Ok(Answer::Decided(v)) => match v.decision {
+        Ok(None) => Response::NoOpinion,
+        Ok(Some(v)) => match v.decision {
             Kind::Deny => Response::Pre(Pre::Deny(v.reason.to_string())),
             Kind::Ask => route(ctx, call, &v, effects),
         },

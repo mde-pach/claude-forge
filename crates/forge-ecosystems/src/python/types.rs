@@ -13,9 +13,7 @@ use forge_core::text::Dollar;
 use forge_sdk::Ports;
 use forge_sdk::lsp::{Lsp, list};
 use forge_sdk::position::Pos;
-use forge_sdk::types::{
-    Decl, Findings, LanguageClients, Pattern, ServerError, ServerLaunch, TypeServer, TypeServiceCode,
-};
+use forge_sdk::types::{Decl, Findings, LanguageClients, Pattern, ServerError, ServerLaunch, TypeServer};
 use serde_json::{Value, json};
 
 use super::imports::{import_spans, line_end};
@@ -25,9 +23,7 @@ use crate::type_server::{Item, Language, Overlay, TypeService, overlay, push_new
 use forge_core::fs::read_lossy;
 
 /// The `type-service` code `ty`.
-pub(crate) const TY: TypeServiceCode = TypeServiceCode { start };
-
-fn start(
+pub(crate) fn ty(
     launch: &ServerLaunch,
     clients: &dyn LanguageClients,
     _: &Ports<'_>,

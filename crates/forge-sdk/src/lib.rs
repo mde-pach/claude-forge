@@ -12,7 +12,7 @@
 //! | `modules` | [`ecosystem::ModulesFn`]: the distributions an environment holds |
 //! | `prepare` | [`ecosystem::PrepareFn`]: a base-tree copy's environment variables |
 //! | `probe` | [`ecosystem::ProbeFn`]: an environment's root and values (03.69) |
-//! | `type-service` | [`types::TypeServiceCode`]: starts (through [`types::LanguageClients`]) a [`types::TypeServer`] answering code questions |
+//! | `type-service` | [`types::StartFn`]: starts (through [`types::LanguageClients`]) a [`types::TypeServer`] answering code questions |
 //! | `setup-action` | [`setup::SetupActionFn`]: a [`setup::SetupRequest`] → a [`setup::SetupResponse`] |
 //! | `sandbox-value` | [`sandbox::SandboxValueFn`]: declared data → a [`sandbox::SandboxValue`] |
 //!

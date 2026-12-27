@@ -7,7 +7,7 @@
 use std::collections::{BTreeSet, HashSet};
 
 use forge_core::lines;
-use forge_sdk::action::{ActionResponse, Attribution, Candidate, Change, Location, Nowhere};
+use forge_sdk::action::{ActionResponse, Attribution, Candidate, Change, Location};
 use forge_sdk::files::Script;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -94,7 +94,7 @@ fn stale(call: &Call<'_>, change: &Change) -> Result<Vec<Candidate>, ExtError> {
             found.extend(mentions(&text, &ids).into_iter().map(|(line, id)| {
                 let message =
                     format!("{f}:{line} mentions {id}, which you changed; check it still describes the behaviour");
-                candidate(Location::Nowhere(Nowhere::Nowhere), message, call.severity())
+                candidate(Location::Nowhere, message, call.severity())
             }));
         }
     }

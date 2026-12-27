@@ -154,8 +154,8 @@ fn files_via(
 ) -> FilesVia {
     match via {
         None => FilesVia::Changed,
-        Some(wr::FilesVia::Data(d)) => {
-            let Some(entry) = ctx.data_entry(&format!("{}.{RELATED_KEY}", d.data), file, ptr(&p, "data")) else {
+        Some(wr::FilesVia::Data(data)) => {
+            let Some(entry) = ctx.data_entry(&format!("{data}.{RELATED_KEY}"), file, ptr(&p, "data")) else {
                 return FilesVia::Changed;
             };
             let name = entry.data().clone();
@@ -169,7 +169,7 @@ fn files_via(
                 .unwrap_or_default();
             FilesVia::Data(name, rules)
         }
-        Some(wr::FilesVia::Tool(_)) => {
+        Some(wr::FilesVia::Tool) => {
             if !matches!(on_files, Some(Action::Tool { .. })) {
                 ctx.issues.error(file, p, "files_via: tool needs a tool's operation as on_files (04.129)");
             }

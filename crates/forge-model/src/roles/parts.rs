@@ -179,7 +179,7 @@ fn apply_values(doc: &Doc, recipe: Recipe<'_>, notes: &mut Vec<String>) -> Optio
             continue;
         }
         // a setting that is no glob gives no pattern: it is said under the role (03.47)
-        let globs = items.iter().filter_map(|i| match GlobEntry::parse(i, Dialect::FILES) {
+        let globs = items.iter().filter_map(|i| match GlobEntry::parse(i, Dialect::Files) {
             Ok(entry) => Some(entry),
             Err(e) => {
                 notes.push(e.to_string());

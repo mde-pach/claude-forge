@@ -13,7 +13,8 @@ use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use serde::Deserialize;
 
 use crate::support::{ExtError, Setup};
-use forge_core::template::{Hole, Template, one_of};
+use forge_core::holes;
+use forge_core::template::Template;
 
 mod file;
 
@@ -56,17 +57,11 @@ struct PluginOff {
     value: Template<PluginHole>,
 }
 
-/// What the value that switches a plugin off holds.
-#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
-#[strum(serialize_all = "snake_case")]
-enum PluginHole {
-    /// `{plugin}`: its name.
-    Plugin,
-}
-
-impl Hole for PluginHole {
-    fn parse(name: &str) -> Result<PluginHole, String> {
-        one_of(name)
+holes! {
+    /// What the value that switches a plugin off holds.
+    PluginHole {
+        /// `{plugin}`: its name.
+        Plugin,
     }
 }
 

@@ -9,7 +9,8 @@
 use forge_core::glob::{expand, has_wildcard};
 use std::path::{Path, PathBuf};
 
-use forge_sdk::sandbox::{SandboxRequest, SandboxValue};
+use forge_sdk::data::DataSet;
+use forge_sdk::sandbox::SandboxValue;
 use forge_sdk::{Ports, Registry, SdkError, kind};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -58,8 +59,8 @@ pub struct Candidate {
     pub context: bool,
 }
 
-fn docker_socket(request: &SandboxRequest, ports: &Ports<'_>) -> Result<SandboxValue, SdkError> {
-    let data = request.data.get::<SandboxValues>(DATA)?.docker_socket;
+fn docker_socket(declared: &DataSet, ports: &Ports<'_>) -> Result<SandboxValue, SdkError> {
+    let data = declared.get::<SandboxValues>(DATA)?.docker_socket;
     Ok(match socket(&data, ports) {
         Some(sock) => SandboxValue::Found(sandbox_paths(&data, ports, &sock)),
         None => SandboxValue::Missing(data.missing),

@@ -14,7 +14,7 @@ use forge_core::text::Dollar;
 use forge_sdk::files::Script;
 use forge_sdk::lsp::{Lsp, list};
 use forge_sdk::position::Pos;
-use forge_sdk::types::{Decl, Findings, Found, ServerError, ServerLaunch, TypeServer, TypeServiceCode};
+use forge_sdk::types::{Decl, Findings, Found, ServerError, ServerLaunch, StartFn, TypeServer};
 use serde_json::{Value, json};
 
 use super::tsscan::{NameAt, alias_members, heritage, in_import, key_position, name_at, skip_trivia, top_level_names};
@@ -24,12 +24,11 @@ use crate::type_server::{Item, Language, Overlay, TypeService, overlay, push_new
 use forge_core::fs::read_lossy;
 
 /// The `type-service` code `typescript`: the native compiler's language server (TypeScript 7).
-pub(crate) const TYPESCRIPT: TypeServiceCode =
-    TypeServiceCode { start: |launch, clients, _| Ok(service(launch, Box::new(Lsp::start(launch, clients)?))) };
+pub(crate) const TYPESCRIPT: StartFn = |launch, clients, _| Ok(service(launch, Box::new(Lsp::start(launch, clients)?)));
 
 /// The `type-service` code `tsserver` (TypeScript 6 and older).
-pub(crate) const TSSERVER: TypeServiceCode =
-    TypeServiceCode { start: |launch, clients, _| Ok(service(launch, Box::new(TsServer::start(launch, clients)?))) };
+pub(crate) const TSSERVER: StartFn =
+    |launch, clients, _| Ok(service(launch, Box::new(TsServer::start(launch, clients)?)));
 
 fn service(launch: &ServerLaunch, server: Box<dyn TsProtocol>) -> Box<dyn TypeServer> {
     Box::new(TypeService::new(&launch.root, server, TypeScript, preload(&launch.root, &launch.files)))

@@ -12,8 +12,8 @@ use serde_json::Value;
 
 use crate::fields::{OneOrMany, one_or_many};
 use crate::ids::RoleName;
-use crate::model::holes::holes;
 use crate::model::values::{DataFormat, Pattern};
+use forge_core::holes;
 
 /// `set`: values a config file lacks (05.81).
 #[derive(Debug, Clone)]
@@ -167,19 +167,19 @@ fn role<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<RoleName>, D::E
 
 holes! {
     /// What the file of `lines` holds, with `each` (05.93).
-    LinesHole {
+    pub LinesHole {
         /// `{path}`: the role file's path.
         Path,
         /// `{dir}`: its directory, a `/` after it.
         Dir,
     }
     /// What an action's `what` and `failed` hold.
-    ActionHole {
+    pub ActionHole {
         /// `{files}`: the files it changes.
         Files,
     }
     /// What a setup's `why` holds.
-    WhyHole {
+    pub WhyHole {
         /// `{why}`: its actions' `why`, joined.
         Why,
     }
