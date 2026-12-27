@@ -11,7 +11,7 @@ enforce:
         - files: [setup.cfg, tox.ini]
           content: '^\[sqlfluff(\]|:)'
     on_files: {run: sqlfluff/lint}
-    when_changed: ["**/*.sql", .sqlfluff, pyproject.toml, setup.cfg, tox.ini]
+    config_files: [.sqlfluff, pyproject.toml, setup.cfg, tox.ini]
 # any declared sqlfluff: the tool file says which releases it covers (1.3.0 on)
 when:
   dep: pypi:sqlfluff
@@ -25,6 +25,11 @@ tests:
       files: {queries/orders.sql: "SELECT id,total FROM orders\n"}
     - head: {pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\n\n[tool.sqlfluff.core]\ndialect = \"postgres\"\n"}
       files: {db/report.sql: "select ID from orders;\n"}
+    # only the configuration changes: it asks of the file what it did not before
+    - head:
+        .sqlfluff: "[sqlfluff]\ndialect = postgres\nexclude_rules = LT01\n"
+        queries/orders.sql: "SELECT id,total FROM orders\n"
+      files: {.sqlfluff: "[sqlfluff]\ndialect = postgres\n"}
   no_match:
     - head: {.sqlfluff: "[sqlfluff]\ndialect = postgres\n"}
       files: {queries/orders.sql: "SELECT\n    id,\n    total\nFROM orders\n"}

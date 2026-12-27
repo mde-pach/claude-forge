@@ -181,6 +181,10 @@ impl<'c> Check<'_, '_, 'c> {
         };
         let in_scope = (dir, files.as_slice(), deleted.as_slice());
         let (mode, voice, mut files, touched) = self.run_mode(at.policy, at.coverage, r, in_scope);
+        // whole because its configuration changed, which says something of every file (08.23)
+        if mode == ActionMode::Whole && r.on_files.is_some() && at.coverage.change().is_some() {
+            files = self.without_links(&self.every_file(unit.ru));
+        }
         // what the change holds of what makes it due; after one edit, what else it holds is not known
         let there: Vec<&String> = match at.coverage.change() {
             Some(c) if at.policy.phase_mode != PhaseMode::AfterEdit => {

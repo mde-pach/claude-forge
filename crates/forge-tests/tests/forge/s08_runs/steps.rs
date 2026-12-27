@@ -189,6 +189,21 @@ fn s08_22_i_a_deleted_file_leaves_nothing_to_check() {
 }
 
 #[test]
+fn s08_23_b_a_changed_config_file_has_every_file_of_the_rule_read() {
+    let p = reads_the_texts();
+    let mut rule = run_rule("gg", "out");
+    rule["scope"] = json!({"files": ["**/*.txt"]});
+    rule["enforce"][0]["phase"] = json!("lint");
+    rule["enforce"][0]["on_files"] = json!({"run": "gg/out"});
+    rule["enforce"][0]["config_files"] = json!(["gg.cfg"]);
+    p.rule("reads", rule);
+    p.file("app.txt", "x\n").commit("a text file");
+    p.file("gg.cfg", "x\n").stage(&["gg.cfg"]);
+
+    p.check_changed().ran("reads");
+}
+
+#[test]
 fn s08_23_a_files_action_gets_the_changed_files_in_scope() {
     let p = one_rule(files_rule("lint", r#"for f in {files}; do echo "$f:1 judged"; done; exit 1"#));
     p.file("a.txt", "a\n").file("b.txt", "b\n").file("c.md", "c\n").commit("init");
