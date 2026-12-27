@@ -11,7 +11,7 @@
 
 use forge_sdk::SdkError;
 use forge_sdk::action::{
-    ActionResponse, Attribution, BaseRun, Candidate, ConfigPlace, Location, Note, NoteKind, Nowhere, SameAs,
+    ActionResponse, Attribution, BaseRun, Candidate, ConfigPlace, Location, Note, NoteKind, Nowhere, SameAs, Within,
 };
 use forge_sdk::files::find_python_module;
 use forge_sdk::tools::{Passed, RunDir, ToolCall};
@@ -28,7 +28,7 @@ const EXIT_BROKEN: i32 = 1;
 /// The contracts in `text`, a file of one of lint-imports' config places, as they compare between two versions:
 /// an INI section with its `section:…` subsections (forge-core's INI reader), a table, or the whole file.
 fn contracts(place: &ConfigPlace, text: &str) -> String {
-    let Some(section) = &place.section else {
+    let Within::Section(section) = &place.within else {
         return place.read(text).ok().flatten().map(|v| v.to_string()).unwrap_or_default();
     };
     let Ok(ini) = forge_core::ini::Ini::parse(text) else {
@@ -95,7 +95,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         return Ok(ActionResponse::ran(Vec::new(), Attribution::ByKey(BaseRun::OnTree)));
     }
     let Some(broken) = report(&out).filter(|_| out.exited_with(&[EXIT_BROKEN])) else {
-        let why = format!("not checked: {TOOL} could not run ({})", out.failure());
+        let why = format!("not checked: {TOOL} could not run ({})", out.reason);
         return Err(SdkError::ToolUnavailable(Note::new(NoteKind::ForgeFailure, why)).into());
     };
     // the files whose contracts the change edited: every finding is about them

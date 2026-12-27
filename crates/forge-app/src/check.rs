@@ -117,8 +117,7 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
             // check as a session of its own and left when it ends
             let holder = format!("check-{}", ctx.world.unique_name());
             let (started, held) = c.ensure_types(Some(Holder::Held(&holder)));
-            let mut result =
-                c.run(&request, only.as_ref()).unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
+            let mut result = c.run(&request, only.as_ref()).unwrap_or_else(|e| RunResult::not_run(&e));
             drop(held);
             started.into_iter().for_each(|n| result.output.note(n));
             result

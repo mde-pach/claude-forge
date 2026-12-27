@@ -61,7 +61,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         if !sql.exited_with(&[0]) {
             notes.push(Note::new(
                 NoteKind::Machine,
-                format!("{f} is not linted: alembic upgrade {range} --sql failed ({})", sql.failure()),
+                format!("{f} is not linted: alembic upgrade {range} --sql failed ({})", sql.reason),
             ));
             continue;
         }

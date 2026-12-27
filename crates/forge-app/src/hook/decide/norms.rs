@@ -2,14 +2,10 @@
 //! norms files the session started with. Retractions come first, then the packs that became active.
 
 use forge_apply::desired::norms::Written;
+use forge_core::relpath::name_of;
 
 use super::{Ctx, Effect, answered};
 use forge_project::PackNorms;
-
-/// A pack's name as the agent reads it: the last segment of its id.
-fn shown(pack: &str) -> &str {
-    pack.rsplit('/').next().unwrap_or(pack)
-}
 
 /// Every update the session plan makes against the norms files, retractions first.
 fn updates(packs: &[PackNorms], files: &Written) -> Vec<String> {
@@ -18,12 +14,12 @@ fn updates(packs: &[PackNorms], files: &Written) -> Vec<String> {
     for p in packs {
         let written = files.texts_of(&p.pack);
         match (p.active, written.is_empty()) {
-            (false, false) => retracted.push(format!("This project no longer uses {}.", shown(&p.pack))),
+            (false, false) => retracted.push(format!("This project no longer uses {}.", name_of(&p.pack))),
             (true, false) => retracted.extend(
                 written.iter().filter(|t| !p.holding.contains(t)).map(|t| format!("This no longer applies: {t}")),
             ),
             (true, true) if !p.holding.is_empty() => {
-                added.push(format!("This project now uses {}:\n{}", shown(&p.pack), p.holding.join("\n")))
+                added.push(format!("This project now uses {}:\n{}", name_of(&p.pack), p.holding.join("\n")))
             }
             (true, true) | (false, true) => {}
         }

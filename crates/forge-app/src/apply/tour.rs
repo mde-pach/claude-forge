@@ -137,7 +137,7 @@ fn proposal_step(p: &Proposal, files: &[ArtifactPath], title: Option<&str>) -> F
             format!("Your own commits are checked too, with {PROGRAM} {CHECK_CHANGED}, in {}.", body.join(", ")),
         ),
         Proposal::Include(setup) => {
-            let tool = setup.as_str().rsplit('/').next().unwrap_or(setup.as_str());
+            let tool = setup.last();
             (
                 title.map_or_else(|| format!("{tool} settings"), str::to_owned),
                 format!("Forge's {tool} settings reach {tool}: its include is added to {}.", body.join(", ")),

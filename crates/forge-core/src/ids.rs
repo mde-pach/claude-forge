@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize, Serializer};
 
+use crate::relpath::name_of;
 use crate::version::Version;
 
 /// A string refused as an identifier.
@@ -136,8 +137,8 @@ impl AgentNames {
 
     /// The name of the item `id`.
     pub fn name<'i>(&self, id: &'i str) -> &'i str {
-        let short = last_segment(id);
-        let shared = self.0.iter().any(|other| other != id && last_segment(other) == short);
+        let short = name_of(id);
+        let shared = self.0.iter().any(|other| other != id && name_of(other) == short);
         if shared { id } else { short }
     }
 
@@ -145,11 +146,6 @@ impl AgentNames {
     pub fn id(&self, name: &str) -> Option<&str> {
         self.0.iter().map(String::as_str).find(|id| *id == name || self.name(id) == name)
     }
-}
-
-/// The last segment of an id.
-fn last_segment(id: &str) -> &str {
-    id.rsplit('/').next().unwrap_or(id)
 }
 
 /// The id types: each one's name, the words its error calls it by, and the check of its text.
@@ -224,7 +220,7 @@ macro_rules! path_methods {
 
             /// The last segment (a pack's own name, an item's file stem).
             pub fn last(&self) -> &str {
-                self.0.rsplit('/').next().unwrap_or(&self.0)
+                name_of(&self.0)
             }
         }
     };

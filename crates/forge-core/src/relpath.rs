@@ -76,7 +76,7 @@ pub fn dir_of(path: &str) -> &str {
     path.trim_end_matches('/').rsplit_once('/').map_or("", |(d, _)| d)
 }
 
-/// The last part of a `/`-separated path: a file's name, a command's without its directory.
+/// The last part of a `/`-separated path: a file's name, a command's without its directory, an id's last segment.
 pub fn name_of(path: &str) -> &str {
     path.rsplit_once('/').map_or(path, |(_, name)| name)
 }

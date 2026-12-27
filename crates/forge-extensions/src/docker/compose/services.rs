@@ -10,6 +10,7 @@
 use std::collections::BTreeMap;
 
 use forge_core::pattern::Pattern;
+use forge_core::relpath::name_of;
 use forge_core::template::{Hole, Template, one_of};
 use forge_sdk::files::FileView;
 use schemars::JsonSchema;
@@ -77,7 +78,7 @@ impl Image {
     /// Whether the image reference `image` is this one.
     fn matches(&self, image: &str) -> bool {
         let repo = image_repository(image);
-        let last = repo.rsplit('/').next().unwrap_or(&repo);
+        let last = name_of(&repo);
         (self.name() == last || self.name() == repo) && self.contains().is_none_or(|c| image.contains(c))
     }
 }
