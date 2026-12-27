@@ -12,8 +12,8 @@ use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
 use crate::ids::{ActionId, SetupId, ToolId};
-use crate::model::condition::KeyTest;
-use crate::model::values::{DataFormat, LiteralPath, Pattern};
+use crate::model::value_at::{KeyTest, ValueAt};
+use crate::model::values::{DataFormat, Pattern};
 
 /// A `settings` enforcement.
 #[derive(Debug, Clone)]
@@ -178,23 +178,12 @@ pub enum Never {
     BecomeOther(Vec<SettingValue>),
 }
 
-/// A file a check reads beside the checked one.
-#[derive(Debug, Clone)]
-pub struct OtherFile {
-    /// Its path.
-    pub path: LiteralPath,
-    /// Its format.
-    pub format: DataFormat,
-}
-
 /// The names a check is about: those another file lists (`listed_in`).
 #[derive(Debug, Clone)]
 pub struct ListedIn {
-    /// The file.
-    pub file: OtherFile,
     /// Where it lists them.
-    pub keys: Vec<KeyPath>,
-    /// It is read in every package of the unit's workspace.
+    pub at: ValueAt,
+    /// The file is read in every package of the unit's workspace.
     pub every_package: bool,
 }
 
@@ -230,12 +219,7 @@ pub enum Must {
         listed_in: Option<ListedIn>,
     },
     /// A version in the ranges another file holds.
-    BeInRangeOf {
-        /// The other file.
-        file: OtherFile,
-        /// The ranges' key paths.
-        keys: Vec<KeyPath>,
-    },
+    BeInRangeOf(ValueAt),
     /// A version requirement on the major version of these; `None`: the key's matches on each other's.
     SameMajorAs(Option<Vec<KeyPath>>),
 }
@@ -330,7 +314,7 @@ impl Test {
                 Must::LastAtLeast { .. } => &[W::Value, W::Want, W::Duration],
                 Must::AllowNothingBelow { .. } | Must::Match { listed_in: None, .. } => &[W::Value],
                 Must::Match { listed_in: Some(_), .. } => &[W::Value, W::ListedAt],
-                Must::BeInRangeOf { .. } => &[W::Value, W::Range, W::RangeKey],
+                Must::BeInRangeOf(_) => &[W::Value, W::Range, W::RangeKey],
                 Must::SameMajorAs(_) => &[W::Name, W::Value, W::Major, W::With, W::WithValue, W::WithMajor],
             },
         }

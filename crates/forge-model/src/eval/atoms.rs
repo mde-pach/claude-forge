@@ -209,13 +209,13 @@ impl<'a, 'c> Judge<'a, 'c> {
     fn key(&self, key: &KeyAtom, unit: UnitId) -> (Truth, Seen) {
         let mut first: Option<Seen> = None;
         for u in self.places(&key.places, unit) {
-            let Some(path) = join(self.facts.units().get(u).dir(), &key.file) else { continue };
-            let Some(parsed) = self.facts.files().document(&path, key.format) else { continue };
+            let Some(path) = join(self.facts.units().get(u).dir(), key.at.file.as_str()) else { continue };
+            let Some(parsed) = self.facts.files().document(&path, key.at.format) else { continue };
             let found = match parsed {
                 Err(e) => KeyFound::Unparsable(e),
                 Ok(v) => {
                     // of the values it reaches, one that passes, else the first
-                    let mut values: Vec<_> = key.test.key.matches(&v).into_iter().map(|m| m.value).collect();
+                    let mut values: Vec<_> = key.at.matches(&v).into_iter().map(|(_, m)| m.value).collect();
                     let passing = values.iter().position(|v| key.test.passes(v)).unwrap_or(0);
                     if values.is_empty() { KeyFound::Missing } else { KeyFound::Value(values.swap_remove(passing)) }
                 }

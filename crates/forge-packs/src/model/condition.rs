@@ -9,14 +9,10 @@
 use std::fmt;
 use std::marker::PhantomData;
 
-use schemars::JsonSchema;
-use serde::Deserialize;
-use serde_json::Value;
-
 use crate::ids::{EcosystemId, FactName, PackId, RuleId, SourceName, ToolId};
 use crate::model::package::{Package, PackageOf};
-use crate::model::values::{DataFormat, FilePatterns, LiteralPath, Pattern, Places, UnitIs};
-use forge_core::keypath::KeyPath;
+use crate::model::value_at::{ValueAt, ValueTest};
+use crate::model::values::{FilePatterns, LiteralPath, Pattern, Places, UnitIs};
 
 /// When a condition or a fact is judged (spec 03).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -145,83 +141,13 @@ impl Node {
     }
 }
 
-/// The kind of a value a `key` atom tests (`is`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
-pub enum ValueKind {
-    /// A string.
-    String,
-    /// A list.
-    List,
-    /// A table (mapping).
-    Table,
-    /// A boolean.
-    Bool,
-    /// A number.
-    Number,
-    /// Null.
-    Null,
-}
-
-impl ValueKind {
-    /// Whether `value` is of this kind.
-    pub fn is(self, value: &Value) -> bool {
-        match self {
-            ValueKind::String => value.is_string(),
-            ValueKind::List => value.is_array(),
-            ValueKind::Table => value.is_object(),
-            ValueKind::Bool => value.is_boolean(),
-            ValueKind::Number => value.is_number(),
-            ValueKind::Null => value.is_null(),
-        }
-    }
-}
-
-/// A test of a key: it is there, and its value passes each test given (03.38).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct KeyTest {
-    /// The key path; empty: the whole file.
-    #[schemars(with = "String")]
-    pub key: KeyPath,
-    /// The kind of its value.
-    pub is: Option<ValueKind>,
-    /// Its value.
-    pub equals: Option<Value>,
-    /// Its text, an item of its list or a key of its table matches.
-    pub matches: Option<Pattern>,
-}
-
-impl KeyTest {
-    /// Whether `value`, a value the key holds, passes every test.
-    pub fn passes(&self, value: &Value) -> bool {
-        let matched = |p: &Pattern| match value {
-            Value::String(s) => p.is_match(s),
-            Value::Array(items) => items.iter().filter_map(Value::as_str).any(|s| p.is_match(s)),
-            Value::Object(table) => table.keys().any(|k| p.is_match(k)),
-            _ => false,
-        };
-        self.is.is_none_or(|kind| kind.is(value))
-            && self.equals.as_ref().is_none_or(|e| e == value)
-            && self.matches.as_ref().is_none_or(matched)
-    }
-
-    /// Whether `doc` holds the key with a value that passes.
-    pub fn holds(&self, doc: &Value) -> bool {
-        self.key.matches(doc).iter().any(|m| self.passes(&m.value))
-    }
-}
-
 /// A `key` atom (spec 03): a file parses and holds a key.
 #[derive(Debug, Clone)]
 pub struct KeyAtom {
-    /// The file, relative to each place.
-    pub file: String,
-    /// How it parses, from its extension.
-    pub format: DataFormat,
-    /// The key and the tests of its value.
-    pub test: KeyTest,
+    /// The file, relative to each place, and the key.
+    pub at: ValueAt,
+    /// The tests of its value.
+    pub test: ValueTest,
     /// Where the file is looked for.
     pub places: Places,
 }

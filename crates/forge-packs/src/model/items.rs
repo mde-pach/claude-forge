@@ -284,7 +284,7 @@ pub enum FilesVia {
     /// The run's files themselves.
     Changed,
     /// The run's files mapped through the `related` entry of this data, read into its rules.
-    Data(DataName, Vec<crate::model::files::RelatedRule>),
+    Data(DataName, Vec<crate::model::file_set::RelatedRule>),
     /// None: the tool finds the change's files itself.
     Tool,
 }

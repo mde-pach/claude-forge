@@ -13,7 +13,7 @@ use crate::ids::{DataName, LanguageId};
 use crate::issues::{FileRef, Issues, ptr};
 use crate::model::data::{EngineData, TEST_BLOCKS, TestBlock};
 use crate::model::ecosystem::Language;
-use crate::model::files::RelatedRule;
+use crate::model::file_set::RelatedRule;
 use crate::source::{Kind, TreeFile};
 use crate::wire;
 

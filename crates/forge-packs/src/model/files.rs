@@ -1,29 +1,21 @@
 //! A `files` enforcement (spec 04.56–04.66): its one form and the file sets it reads, every pattern, glob and text
 //! compiled at load.
 
-use std::borrow::Cow;
 use std::collections::BTreeSet;
 
-use forge_core::glob::{Dialect, Filling, GlobTemplate, Polarity, has_wildcard};
-use forge_core::keypath::KeyPath;
-use forge_core::lines::Traced;
-use forge_core::relpath::name_of;
-use forge_core::template::{Hole, Template};
-use schemars::{JsonSchema, Schema, SchemaGenerator};
-use serde::{Deserialize, Deserializer};
-
-use crate::fields::refused_at;
-use crate::ids::FactName;
-use crate::issues::RefusedEntry;
-use crate::model::condition::KeyTest;
-use crate::model::ecosystem::ManagerCommand;
-use crate::model::items::{BaseRef, Phase};
-use crate::model::steps::{self, Part, Step};
-use crate::model::values::{
-    Anchor, DataFormat, FilePattern, FilePatterns, GlobEntry, Globs, LiteralPath, Pattern, True, Written,
-};
 use forge_core::holes;
-use forge_core::pattern::Replacement;
+use forge_core::lines::Traced;
+use forge_core::template::{Hole, Template};
+use schemars::JsonSchema;
+use serde::Deserialize;
+
+use crate::ids::FactName;
+use crate::model::ecosystem::ManagerCommand;
+use crate::model::file_set::{Beside, FileSet, GroupFiles, OfGroup, OwnPath};
+use crate::model::items::{BaseRef, Phase};
+use crate::model::steps::{self, Step};
+use crate::model::value_at::ValueAt;
+use crate::model::values::{FilePatterns, LiteralPath, Pattern};
 
 /// A `files` enforcement.
 #[derive(Debug, Clone)]
@@ -32,36 +24,36 @@ pub struct FilesCheck {
     pub(crate) phase: Phase,
     /// What it compares against.
     pub base: BaseRef,
-    /// Its form.
+    /// The files it is about.
+    pub set: FileSet,
+    /// What it asks of them.
     pub form: FilesForm,
 }
 
-/// A `files` enforcement's form.
+/// What a `files` enforcement asks of the files of its set.
 #[derive(Debug, Clone)]
 pub enum FilesForm {
-    /// Changing one file needs another to change.
-    Pair(Pair),
-    /// Each file has a companion.
-    Companion(Companion),
-    /// Files that must not change.
-    Immutable(Immutable),
-    /// Files that must not exist.
+    /// Changing one needs another to change (`pair`).
+    Needs(Needs),
+    /// Files beside it hold something (`pair` with `companion`, `related`).
+    Beside(Beside, Asks),
+    /// It does not change (`immutable`).
+    Unchanged(Says<Changed>),
+    /// It does not belong in the change (`forbidden`).
     Forbidden(Forbidden),
-    /// A new name needs related files.
-    Related(Related),
 }
 
 impl FilesForm {
     /// Whether the form compares the change with its base (a pair, immutable files): with no base it does not
     /// apply.
     pub(crate) fn compares_with_base(&self) -> bool {
-        matches!(self, FilesForm::Pair(_) | FilesForm::Companion(_) | FilesForm::Immutable(_))
+        matches!(self, FilesForm::Needs(_) | FilesForm::Beside(_, Asks::Line { .. }) | FilesForm::Unchanged(_))
     }
 
     /// Whether the form judges a file against the change's other files (a pair, related files): only the whole
     /// turn's change can answer it, never one edit's (09.59).
     pub fn across_files(&self) -> bool {
-        matches!(self, FilesForm::Pair(_) | FilesForm::Companion(_) | FilesForm::Related(_))
+        matches!(self, FilesForm::Needs(_) | FilesForm::Beside(..))
     }
 }
 
@@ -137,13 +129,6 @@ holes! {
         /// Its companion.
         Companion,
     }
-    /// The path of a companion (04.59).
-    pub CompanionPath {
-        /// The file.
-        File,
-        /// Its directory.
-        Dir,
-    }
     /// The message about an immutable file (04.61).
     pub Changed {
         /// The file.
@@ -184,232 +169,6 @@ holes! {
         /// The name.
         Name,
     }
-    /// A path or a mention made of a file's own (04.63).
-    pub OwnPath {
-        /// The file.
-        File,
-        /// Its directory.
-        Dir,
-        /// Its name.
-        Name,
-        /// Its name without its extension.
-        Stem,
-        /// Its path below its package.
-        Module,
-    }
-    /// A path a `files_via` rule makes of a file's (04.129).
-    pub ViaPath {
-        /// The file.
-        File,
-        /// Its directory.
-        Dir,
-        /// Its name.
-        Name,
-        /// Its name without its extension.
-        Stem,
-    }
-    /// The group a need is asked for (04.58).
-    pub OfGroup {
-        /// The group's directory.
-        Dir,
-    }
-}
-
-/// Name globs (`matching`): a path matches when one of them matches it or its file name. They exclude nothing: a
-/// `!` is refused (04.57).
-#[derive(Debug, Clone)]
-pub struct Matching(Globs);
-
-impl Matching {
-    /// Whether `path` or its file name matches one of the globs.
-    pub fn is_match(&self, path: &str) -> bool {
-        let name = name_of(path);
-        self.0.is_match(path) || self.0.is_match(name)
-    }
-}
-
-impl<'de> Deserialize<'de> for Matching {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Matching, D::Error> {
-        let globs: Vec<NameGlob> = Vec::deserialize(d)?;
-        Ok(Matching(Globs::from_entries(globs.into_iter().map(|NameGlob(glob)| glob).collect())))
-    }
-}
-
-/// An entry of `matching`.
-#[derive(Deserialize)]
-#[serde(try_from = "String")]
-struct NameGlob(GlobEntry);
-
-impl TryFrom<String> for NameGlob {
-    type Error = String;
-
-    fn try_from(text: String) -> Result<NameGlob, String> {
-        let entry = GlobEntry::parse(&text, Dialect::Files).map_err(|e| e.to_string())?;
-        match entry.polarity {
-            Polarity::Include => Ok(NameGlob(entry)),
-            Polarity::Exclude => Err(format!("{text}: these globs exclude nothing (04.57)")),
-        }
-    }
-}
-
-impl JsonSchema for Matching {
-    fn inline_schema() -> bool {
-        true
-    }
-
-    fn schema_name() -> Cow<'static, str> {
-        Vec::<String>::schema_name()
-    }
-
-    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
-        Vec::<String>::json_schema(generator)
-    }
-}
-
-/// One rule of a `files_via` data's `related` entry: a file whose name matches `named` is replaced by the files its
-/// `related` templates name (04.129).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct RelatedRule {
-    /// Globs of the file's unit-relative path or name.
-    #[schemars(length(min = 1))]
-    pub named: Matching,
-    /// Path templates (`{file}`, `{dir}`, `{name}`, `{stem}`), a template with a wildcard a glob.
-    #[schemars(length(min = 1), with = "Vec<String>")]
-    pub related: Vec<Via>,
-}
-
-/// The files a `files_via` rule makes of one (04.129).
-#[derive(Debug, Clone, Deserialize)]
-#[serde(try_from = "String")]
-pub enum Via {
-    /// The file at a path.
-    Path(Template<ViaPath>),
-    /// The unit's files a glob matches.
-    Glob(GlobTemplate<ViaPath>),
-}
-
-impl TryFrom<String> for Via {
-    type Error = String;
-
-    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-    fn try_from(text: String) -> Result<Via, String> {
-        let path = Template::parse(&text).map_err(|e| e.to_string())?;
-        if has_wildcard(&path.fill(|_| "".into())) {
-            GlobTemplate::parse(&text, Dialect::Files).map(Via::Glob).map_err(|e| e.to_string())
-        } else {
-            Ok(Via::Path(path))
-        }
-    }
-}
-
-/// A content test: a pattern over the first `lines` lines (all without).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(rename = "ContentTest")]
-pub struct Content {
-    /// The pattern; its first group is what the test gives.
-    pub(crate) pattern: Pattern,
-    /// How many lines it reads.
-    pub(crate) lines: Option<u32>,
-}
-
-impl Content {
-    /// Whether the test holds on `text`, and its first group.
-    pub fn test(&self, text: Option<&str>) -> Option<Option<String>> {
-        let text = text?;
-        let head;
-        let t = match self.lines {
-            Some(n) => {
-                head = text.lines().take(usize::try_from(n).unwrap_or(usize::MAX)).collect::<Vec<_>>().join("\n");
-                head.as_str()
-            }
-            None => text,
-        };
-        let caps = self.pattern.captures(t)?;
-        Some(caps.get(1).map(|m| m.as_str().to_owned()))
-    }
-}
-
-/// What counts as a change of a file (`compare`).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Compare {
-    /// Lines left out.
-    pub skip: Option<Vec<Pattern>>,
-    /// Comment lines left out (as the file's language writes them, 03.58).
-    pub comments: Option<True>,
-    /// Blocks of lines left out.
-    pub blocks: Option<Vec<Part>>,
-    /// Indentation ignored.
-    pub indent: Option<True>,
-    /// Only what this matches counts.
-    pub only: Option<Pattern>,
-}
-
-/// A file set (04.57): globs and `@role`s (`F`) narrowed by `matching` and `content`, a change counted as `compare`
-/// reads it.
-#[derive(Debug, Clone)]
-pub struct Selection<F = FilePatterns> {
-    /// Its files; absent: the rule's files.
-    pub files: Option<F>,
-    /// Name globs the files also match.
-    pub matching: Option<Matching>,
-    /// A content test the files pass.
-    pub content: Option<Content>,
-    /// What counts as a change.
-    pub compare: Option<Compare>,
-}
-
-/// The files of a need: patterns whose globs may name the directory of the group it is asked for (`{dir}`).
-#[derive(Debug, Clone)]
-pub struct GroupFiles(Vec<GroupPattern>);
-
-#[derive(Debug, Clone)]
-enum GroupPattern {
-    Everywhere(FilePattern),
-    InGroup { polarity: Polarity, anchor: Anchor, glob: GlobTemplate<OfGroup> },
-}
-
-impl GroupFiles {
-    /// Reads a file-pattern list whose globs may hold `{dir}`.
-    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-    pub(crate) fn parse(list: &[String]) -> Result<GroupFiles, RefusedEntry> {
-        RefusedEntry::each(list, |text| {
-            if let Written::Glob { polarity, anchor, glob } = Written::of(text) {
-                let template = GlobTemplate::parse(glob, Dialect::Files).map_err(|e| e.to_string())?;
-                if template.holes().next().is_some() {
-                    return Ok(GroupPattern::InGroup { polarity, anchor, glob: template });
-                }
-            }
-            FilePattern::parse(text).map(GroupPattern::Everywhere)
-        })
-        .map(GroupFiles)
-    }
-
-    /// The list of a place with no group, which `{dir}` cannot stand in.
-    pub(crate) fn everywhere(&self) -> Result<FilePatterns, RefusedEntry> {
-        let entry = |e: &GroupPattern| match e {
-            GroupPattern::Everywhere(p) => Ok(p.clone()),
-            GroupPattern::InGroup { glob, .. } => Err(format!(
-                "{glob}: {{dir}} is the directory of a group, which only the needs of a pair with group have (04.58)"
-            )),
-        };
-        RefusedEntry::each(&self.0, entry).map(FilePatterns::from)
-    }
-
-    /// The list for the group at `dir`.
-    pub fn at(&self, dir: &str) -> FilePatterns {
-        let entry = |e: &GroupPattern| match e {
-            GroupPattern::Everywhere(p) => p.clone(),
-            GroupPattern::InGroup { polarity, anchor, glob } => FilePattern::Glob {
-                polarity: *polarity,
-                anchor: *anchor,
-                glob: glob.fill(|OfGroup::Dir| Filling::Text(dir.into())),
-            },
-        };
-        FilePatterns::from(self.0.iter().map(entry).collect::<Vec<_>>())
-    }
 }
 
 /// How a pair reports.
@@ -424,44 +183,26 @@ pub enum Report {
     Once,
 }
 
-/// `pair` with `needs` (04.58, 04.60).
+/// What a changed file needs beside it (04.58, 04.60).
 #[derive(Debug, Clone)]
-pub struct Pair {
-    /// The files whose change asks for the others.
-    pub changed: Selection,
-    /// Deleted files ask too.
-    pub deleted: bool,
-    /// Groups the change by the nearest directory holding a file.
-    pub group: Option<Group>,
+pub struct Needs {
     /// What must change too.
     pub needs: Vec<Need>,
     /// Preconditions that must hold in the project.
-    pub if_: Vec<Selection>,
+    pub if_: Vec<FileSet>,
     /// What it reports, and as how many findings.
     pub says: PairSays,
 }
 
-/// What must change with a pair's files.
+/// What must change too.
 #[derive(Debug, Clone)]
 pub enum Need {
     /// Any of these.
     Any(Vec<Need>),
-    /// The value at a key path of a file.
-    Key {
-        /// The file.
-        file: Template<OfGroup>,
-        /// Its format.
-        format: DataFormat,
-        /// The key path.
-        key: KeyPath,
-    },
+    /// The first value at a key of a file.
+    Key(ValueAt<Template<OfGroup>>),
     /// A file of a set.
-    File {
-        /// The set.
-        set: Selection<GroupFiles>,
-        /// Only files the change created.
-        added: bool,
-    },
+    File(Box<FileSet<GroupFiles>>),
 }
 
 /// A pair's message, by how it reports (04.60).
@@ -475,125 +216,17 @@ pub enum PairSays {
     Once(Says<PairOnce>),
 }
 
-/// A pair's groups.
-#[derive(Debug, Clone)]
-pub struct Group {
-    /// The file whose nearest directory is the group.
-    pub nearest: LiteralPath,
-    /// A key of that file that leaves the group out, with the format it is read in.
-    pub unless: Option<(DataFormat, KeyTest)>,
-}
-
-/// `pair` with `companion` (04.59).
-#[derive(Debug, Clone)]
-pub struct Companion {
-    /// The files that have one.
-    pub changed: Selection,
-    /// Its paths, the first existing one chosen.
-    pub first: Vec<Template<CompanionPath>>,
-    /// Where the companion of any file may be.
-    pub places: FilePatterns,
-    /// A line the companion holds.
-    pub line: Pattern,
-    /// The message when there is none.
-    pub says: Says<NoCompanion>,
-    /// The message when the companion lacks the line.
-    pub unmatched: Says<Unmatched>,
-}
-
-/// `immutable` (04.61).
-#[derive(Debug, Clone)]
-pub struct Immutable {
-    /// The files.
-    pub set: Selection,
-    /// The message.
-    pub says: Says<Changed>,
-}
-
 /// `forbidden` (04.62).
 #[derive(Debug, Clone)]
 pub struct Forbidden {
-    /// Its files; absent: the rule's files.
-    pub files: Option<FilePatterns>,
-    /// A content test.
-    pub content: Option<Content>,
-    /// A git attribute the files have or lack.
-    pub attribute: Option<Attribute>,
-    /// Only files the change created.
-    pub added: bool,
-    /// Only files over this size.
-    pub size_over: Option<u64>,
-    /// Copies of another file.
-    pub copy_of: Option<CopyOf>,
+    /// The file beside it that is there, which it copies.
+    pub original: Option<Beside>,
+    /// The file beside it that git does not ignore, there or not: the finding is at its path.
+    pub unignored: Option<Beside>,
     /// Where a finding is placed; absent: at the file.
     pub at: Option<Placement>,
-    /// A name beside each file, which git does not ignore: the finding is there.
-    pub unignored_sibling: Option<LiteralPath>,
     /// The message.
     pub says: Says<Forbade>,
-}
-
-/// A test of a git attribute (04.62): `name` (it is set) or `name=value`; `!` before it negates it.
-#[derive(Debug, Clone)]
-pub struct Attribute {
-    /// Its name.
-    pub name: String,
-    value: Option<String>,
-    negated: bool,
-}
-
-impl Attribute {
-    /// Reads `name`, `name=value` or either after `!`.
-    pub(crate) fn parse(text: &str) -> Result<Attribute, String> {
-        let (negated, rest) = text.strip_prefix('!').map_or((false, text), |rest| (true, rest));
-        let (name, value) = rest.split_once('=').map_or((rest, None), |(n, v)| (n, Some(v.to_owned())));
-        if name.is_empty() || name.contains(char::is_whitespace) {
-            return Err(format!("{text:?} is no attribute: name, name=value, or either after ! (04.62)"));
-        }
-        Ok(Attribute { name: name.to_owned(), value, negated })
-    }
-
-    /// Whether a file whose attribute git gives as `held` passes the test.
-    pub fn holds(&self, held: Option<&str>) -> bool {
-        let is = match (&self.value, held) {
-            (_, None) => false,
-            (Some(want), Some(v)) => v == want,
-            (None, Some(v)) => v != "false",
-        };
-        is != self.negated
-    }
-}
-
-/// A copy's name, and its original's.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(try_from = "CopyText")]
-#[schemars(with = "CopyText")]
-pub struct CopyOf(Replacement);
-
-impl CopyOf {
-    /// The name of the file `name` copies; `None`: it is no copy's.
-    pub fn original(&self, name: &str) -> Option<String> {
-        self.0.first(name)
-    }
-}
-
-/// A copy as written.
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(rename = "CopyOf")]
-struct CopyText {
-    /// The copy's name.
-    pattern: Pattern,
-    /// The original's name, with the pattern's groups.
-    original: String,
-}
-
-impl TryFrom<CopyText> for CopyOf {
-    type Error = String;
-
-    fn try_from(w: CopyText) -> Result<CopyOf, String> {
-        Replacement::new(w.pattern, w.original).map(CopyOf).map_err(|e| refused_at("/original", e))
-    }
 }
 
 /// Where a `forbidden` finding is placed (04.62).
@@ -606,42 +239,32 @@ pub enum Placement {
     Marker(Vec<LiteralPath>),
 }
 
-/// `related` (04.63).
+/// What the files beside a file hold (04.59, 04.63).
 #[derive(Debug, Clone)]
-pub struct Related {
-    /// Its files; absent: the rule's files.
-    pub files: Option<FilePatterns>,
-    /// How names are read.
-    pub names: Names,
-    /// The related files.
-    pub related: RelatedFiles,
-    /// The markers of a package directory (`{module}`).
-    pub package: Vec<LiteralPath>,
-    /// What the related files hold.
-    pub asks: RelatedAsks,
-}
-
-/// The related files of a file.
-#[derive(Debug, Clone)]
-pub enum RelatedFiles {
-    /// Those at these paths.
-    At(Vec<Template<OwnPath>>),
-    /// The files of a set for which a text reads as it does for the file.
-    Same {
-        /// The set.
-        files: FilePatterns,
-        /// The text.
-        text: Template<OwnPath>,
+pub enum Asks {
+    /// The first there is holds a line.
+    Line {
+        /// The line.
+        line: Pattern,
+        /// Where the file beside any file may be.
+        places: FilePatterns,
+        /// The message when there is none.
+        says: Says<NoCompanion>,
+        /// The message when it lacks the line.
+        unmatched: Says<Unmatched>,
     },
-}
-
-/// What the related files of a file hold (04.63).
-#[derive(Debug, Clone)]
-pub enum RelatedAsks {
-    /// Every name the file declares.
-    Names(Says<Lacking>),
-    /// A mention of the file, where the first related file has one of another file of the set.
+    /// Each there is holds every name the file declares.
+    Names {
+        /// The names.
+        names: Names,
+        /// The message.
+        says: Says<Lacking>,
+    },
+    /// One of them holds a mention of a file that declares names, where the first one has one of another file of the
+    /// set.
     Mention {
+        /// The names.
+        names: Names,
         /// The mention.
         text: Template<OwnPath>,
         /// The message.

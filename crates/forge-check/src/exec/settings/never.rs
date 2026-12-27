@@ -4,10 +4,11 @@ use forge_core::ids::ToolId;
 use forge_core::keypath::{Match, inherited, is_on, text};
 use forge_packs::model::settings::{Check, Never, Place, Places, SettingWord};
 use forge_packs::model::tool_config::CodeAt;
+use forge_packs::model::value_at::all_matches;
 use serde_json::{Map, Value};
 
 use super::entries::{Way, gained, value_at};
-use super::hit::{Hit, all_matches, number, show, texts};
+use super::hit::{Hit, number, show, texts};
 use super::tree::Loaded;
 use super::{Eval, Side};
 

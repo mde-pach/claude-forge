@@ -46,11 +46,6 @@ impl Hit {
     }
 }
 
-/// Every match of `keys` in `doc`, with its path's index.
-pub(super) fn all_matches(keys: &[KeyPath], doc: &Value) -> Vec<(usize, Match)> {
-    keys.iter().enumerate().flat_map(|(i, p)| p.matches(doc).into_iter().map(move |m| (i, m))).collect()
-}
-
 /// The texts a value holds: a list's items, a map's keys, a scalar.
 pub(super) fn texts(v: &Value) -> Vec<String> {
     match v {

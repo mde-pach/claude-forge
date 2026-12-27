@@ -1,24 +1,12 @@
-//! What the forms share (04.57, 04.64): file sets (globs, `@role`, `!`, narrowed by `matching` and `content`), what
-//! counts as a change of a file (`compare`), blocks of lines, path templates and the texts' placeholders.
-
-use std::borrow::Cow;
+//! Which files a file set names (04.57), judged in the rule's unit: the one evaluator of [`FileSet`].
 
 use forge_core::glob::Polarity;
-use forge_core::keypath::KeyPath;
+use forge_core::relpath::{ancestors, dir_of, join};
 use forge_packs::model::ecosystem::EcosystemIndex;
-use forge_packs::model::files::{Compare, Content, GroupFiles, Matching, Selection};
+use forge_packs::model::file_set::{Change, FileSet, Ignore, Ignored};
 use forge_packs::model::values::{Anchor, DataFormat, FilePattern, FilePatterns};
-use serde_json::Value;
 
 use super::Tree;
-
-pub(super) use forge_core::relpath::{dir_of, join, name_of};
-
-/// The unit-relative path a filled template names: an empty value is no segment (`{dir}/x` at the unit's top is `x`);
-/// `None` when it names no path in the repository.
-pub(super) fn path_of(filled: &str) -> Option<String> {
-    filled.split('/').try_fold(String::new(), |at, seg| join(&at, seg))
-}
 
 /// Whether `path` (unit-relative, or a `/` path of another unit) matches a file-pattern list judged in the unit (04.7,
 /// 04.57). A unit glob is about the unit's own files: it takes no `/` path.
@@ -28,159 +16,132 @@ pub(super) fn matches(tree: &Tree<'_>, patterns: &FilePatterns, path: &str) -> b
     patterns.is_match(|e| !(elsewhere && of_the_unit(e)) && tree.takes(e, &path))
 }
 
-/// What the languages say of comment lines (03.58), when a comparison reads it.
-#[derive(Debug, Default, Clone, Copy)]
-pub(super) struct Comments<'a>(Option<&'a EcosystemIndex>);
-
-impl<'a> Comments<'a> {
-    pub(super) fn of(tree: &Tree<'a>) -> Comments<'a> {
-        Comments(Some(tree.exec.catalog.ecosystems()))
-    }
-
-    /// The prefixes of a comment line in `path`.
-    pub(super) fn prefixes(&self, path: &str) -> &'a [String] {
-        self.0.map_or(&[], |e| e.comment_prefixes(path))
-    }
-
-    /// `text` without its comment-only lines, as `path`'s language writes them.
-    pub(super) fn strip(&self, path: &str, text: &str) -> String {
-        let prefixes = self.prefixes(path);
-        text.lines()
-            .filter(|l| {
-                let t = l.trim_start();
-                !prefixes.iter().any(|p| t.starts_with(p.as_str()))
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
-    }
+/// Whether `line` is only a comment in the language of `path` (03.58).
+pub(super) fn is_comment(ecosystems: &EcosystemIndex, path: &str, line: &str) -> bool {
+    ecosystems.comment_prefixes(path).iter().any(|p| line.trim_start().starts_with(p.as_str()))
 }
 
-/// What counts as a change of a file (`compare`), with the comment prefixes it reads.
-#[derive(Debug)]
-pub(super) struct Lines<'a> {
-    compare: &'a Compare,
-    comments: Comments<'a>,
-}
-
-impl<'a> Lines<'a> {
-    pub(super) fn new(tree: &Tree<'a>, compare: &'a Compare) -> Lines<'a> {
-        let comments = if compare.comments.is_some() { Comments::of(tree) } else { Comments::default() };
-        Lines { compare, comments }
-    }
-
-    /// The lines of `path` that count, in order.
-    pub(super) fn read(&self, path: &str, text: Option<&str>) -> Vec<String> {
-        let prefixes = self.comments.prefixes(path);
-        let comment = |l: &str| {
-            let t = l.trim_start();
-            prefixes.iter().any(|p| t.starts_with(p.as_str()))
-        };
-        let c = self.compare;
-        let lines: Vec<&str> = text.unwrap_or("").lines().collect();
-        // A skipped line starts no block.
-        let skipped = |l: &str| l.trim().is_empty() || c.skip.iter().flatten().any(|r| r.is_match(l)) || comment(l);
-        let mut out = Vec::new();
-        let mut at = 0;
-        while let Some(l) = lines.get(at) {
-            let skip = if skipped(l) { Some(at + 1) } else { None };
-            match skip.or_else(|| c.blocks.iter().flatten().find_map(|b| b.ends(&lines, at))) {
-                Some(end) => at = end,
-                None => {
-                    out.push(if c.indent.is_some() { l.trim() } else { l }.to_owned());
-                    at += 1;
-                }
+/// The lines of `text`, the file `path`, that `ignore` leaves, in order.
+fn left(tree: &Tree<'_>, ignore: &Ignore, path: &str, text: &str) -> Vec<String> {
+    let lines: Vec<&str> = text.lines().collect();
+    let taken = |ignored: &Ignored, at: usize| match ignored {
+        Ignored::Comments => is_comment(tree.exec.catalog.ecosystems(), path, lines[at]).then_some(at + 1),
+        Ignored::Part(part) => part.ends(&lines, at),
+    };
+    let mut out = Vec::new();
+    let mut at = 0;
+    while let Some(line) = lines.get(at) {
+        let blank = line.trim().is_empty().then_some(at + 1);
+        match blank.or_else(|| ignore.parts.iter().find_map(|ignored| taken(ignored, at))) {
+            Some(next) => at = next,
+            None => {
+                out.push(if ignore.indent { line.trim() } else { line }.to_owned());
+                at += 1;
             }
         }
-        // `only`: what it matches in the lines kept, match by match, spaces as one.
-        let Some(re) = &c.only else {
-            return out;
-        };
-        let text = out.join("\n");
-        re.find_iter(&text).map(|m| m.as_str().split_whitespace().collect::<Vec<_>>().join(" ")).collect()
     }
+    let Some(only) = &ignore.only else {
+        return out;
+    };
+    let text = out.join("\n");
+    only.find_iter(&text).map(|m| m.as_str().split_whitespace().collect::<Vec<_>>().join(" ")).collect()
 }
 
-/// A file set ready to judge: its files, `matching`, its content test and `compare`.
-#[derive(Debug)]
-pub(super) struct Sel<'a> {
-    /// `None`: the set names no files (the rule's files in scope).
-    files: Option<Cow<'a, FilePatterns>>,
-    matching: Option<&'a Matching>,
-    content: Option<&'a Content>,
-    pub(super) compare: Option<Lines<'a>>,
+/// A file set in a tree.
+#[derive(Clone, Copy)]
+pub(super) struct Set<'t, 'a> {
+    tree: &'t Tree<'a>,
+    of: &'t FileSet,
 }
 
-impl<'a> Sel<'a> {
-    pub(super) fn new(tree: &Tree<'a>, s: &'a Selection) -> Sel<'a> {
-        Sel::narrowed(tree, s, s.files.as_ref().map(Cow::Borrowed))
-    }
-
-    /// The set of a need for the group at `dir`.
-    pub(super) fn of_group(tree: &Tree<'a>, s: &'a Selection<GroupFiles>, dir: &str) -> Sel<'a> {
-        Sel::narrowed(tree, s, s.files.as_ref().map(|f| Cow::Owned(f.at(dir))))
-    }
-
-    fn narrowed<F>(tree: &Tree<'a>, s: &'a Selection<F>, files: Option<Cow<'a, FilePatterns>>) -> Sel<'a> {
-        Sel {
-            matching: s.matching.as_ref(),
-            compare: s.compare.as_ref().map(|c| Lines::new(tree, c)),
-            ..Sel::of(files, s.content.as_ref())
-        }
-    }
-
-    /// A set of `files` (absent: the rule's files) and a content test.
-    pub(super) fn of(files: Option<Cow<'a, FilePatterns>>, content: Option<&'a Content>) -> Sel<'a> {
-        Sel { files, matching: None, content, compare: None }
+impl<'t, 'a> Set<'t, 'a> {
+    pub(super) fn new(tree: &'t Tree<'a>, of: &'t FileSet) -> Set<'t, 'a> {
+        Set { tree, of }
     }
 
     /// Whether an including entry can hold something here: a role whose patterns name nothing here holds nothing
     /// (04.58); one that names files that do not exist yet can.
-    pub(super) fn holds_any(&self, tree: &Tree<'_>) -> bool {
-        self.files.iter().flat_map(|f| f.entries()).any(|e| match e {
+    pub(super) fn holds_any(&self) -> bool {
+        self.of.files.iter().flat_map(FilePatterns::entries).any(|e| match e {
             FilePattern::Glob { polarity, .. } => *polarity == Polarity::Include,
-            FilePattern::Role { polarity, role } => *polarity == Polarity::Include && tree.role_named(role),
+            FilePattern::Role { polarity, role } => *polarity == Polarity::Include && self.tree.role_named(role),
         })
     }
 
-    /// Whether `path` is one of the set's files (`in_scope` when it names none) and `matching`.
-    pub(super) fn has(&self, tree: &Tree<'_>, path: &str) -> bool {
-        let named = match &self.files {
-            Some(files) => matches(tree, files, path),
-            None => tree.in_scope(path),
+    /// Whether `path` is one of the files the set names (the rule's files when it names none).
+    pub(super) fn names(&self, path: &str) -> bool {
+        let named = match &self.of.files {
+            Some(files) => matches(self.tree, files, path),
+            None => self.tree.in_scope(path),
         };
-        named && self.matching.is_none_or(|m| m.is_match(path))
+        named && self.of.matching.as_ref().is_none_or(|m| m.is_match(path))
     }
 
-    /// The content test on a text: whether it holds, and its first group.
-    pub(super) fn test(&self, text: Option<&str>) -> Option<Option<String>> {
-        match &self.content {
-            Some(c) => c.test(text),
-            None => Some(None),
-        }
+    /// Whether the set asks for `path`, whatever in it changed; its git attribute, asked of many files at once, aside.
+    pub(super) fn asks(&self, path: &str) -> bool {
+        let change = &self.of.change;
+        self.names(path)
+            && (change.is_empty() || change.contains(&self.tree.change_of(path)))
+            && self.held(path).is_some()
+            && self.sized(path)
+            && (self.of.nearest.is_none() || self.nearest(path).is_some())
     }
 
-    /// Whether a changed file's change counts: its texts differ as `compare` reads them.
-    pub(super) fn differs(&self, tree: &Tree<'_>, path: &str) -> bool {
-        match &self.compare {
-            Some(l) => l.read(path, tree.base(path).as_deref()) != l.read(path, tree.now(path).as_deref()),
-            None => true,
-        }
+    /// Whether what the change made of `path` counts: its texts differ as `ignore` reads them.
+    fn counts(&self, path: &str) -> bool {
+        self.of.ignore.is_none() || !self.same(path, self.tree.base(path).as_deref(), self.tree.now(path).as_deref())
     }
-}
 
-/// A list for the agent, in the form 04.60 gives it: three items, then how many more, on one line.
-pub(super) fn few(items: &[String]) -> String {
-    let mut s = items.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
-    if items.len() > 3 {
-        s.push_str(&format!(" and {} more", items.len() - 3));
+    /// Whether two texts of `path` are the same, but for what the set ignores.
+    pub(super) fn same(&self, path: &str, was: Option<&str>, now: Option<&str>) -> bool {
+        let left = |ignore, text: Option<&str>| left(self.tree, ignore, path, text.unwrap_or_default());
+        self.of.ignore.as_ref().map_or_else(|| was == now, |ignore| left(ignore, was) == left(ignore, now))
     }
-    s
-}
 
-/// The value at a key path of a file's text, as text.
-pub(super) fn key_value(text: Option<&str>, format: DataFormat, key: &KeyPath) -> Option<String> {
-    match key.value(&format.parse(text?).ok()?)? {
-        Value::Null => None,
-        v => Some(forge_core::keypath::text(&v)),
+    /// The files of the set among `pool`.
+    pub(super) fn select<'s>(
+        &'s self,
+        pool: impl IntoIterator<Item = String> + 's,
+    ) -> Box<dyn Iterator<Item = String> + 's> {
+        let asked = pool.into_iter().filter(|f| self.asks(f) && self.counts(f));
+        let Some(attribute) = &self.of.attribute else {
+            return Box::new(asked);
+        };
+        let asked: Vec<String> = asked.collect();
+        let set = self.tree.attribute(&attribute.name, &asked);
+        Box::new(asked.into_iter().filter(move |f| attribute.holds(set.get(f).map(String::as_str))))
+    }
+
+    /// What the content test finds in `path` (the first group, when it has one); `None`: it does not hold. The file is
+    /// read as it is now; as it was, where only a file that was there is asked for, or this one is not there any more.
+    pub(super) fn held(&self, path: &str) -> Option<Option<String>> {
+        let Some(content) = &self.of.content else {
+            return Some(None);
+        };
+        let (change, tree) = (&self.of.change, self.tree);
+        let as_it_was = !change.is_empty() && !change.contains(&Change::Created);
+        let now = if as_it_was { None } else { tree.now(path) };
+        let text = now.or_else(|| tree.base(path).filter(|_| change.contains(&Change::Deleted)))?;
+        content.test(&text)
+    }
+
+    /// With `size_over`, whether the file is over it and the change did not only take it further past it.
+    fn sized(&self, path: &str) -> bool {
+        let (Some(limit), tree) = (self.of.size_over, self.tree) else {
+            return true;
+        };
+        let over = |size: Option<u64>| size.is_some_and(|size| size > limit);
+        let size = std::fs::metadata(tree.exec.root.join(tree.repo(path))).ok().map(|m| m.len());
+        let in_change = !tree.exec.whole() && tree.is_changed(path) && tree.in_base(path);
+        over(size) && !(in_change && over(tree.base(path).map(|t| t.len() as u64)))
+    }
+
+    /// The directory of the nearest file the set asks for above `path`; `None`: there is none, or it is not one meant.
+    pub(super) fn nearest(&self, path: &str) -> Option<String> {
+        let (nearest, tree) = (self.of.nearest.as_ref()?, self.tree);
+        let file = |dir: &str| join(dir, nearest.file.as_str()).filter(|f| tree.exists(f));
+        let (dir, file) = ancestors(dir_of(path)).find_map(|dir| Some((dir, file(dir)?)))?;
+        let read = |format: DataFormat| format.parse(&tree.now(&file)?).ok();
+        nearest.passes(nearest.format.and_then(read).as_ref()).then(|| dir.to_owned())
     }
 }

@@ -7,10 +7,11 @@ use forge_core::duration::{self, DAY, HOUR};
 use forge_core::keypath::{KeyPath, Match, text};
 use forge_core::output::{Finding, Location};
 use forge_packs::model::settings::{Check, ListedIn, Must, Places, SettingWord};
+use forge_packs::model::value_at::all_matches;
 use serde_json::Value;
 
 use super::entries::{cut, entries};
-use super::hit::{Hit, all_matches, number, show, texts};
+use super::hit::{Hit, number, show, texts};
 use super::tree::Loaded;
 use super::{Eval, Side, versions};
 
@@ -139,10 +140,10 @@ impl Eval<'_> {
                 };
                 found.iter().filter_map(failing).collect()
             }
-            Must::BeInRangeOf { file, keys } => {
-                let path = file.path.as_str();
-                let other = tree.document(side, &tree.repo(path), file.format);
-                let ranges = other.map(|doc| all_matches(keys, &doc)).unwrap_or_default();
+            Must::BeInRangeOf(at) => {
+                let path = at.file.as_str();
+                let other = tree.document(side, &tree.repo(path), at.format);
+                let ranges = other.map(|doc| at.matches(&doc)).unwrap_or_default();
                 let out = found.first().map(|m| versions::out_of_range(m, &ranges, l)).unwrap_or_default();
                 out.into_iter().map(|f| f.beside(path)).collect()
             }
@@ -211,11 +212,9 @@ fn lasts(value: &Value, unit: Option<u64>, text: bool) -> Option<u64> {
 fn names(listed: &ListedIn, docs: &[Value]) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
     for doc in docs {
-        for key in &listed.keys {
-            for m in key.matches(doc) {
-                for name in listed_names(key, &m) {
-                    out.entry(name).or_insert_with(|| m.path());
-                }
+        for (i, m) in listed.at.matches(doc) {
+            for name in listed_names(&listed.at.keys[i], &m) {
+                out.entry(name).or_insert_with(|| m.path());
             }
         }
     }

@@ -3,10 +3,9 @@
 //! [`Tree`], whose paths are relative to the rule's unit (04.7). Pairs, immutable files and related names compare
 //! with the base themselves (self-attributed); a forbidden file is attributed by the file it names (04.66).
 
+mod beside;
 mod forbidden;
-mod immutable;
-mod pair;
-mod related;
+mod needs;
 mod sets;
 
 use std::borrow::Cow;
@@ -17,19 +16,21 @@ use forge_core::fs::Content;
 use forge_core::output::{Finding, Location};
 use forge_model::{Places, ScopePath};
 use forge_packs::ids::RoleName;
-use forge_packs::model::files::{self, FilesCheck, FilesForm, Says};
+use forge_packs::model::file_set::{Change, FileSet};
+use forge_packs::model::files::{self, Changed, FilesCheck, FilesForm, Says};
 use forge_packs::model::values::FilePattern;
 
 use super::{Done, Exec, Job};
-use crate::change::Change;
+use crate::change;
 use crate::outcome::{Candidate, Ran, RuleRun};
-pub(crate) use related::files_via;
+pub(crate) use beside::{Around, files_via};
+use sets::Set;
 
 /// The change (or the project) as one `files` job reads it: paths relative to the rule's unit.
 pub(super) struct Tree<'a> {
     exec: &'a Exec<'a>,
     job: &'a Job<'a>,
-    change: Option<&'a Change>,
+    change: Option<&'a change::Change>,
     /// The changed paths in the unit, sorted.
     changed: Vec<String>,
     /// The job's files (in the rule's scope), unit-relative.
@@ -90,9 +91,15 @@ impl<'a> Tree<'a> {
         self.exec.whole() || self.exec.coverage.existed(self.exec.root, &self.repo(rel))
     }
 
-    /// A changed file the base did not have, there now.
-    pub(super) fn created(&self, rel: &str) -> bool {
-        self.exec.coverage.created(&self.repo(rel))
+    /// What the change made of a file.
+    pub(super) fn change_of(&self, rel: &str) -> Change {
+        if self.exec.coverage.created(&self.repo(rel)) {
+            Change::Created
+        } else if self.exists(rel) {
+            Change::Modified
+        } else {
+            Change::Deleted
+        }
     }
 
     /// The changed paths in the unit.
@@ -118,6 +125,12 @@ impl<'a> Tree<'a> {
         let mut all: BTreeSet<String> = self.job.unit.listing.iter().cloned().collect();
         all.extend(self.existing());
         all.into_iter().collect()
+    }
+
+    /// Where the files beside one are looked for.
+    pub(super) fn around(&self) -> Around<'_> {
+        let facts = self.exec.engine.facts;
+        Around { root: self.exec.root, facts, unit: &self.job.unit, files: self.project().into() }
     }
 
     /// The job's files: changed and in the rule's scope (deleted ones included), or every file in scope.
@@ -185,20 +198,40 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, check: &FilesCheck) -> Done {
     let own = |said: Vec<Said>| -> Vec<Candidate> {
         said.into_iter().map(|s| Candidate { finding: located(&tree, s), origin: exec.self_origin() }).collect()
     };
+    let set = &check.set;
     let found = match &check.form {
-        FilesForm::Pair(p) => own(pair::pair(&tree, p)),
-        FilesForm::Companion(c) => own(pair::companion(&tree, c)),
-        FilesForm::Immutable(m) => own(immutable::immutable(&tree, m)),
-        FilesForm::Related(r) => own(related::related(&tree, r)),
+        FilesForm::Needs(needs) => own(needs::needs(&tree, set, needs)),
+        FilesForm::Beside(beside, asks) => own(beside::beside(&tree, set, beside, asks)),
+        FilesForm::Unchanged(says) => own(unchanged(&tree, set, says)),
         FilesForm::Forbidden(f) => {
             let by_file = |(said, judged): (Said, String)| Candidate {
                 finding: located(&tree, said),
                 origin: exec.origin_by_file(Some(&tree.repo(&judged))),
             };
-            forbidden::forbidden(&tree, f).into_iter().map(by_file).collect()
+            forbidden::forbidden(&tree, set, f).into_iter().map(by_file).collect()
         }
     };
     Done::of(RuleRun::Ran(if found.is_empty() { Ran::Clean } else { Ran::Found(found) }))
+}
+
+/// Files the base had that the change modified or deleted (04.61).
+fn unchanged(tree: &Tree<'_>, set: &FileSet, says: &Says<Changed>) -> Vec<Said> {
+    let set = Set::new(tree, set);
+    let mut out = Vec::new();
+    for f in tree.changed().iter().filter(|f| set.asks(f)) {
+        let Some(was) = tree.base(f) else { continue };
+        let what = match tree.now(f) {
+            None => "deleted",
+            Some(now) if !set.same(f, Some(&was), Some(&now)) => "modified",
+            Some(_) => continue,
+        };
+        let message = tree.say(says, |hole| match hole {
+            Changed::File => tree.repo(f).into(),
+            Changed::What => what.into(),
+        });
+        out.push(Said { at: Some(f.clone()), line: None, message });
+    }
+    out
 }
 
 /// The finding of a form, placed at its path.

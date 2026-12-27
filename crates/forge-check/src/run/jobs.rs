@@ -15,6 +15,7 @@ use forge_packs::model::values::FilePatterns;
 
 use super::{Check, Planned};
 use crate::change::Coverage;
+use crate::exec::files::{Around, files_via};
 use crate::exec::{self, ActionMode, Codes, Done, Job, Places, ProjectPlace, UnitData, Voice, Work};
 use crate::outcome::{Part, RuleRun, Skip};
 use crate::policy::{Fixes, PhaseMode, Relative, RunPolicy, Step, traits};
@@ -193,7 +194,9 @@ impl<'c> Check<'_, '_, 'c> {
         let mut done = due(at.coverage, !touched.is_empty()).or(elsewhere);
         if mode == ActionMode::Files {
             if let FilesVia::Data(_, rules) = &r.files_via {
-                files = exec::files::files_via(self.git.root(), rules, &unit.data, &files);
+                let listed = unit.data.listing.as_slice().into();
+                let around = Around { root: self.git.root(), facts: self.facts(), unit: &unit.data, files: listed };
+                files = files_via(&around, rules, &files);
             }
             done = done.or_else(|| given(&files));
             if matches!(r.files_via, FilesVia::Tool) {

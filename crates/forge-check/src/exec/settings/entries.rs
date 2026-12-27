@@ -2,9 +2,10 @@
 
 use forge_core::keypath::{Match, text};
 use forge_packs::model::settings::{Check, Cut, Entries, SettingWord};
+use forge_packs::model::value_at::all_matches;
 use serde_json::Value;
 
-use super::hit::{Hit, all_matches, show};
+use super::hit::{Hit, show};
 use super::tree::Loaded;
 
 /// An entry: what it is compared as, what the agent reads, its value.

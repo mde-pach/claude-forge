@@ -1,31 +1,24 @@
 //! `forbidden` (04.62): files that do not belong in the change, each placed once (04.66).
 
-use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_packs::model::files::{CopyOf, Forbade, Forbidden, Placement};
+use forge_core::relpath::{ancestors, dir_of, join, name_of, under};
+use forge_packs::model::file_set::FileSet;
+use forge_packs::model::files::{Forbade, Forbidden, Placement};
 
-use forge_core::relpath::{ancestors, under};
-
-use super::sets::{Sel, dir_of, join, name_of};
+use super::beside::Around;
+use super::sets::Set;
 use super::{Said, Tree};
 
 /// Files that do not belong in the change (04.62): each finding with the file it judged (its attribution), a path
 /// placed once, a finding under a directory that has one being that directory's (04.66).
-pub(super) fn forbidden(tree: &Tree<'_>, t: &Forbidden) -> Vec<(Said, String)> {
-    let sel = Sel::of(t.files.as_ref().map(Cow::Borrowed), t.content.as_ref());
-    let check = Check { tree, t, sel, project: tree.project() };
+pub(super) fn forbidden(tree: &Tree<'_>, set: &FileSet, t: &Forbidden) -> Vec<(Said, String)> {
+    let check = Check { tree, t, named: set.files.is_some(), set: Set::new(tree, set), around: tree.around() };
     let (domain, mut asked_by) = check.domain();
-    let candidates: Vec<String> = domain.into_iter().filter(|f| check.candidate(f)).collect();
-    let attribute = t.attribute.as_ref().map(|a| (a, tree.attribute(&a.name, &candidates)));
     let mut placed: Vec<(String, Said, String)> = Vec::new();
-    for f in candidates {
-        let held = attribute.as_ref().is_none_or(|(a, set)| a.holds(set.get(&f).map(String::as_str)));
-        if !held || !check.sized(&f) {
-            continue;
-        }
-        let original = match &t.copy_of {
-            Some(copy) => match check.original(&f, copy) {
+    for f in check.set.select(domain.into_iter().filter(|f| tree.exists(f))) {
+        let original = match &t.original {
+            Some(beside) => match check.around.there(beside, &f).next() {
                 Some(original) => tree.repo(&original),
                 None => continue,
             },
@@ -49,77 +42,51 @@ pub(super) fn forbidden(tree: &Tree<'_>, t: &Forbidden) -> Vec<(Said, String)> {
         .collect()
 }
 
-/// One `forbidden` check over a tree: the data, its set, the project's files.
+/// One `forbidden` check over a tree.
 struct Check<'r, 'a> {
     tree: &'r Tree<'a>,
     t: &'r Forbidden,
-    sel: Sel<'r>,
-    project: Vec<String>,
+    set: Set<'r, 'a>,
+    /// Whether the set names its files, else they are the rule's.
+    named: bool,
+    around: Around<'r>,
 }
 
 impl Check<'_, '_> {
-    fn has(&self, p: &str) -> bool {
-        self.sel.has(self.tree, p)
-    }
-
     /// The set's files: changed ones (every project file in the full report), without `files` the rule's files;
     /// and those whose `unignored_sibling` a changed `.gitignore` may no longer ignore, each with that file (the
     /// change's finding, attributed to it).
     fn domain(&self) -> (BTreeSet<String>, BTreeMap<String, String>) {
         let tree = self.tree;
-        let mut domain: BTreeSet<String> = match (self.t.files.is_some(), tree.exec.whole()) {
+        let mut domain: BTreeSet<String> = match (self.named, tree.exec.whole()) {
             (false, _) => tree.scope().filter(|p| tree.exists(p)).cloned().collect(),
-            (true, true) => self.project.iter().cloned().collect(),
+            (true, true) => self.around.files.iter().cloned().collect(),
             (true, false) => tree.existing().into_iter().collect(),
         };
-        if self.t.unignored_sibling.is_none() || tree.exec.whole() {
+        if self.t.unignored.is_none() || tree.exec.whole() {
             return (domain, BTreeMap::new());
         }
         // An ignore file holds for its own directory and below: the set's files there are asked.
         let ignores: Vec<&String> = tree.changed().iter().filter(|f| name_of(f) == ".gitignore").collect();
         let asked_by = |f: &String| ignores.iter().find(|i| under(dir_of(i), f)).map(|i| (*i).clone());
         let asked: BTreeMap<String, String> = self
-            .project
+            .around
+            .files
             .iter()
-            .filter(|f| self.has(f) && !domain.contains(*f))
+            .filter(|f| self.set.names(f) && !domain.contains(*f))
             .filter_map(|f| Some((f.clone(), asked_by(f)?)))
             .collect();
         domain.extend(asked.keys().cloned());
         (domain, asked)
     }
 
-    /// Whether a file of the domain is one of the set there now, its content tested, added when `added` asks.
-    fn candidate(&self, f: &str) -> bool {
-        let tree = self.tree;
-        let added = !self.t.added || tree.created(f);
-        self.has(f) && tree.exists(f) && self.sel.test(tree.now(f).as_deref()).is_some() && added
-    }
-
-    /// With `size_over`, whether the file is over it and the change did not only take it further past it.
-    fn sized(&self, f: &str) -> bool {
-        let Some(limit) = self.t.size_over else {
-            return true;
-        };
-        let tree = self.tree;
-        let over = |s: Option<u64>| s.is_some_and(|s| s > limit);
-        let size = std::fs::metadata(tree.exec.root.join(tree.repo(f))).ok().map(|m| m.len());
-        let in_change = !tree.exec.whole() && tree.is_changed(f) && tree.in_base(f);
-        over(size) && !(in_change && over(tree.base(f).map(|t| t.len() as u64)))
-    }
-
-    /// The file `f` is a copy of, by its name (`copy_of`); `None`: it is no copy.
-    fn original(&self, f: &str, copy: &CopyOf) -> Option<String> {
-        let original = join(dir_of(f), &copy.original(name_of(f))?)?;
-        (original != f && self.tree.exists(&original)).then_some(original)
-    }
-
     /// Where a finding is placed (04.62): the `unignored_sibling`, else as `at` says, the file, or the shallowest
     /// directory wholly of the set or holding a marker; `None`: nowhere.
     fn at(&self, f: &str) -> Option<String> {
-        if let Some(name) = &self.t.unignored_sibling {
-            return join(dir_of(f), name.as_str()).filter(|sib| !self.tree.ignored(sib));
+        if let Some(beside) = &self.t.unignored {
+            return self.around.of(beside, f).into_iter().find(|sibling| !self.tree.ignored(sibling));
         }
-        let whole = |d: &&str| self.project.iter().filter(|p| under(d, p)).all(|p| self.has(p));
+        let whole = |d: &&str| self.around.files.iter().filter(|p| under(d, p)).all(|p| self.set.names(p));
         // the directories above `f`, shallowest first, the repository root aside
         let dirs = || ancestors(dir_of(f)).filter(|d| !d.is_empty()).collect::<Vec<_>>().into_iter().rev();
         match &self.t.at {

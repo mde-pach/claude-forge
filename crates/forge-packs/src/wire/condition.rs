@@ -6,8 +6,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::{OneOrMany, True};
-pub(crate) use crate::model::condition::ValueKind;
 use crate::model::package::{Package, PackageOf};
+pub(crate) use crate::model::value_at::ValueKind;
 pub(crate) use crate::model::values::{Place, UnitIs};
 
 /// A condition: a mapping of atoms and combinators, holding when each of its keys holds.

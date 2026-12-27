@@ -1,13 +1,16 @@
 //! The wire types of a `files` enforcement (spec 04.56–04.66): `says`, `phase`, `base` and its form as written; compiled
 //! by `load/items/files.rs`.
 
+use forge_core::pattern::Replacement;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::model::condition::KeyTest;
-use crate::model::files::{Compare, Content, CopyOf, Matching, Placement, Report};
+use crate::fields::refused_at;
+use crate::model::file_set::{Content, Matching};
+use crate::model::files::{Placement, Report};
 use crate::model::items::{BaseRef, Phase};
 use crate::model::steps::Part;
+use crate::model::value_at::KeyTest;
 use crate::model::values::{LiteralPath, Pattern, True};
 
 /// A `files` enforcement as written: the four forms as fields, exactly one given.
@@ -169,4 +172,45 @@ pub(crate) struct NameSource {
     pub(crate) within: Option<Part>,
     /// A pattern a block holds.
     pub(crate) has: Option<Pattern>,
+}
+
+/// What counts as a change of a file (`compare`).
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Compare {
+    /// Lines left out.
+    pub(crate) skip: Option<Vec<Pattern>>,
+    /// Comment lines left out (as the file's language writes them, 03.58).
+    pub(crate) comments: Option<True>,
+    /// Blocks of lines left out.
+    pub(crate) blocks: Option<Vec<Part>>,
+    /// Indentation ignored.
+    pub(crate) indent: Option<True>,
+    /// Only what this matches counts.
+    pub(crate) only: Option<Pattern>,
+}
+
+/// A copy's name, and its original's.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(try_from = "CopyText")]
+#[schemars(with = "CopyText")]
+pub(crate) struct CopyOf(pub(crate) Replacement);
+
+/// A copy as written.
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(rename = "CopyOf")]
+struct CopyText {
+    /// The copy's name.
+    pattern: Pattern,
+    /// The original's name, with the pattern's groups.
+    original: String,
+}
+
+impl TryFrom<CopyText> for CopyOf {
+    type Error = String;
+
+    fn try_from(w: CopyText) -> Result<CopyOf, String> {
+        Replacement::new(w.pattern, w.original).map(CopyOf).map_err(|e| refused_at("/original", e))
+    }
 }

@@ -14,6 +14,7 @@ use serde_json::Value;
 use crate::fields::{OneOrMany, True, marker, part, some_one_or_many};
 use crate::model::holes::names;
 use crate::model::steps::Step;
+use crate::model::value_at::{KeyTest, Nearest, ValueTest};
 use crate::model::values::DataFormat;
 use forge_core::holes;
 
@@ -83,7 +84,7 @@ pub struct Part {
     /// Each matching file read in turn as the source.
     pub each: Option<Each>,
     /// The manifests whose key selects their directory.
-    pub nearest: Option<Nearest>,
+    pub nearest: Option<Manifests>,
 }
 
 impl Part {
@@ -102,7 +103,7 @@ impl Part {
                 give(&mut s.format, file, at);
             }
         }
-        if let Some(n) = &mut self.nearest {
+        if let Some(Manifests { nearest: n, .. }) = &mut self.nearest {
             give(&mut n.format, n.file.as_str(), "/nearest/file".to_owned());
         }
         refused
@@ -143,25 +144,40 @@ pub struct Each {
     pub patterns: Vec<RoleGlob>,
 }
 
-/// A part's `nearest`: each `file` manifest whose `key` equals `equals` gives `{dir}`.
+/// A part's `nearest`: each file of that name whose document passes gives `{dir}`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(from = "NearestFile")]
+#[schemars(with = "NearestFile", rename = "Nearest")]
+pub struct Manifests {
+    /// The file, by its name, and the test it passes.
+    pub nearest: Nearest<Glob>,
+    /// Directory names whose manifests are not read.
+    pub skip: Vec<String>,
+}
+
+/// A part's `nearest`: each `file` manifest whose `key` equals `equals` gives `{dir}`.
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct Nearest {
+struct NearestFile {
     /// The manifest's file name.
     #[serde(deserialize_with = "name")]
     #[schemars(with = "String")]
-    pub file: Glob,
+    file: Glob,
     /// Directory names whose manifests are not read.
     #[serde(default)]
-    pub skip: Vec<String>,
-    /// How it parses: the format of its name (03.59).
-    #[serde(skip)]
-    pub format: Option<DataFormat>,
+    skip: Vec<String>,
     /// The key path.
     #[schemars(with = "String")]
-    pub key: KeyPath,
+    key: KeyPath,
     /// The value that selects.
-    pub equals: String,
+    equals: String,
+}
+
+impl From<NearestFile> for Manifests {
+    fn from(NearestFile { file, skip, key, equals }: NearestFile) -> Manifests {
+        let value = ValueTest { equals: Some(Value::String(equals)), ..ValueTest::default() };
+        Manifests { nearest: Nearest { file, format: None, key: Some(KeyTest { key, value }), not: None }, skip }
+    }
 }
 
 /// Where a part reads: a file, or a path whose presence is what is read.

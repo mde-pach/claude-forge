@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::glob::{Dialect, Filling, GlobEntry, GlobTemplate, Polarity};
-use forge_packs::model::role_config::{Each, NEAREST_DIR, Nearest, Part, RoleGlob, RoleHole, RoleValue};
+use forge_packs::model::role_config::{Each, Manifests, NEAREST_DIR, Part, RoleGlob, RoleHole, RoleValue};
 use forge_packs::model::support::Role;
 use serde_json::Value;
 
@@ -103,14 +103,11 @@ fn excluding(entry: GlobEntry) -> GlobEntry {
 
 /// Each manifest whose key equals the value selects its directory, down to the manifests below it that do not
 /// (excluded). Templates without `{dir}` are given once.
-fn nearest(n: &Nearest, templates: &[RoleGlob], files: &RepoFiles) -> Option<Patterns> {
+fn nearest(Manifests { nearest: n, skip }: &Manifests, templates: &[RoleGlob], files: &RepoFiles) -> Option<Patterns> {
     let named = PathPattern::of_name(n.file.clone());
-    let skipped = |f: &str| dir_of(f).split('/').any(|seg| n.skip.iter().any(|s| s == seg));
+    let skipped = |f: &str| dir_of(f).split('/').any(|seg| skip.iter().any(|s| s == seg));
     let manifests: Vec<&str> = files.matching(&[named]).into_iter().filter(|f| !skipped(f)).collect();
-    let selects = |f: &&&str| {
-        let value = n.format.and_then(|as_| files.document(f, as_)).and_then(Result::ok).and_then(|v| n.key.value(&v));
-        value.is_some_and(|v| v.as_str() == Some(n.equals.as_str()))
-    };
+    let selects = |f: &&&str| n.passes(n.format.and_then(|as_| files.document(f, as_)).and_then(Result::ok).as_ref());
     let selected: BTreeSet<String> = manifests.iter().filter(selects).map(|f| dir_of(f).to_owned()).collect();
     if selected.is_empty() {
         return None;

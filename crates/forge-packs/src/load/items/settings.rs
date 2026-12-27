@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use forge_core::keypath::KeyPath;
 use forge_core::template::Template;
 use forge_core::version::Version;
 
@@ -12,10 +13,10 @@ use crate::ids::{ActionId, SetupId, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::Ctx;
 use crate::model::settings::{
-    Check, Cut, Entries, Levels, ListedIn, Must, Never, OtherFile, Place, Places, SettingHole, SettingWord, Settings,
-    Test,
+    Check, Cut, Entries, Levels, ListedIn, Must, Never, Place, Places, SettingHole, SettingWord, Settings, Test,
 };
 use crate::model::support::Tool;
+use crate::model::value_at::ValueAt;
 use crate::model::values::{DataFormat, LiteralPath};
 use crate::wire::settings as ws;
 use forge_core::duration;
@@ -95,9 +96,9 @@ impl Compile<'_, '_> {
         Some(Place { file: f.file.clone(), format, key: f.key.clone() })
     }
 
-    /// The other file a check reads.
-    fn other(&mut self, path: &LiteralPath, pointer: String) -> Option<OtherFile> {
-        Some(OtherFile { path: path.clone(), format: self.format(path.as_str(), pointer)? })
+    /// What a check reads in another file.
+    fn other(&mut self, file: &LiteralPath, keys: &[KeyPath], pointer: String) -> Option<ValueAt> {
+        Some(ValueAt { file: file.clone(), format: self.format(file.as_str(), pointer)?, keys: keys.to_vec() })
     }
 
     fn check(&mut self, w: &ws::Check, selects: bool, p: &str) -> Option<Check> {
@@ -252,7 +253,7 @@ impl Compile<'_, '_> {
             }
             ws::Must::BeInRangeOf(range) => {
                 let pointer = ptr(&ptr(&ptr(p, "must"), "be_in_range_of"), "file");
-                Must::BeInRangeOf { file: self.other(&range.file, pointer)?, keys: range.key.clone() }
+                Must::BeInRangeOf(self.other(&range.file, &range.key, pointer)?)
             }
             ws::Must::SameMajorAs(ws::SameMajor::EachOther) => Must::SameMajorAs(None),
             ws::Must::SameMajorAs(ws::SameMajor::Keys(keys)) => Must::SameMajorAs(Some(keys.clone())),
@@ -299,7 +300,6 @@ impl Compile<'_, '_> {
         if !w.key.iter().all(|k| k.is_wild()) {
             return self.refused(p, "listed_in is about the names a wildcard of key matches, and it has none (04.128)");
         }
-        let file = self.other(&l.file, ptr(p, "file"))?;
-        Some(ListedIn { file, keys: l.key.clone(), every_package: l.every_package })
+        Some(ListedIn { at: self.other(&l.file, &l.key, ptr(p, "file"))?, every_package: l.every_package })
     }
 }

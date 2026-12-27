@@ -88,8 +88,8 @@ pub(crate) fn atom_text(atom: &Atom) -> String {
             format!("{}{}", list(files.iter().map(LiteralPath::as_str)), lines(content.as_ref()))
         }
         Atom::Key(k) => {
-            let at = k.test.key.to_string();
-            if at.is_empty() { k.file.clone() } else { format!("{} {at}", k.file) }
+            let keys = k.at.keys.iter().map(ToString::to_string).filter(|key| !key.is_empty());
+            std::iter::once(k.at.file.as_str().to_owned()).chain(keys).collect::<Vec<_>>().join(" ")
         }
         Atom::Dep { packages, .. } => packages.iter().map(|on| on.package.to_string()).collect::<Vec<_>>().join(" | "),
         Atom::Fact { fact, values, .. } => format!("{fact} = {}", values.join(" | ")),

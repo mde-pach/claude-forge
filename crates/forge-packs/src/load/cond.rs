@@ -8,9 +8,10 @@ use crate::ids::{
 };
 use crate::issues::{FileRef, Issues, RefusedEntry, ptr};
 use crate::load::globs;
-use crate::model::condition::{Atom, Condition, DepOf, DepOn, EvalTime, KeyAtom, KeyTest, Node, Site, Time};
+use crate::model::condition::{Atom, Condition, DepOf, DepOn, EvalTime, KeyAtom, Node, Site, Time};
 use crate::model::data::EngineData;
 use crate::model::package::Package;
+use crate::model::value_at::{ValueAt, ValueTest};
 use crate::model::values::{Anchor, DataEntry, FilePattern, LiteralPath, Pattern, Places};
 use crate::wire::OneOrMany;
 use crate::wire::condition as w;
@@ -402,7 +403,7 @@ fn key_atom(
         None => None,
     };
     let key = KeyPath::parse(key).map_err(|e| at.refuse(e, issues)).ok()?;
-    LiteralPath::try_from(file.clone()).map_err(|e| at.refuse(e, issues)).ok()?;
-    let test = KeyTest { key, is: c.is, equals: c.equals.clone(), matches };
-    Some(KeyAtom { file: file.clone(), format, test, places: places.clone() })
+    let file = LiteralPath::try_from(file.clone()).map_err(|e| at.refuse(e, issues)).ok()?;
+    let test = ValueTest { is: c.is, equals: c.equals.clone(), matches };
+    Some(KeyAtom { at: ValueAt { file, format, keys: vec![key] }, test, places: places.clone() })
 }

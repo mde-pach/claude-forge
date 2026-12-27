@@ -406,7 +406,7 @@ impl<C> PackageRead<C> {
         let lines: Vec<&str> = text.lines().collect();
         let blocks = match &self.within {
             Some(block) => block.ranges(&lines),
-            None => vec![0..lines.len()],
+            None => std::iter::once(0..lines.len()).collect(),
         };
         let mut out = Vec::new();
         for block in blocks {

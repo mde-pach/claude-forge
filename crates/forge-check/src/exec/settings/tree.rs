@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use forge_core::keypath::Segments;
-use forge_packs::model::settings::{ListedIn, OtherFile};
+use forge_packs::model::settings::ListedIn;
 use forge_packs::model::values::DataFormat;
 use forge_tools::config::ProjectFiles;
 use serde_json::Value;
@@ -103,24 +103,15 @@ impl Tree<'_> {
     /// The documents that list the names of `listed` on `side`: its file in each package of the unit's workspace (its
     /// project root and the root's members, spec 03), or the nearest one.
     pub(super) fn listing(&self, side: Side, listed: &ListedIn) -> Vec<Value> {
-        if !listed.every_package {
-            return self.enclosing_document(side, &listed.file).into_iter().collect();
+        let at = &listed.at;
+        let file = |dir: &str| forge_core::relpath::join(dir, at.file.as_str());
+        if listed.every_package {
+            let files = self.job.unit.project.iter().filter_map(|dir: &String| file(dir));
+            return files.filter_map(|f| self.document(side, &f, at.format)).collect();
         }
-        let packages = self.job.unit.project.iter();
-        packages
-            .filter_map(|d: &String| forge_core::relpath::join(d, listed.file.path.as_str()))
-            .filter_map(|f| self.document(side, &f, listed.file.format))
-            .collect()
-    }
-
-    /// A file (its path unit-relative) parsed on `side` from the nearest directory holding it: the unit's own, else each
-    /// directory above it up to the repository root (in a workspace member, its project's).
-    fn enclosing_document(&self, side: Side, file: &OtherFile) -> Option<Value> {
-        forge_core::relpath::ancestors(&self.job.unit.dir).find_map(|dir| {
-            let path = forge_core::relpath::join(dir, file.path.as_str())?;
-            let text = self.read(side, &path)?;
-            Some(file.format.parse(&text).ok())
-        })?
+        // the nearest directory holding it: the unit's own, else each above it up to the repository root
+        let texts = forge_core::relpath::ancestors(&self.job.unit.dir).filter_map(|dir| self.read(side, &file(dir)?));
+        texts.take(1).filter_map(|text| at.format.parse(&text).ok()).collect()
     }
 }
 

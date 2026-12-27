@@ -9,6 +9,7 @@ pub mod condition;
 pub mod data;
 pub mod ecosystem;
 pub mod environment;
+pub mod file_set;
 pub mod files;
 pub mod grep;
 pub mod guard;
@@ -33,6 +34,7 @@ pub mod tool_pin;
 pub mod tool_release;
 pub mod tool_serve;
 pub mod tool_version;
+pub mod value_at;
 pub mod values;
 
 use std::fmt;
