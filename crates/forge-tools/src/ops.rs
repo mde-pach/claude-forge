@@ -215,7 +215,7 @@ pub struct UsageError {
     pub version: Version,
     /// The command, as `<tool> <words>`.
     pub words: String,
-    /// The line that matched `usage.pattern`.
+    /// The line `usage.pattern` matched on.
     pub line: String,
 }
 
@@ -416,7 +416,8 @@ impl BoundOp {
         }
     }
 
-    /// The usage error `out` shows, if any: an exit status in `usage.exit` with a line matching `usage.pattern`.
+    /// The usage error `out` shows, if any: an exit status in `usage.exit` with `usage.pattern` in its whole
+    /// output.
     /// An operation that reads stdin never gives one (06.48).
     pub fn usage_error(&self, out: &ToolOutput, inputs: &OpInputs) -> Option<UsageError> {
         if self.decl.stdin {
@@ -428,7 +429,10 @@ impl BoundOp {
             return None;
         }
         let both = out.both();
-        let line = both.lines().find(|l| pattern.is_match(l))?;
+        // the line the match ends on: a `\s` or a `[^ ]` at its start may have taken the end of the one before
+        let end = pattern.find(&both)?.end();
+        let start = both[..end].rfind('\n').map_or(0, |at| at + 1);
+        let line = both[start..].lines().next().unwrap_or_default();
         Some(UsageError {
             tool: self.resolved.tool.clone(),
             version: self.version.clone(),

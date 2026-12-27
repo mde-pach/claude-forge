@@ -64,6 +64,12 @@ impl Pattern {
         Pattern::new(&format!("(?i){source}"))
     }
 
+    /// Compiles `source` for a whole text: its `^` and `$` are the ends of a line, its `\A` and `\z` those of the text.
+    #[expect(clippy::disallowed_methods, reason = "the one place an expression compiles")]
+    pub fn of_text(source: &str) -> Result<Pattern, PatternError> {
+        Pattern::new(&format!("(?m){source}"))
+    }
+
     /// The expression of a text that says it is one (`re:^warn_`); `None` for any other text.
     #[expect(clippy::disallowed_methods, reason = "the one place an expression compiles")]
     pub fn after_re(text: &str) -> Option<Result<Pattern, PatternError>> {

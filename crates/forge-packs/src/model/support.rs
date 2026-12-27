@@ -276,8 +276,15 @@ pub struct Usage {
     /// The exit statuses it ends with.
     #[schemars(length(min = 1))]
     pub exit: Vec<i32>,
-    /// The line it says then.
+    /// What it says then, looked for in its whole output, standard output first: `^` and `$` are the ends of a line, `\A`
+    /// the start of the output.
+    #[serde(deserialize_with = "of_text")]
     pub pattern: Pattern,
+}
+
+/// A pattern read on a whole text ([`Pattern::of_text`]).
+fn of_text<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Pattern, D::Error> {
+    Pattern::of_text(&String::deserialize(d)?).map_err(serde::de::Error::custom)
 }
 
 /// One of a process's output streams.
