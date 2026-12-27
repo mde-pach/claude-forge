@@ -8,6 +8,7 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use forge_core::glob::{Glob, expand};
@@ -16,12 +17,15 @@ use forge_core::relpath::{named, upward};
 use forge_core::template::Template;
 use forge_core::world::World;
 use forge_project::PackHost;
+use forge_project::model::ports::EcosystemCode;
 use forge_project::model::{FactValue, Judge, ProjectFacts, Truth, UnitId};
+use forge_project::packs::CodeRef;
 use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::ecosystem::{Ecosystem, EnvEntry};
 use forge_project::packs::model::environment::{AskWay, DirWay, Environment, KeptBy, MachineHole, PathInWay, Way};
-use forge_sdk::ecosystem::Probed;
+use forge_sdk::ecosystem::{Holding, Installed, Probed};
 use forge_sdk::files::FileView;
+use forge_sdk::kind;
 use forge_tools::ToolTable;
 use forge_tools::unit::EnvironmentRecord;
 use forge_tools::versions::Identity;
@@ -41,6 +45,8 @@ pub(crate) struct Finder<'a, 'c> {
     pub(crate) judge: &'a Judge<'a, 'c>,
     pub(crate) world: &'a World,
     pub(crate) host: &'a PackHost<'a>,
+    /// What the environments tried hold.
+    pub(crate) holdings: &'a Holdings<'a>,
     /// The Project's tool table: its runner asks the managers, its cache keeps their answers.
     pub(crate) tools: &'a ToolTable<'a>,
     pub(crate) root: &'a Path,
@@ -56,6 +62,41 @@ pub(crate) struct Read {
     pub(crate) paths: BTreeSet<PathBuf>,
     /// The variables read.
     pub(crate) vars: BTreeSet<String>,
+}
+
+/// An ecosystem, and the package directories of one of its environments.
+type PackageDirs = (EcosystemId, Vec<String>);
+
+/// What the environments of a command hold (03.67), each read once, when first asked.
+#[derive(Debug)]
+pub(crate) struct Holdings<'a> {
+    host: &'a PackHost<'a>,
+    kept: Mutex<BTreeMap<PackageDirs, Arc<Holding>>>,
+}
+
+impl<'a> Holdings<'a> {
+    pub(crate) fn new(host: &'a PackHost<'a>) -> Holdings<'a> {
+        Holdings { host, kept: Mutex::default() }
+    }
+
+    /// What the package directories `packages` of an environment of `eco` hold, as its `modules` code says.
+    fn of(&self, eco: &Ecosystem, code: &CodeRef<kind::Modules>, packages: &[String]) -> Arc<Holding> {
+        let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        let read = || {
+            let dirs: Vec<FileView> = packages.iter().map(FileView::new).collect();
+            Arc::new(self.host.holding(code, &dirs))
+        };
+        kept.entry((eco.id.clone(), packages.to_vec())).or_insert_with(read).clone()
+    }
+
+    /// The package `name` of `eco`, compared as its `names` code says (03.27), in the environment `at`.
+    pub(crate) fn package(&self, eco: &Ecosystem, at: &EnvironmentRecord, name: &str) -> Option<Installed> {
+        let held = self.of(eco, eco.modules.as_ref()?, at.values.get("packages")?);
+        let names = eco.notation.names.as_ref();
+        let normal = |n: &str| names.map_or_else(|| n.to_owned(), |code| self.host.normalise(code, n));
+        let wanted = normal(name);
+        held.packages.iter().find(|p| normal(&p.name) == wanted).cloned()
+    }
 }
 
 impl Finder<'_, '_> {
@@ -199,16 +240,15 @@ impl Finder<'_, '_> {
         let Some(probed) = self.probe(eco, path) else {
             return false;
         };
-        let packages: Vec<&String> = probed.values.get("packages").into_iter().flatten().collect();
+        let packages = probed.values.get("packages").map_or(&[][..], Vec::as_slice);
         self.read.borrow_mut().paths.extend(packages.iter().map(PathBuf::from));
-        let dirs: Vec<FileView> = packages.into_iter().map(FileView::new).collect();
-        let held = self.host.holding(code, &dirs);
+        let held = self.holdings.of(eco, code, packages);
         let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
         let dir = real(&self.root.join(self.facts.units().get(unit).dir()));
         if held.folders.iter().any(|f| dir.starts_with(real(f))) {
             return true;
         }
-        held.names.iter().any(|n| self.facts.depends_on(unit, &eco.id, n))
+        held.packages.iter().any(|p| self.facts.depends_on(unit, &eco.id, &p.name))
     }
 
     /// The paths a way finds, in order, with how each was found.

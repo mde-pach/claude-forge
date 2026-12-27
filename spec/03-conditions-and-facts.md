@@ -111,6 +111,44 @@
   so is a condition's `files` entry starting with `/`: `in: repository` says it. `content` and `key` are what a *file test*
   asks of one file: its text holds the expression, and a value it has at one of the keys passes. Both beside each
   other are asked of the same file. A role's `nearest` writes the same test (03.44).
+- **03.73** A package is written in one notation, `<ecosystem>:<name> <versions>` (chapter 02 Formats): each package of
+  a `dep` has its own versions. A dependency source's name stands for the ecosystem where only what that source
+  declares counts, at its declared version. One that does not parse, or names no loaded ecosystem or source, is refused.
+- **03.74** `installed` asks this machine, not the project's files: a package is installed where the unit's environment
+  has it (03.70), at the version it is installed at, whatever a manifest or a lock says. Where the ecosystem's code
+  says what an environment holds (`modules`, 03.54), it alone answers, by the package's normalised name (03.27);
+  without such code, the manifest in the package's folder does (06.15). Not installed, or at a
+  version that cannot be read, it does not hold.
+- **03.75** `managers` says how packages are put into a project, by the value of its ecosystem's manager fact (03.8). A
+  project pack's entry replaces the bundled one of its name whole, its locks and its environment with it; two of one
+  origin are refused. `declare` stands
+  without `add`, `requirements` and `sync`: packages are declared by hand only where no command adds them.
+- **03.77** `read` says where a file writes its packages, in a dependency source and in a manager's lock alike; each of
+  its entries is read in turn. `key` gives the values that are packages, one each (chapter 04 Formats, "Key path");
+  without `key` the file is read as a text, whatever its name. `fields` says where a value holds the package's `name` and
+  `version`, by default its own keys of these names: a path or a list of paths, the first that gives a text or a number
+  being read; `.` is the value itself and `{key}` the key it was found under, as in 06.76. `lines` are the forms of a line that
+  names a package by its groups `name` and `version`, read in the file's text or in each value of `key` that is a text (another
+  value names none): of each line, every match of the first form that matches; a form with a `\n` reads the line after
+  too. `within` keeps only the lines of some blocks (chapter 04 Formats, "Block"). `package` names the one meant where the file does
+  not. A value of `fields` that is a list says one package several ways (Poetry's, by Python): its first
+  item is read. An entry that is named nowhere is no package; one without a version, in a manifest, cannot be read (03.26), and
+  in a lock resolves nothing. `toolchain` marks what names the language or the package manager: no registry has it and
+  no lock holds it, so the rules on new dependencies and on stale locks (04.72) leave it out. Where these words cannot say
+  a format clearly, `read_by` names the pack's code reading each value of `key` (pnpm's lock, `key: .`), and nothing
+  else of `key` stands beside it.
+  `refers` is for a package a manifest leaves to its project root (Cargo's `foo.workspace = true`, `"react": "catalog:"`):
+  where the value has `by` (itself when left out), and `matches`, if given, matches that text, the package is the entry at `to`
+  in the root's `file`, read by the same `fields`: its name, its version. `{key}` in `to` is the key the package was found under,
+  as written, and `{<group>}` a named group of `matches`. The first reference that leads to an entry counts; with none, the
+  package has the name written here and cannot be read. A text judged alone (what an edit adds, 04.111) is not followed to the root.
+  Refused at load: a `read` that is an empty list, `{key}` where a path of `key` has no wildcard, a `refers` without
+  `key` or in a lock.
+- **03.78** An ecosystem writes versions and ranges its own way. `ranges` are steps (chapter 04 Formats, "Step"; `capture`, which gives several
+  texts, is refused) that make one, a manifest's or a lock's, a range of npm's, which chapter 06 reads (Versions and ranges): an alias's `npm:other@^6.0.2` becomes
+  `^6.0.2`. What is no such range once they are done cannot be read (03.26): a range Forge does not understand is
+  never read as another. Steps cannot say every notation (PEP 440's `~=` and pre-releases): the ecosystem's `versions` code
+  (03.54) reads it then, in manifests and in locks, and `ranges` is refused beside it.
 
 ### Languages
 

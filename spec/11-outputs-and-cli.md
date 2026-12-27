@@ -40,7 +40,7 @@ report of `forge check`, the exit codes, and every command and flag.
   | Kind | Says |
   |---|---|
   | `missing-tool` | a tool a rule or capability needs is not on this machine; what needs it is skipped here |
-  | `not-enforced` | an active rule cannot be enforced here: the installed release cannot do what it asks, the tool config lacks what it needs, or a service is unavailable |
+  | `not-enforced` | an active rule cannot be enforced here: the installed release cannot do what it asks, the tool config lacks what it needs, or a service is unavailable; or the check ended before the rule's step (08.20) |
   | `not-applicable` | a rule has nothing to hold against this run: it holds what a change does and the run has no change, or it ran and found only warnings |
   | `findings-left` | Claude was let stop with the Stop check's findings left (09.72, 09.73) |
   | `machine` | the machine or the network got in the way: a download failed, a service of the machine is missing, the capability selector did not answer in time |

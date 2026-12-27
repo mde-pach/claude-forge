@@ -1283,6 +1283,74 @@ fn refuses_the_network(
     p.forge(["check", "--changed", "--rules", guards]).exit(1).stdout_has("typescript/no-network-setup");
 }
 
+/// The pack `acme`, whose setup `runner` edits `runner.json` by the version of typing-extensions installed: `load`
+/// before 4.13, `shuffle` from it.
+fn runner_pack() -> Pack {
+    let package = |range: &str| format!("pypi:typing-extensions {range}");
+    let action = json!({"run": "forge/test-runners", "what": "set {files}", "with": {
+        "network": {"package": "pypi:typing-extensions", "why": "asks"},
+        "shuffle_why": "order",
+        "runners": [{
+            "rule": "acme/none",
+            "edit": {"setup": "load", "shuffle": "shuffle"},
+            "configs": ["runner.json"],
+            "otherwise": "runner.json",
+            "setup": {"file": "load.py", "template": "load.py", "as": "load.py"},
+            "since": {"setup": package(">=4.12.0 <4.13.0"), "shuffle": package(">=4.13.0")},
+        }],
+    }});
+    Pack::new("acme")
+        .setup("runner", json!({"title": "Runner", "order": 50, "actions": [action]}))
+        .file("setups/runner/load.py", "x = 1\n")
+}
+
+/// A project of [`runner_pack`] declaring typing-extensions at `range`.
+fn runner_project(pack: &Pack, range: &str) -> Project {
+    let p = Project::new();
+    p.pack(pack);
+    p.file(".gitignore", ".venv/\n").file("runner.json", "{}\n").file(
+        "pyproject.toml",
+        &format!(
+            "[project]\nname = \"app\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"typing-extensions{range}\"]\n"
+        ),
+    );
+    p
+}
+
+/// typing-extensions 4.12.2 installed in the project's `.venv`.
+fn install_old(p: &Project) {
+    p.venv(".venv").uv(["pip", "install", "--quiet", "--python", ".venv", "typing-extensions==4.12.2"]).run().success();
+}
+
+#[track_caller]
+fn assert_runner(p: &Project, expected: Value) {
+    let written: Value = serde_json::from_str(&p.read("runner.json")).expect("JSON");
+    assert_eq!(written, expected);
+}
+
+#[test]
+fn s05_67_j_a_setup_is_given_the_version_installed_whatever_the_ecosystem() {
+    let p = runner_project(&runner_pack(), ">=4.13");
+    install_old(&p);
+
+    p.commit("init").apply();
+
+    // 4.12.2 is installed; the declaration alone says 4.13
+    assert_runner(&p, json!({"load": ["load.py"]}));
+}
+
+#[test]
+fn s05_74_g_a_setup_after_one_that_installs_is_given_the_version_it_installed() {
+    let sync = json!({"title": "Sync", "order": 1, "actions": [{"run": "uv/sync", "what": "install"}]});
+    let p = runner_project(&runner_pack().setup("sync", sync), ">=4.12");
+    install_old(&p);
+    p.uv(["lock", "--quiet", "--upgrade"]).run().success();
+
+    p.commit("init").apply();
+
+    assert_runner(&p, json!({"shuffle": true}));
+}
+
 /// A test asking another host, its `it` a global.
 const ASKS: &str = "it(\"asks\", async () => {\n  await fetch(\"http://forge-test.invalid/\");\n});\n";
 

@@ -12,6 +12,7 @@ use serde_json::Value;
 
 use crate::files::FileView;
 use crate::ports::Ports;
+use crate::version::Version;
 
 /// A `form`'s code: a value of a manifest or a lock as JSON (what one key of a `read` entry reaches; without one, the
 /// file's text) → the packages it holds, as written, in order.
@@ -29,10 +30,19 @@ pub type ModulesFn = fn(&[FileView]) -> Holding;
 /// What an environment's package directories hold (03.67).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Holding {
-    /// The distributions installed, by their names as written.
-    pub names: Vec<String>,
+    /// The distributions installed.
+    pub packages: Vec<Installed>,
     /// The local folders distributions were installed from, absolute.
     pub folders: Vec<std::path::PathBuf>,
+}
+
+/// A distribution an environment holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Installed {
+    /// Its name as written.
+    pub name: String,
+    /// The version it is installed at; `None` when it cannot be read.
+    pub version: Option<Version>,
 }
 
 /// What a prepare is called with: a copy of the repository with environments of its ecosystem linked.

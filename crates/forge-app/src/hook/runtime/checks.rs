@@ -6,7 +6,7 @@ use forge_check::{Area, Edited, Request, RuleRun, RunResult, RunStatus, Skip};
 use forge_core::output::NoteKind;
 
 use super::Live;
-use crate::check::ready;
+use crate::check::{not_checked, ready};
 use crate::hook::decide::Outside;
 use crate::hook::error::HookError;
 use crate::hook::store::Mirrored;
@@ -55,7 +55,7 @@ pub(crate) fn run(live: &Live<'_>, asked: Asked<'_>, turn: &Turn) -> Result<RunS
 
 /// A run result as the session reads it, errors first.
 fn summary(r: RunResult) -> RunSummary {
-    let enforced = enforced(&r);
+    let (enforced, unreached) = (enforced(&r), not_checked(&r));
     let mut findings = r.output.findings;
     findings.sort_by_key(|f| f.severity);
     RunSummary {
@@ -66,6 +66,7 @@ fn summary(r: RunResult) -> RunSummary {
         notes: r.output.notes,
         formatted: r.formatted,
         enforced,
+        unreached,
     }
 }
 

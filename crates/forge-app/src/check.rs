@@ -10,11 +10,12 @@ use forge_check::{
     ToolBench,
 };
 use forge_core::ids::RuleId;
-use forge_core::output::{Finding, Location, Note};
+use forge_core::output::{Finding, Location, Note, NoteKind};
 use forge_core::world::env::Caller;
 use forge_core::world::home::RepoId;
 use forge_project::model::{AcceptBy, Decisions, Plan};
 use forge_project::packs::ids::PackId;
+use forge_project::packs::model::items::Phase;
 use forge_project::{ProjectError, Stages};
 use forge_tools::ToolTable;
 use forge_tools::runner::ToolRunner;
@@ -120,6 +121,7 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
             let mut result = c.run(&request, only.as_ref()).unwrap_or_else(|e| RunResult::not_run(&e));
             drop(held);
             started.into_iter().for_each(|n| result.output.note(n));
+            not_checked(&result).into_iter().for_each(|t| result.output.note(Note::new(NoteKind::NotEnforced, t)));
             result
         })?;
         reported(ctx, flags, o, result)
@@ -169,7 +171,7 @@ pub(crate) struct Checker<'a, 'c> {
     /// The Project's tool table.
     pub(crate) tools: &'a ToolTable<'a>,
     /// The units, as forge-tools resolves in them.
-    pub(crate) units: &'a FactsUnits,
+    pub(crate) units: &'a FactsUnits<'a>,
     /// This machine, its units' environments found.
     pub(crate) machine: &'a WithEnvironments<'a>,
     /// The level's base: the repository root, or the user level's directory.
@@ -224,6 +226,14 @@ pub(crate) fn checking<'s, R>(
 }
 
 impl Checker<'_, '_> {
+    /// This level with its units' environments, and what they hold, found again: a command may have installed something.
+    pub(crate) fn found_again<R>(&self, f: impl FnOnce(&Checker<'_, '_>) -> R) -> R {
+        let here = machine(self.ctx.world, self.root);
+        let units = FactsUnits::of(self.plan, self.root, &here, (self.ctx.world, self.host), self.tools);
+        let here = WithEnvironments { here, units: &units, ecosystems: self.machine.ecosystems };
+        f(&Checker { units: &units, machine: &here, ..*self })
+    }
+
     /// One run on `request` of the active rules, or of `only` (active or not), outside a session.
     pub(crate) fn run(&self, request: &Request, only: Option<&BTreeSet<RuleId>>) -> Result<RunResult, CheckError> {
         self.run_in(request, only, &ApprovedTests::new(), &AdviceLedger::new())
@@ -278,6 +288,27 @@ impl Checker<'_, '_> {
         .run(request)?;
         self.host.failures().into_iter().for_each(|n| result.output.note(n));
         Ok(result)
+    }
+}
+
+/// What a run that ended at a failing step says of the steps it did not reach (08.20); `None` when it left none.
+pub(crate) fn not_checked(r: &RunResult) -> Option<String> {
+    let steps: Vec<&str> = r.unreached.iter().copied().map(step_name).collect();
+    (!steps.is_empty())
+        .then(|| format!("not checked: {} (the check ends at the first step that fails)", steps.join(", ")))
+}
+
+/// A step as the spec names it (08 Definitions).
+fn step_name(step: Step) -> &'static str {
+    match step {
+        Step::Ratchets => "ratchets",
+        Step::Patterns => "patterns",
+        Step::Phase(Phase::Format) => "format",
+        Step::Phase(Phase::Lint) => "lint",
+        Step::Phase(Phase::Codegen) => "codegen",
+        Step::Phase(Phase::Typecheck) => "typecheck",
+        Step::Phase(Phase::Migration) => "migration",
+        Step::Phase(Phase::Test) => "test",
     }
 }
 

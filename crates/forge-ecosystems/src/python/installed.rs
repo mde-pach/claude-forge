@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use forge_core::file_uri::path_of;
 use forge_sdk::files::{EntryKind, FileView};
-use forge_sdk::version::{Requirement, pep503};
+use forge_sdk::version::{Requirement, Version, pep440_version, pep503};
 
 /// The package directories of the environment at `env`, each once: `site-packages` of every Python under `lib` and
 /// `lib64` (often a link to `lib`), and Windows' `Lib/site-packages`.
@@ -27,6 +27,8 @@ pub(super) fn package_dirs(env: &Path) -> Vec<PathBuf> {
 pub(super) struct Dist {
     /// Its name, as its metadata's folder writes it.
     pub(super) name: String,
+    /// Its version, which that folder's name ends with; `None` when it is no PEP 440 version.
+    pub(super) version: Option<Version>,
     site: FileView,
     /// Its metadata's folder.
     info: String,
@@ -37,8 +39,9 @@ pub(super) fn dists(site: &FileView) -> Vec<Dist> {
     let folders = site.entries("").unwrap_or_default().into_iter().filter(|e| e.kind == EntryKind::Dir);
     folders
         .filter_map(|e| {
-            let name = e.name.strip_suffix(".dist-info")?.split('-').next()?.to_owned();
-            Some(Dist { name, site: site.clone(), info: e.name })
+            let mut parts = e.name.strip_suffix(".dist-info")?.splitn(2, '-');
+            let (name, version) = (parts.next()?.to_owned(), parts.next().and_then(pep440_version));
+            Some(Dist { name, version, site: site.clone(), info: e.name })
         })
         .collect()
 }

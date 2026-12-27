@@ -13,6 +13,7 @@ use forge_core::version::Version;
 use forge_model::EcosystemCode as _;
 use forge_model::ports::ThisMachine;
 use forge_packs::model::condition::{Condition, Run};
+use forge_packs::model::ecosystem::Ecosystem;
 use forge_packs::model::items::SetupStep;
 use forge_packs::model::package::PackageOf;
 use forge_packs::model::support::Tool;
@@ -20,7 +21,7 @@ use forge_project::{SetupGround, Stages};
 use forge_sdk::action::{
     ActionRequest, ActionResponse, Attribution, BaseRun, Candidate, CheckFn, Location, SameAs, Severity,
 };
-use forge_sdk::ecosystem::PrepareInput;
+use forge_sdk::ecosystem::{Installed, PrepareInput};
 use forge_sdk::kind;
 use forge_sdk::setup::SetupResponse;
 use forge_sdk::types::{LanguageClients, LanguageConnection, ServerError, ServerLaunch, Wire};
@@ -48,6 +49,9 @@ impl UnitView for Root {
     }
     fn lacks(&self, _: &PackageOf) -> bool {
         true
+    }
+    fn held(&self, _: &Ecosystem, _: &str) -> Option<Installed> {
+        None
     }
     fn holds(&self, _: &Condition<Run>) -> bool {
         false
@@ -341,7 +345,7 @@ fn asked(repo: &Repo, stages: &Stages<'_, '_>) {
     let eco = repo.catalog.ecosystems().ecosystems.values().next().expect("the ecosystem");
     let root = repo.root();
     assert!(host.probe(eco.probe.as_ref().expect("a probe"), &root).is_none());
-    assert!(host.holding(eco.modules.as_ref().expect("modules"), &[]).names.is_empty());
+    assert!(host.holding(eco.modules.as_ref().expect("modules"), &[]).packages.is_empty());
     assert_eq!(host.normalise(eco.notation.names.as_ref().expect("names"), "Left"), "Left");
     let broke: Vec<String> = host.failures().into_iter().map(|n| n.text).collect();
     assert_eq!(
