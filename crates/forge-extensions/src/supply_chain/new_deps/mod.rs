@@ -5,7 +5,8 @@
 //!
 //! PyPI: a name that does not exist, every release yanked, and a first upload less than the cooldown ago are findings.
 //! Names a private index serves (`[tool.uv.sources]` pinned to an explicit `[[tool.uv.index]]`, Poetry sources of
-//! priority explicit; path, git and URL sources) are not looked up.
+//! priority explicit, another index of a Pipfile or a requirements file; path, git and URL sources) are not looked up, nor
+//! is a requirements file pip-compile or uv wrote.
 //!
 //! npm: a name declared with a registry spec is looked up: a name that does not exist, a deprecated version (the newest the range allows), a range no version matches, and
 //! a package first published less than the cooldown ago. A scope `.npmrc` maps to another registry, or every name

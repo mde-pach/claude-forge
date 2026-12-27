@@ -323,15 +323,11 @@ pub struct Declaration {
     pub at: Segments,
 }
 
-/// Whether `path`, relative to its unit, is one of the source's manifests: a glob is matched against it, a name is its
-/// file name's, at any depth. A manifest below the unit's root (an example's, a package no workspace names) declares
+/// Whether `path`, relative to its unit, is one of the source's manifests: a name or a glob, at any depth. A manifest below the unit's root (an example's, a package no workspace names) declares
 /// none of the unit's dependencies ([`DepReader`]), and what a change adds to it is judged all the same (04.72, 04.113).
 pub fn reads_file(source: &DepSource, path: &str) -> bool {
-    let name = name_of(path);
-    source
-        .files
-        .iter()
-        .any(|f| if f.is_literal() { f.as_str() == path || f.as_str() == name } else { f.is_match(path) })
+    let mut below = std::iter::successors(Some(path), |p| p.split_once('/').map(|(_, rest)| rest));
+    below.any(|p| source.files.iter().any(|f| f.is_match(p)))
 }
 
 /// What `text`, the content of the manifest `path` (relative to its unit), declares, by each of `sources` that

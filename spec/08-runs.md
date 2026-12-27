@@ -380,7 +380,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `listing` | list of unit-relative paths | the unit's files, sorted (08.65) |
 | `settings` | value \| `null` | the extension's pack's section of `forge.yaml`'s `settings` (08.65) |
 | `as_base` | list of `{file, text}` \| none | in a run at the base in the working tree (08.71): each changed file, a deleted one included, and the absolute path of its text at the base (an empty file when the base has none) |
-| `new_dependencies` | list of `{ecosystem, name, written, value, file, line?}` | the packages the run's changed manifests declare and their base copies did not (03.24), every declaration of each, a pinned package manager aside: name normalised and as written, what the manifest says of it, where; empty for the whole project |
+| `new_dependencies` | list of `{ecosystem, name, written, value, file, line?}` | the packages the run's changed manifests, at any depth of the unit, declare and their base copies did not (03.24), every declaration of each, a pinned package manager aside: name normalised and as written, what the manifest says of it, where; empty for the whole project |
 | `with` | map | the action's `with` |
 | `downloads` | `allowed` \| `forbidden` | the invocation's downloads: the run policy's cell, `forbidden` whatever the trigger under `FORGE_NO_DOWNLOAD` (06.96) |
 | `timeout_ms` | integer | the action's time left in milliseconds: its own `timeout` or the run's budget, whichever ends first (08.31, 08.54); its tool calls through the SDK are stopped when it ends (08.55) |
