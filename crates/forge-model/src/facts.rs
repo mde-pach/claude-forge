@@ -20,7 +20,7 @@ use forge_core::relpath::within;
 
 use crate::files::{FactNote, RepoFiles};
 use crate::patterns::{By, PathPattern, PathRules, Places, Vendored};
-use crate::ports::{EcosystemCode, ReadFile};
+use crate::ports::EcosystemCode;
 use crate::questions::Answers;
 use crate::roles::{EffectiveRole, RoleIndex, Roles};
 use crate::units::{UnitId, Units};
@@ -48,15 +48,7 @@ pub enum FactValue {
     Unknown,
 }
 
-struct NoFiles;
-
-impl ReadFile for NoFiles {
-    fn read(&self, _: &str) -> Option<Vec<u8>> {
-        None
-    }
-}
-
-/// The project facts of one repository (or the empty facts of the user level).
+/// The project facts of one repository, or of no file at the user level (02.17).
 pub struct ProjectFacts<'c> {
     catalog: &'c Catalog,
     code: &'c dyn EcosystemCode,
@@ -108,24 +100,6 @@ impl<'c> ProjectFacts<'c> {
             }
         }
         Ok(facts)
-    }
-
-    /// The facts of the user level (02.17): no repository, one unit with no file.
-    pub fn user_level(catalog: &'c Catalog, code: &'c dyn EcosystemCode) -> ProjectFacts<'c> {
-        let files = RepoFiles::new(Vec::new(), Box::new(NoFiles));
-        let units = Units::root_only();
-        let roles = Roles::compute(catalog, &ProjectConfig::default(), &files);
-        let index = RoleIndex::build(&roles, &files, &units);
-        ProjectFacts {
-            catalog,
-            code,
-            files,
-            roles,
-            index,
-            units,
-            deps: vec![UnitDeps::default()],
-            facts: Mutex::new(BTreeMap::new()),
-        }
     }
 
     /// The catalog the facts were read against.

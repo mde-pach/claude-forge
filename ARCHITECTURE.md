@@ -98,7 +98,7 @@ holds every allowed edge (each crate's allowed dependents) and `cargo deny check
    `forge-tests`; a crate's own `tests/` holds only what the binary cannot show (load refusals, races in one process)
    or what a table shows best (a pure function over the cases the spec lists). ADR 0007.
 9. A Project's stages are assembled in `forge-project` alone: `Catalog::load`, `ProjectConfig::parse`,
-   `PersonalConfig::parse`, `Decisions::new`/`none`, `ProjectFacts::gather`/`user_level`, `Plan::build` and
+   `PersonalConfig::parse`, `Decisions::new`/`none`, `ProjectFacts::gather`, `Plan::build` and
    `ToolTable::new` are called there once each (clippy `disallowed_methods`, `clippy.toml`), and every command, hook and pack tool opens a
    `Project` (`deny.toml`: forge-app depends on neither forge-packs nor forge-model). Servers likewise: the type service's
    place (`Place::of`: its socket path, log and supervision record), the one `Starter`, `Running` (the served port)

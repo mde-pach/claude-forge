@@ -7,7 +7,7 @@
 //! one way, by a named constructor: a command, a pack tool, a hook, a pack test case.
 //!
 //! The use cases above see the stages' types through [`packs`] and [`model`], never their builders:
-//! `Catalog::load`, `ProjectFacts::gather`/`user_level`, `Plan::build`, `Decisions::new`/`none` and the readers of
+//! `Catalog::load`, `ProjectFacts::gather`, `Plan::build`, `Decisions::new`/`none` and the readers of
 //! `forge.yaml` are called only here (clippy `disallowed_methods`, `clippy.toml`).
 #![warn(missing_docs)]
 

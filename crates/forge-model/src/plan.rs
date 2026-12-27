@@ -340,7 +340,7 @@ pub struct Plan<'f, 'c> {
 
 impl<'f, 'c> Plan<'f, 'c> {
     /// Plans `level` over `facts` with `decisions`, asking `tools` where each tool is configured (04.47). Without
-    /// the tool table (the user level: [`Decisions::none`] and [`ProjectFacts::user_level`]) pass
+    /// the tool table (the user level: [`Decisions::none`] and [`RepoFiles::none`](crate::RepoFiles::none)) pass
     /// [`EveryToolConfigured`](crate::EveryToolConfigured).
     pub fn build(
         facts: &'f ProjectFacts<'c>,

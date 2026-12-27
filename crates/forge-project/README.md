@@ -12,7 +12,7 @@ Inputs (level, Repository, packs, listing)
 
 Every command, hook and pack tool opens a `Project`; none loads the packs, reads `forge.yaml` or
 builds facts or a plan itself. The builders (`Catalog::load`, `ProjectConfig::parse`, `PersonalConfig::parse`,
-`Decisions::new`/`none`, `ProjectFacts::gather`/`user_level`, `Plan::build`, `ToolTable::new`) are clippy `disallowed_methods`
+`Decisions::new`/`none`, `ProjectFacts::gather`, `Plan::build`, `ToolTable::new`) are clippy `disallowed_methods`
 everywhere else (`clippy.toml`), and forge-app depends on neither forge-packs nor forge-model (`deny.toml`).
 
 ## Public API

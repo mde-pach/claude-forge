@@ -20,7 +20,6 @@ disallowed-methods = [
   { path = "forge_model::Decisions::new", reason = "ask forge_project::Stages for the decisions" },
   { path = "forge_model::Decisions::none", reason = "ask forge_project::Stages for the decisions" },
   { path = "forge_model::ProjectFacts::gather", reason = "ask forge_project::Stages for the facts" },
-  { path = "forge_model::ProjectFacts::user_level", reason = "ask forge_project::Stages for the facts" },
   { path = "forge_model::Plan::build", reason = "ask forge_project::Stages for the plan" },
   { path = "forge_tools::ToolTable::new", reason = "ask forge_project::Stages for the tool table" },
   # Pack code is called by the pack host alone (forge-project, ARCHITECTURE.md invariants 5 and 9): its functions and

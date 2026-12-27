@@ -136,12 +136,6 @@ impl Units {
         (!dir.is_empty()).then(|| self.of_path(forge_core::relpath::dir_of(dir)))
     }
 
-    /// The units of no repository: the root alone, holding no file.
-    pub(crate) fn root_only() -> Units {
-        let root = Unit { id: UnitId::ROOT, dir: String::new(), kind: UnitKind::Root, files: Vec::new() };
-        Units { units: vec![root] }
-    }
-
     /// The units' directories, in order.
     pub(crate) fn dirs(&self) -> Vec<String> {
         self.units.iter().map(|u| u.dir.clone()).collect()

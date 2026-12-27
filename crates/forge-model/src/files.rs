@@ -91,7 +91,20 @@ impl std::fmt::Debug for RepoFiles {
     }
 }
 
+struct NoFiles;
+
+impl ReadFile for NoFiles {
+    fn read(&self, _: &str) -> Option<Vec<u8>> {
+        None
+    }
+}
+
 impl RepoFiles {
+    /// The files of no repository (02.17).
+    pub fn none() -> RepoFiles {
+        RepoFiles::new(Vec::new(), Box::new(NoFiles))
+    }
+
     /// The files `paths` (repository-relative, `/`-separated, as git lists them), read through `reader`. What is
     /// [`is_forges_own`] is never a repository file, whatever lists it (03.52).
     pub fn new(paths: Vec<String>, reader: Box<dyn ReadFile>) -> RepoFiles {
