@@ -1,13 +1,13 @@
 //! Layer 4 of Forge: capabilities (spec 05 "Capabilities", 09 where they are delivered, 11.11–11.12).
 //!
 //! A capability reaches the agent only when the task needs it. Two gates, each with one owner:
-//! **active** (the plan, read by [`Capabilities::gather`]) and **relevant** (the [`CapabilitySelector`] port, at a
+//! **active** (the plan, read by [`Capabilities::gather`]) and **relevant** (the [`ModelSelector`], at a
 //! trigger). It never enforces.
 //!
 //! - [`triggers`]: the embedded capability triggers; [`Triggers::fire`] reads a hook call into requests.
 //! - [`digest`]: what the selector reads about the task ([`Digest`]).
-//! - [`selector`]: the port, its one implementation [`ModelSelector`] (the configured protocol over HTTP), whether
-//!   this machine asks it ([`SelectorHere`]), and the typed call and answer.
+//! - [`selector`]: [`ModelSelector`] (the configured protocol over HTTP), whether this machine asks it
+//!   ([`SelectorHere`]), and the typed call.
 //! - [`config`]: the selector configuration (shipped, or `<config>/selector.yaml`) and the disclosure.
 //! - [`store`]: this machine's consent and key (`<state>/user/selector/`).
 //! - [`select`]: thresholds and decisions; [`deliver`]: inject and on-demand texts within the budget.
@@ -29,13 +29,13 @@ pub mod store;
 pub mod triggers;
 
 pub use config::SelectorConfig;
-pub use deliver::{Delivery, DeliveryBudget, deliver};
-pub use digest::{Digest, DigestLimits, LastTurn, Places, RawAction, RawTarget};
+pub use deliver::{Delivery, deliver};
+pub use digest::{Digest, LastTurn, Places, RawAction, RawTarget};
 pub use error::{SelectorError, SelectorUnusable, StoreError};
 pub use gates::{ActiveCapability, Capabilities};
 pub use log::{CapabilityLog, Counts, LogEntry};
 pub use select::{DEFAULT_THRESHOLD, Decision, Verdict};
-pub use selector::{CapabilitySelector, ModelSelector, SelectorAnswer, SelectorCall, SelectorHere};
+pub use selector::{ModelSelector, SelectorCall, SelectorHere};
 pub use session::{CapabilityEffect, CapabilityMemory, MemoryStore, TriggerOutcome, TriggerScope, at_trigger, loads};
 pub use store::{OffReason, SelectorKey, SelectorState, SelectorStore};
 pub use triggers::{HookCall, Triggers};

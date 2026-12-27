@@ -1,6 +1,6 @@
 [package]
 name = "forge-capabilities"
-description = "Layer 4 of Forge: capability triggers, the three gates, the capability selector port and its configured implementation, delivery, capability tests and `forge use`."
+description = "Layer 4 of Forge: capability triggers, the two gates, the capability selector and delivery."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -1,9 +1,6 @@
-//! The capability selector (05.35–05.46): the port that decides the relevant gate. It receives a digest and
-//! statements and returns one value per statement. Its one implementation, [`ModelSelector`], speaks the protocol
-//! the selector configuration names to its endpoint, with the stored key, over HTTP; the engine holds no vendor
-//! client and no model.
-
-use std::fmt;
+//! The capability selector (05.35–05.46), which decides the relevant gate: [`ModelSelector`] receives a digest and
+//! statements and returns one value per statement. It speaks the protocol the selector configuration names to its
+//! endpoint, with the stored key, over HTTP; the engine holds no vendor client and no model.
 
 use forge_core::world::World;
 use forge_core::world::env::Switch;
@@ -28,47 +25,21 @@ pub struct SelectorCall {
     pub statements: Vec<String>,
 }
 
-/// The selector's answer. A value is kept as given; whether it is between 0 and 1 is the selection's to judge (05.20).
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct SelectorAnswer {
-    /// One value per statement of the call, in its order; `None` for one the selector left out.
-    pub values: Vec<Option<f64>>,
-}
-
-/// The port.
-pub trait CapabilitySelector {
-    /// The values of `call`'s statements, in one selector call; never retried (05.46).
-    fn answer(&self, call: &SelectorCall) -> Result<SelectorAnswer, SelectorError>;
-}
-
 /// The configured selector: the protocol its configuration names, at its endpoint, with the stored key.
+#[derive(Debug)]
 pub struct ModelSelector<'a> {
     config: SelectorConfig,
     key: SelectorKey,
     http: &'a Http,
 }
 
-impl fmt::Debug for ModelSelector<'_> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("ModelSelector").field("config", &self.config).field("key", &self.key).finish_non_exhaustive()
-    }
-}
-
 /// The selector of this machine.
+#[derive(Debug)]
 pub enum SelectorHere<'a> {
-    /// Asked, through this port.
-    On(Box<dyn CapabilitySelector + 'a>),
+    /// Asked.
+    On(ModelSelector<'a>),
     /// Not asked, and why.
     Off(OffReason),
-}
-
-impl fmt::Debug for SelectorHere<'_> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            SelectorHere::On(_) => f.write_str("On"),
-            SelectorHere::Off(why) => write!(f, "Off({why:?})"),
-        }
-    }
 }
 
 impl<'a> SelectorHere<'a> {
@@ -80,7 +51,7 @@ impl<'a> SelectorHere<'a> {
         }
         let config = SelectorConfig::load(world.home.selector_configuration().as_deref())?;
         Ok(match SelectorStore::new(&world.home).state(&config.disclosure())? {
-            SelectorState::On(key) => SelectorHere::On(Box::new(ModelSelector::new(config, key, &world.http))),
+            SelectorState::On(key) => SelectorHere::On(ModelSelector { config, key, http: &world.http }),
             SelectorState::Off(why) => SelectorHere::Off(why),
         })
     }
@@ -96,17 +67,12 @@ mod status {
     pub(super) const OVERLOADED: u16 = 529;
 }
 
-impl<'a> ModelSelector<'a> {
-    /// The selector of `config`, asked with `key` through `http`.
-    pub fn new(config: SelectorConfig, key: SelectorKey, http: &'a Http) -> ModelSelector<'a> {
-        ModelSelector { config, key, http }
-    }
-}
-
-impl CapabilitySelector for ModelSelector<'_> {
-    fn answer(&self, call: &SelectorCall) -> Result<SelectorAnswer, SelectorError> {
+impl ModelSelector<'_> {
+    /// One value per statement of `call`, in its order, `None` for one the selector left out; one selector call, never
+    /// retried (05.46). A value is kept as given: whether it is between 0 and 1 is the selection's to judge (05.20).
+    pub fn answer(&self, call: &SelectorCall) -> Result<Vec<Option<f64>>, SelectorError> {
         if call.statements.is_empty() {
-            return Ok(SelectorAnswer::default());
+            return Ok(Vec::new());
         }
         let body = match self.config.protocol {
             Protocol::Noul => noul::body(&self.config.model, call),
@@ -146,7 +112,7 @@ impl CapabilitySelector for ModelSelector<'_> {
 /// The `noul` protocol: the digest as a state whose fields are named for what they are, one probability question
 /// per statement about what is asked now.
 mod noul {
-    use super::{Map, SelectorAnswer, SelectorCall, SelectorError, Value, json};
+    use super::{Map, SelectorCall, SelectorError, Value, json};
 
     /// The state's first field: who is talking to whom, and which field is the user's message.
     const SITUATION: &str = "A user is working with a coding agent in their repository. `user_message` is the \
@@ -186,13 +152,12 @@ mod noul {
 
     /// The values the answer gives for the call's statements; one it leaves out, or gives as a non-number, is
     /// absent.
-    pub(super) fn read(v: &Value, call: &SelectorCall) -> Result<SelectorAnswer, SelectorError> {
+    pub(super) fn read(v: &Value, call: &SelectorCall) -> Result<Vec<Option<f64>>, SelectorError> {
         let answers = v
             .get("answers")
             .and_then(Value::as_object)
             .ok_or_else(|| SelectorError::Unparsable("no `answers` object".to_owned()))?;
         let value = |i: usize| answers.get(&i.to_string())?.get("noul")?.as_f64();
-        let values = (0..call.statements.len()).map(value).collect();
-        Ok(SelectorAnswer { values })
+        Ok((0..call.statements.len()).map(value).collect())
     }
 }

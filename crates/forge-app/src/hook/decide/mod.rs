@@ -25,7 +25,6 @@ use forge_guard::line::Start;
 use forge_guard::{File, Judged, Line, ToolCall};
 
 use crate::activate::Activations;
-use crate::hook::budgets::Budgets;
 use crate::hook::error::HookError;
 use crate::hook::event::{Call, EditChange, Envelope, HookEvent, Reading, Tool, ToolUseId};
 use crate::hook::response::Response;
@@ -293,7 +292,7 @@ pub(crate) struct Ctx<'a> {
     pub state: &'a SessionState,
     /// The ports.
     pub ports: &'a dyn Ports,
-    /// The settings and budgets.
+    /// The settings and the moment.
     pub fixed: &'a Fixed<'a>,
     /// Whether the caller is one of the session's reviewers (09.9), resolved once from the actor and the state.
     pub reviewer: bool,
@@ -319,13 +318,11 @@ impl<'a> Ctx<'a> {
     }
 }
 
-/// What does not change during a process: settings, budgets, the moment.
+/// What does not change during a process: the settings, the moment.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Fixed<'a> {
     /// The settings.
     pub settings: &'a Settings,
-    /// The budgets.
-    pub budgets: &'a Budgets,
     /// Now, in seconds since the epoch.
     pub now: u64,
 }

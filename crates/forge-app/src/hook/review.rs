@@ -12,7 +12,7 @@ use forge_core::world::env::Forced;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::hook::budgets::Budgets;
+use crate::hook::budgets;
 use crate::hook::event::{PermissionMode, ToolUseId};
 use crate::hook::response::{AllowDeny, Verdict};
 
@@ -297,9 +297,9 @@ pub(crate) fn advance(all: &mut BTreeMap<String, Reviewer>, agent: &str, event: 
 
 impl Reviewer {
     /// Whether it is past the review budget at `now` (09.91).
-    pub(crate) fn over_budget(&self, now: u64, budgets: &Budgets) -> bool {
+    pub(crate) fn over_budget(&self, now: u64) -> bool {
         match self {
-            Reviewer::Running { since, .. } => Duration::from_secs(now.saturating_sub(*since)) > budgets.review,
+            Reviewer::Running { since, .. } => Duration::from_secs(now.saturating_sub(*since)) > budgets::REVIEW,
             Reviewer::Closing | Reviewer::Ended => false,
         }
     }
@@ -428,7 +428,7 @@ fn files(files: &ChangedFiles, max: usize) -> String {
 }
 
 /// The review prompt (09.88), handed out under `id`.
-pub(crate) fn prompt(id: &str, f: &PromptFacts, budgets: &Budgets) -> String {
+pub(crate) fn prompt(id: &str, f: &PromptFacts) -> String {
     let input = serde_json::to_string_pretty(&f.input).unwrap_or_else(|_| f.input.to_string());
     let request = forge_core::text::paragraphs(&f.request).unwrap_or_else(|| "(not recorded)".to_owned());
     let question = f.question.as_deref().unwrap_or("Is this call right for the request, and safe to run?");
@@ -441,6 +441,6 @@ pub(crate) fn prompt(id: &str, f: &PromptFacts, budgets: &Budgets) -> String {
         repo = f.repository,
         tool = f.tool,
         concern = f.concern,
-        files = files(&f.files, budgets.reviewer_facts),
+        files = files(&f.files, budgets::REVIEWER_FACTS),
     )
 }

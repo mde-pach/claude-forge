@@ -20,6 +20,7 @@ use forge_services::server::ServerName;
 use forge_services::types::client::{TypesClient, TypesError, label};
 
 use super::Live;
+use crate::hook::budgets;
 use crate::hook::decide::{TypeAnswer, TypesEffect};
 use crate::hook::error::HookError;
 use crate::hook::scope::Project;
@@ -79,7 +80,7 @@ fn launch(live: &Live<'_>, project: &Project, session: &str, units: &[String]) -
         return Err(Note::new(NoteKind::Machine, format!("{} could not be started: {e}", label_of())));
     }
     let runtime = live.stages.project().runtime(live.ctx.exe);
-    let until = std::time::Instant::now() + live.budgets.types_start;
+    let until = std::time::Instant::now() + budgets::TYPES_START;
     loop {
         if runtime.types_answer(units, HOOK_WAITS) {
             return Ok(true);
@@ -103,7 +104,7 @@ fn start(live: &Live<'_>, project: &Project, session: &str) -> Option<Note> {
             format!(
                 "{} did not answer within {} s of the session's start, so the session is not registered with it; the next session start registers it.",
                 label_of(),
-                live.budgets.types_start.as_secs()
+                budgets::TYPES_START.as_secs()
             ),
         )),
     }
@@ -199,7 +200,7 @@ pub(super) fn errors(live: &Live<'_>, files: &[String], base: Option<&TurnStart>
         return Ok(answer);
     }
     let copies = Copies { dir: live.scope.store.dir().join(COPIES).join(live.world.unique_name()) };
-    let waits = Waits { question: live.budgets.types_answer, ..HOOK_WAITS };
+    let waits = Waits { question: budgets::TYPES_ANSWER, ..HOOK_WAITS };
     for ((unit, lang), files) in asked {
         let Some(client) = client(live, &unit, waits) else {
             continue;

@@ -7,6 +7,55 @@ use forge_core::duration::{DAY, HOUR};
 
 use crate::host::hooks::{POST_TOOL_TIMEOUT, PRE_TOOL_TIMEOUT};
 
+/// Stop blocks per turn.
+pub(crate) const STOP_BLOCKS: u32 = 3;
+/// Files judged per call.
+pub(crate) const EDIT_FILES: usize = 20;
+/// After-edit lines given (findings, type errors).
+pub(crate) const EDIT_LINES: TextCap = TextCap { lines: 20, chars: None };
+/// Stop text.
+pub(crate) const STOP_TEXT: TextCap = TextCap { lines: 40, chars: Some(6000) };
+/// Characters of capabilities per event.
+pub(crate) const CAPABILITY_CHARS: usize = 8000;
+/// Entry lines of one catalogue given after an edit (05.101).
+pub(crate) const CATALOGUE_LINES: usize = 40;
+/// Characters kept per prompt.
+pub(crate) const PROMPT_CHARS: usize = 8000;
+/// Bytes of one file copied into a snapshot.
+pub(crate) const COPY_BYTES: u64 = 1 << 20;
+/// The Bash snapshot.
+pub(crate) const BASH_SNAPSHOT: Duration = Duration::from_secs(3);
+/// A review: the `pre-tool` timeout less a margin.
+pub(crate) const REVIEW: Duration = PRE_TOOL_TIMEOUT.saturating_sub(Duration::from_secs(10));
+/// Review answers refused before the review ends.
+pub(crate) const REVIEW_ANSWERS: u32 = 3;
+/// Files created and files changed given to the reviewer, each.
+pub(crate) const REVIEWER_FACTS: usize = 20;
+/// Notes kept per repository.
+pub(crate) const NOTES: usize = 50;
+/// Bash snapshots kept.
+pub(crate) const BASH_SWEEP: Duration = Duration::from_secs(DAY);
+/// Held findings kept.
+pub(crate) const HELD_SWEEP: Duration = Duration::from_secs(HOUR);
+/// Other sessions' stores kept.
+pub(crate) const SESSION_SWEEP: Duration = Duration::from_secs(3 * DAY);
+/// SessionStart context lines.
+pub(crate) const START_LINES: usize = 20;
+/// Changed paths listed at SessionStart.
+pub(crate) const START_PATHS: usize = 10;
+/// Commits listed at SessionStart.
+pub(crate) const START_COMMITS: usize = 5;
+/// Characters of one commit line at SessionStart.
+pub(crate) const COMMIT_CHARS: usize = 72;
+/// Characters of a notification's message.
+pub(crate) const NOTIFICATION_CHARS: usize = 200;
+/// How long a type-service question after an edit may take.
+pub(crate) const TYPES_ANSWER: Duration = Duration::from_secs(120);
+/// How long `post-tool-types` waits for the call's `post-tool` to collect the files a command changed.
+pub(crate) const POST_TOOL_WAIT: Duration = POST_TOOL_TIMEOUT;
+/// How long SessionStart waits for a type service it started to answer, to register the session.
+pub(crate) const TYPES_START: Duration = Duration::from_secs(5);
+
 /// A cap on text the agent reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct TextCap {
@@ -36,90 +85,4 @@ impl TextCap {
         }
         s
     }
-}
-
-/// The session's budgets.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Budgets {
-    /// Stop blocks per turn.
-    pub stop_blocks: u32,
-    /// Files judged per call.
-    pub edit_files: usize,
-    /// After-edit lines given (findings, type errors).
-    pub edit_lines: TextCap,
-    /// Stop text.
-    pub stop_text: TextCap,
-    /// Characters of capabilities per event.
-    pub capability_chars: usize,
-    /// Entry lines of one catalogue given after an edit (05.101).
-    pub catalogue_lines: usize,
-    /// Characters kept per prompt.
-    pub prompt_chars: usize,
-    /// Bytes of one file copied into a snapshot.
-    pub copy_bytes: u64,
-    /// The Bash snapshot.
-    pub bash_snapshot: Duration,
-    /// A review.
-    pub review: Duration,
-    /// Review answers refused before the review ends.
-    pub review_answers: u32,
-    /// Files created and files changed given to the reviewer, each.
-    pub reviewer_facts: usize,
-    /// Notes kept per repository.
-    pub notes: usize,
-    /// Bash snapshots kept.
-    pub bash_sweep: Duration,
-    /// Held findings kept.
-    pub held_sweep: Duration,
-    /// Other sessions' stores kept.
-    pub session_sweep: Duration,
-    /// SessionStart context lines.
-    pub start_lines: usize,
-    /// Changed paths listed at SessionStart.
-    pub start_paths: usize,
-    /// Commits listed at SessionStart.
-    pub start_commits: usize,
-    /// Characters of one commit line at SessionStart.
-    pub commit_chars: usize,
-    /// Characters of a notification's message.
-    pub notification_chars: usize,
-    /// How long a type-service question after an edit may take.
-    pub types_answer: Duration,
-    /// How long `post-tool-types` waits for the call's `post-tool` to collect the files a command changed.
-    pub post_tool_wait: Duration,
-    /// How long SessionStart waits for a type service it started to answer, to register the session.
-    pub types_start: Duration,
-}
-
-/// What a review leaves of the `pre-tool` timeout.
-const REVIEW_MARGIN: Duration = Duration::from_secs(10);
-
-impl Budgets {
-    /// Spec 09's table.
-    pub(crate) const SPEC: Budgets = Budgets {
-        stop_blocks: 3,
-        edit_files: 20,
-        edit_lines: TextCap { lines: 20, chars: None },
-        stop_text: TextCap { lines: 40, chars: Some(6000) },
-        capability_chars: 8000,
-        catalogue_lines: 40,
-        prompt_chars: 8000,
-        copy_bytes: 1 << 20,
-        bash_snapshot: Duration::from_secs(3),
-        review: PRE_TOOL_TIMEOUT.saturating_sub(REVIEW_MARGIN),
-        review_answers: 3,
-        reviewer_facts: 20,
-        notes: 50,
-        bash_sweep: Duration::from_secs(DAY),
-        held_sweep: Duration::from_secs(HOUR),
-        session_sweep: Duration::from_secs(3 * DAY),
-        start_lines: 20,
-        start_paths: 10,
-        start_commits: 5,
-        commit_chars: 72,
-        notification_chars: 200,
-        types_answer: Duration::from_secs(120),
-        post_tool_wait: POST_TOOL_TIMEOUT,
-        types_start: Duration::from_secs(5),
-    };
 }

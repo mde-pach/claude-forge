@@ -8,6 +8,7 @@ use forge_core::fs::modified;
 use forge_core::output::Note;
 
 use super::{Live, types};
+use crate::hook::budgets;
 use crate::hook::decide::{Effect, STORE};
 use crate::hook::error::HookError;
 
@@ -41,13 +42,13 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
         Effect::LogVerdict(line) => {
             forge_core::fs::append(&world.home.verdicts_log(scope.project.as_ref().map(|p| &p.repo)), &[line])?;
         }
-        Effect::Hold(id, held) => store.hold(&id, &held, secs.saturating_sub(live.budgets.held_sweep.as_secs()))?,
+        Effect::Hold(id, held) => store.hold(&id, &held, secs.saturating_sub(budgets::HELD_SWEEP.as_secs()))?,
         Effect::Bash(id, snap) => store.set_bash(&id, &snap)?,
         Effect::DropBash(id) => store.drop_bash(&id),
         Effect::BashChanged(id, files) => store.bash_changed(&id, &files)?,
         Effect::Compared(id, found) => store.turn(|t| t.compare(id, found))?,
         Effect::Approve(id) => store.turn(|t| t.approve(&id))?,
-        Effect::Mirror(path) => store.mirror(&path, live.budgets.copy_bytes)?,
+        Effect::Mirror(path) => store.mirror(&path, budgets::COPY_BYTES)?,
         Effect::ClearMirror => store.clear_mirror()?,
         Effect::Export(lines) => {
             if let Some(file) = world.env.claude_env_file() {
@@ -86,12 +87,12 @@ fn sweep(live: &Live<'_>) {
     let sessions = store.dir().parent().map(entries).unwrap_or_default();
     let left = sessions.into_iter().filter(|p| p != store.dir()).chain(entries(&home.runs_dir(repo)));
     for dir in left.chain(gone_rules(live, &home.rules_dir(repo))).filter(|p| p.is_dir()) {
-        if untouched(&dir, live.budgets.session_sweep, live.now) {
+        if untouched(&dir, budgets::SESSION_SWEEP, live.now) {
             let _ = std::fs::remove_dir_all(&dir);
         }
     }
     for p in entries(&store.bash_dir()) {
-        if p.is_file() && older_than(&p, live.budgets.bash_sweep, live.now) {
+        if p.is_file() && older_than(&p, budgets::BASH_SWEEP, live.now) {
             let _ = std::fs::remove_file(&p);
         }
     }

@@ -1,5 +1,5 @@
 //! Capabilities in a session (05.21–05.61, 09.37, 09.40, 09.99): what a hook call gives the agent at a trigger,
-//! decided from the call, the session's capability memory and the selector port. What a trigger fires and what is
+//! decided from the call, the session's capability memory and the selector. What a trigger fires and what is
 //! given are each one change of the memory ([`MemoryStore`]); the selector is asked between the two. The hook runtime
 //! performs the returned effects (design rule 12, ARCHITECTURE.md).
 
@@ -13,8 +13,8 @@ use forge_guard::line::Line;
 use forge_packs::model::items::Offer;
 use serde::{Deserialize, Serialize};
 
-use crate::deliver::{Delivery, DeliveryBudget, deliver};
-use crate::digest::{Digest, DigestLimits, LastTurn, Places};
+use crate::deliver::{Delivery, deliver};
+use crate::digest::{Digest, LastTurn, Places};
 use crate::error::SelectorUnusable;
 use crate::gates::{ActiveCapability, Capabilities};
 use crate::log::LogEntry;
@@ -50,7 +50,7 @@ impl CapabilityMemory {
     }
 
     /// Gives what fits of `selected`, those given since they were chosen left out (05.53): what the agent reads.
-    fn give(&mut self, selected: &[&ActiveCapability<'_>], budget: DeliveryBudget) -> Delivery {
+    fn give(&mut self, selected: &[&ActiveCapability<'_>], budget: usize) -> Delivery {
         let delivery = deliver(selected, &self.given, budget);
         self.given.extend(delivery.given.iter().cloned());
         self.offered.extend(delivery.lines.iter().cloned());
@@ -79,10 +79,8 @@ pub struct TriggerScope<'a, 'c> {
     pub capabilities: &'a Capabilities<'c>,
     /// Where the digest's paths are shown from.
     pub places: Places<'a>,
-    /// The digest's limits.
-    pub limits: DigestLimits,
-    /// The delivery budget.
-    pub budget: DeliveryBudget,
+    /// Characters the capabilities given at the trigger may total (05.55).
+    pub budget: usize,
     /// The session.
     pub session: &'a SessionId,
     /// Now, since the Unix epoch.
@@ -131,7 +129,7 @@ pub fn at_trigger<'s, M: MemoryStore>(
         }
     };
 
-    let digest = Digest::of(&request, last_turn(), &scope.places, &scope.limits);
+    let digest = Digest::of(&request, last_turn(), &scope.places);
     let caps: Vec<&Offer> = candidates.iter().map(|c| c.offer).collect();
     let call = call_for(digest, &caps);
     let answer = match selector.answer(&call) {

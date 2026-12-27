@@ -10,24 +10,15 @@ use forge_guard::CommandModels;
 use forge_guard::line::{Call, Line, SimpleCommand, Start, builtins};
 use serde::Serialize;
 
-/// The numbers of the digest (design rule 13, ARCHITECTURE.md).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DigestLimits {
-    /// Characters of the request kept.
-    pub request_chars: usize,
-    /// Characters of the agent's last message kept.
-    pub answer_chars: usize,
-    /// The newest tool calls kept.
-    pub actions: usize,
-    /// Commands named per Bash call.
-    pub commands: usize,
-}
-
-impl DigestLimits {
-    /// The limits of 05.29 and 05.30, the ones the disclosure names.
-    pub const STANDARD: DigestLimits =
-        DigestLimits { request_chars: 8000, answer_chars: 2000, actions: 30, commands: 5 };
-}
+// The limits of 05.29 and 05.30 (design rule 13, ARCHITECTURE.md), the ones the disclosure names.
+/// Characters of the request kept.
+pub(crate) const REQUEST_CHARS: usize = 8000;
+/// Characters of the agent's last message kept.
+pub(crate) const ANSWER_CHARS: usize = 2000;
+/// The newest tool calls kept.
+pub(crate) const ACTIONS: usize = 30;
+/// Commands named per Bash call.
+const COMMANDS: usize = 5;
 
 /// One tool call of the last turn.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -51,29 +42,20 @@ pub struct Digest {
 }
 
 impl Digest {
-    /// The digest of a first prompt: the request alone (05.31; capability tests, 05.62).
-    pub fn first_prompt(request: &str, limits: &DigestLimits) -> Digest {
+    /// The digest of `request` and the session's last turn, when the host could read one: a first prompt's is the
+    /// request alone (05.31).
+    pub fn of(request: &str, last: Option<LastTurn>, places: &Places<'_>) -> Digest {
+        let LastTurn { answer, actions } = last.unwrap_or_default();
+        let older = actions.len().saturating_sub(ACTIONS);
         Digest {
-            request: first(request, limits.request_chars).to_owned(),
-            previous_answer: None,
-            recent_actions: Vec::new(),
-        }
-    }
-
-    /// The digest of `request` and the session's last turn, when the host could read one.
-    pub fn of(request: &str, last: Option<LastTurn>, places: &Places<'_>, limits: &DigestLimits) -> Digest {
-        let mut digest = Digest::first_prompt(request, limits);
-        if let Some(LastTurn { answer, mut actions }) = last {
-            if actions.len() > limits.actions {
-                actions.drain(..actions.len() - limits.actions);
-            }
-            digest.previous_answer = answer.map(|a| first(&a, limits.answer_chars).to_owned());
-            digest.recent_actions = actions
+            request: first(request, REQUEST_CHARS).to_owned(),
+            previous_answer: answer.map(|a| first(&a, ANSWER_CHARS).to_owned()),
+            recent_actions: actions
                 .into_iter()
-                .map(|a| Action { tool: a.tool, target: a.target.and_then(|t| t.resolve(places, limits)) })
-                .collect();
+                .skip(older)
+                .map(|a| Action { tool: a.tool, target: a.target.and_then(|t| t.resolve(places)) })
+                .collect(),
         }
-        digest
     }
 }
 
@@ -132,17 +114,17 @@ pub enum RawTarget {
 }
 
 impl RawTarget {
-    fn resolve(self, places: &Places<'_>, limits: &DigestLimits) -> Option<String> {
+    fn resolve(self, places: &Places<'_>) -> Option<String> {
         match self {
             RawTarget::Path(p) => Some(places.show(&p)),
-            RawTarget::Command(c) => command_target(&c, places, limits),
+            RawTarget::Command(c) => command_target(&c, places),
         }
     }
 }
 
 /// Each command of a line as its program and subcommand, `; `-separated, shell setup left out (05.30). A line with a
 /// syntax error names none: what its commands are is a guess, and a word taken for a program may be an argument.
-fn command_target(command: &str, places: &Places<'_>, limits: &DigestLimits) -> Option<String> {
+fn command_target(command: &str, places: &Places<'_>) -> Option<String> {
     let start = Start { home: places.home.map(Path::to_path_buf), ..Start::at(places.root) };
     let line = Line::parse(command, places.models, &start);
     if line.syntax_error {
@@ -153,7 +135,7 @@ fn command_target(command: &str, places: &Places<'_>, limits: &DigestLimits) -> 
         if !out.contains(&named) {
             out.push(named);
         }
-        if out.len() == limits.commands {
+        if out.len() == COMMANDS {
             break;
         }
     }

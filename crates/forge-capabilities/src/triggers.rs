@@ -3,7 +3,6 @@
 //! request text is what the task is now) or **keeps** text a later trigger reads.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt;
 
 use forge_core::config::{self, ConfigError, Origin};
 use forge_core::keypath::Segments;
@@ -15,17 +14,6 @@ use serde_json::Value;
 const TRIGGERS: &str = include_str!("../data/triggers.yaml");
 /// Where they come from.
 const ORIGIN: Origin = Origin::Embedded("triggers.yaml");
-
-/// A trigger's id (`prompt`, `task-started`, …).
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(transparent)]
-struct TriggerId(String);
-
-impl fmt::Display for TriggerId {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
 
 /// The text at a key path of a hook's input (`tool_input.status`): a non-blank string, or a number.
 fn text_at(p: &Segments, v: &Value) -> Option<String> {
@@ -43,7 +31,7 @@ enum Part {
     /// The text at a path of the input.
     Path(Segments),
     /// The text a keeping trigger kept under the value at `key`.
-    Kept { kept: TriggerId, key: Segments },
+    Kept { kept: String, key: Segments },
 }
 
 /// What a keeping trigger keeps: the text at `text` under the value at `key`.
@@ -58,8 +46,8 @@ struct Keep {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Trigger {
-    /// Its id.
-    id: TriggerId,
+    /// Its id (`prompt`, `task-started`, …).
+    id: String,
     /// The hook event it reads.
     event: String,
     /// The tools whose calls it reads (the hook entry's matcher); empty for events without a tool.
@@ -97,41 +85,35 @@ pub struct HookCall<'a> {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TriggerMemory {
     /// Per keeping trigger, the texts by key.
-    kept: BTreeMap<TriggerId, BTreeMap<String, String>>,
+    kept: BTreeMap<String, BTreeMap<String, String>>,
     /// Per trigger, the `once` values it fired for.
-    once: BTreeMap<TriggerId, BTreeSet<String>>,
+    once: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl TriggerMemory {
-    fn keep(&mut self, trigger: &TriggerId, key: String, text: String) {
-        self.kept.entry(trigger.clone()).or_default().insert(key, text);
+    fn keep(&mut self, trigger: &str, key: String, text: String) {
+        self.kept.entry(trigger.to_owned()).or_default().insert(key, text);
     }
 
-    fn mark(&mut self, trigger: &TriggerId, value: String) {
-        self.once.entry(trigger.clone()).or_default().insert(value);
+    fn mark(&mut self, trigger: &str, value: String) {
+        self.once.entry(trigger.to_owned()).or_default().insert(value);
     }
-}
-
-/// The file's shape.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct TriggersFile {
-    triggers: Vec<Trigger>,
 }
 
 /// Every capability trigger, in file order.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Triggers {
-    list: Vec<Trigger>,
+    triggers: Vec<Trigger>,
 }
 
 impl Triggers {
     /// The triggers embedded in Forge.
     pub fn embedded() -> Result<Triggers, ConfigError> {
         let shape = |message: String| ConfigError::Shape { origin: ORIGIN, message };
-        let list = config::parse::<TriggersFile>(TRIGGERS, &ORIGIN)?.triggers;
-        let keepers: BTreeSet<&TriggerId> = list.iter().filter(|t| t.keep.is_some()).map(|t| &t.id).collect();
-        for t in &list {
+        let all: Triggers = config::parse(TRIGGERS, &ORIGIN)?;
+        let keepers: BTreeSet<&String> = all.triggers.iter().filter(|t| t.keep.is_some()).map(|t| &t.id).collect();
+        for t in &all.triggers {
             if t.request.is_some() == t.keep.is_some() {
                 return Err(shape(format!("trigger `{}` needs exactly one of `request` and `keep`", t.id)));
             }
@@ -143,18 +125,18 @@ impl Triggers {
                 }
             }
         }
-        Ok(Triggers { list })
+        Ok(all)
     }
 
     /// Whether a trigger reads `call`.
     pub fn read(&self, call: &HookCall<'_>) -> bool {
-        self.list.iter().any(|t| t.listens_to(call))
+        self.triggers.iter().any(|t| t.listens_to(call))
     }
 
     /// The hook entries the triggers need, one per (event, tools), sorted (spec 09 "Hook entries").
     pub fn entries(&self) -> Vec<TriggerEntry> {
         let set: BTreeSet<TriggerEntry> =
-            self.list.iter().map(|t| TriggerEntry { event: t.event.clone(), tools: t.tools.clone() }).collect();
+            self.triggers.iter().map(|t| TriggerEntry { event: t.event.clone(), tools: t.tools.clone() }).collect();
         set.into_iter().collect()
     }
 
@@ -163,7 +145,7 @@ impl Triggers {
     /// (05.22), nor does a `once` value already fired for (05.24, 05.25).
     pub fn fire(&self, call: &HookCall<'_>, memory: &mut TriggerMemory) -> Option<String> {
         let mut texts = Vec::new();
-        for t in self.list.iter().filter(|t| t.listens_to(call)) {
+        for t in self.triggers.iter().filter(|t| t.listens_to(call)) {
             texts.extend(t.items(call.input).into_iter().filter_map(|item| t.fire_on(item, memory)));
         }
         paragraphs(texts)

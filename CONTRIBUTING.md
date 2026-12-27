@@ -41,7 +41,7 @@ Where a change goes:
 | Finding, invoking, reading, configuring and downloading tools | `crates/forge-tools` |
 | The type service, the LSP hub, MCP servers | `crates/forge-services` |
 | Runs: triggers, the run policy, bases, rule runs, dispositions | `crates/forge-check` |
-| Capability triggers, gates, the capability selector port | `crates/forge-capabilities` |
+| Capability triggers, gates, the capability selector | `crates/forge-capabilities` |
 | What `forge apply` writes, the record, drift, `forge remove` | `crates/forge-apply` |
 | Hook events and the session | `crates/forge-app/src/hook`, Claude Code's side in `crates/forge-app/src/host` |
 | A command's use case (apply, status/explain/diff, remove, pack validate/test/dump, use) | `crates/forge-app` |
