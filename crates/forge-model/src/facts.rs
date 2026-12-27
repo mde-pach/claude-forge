@@ -88,7 +88,13 @@ impl<'c> ProjectFacts<'c> {
         files.set_vendored(vendored_dirs(&roles, &files));
         let units = Units::discover(catalog.ecosystems(), &files)?;
         let index = RoleIndex::build(&roles, &files, &units);
-        let mut reader = DepReader { eco: catalog.ecosystems(), files: &files, code, roots: BTreeMap::new() };
+        let mut reader = DepReader {
+            eco: catalog.ecosystems(),
+            files: &files,
+            code,
+            roots: BTreeMap::new(),
+            referred: Default::default(),
+        };
         let mut deps = Vec::new();
         for unit in units.all() {
             deps.push(reader.read(unit, units.get(unit.project_root()))?);

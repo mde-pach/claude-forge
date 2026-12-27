@@ -3,8 +3,6 @@
 ecosystems:
   # JavaScript packages (the npm registry)
   npm:
-    # the typescript pack's code (crates/forge-ecosystems/src/typescript): it writes the package.json of
-    # a rule test
     manager: js.pm
     ranges:
       # an alias, `npm:other@^6.0.2`: the range of the package it names
@@ -89,6 +87,15 @@ dependencies:
     read:
       key: "{dependencies,devDependencies,optionalDependencies,peerDependencies}.*"
       fields: {name: "{key}", version: .}
+      # a range the workspace holds for its packages, in its catalog: `catalog:` (but for Bun, `catalog:default` too), or in one it
+      # names: `catalog:old` (pnpm.io/catalogs, yarnpkg.com/features/catalogs, bun.com/docs/pm/catalogs)
+      refers:
+        - {matches: '^catalog:(?:default)?$', file: pnpm-workspace.yaml, to: ["catalog.{key}", "catalogs.default.{key}"]}
+        - {matches: '^catalog:(?P<name>.+)$', file: pnpm-workspace.yaml, to: "catalogs.{name}.{key}"}
+        - {matches: '^catalog:(?:default)?$', file: .yarnrc.yml, to: "catalog.{key}"}
+        - {matches: '^catalog:(?P<name>.+)$', file: .yarnrc.yml, to: "catalogs.{name}.{key}"}
+        - {matches: '^catalog:$', file: package.json, to: ["workspaces.catalog.{key}", "catalog.{key}"]}
+        - {matches: '^catalog:(?P<name>.+)$', file: package.json, to: ["workspaces.catalogs.{name}.{key}", "catalogs.{name}.{key}"]}
   # the package manager pinned (packageManager / devEngines.packageManager), also an npm dependency
   - rank: 11
     name: package-manager

@@ -556,7 +556,7 @@
         "read": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany"
+              "$ref": "#/$defs/Reads"
             },
             {
               "type": "null"
@@ -569,7 +569,7 @@
         "file"
       ]
     },
-    "OneOrMany": {
+    "Reads": {
       "anyOf": [
         {
           "$ref": "#/$defs/PackageRead"
@@ -578,10 +578,11 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/PackageRead"
-          }
+          },
+          "minItems": 1
         }
       ],
-      "description": "One value or a list of them."
+      "description": "What a `read` is in the schema: one, or a list that is not empty (03.77)."
     },
     "PackageRead": {
       "type": "object",
@@ -590,7 +591,7 @@
         "key": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany"
             },
             {
               "type": "null"
@@ -612,13 +613,24 @@
         "lines": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany3"
+              "$ref": "#/$defs/OneOrMany2"
             },
             {
               "type": "null"
             }
           ],
           "description": "The forms of a line that names a package, by its groups `name` and `version`: the lines of the file, or those of\neach value that is a text. A form with `\\n` also takes the line after."
+        },
+        "refers": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany3"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The entries that only name another of the project root, which is read instead: the first that holds."
         },
         "within": {
           "anyOf": [
@@ -655,7 +667,7 @@
       },
       "description": "What reads packages in a manifest or a lock (03.77): the values that are packages, or the lines naming them, and\nwhere each says its name and its version; or the pack's code `C`, where these words cannot say it clearly."
     },
-    "OneOrMany2": {
+    "OneOrMany": {
       "anyOf": [
         {
           "type": "string"
@@ -676,7 +688,7 @@
         "name": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany"
             },
             {
               "type": "null"
@@ -690,7 +702,7 @@
         "version": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany"
             },
             {
               "type": "null"
@@ -704,7 +716,7 @@
       },
       "description": "Where a value says what the package is: `.` is the value itself, `{key}` the key it was found under."
     },
-    "OneOrMany3": {
+    "OneOrMany2": {
       "anyOf": [
         {
           "type": "string"
@@ -717,6 +729,54 @@
         }
       ],
       "description": "One value or a list of them."
+    },
+    "OneOrMany3": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Reference"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reference"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "Reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where the value says so: a path in it, itself when left out.",
+          "default": "."
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What the text there is; without it, any."
+        },
+        "file": {
+          "type": "string",
+          "description": "The file of the project root."
+        },
+        "to": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "The key of the entry in it, the first of these that is there: a path whose names may hold `{key}`, the key the\npackage was found under, and the named groups of `matches`."
+        }
+      },
+      "required": [
+        "file",
+        "to"
+      ],
+      "description": "How a manifest leaves a package to its project root, and where the root declares it (`foo.workspace = true`,\n`\"react\": \"catalog:\"`)."
     },
     "Block": {
       "type": "object",
@@ -829,7 +889,7 @@
         "files": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany"
             },
             {
               "type": "null"
@@ -929,14 +989,14 @@
             "null"
           ],
           "additionalProperties": {
-            "$ref": "#/$defs/OneOrMany2"
+            "$ref": "#/$defs/OneOrMany"
           },
           "description": "Each fact has one of its values in the unit."
         },
         "packs": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany"
             },
             {
               "type": "null"
@@ -947,7 +1007,7 @@
         "rules": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany"
             },
             {
               "type": "null"
@@ -958,7 +1018,7 @@
         "configured": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany"
             },
             {
               "type": "null"
@@ -1181,11 +1241,11 @@
           "description": "The ecosystem of its packages."
         },
         "files": {
-          "$ref": "#/$defs/OneOrMany2",
+          "$ref": "#/$defs/OneOrMany",
           "description": "The files, each parsed in the format of its name (03.59)."
         },
         "read": {
-          "$ref": "#/$defs/OneOrMany",
+          "$ref": "#/$defs/Reads",
           "description": "The packages they declare."
         }
       },

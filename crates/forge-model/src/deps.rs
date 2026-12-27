@@ -1,6 +1,7 @@
 //! A unit's dependencies (spec 03.22–03.28, 03.72, 03.77, 03.78): read from its dependency sources in rank order,
 //! versions resolved from its project root's locks, both by the words of their `read`.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use forge_core::keypath::Segments;
@@ -8,7 +9,7 @@ use forge_core::version::{DepVersion, VersionRange};
 use forge_packs::ids::{EcosystemId, SourceName};
 use forge_packs::model::code::{Allowed, CodeRef, kind};
 use forge_packs::model::ecosystem::{DepSource, EcosystemIndex, Lock, Notation};
-use forge_packs::model::reading::{PackageRead, ReadPackage};
+use forge_packs::model::reading::{PackageRead, ReadPackage, Reference, RootEntry};
 use forge_packs::model::role_config::Step;
 use serde_json::Value;
 
@@ -96,26 +97,22 @@ pub(crate) struct DepReader<'a> {
     pub(crate) eco: &'a EcosystemIndex,
     pub(crate) files: &'a RepoFiles,
     pub(crate) code: &'a dyn EcosystemCode,
-    /// What each project root read so far declares and resolves, by its directory.
-    pub(crate) roots: BTreeMap<String, (Declared, Resolved)>,
+    /// What the locks of each project root read so far resolve, by its directory.
+    pub(crate) roots: BTreeMap<String, Resolved>,
+    /// The files of project roots that declarations referred to so far, by path; `None` for one that does not read.
+    pub(crate) referred: RefCell<BTreeMap<String, Option<Value>>>,
 }
 
 impl DepReader<'_> {
     /// The unit's dependencies (03.24), versions resolved from `project_root`'s locks (03.23).
     pub(crate) fn read(&mut self, unit: &Unit, project_root: &Unit) -> Result<UnitDeps, FactsError> {
         let mut out = UnitDeps::default();
-        let declared = self.declared(unit, &mut out.by_source)?;
+        let declared = self.declared(unit, project_root, &mut out.by_source)?;
         if !self.roots.contains_key(project_root.dir()) {
-            let of_root = if unit.dir() == project_root.dir() {
-                declared.clone()
-            } else {
-                self.declared(project_root, &mut BTreeMap::new())?
-            };
-            self.roots.insert(project_root.dir().to_owned(), (of_root, self.locked(project_root)));
+            self.roots.insert(project_root.dir().to_owned(), self.locked(project_root));
         }
-        let (of_root, locked) = &self.roots[project_root.dir()];
+        let locked = &self.roots[project_root.dir()];
         for (key, dep) in declared {
-            let dep = shared(dep, of_root.get(&key));
             let locked = locked.get(&key.0).and_then(|l| l.get(&key.1));
             let dep = resolved(dep, locked.map_or(&[], Vec::as_slice));
             out.by_ecosystem.entry(key.0).or_default().insert(key.1, dep);
@@ -127,13 +124,14 @@ impl DepReader<'_> {
     fn declared(
         &self,
         unit: &Unit,
+        project_root: &Unit,
         by_source: &mut BTreeMap<SourceName, Vec<Dependency>>,
     ) -> Result<Declared, FactsError> {
         let mut declared = Vec::new();
         for source in &self.eco.dependencies {
             let mut found = Vec::new();
             for doc in self.manifests(source, unit)? {
-                let in_file = self.file_deps(source, &doc);
+                let in_file = self.file_deps(source, &doc, project_root);
                 if let Some(n) = &source.name {
                     by_source.entry(n.clone()).or_default().extend(in_file.values().cloned());
                 }
@@ -145,16 +143,24 @@ impl DepReader<'_> {
     }
 
     /// A manifest's dependencies by name, the last declaration of a name whose version is read winning (03.24).
-    fn file_deps(&self, source: &DepSource, doc: &Value) -> BTreeMap<String, Dependency> {
+    fn file_deps(&self, source: &DepSource, doc: &Value, root: &Unit) -> BTreeMap<String, Dependency> {
         let dep =
             |d: Declaration| Dependency { name: d.name, written: d.written, declared: d.range, version: d.version };
         let mut out = BTreeMap::new();
-        for d in declarations(self.code, source, doc) {
+        for d in declarations(self.code, source, doc, &|to, keys| self.referred(root, to, keys)) {
             if d.version != DepVersion::Unreadable || !out.contains_key(&d.name) {
                 out.insert(d.name.clone(), dep(d));
             }
         }
         out
+    }
+
+    /// The first of `keys` that is in the file of `root` that `to` names (03.77).
+    fn referred(&self, root: &Unit, to: &Reference, keys: &[Segments]) -> Option<Value> {
+        let path = join(root.dir(), &to.file)?;
+        let mut read = self.referred.borrow_mut();
+        let doc = read.entry(path).or_insert_with_key(|path| self.files.parsed(path, to.format?)?.ok());
+        keys.iter().find_map(|key| key.get(doc.as_ref()?)).cloned()
     }
 
     /// The parsed manifests of a source in a unit: its files without wildcards read from disk, its globs matched
@@ -204,10 +210,10 @@ impl DepReader<'_> {
             let Some(Ok(doc)) = self.files.parsed(&root_lock.path, lock.format) else { continue };
             let notation = eco.ecosystems.get(&lock.ecosystem).map(|e| &e.notation);
             let mut held: BTreeMap<String, Vec<DepVersion>> = BTreeMap::new();
-            for ReadPackage { written, .. } in packages(code, &lock.read, &doc) {
+            for ReadPackage { written, .. } in packages(code, &lock.read, &doc, &|_, _| None) {
                 // an entry without a version resolves none: a link to a folder of the project
                 let Some(version) = written.version else { continue };
-                let version = locked_version(notation, code, &version);
+                let version = notation.map_or(DepVersion::Unreadable, |n| allowed(n, code, &version).version);
                 held.entry(normalised(notation, code, &written.name)).or_default().push(version);
             }
             let map = out.entry(lock.ecosystem.clone()).or_default();
@@ -250,16 +256,6 @@ pub(crate) fn root_locks<'c, 'f>(
     eco.locks.iter().filter_map(move |lock| Some(RootLock { lock, path: join(root, &lock.file)?, files }))
 }
 
-/// A dependency whose version its declaration does not give (`{workspace = true}`), as its project root declares it
-/// (03.24).
-fn shared(mut dep: Dependency, of_root: Option<&Dependency>) -> Dependency {
-    if let Some(root) = of_root.filter(|_| dep.version == DepVersion::Unreadable) {
-        dep.version = root.version.clone();
-        dep.declared.clone_from(&root.declared);
-    }
-    dep
-}
-
 /// A dependency at the version its project root's lock gives it, if one holds it (03.25): of several, the first its
 /// declaration allows, else the first.
 fn resolved(mut dep: Dependency, locked: &[DepVersion]) -> Dependency {
@@ -286,8 +282,8 @@ fn normalised(notation: Option<&Notation>, code: &dyn EcosystemCode, name: &str)
     names.map_or_else(|| name.to_owned(), |names| code.normalise(names, name))
 }
 
-/// What a declared version or range allows (03.25, 03.78): as the ecosystem's `versions` code reads it, else as npm
-/// reads it once the ecosystem's `ranges` rewrote it.
+/// What a version or a range allows (03.25, 03.78), a manifest's or a lock's: as the ecosystem's `versions` code reads
+/// it, else as npm reads it once the ecosystem's `ranges` rewrote it.
 fn allowed(notation: &Notation, code: &dyn EcosystemCode, text: &str) -> Allowed {
     if let Some(versions) = &notation.versions {
         return code.read_version(versions, text);
@@ -297,17 +293,15 @@ fn allowed(notation: &Notation, code: &dyn EcosystemCode, text: &str) -> Allowed
     Allowed { version: range.as_ref().and_then(VersionRange::lowest).into(), range }
 }
 
-/// The exact version a lock writes.
-fn locked_version(notation: Option<&Notation>, code: &dyn EcosystemCode, text: &str) -> DepVersion {
-    match notation.and_then(|n| n.versions.as_ref()) {
-        Some(versions) => code.read_version(versions, text).version,
-        None => DepVersion::read(text),
-    }
-}
-
-/// The packages `doc`, a file parsed by its format, holds, by each entry of its `read` in turn (03.77).
-fn packages(code: &dyn EcosystemCode, read: &[PackageRead<CodeRef<kind::Form>>], doc: &Value) -> Vec<ReadPackage> {
-    read.iter().flat_map(|r| r.packages(doc, |form, value| code.read_form(form, value))).collect()
+/// The packages `doc`, a file parsed by its format, holds, by each entry of its `read` in turn (03.77); `root` gives
+/// the entries of the project root they refer to.
+fn packages(
+    code: &dyn EcosystemCode,
+    read: &[PackageRead<CodeRef<kind::Form>>],
+    doc: &Value,
+    root: RootEntry<'_>,
+) -> Vec<ReadPackage> {
+    read.iter().flat_map(|r| r.packages(doc, |form, value| code.read_form(form, value), root)).collect()
 }
 
 /// One dependency a dependency source reads from a manifest (03.24).
@@ -342,7 +336,8 @@ pub fn reads_file(source: &DepSource, path: &str) -> bool {
 
 /// What `text`, the content of the manifest `path` (relative to its unit), declares, by each of `sources` that
 /// reads it, in rank order: every declaration, in reading order. A source whose format it does not parse as says
-/// nothing of it; `None` when that leaves none.
+/// nothing of it; `None` when that leaves none. The text is read alone: what refers to an entry of the project root has
+/// the name written here, and no version.
 pub fn declarations_in<'e>(
     sources: &'e [DepSource],
     code: &dyn EcosystemCode,
@@ -350,7 +345,7 @@ pub fn declarations_in<'e>(
     text: &str,
 ) -> Option<Vec<(&'e DepSource, Vec<Declaration>)>> {
     let sources = sources.iter().filter(|s| reads_file(s, path));
-    let read = |s: &'e DepSource| Some((s, declarations(code, s, &s.format.parse(text).ok()?)));
+    let read = |s: &'e DepSource| Some((s, declarations(code, s, &s.format.parse(text).ok()?, &|_, _| None)));
     let found: Vec<_> = sources.filter_map(read).collect();
     (!found.is_empty()).then_some(found)
 }
@@ -370,7 +365,7 @@ pub fn merged<'s, D>(
 
 /// What `doc`, a manifest of `source` parsed by its format, declares, in reading order (within a file the last of a
 /// name wins, 03.24), each version read as the ecosystem writes it.
-fn declarations(code: &dyn EcosystemCode, source: &DepSource, doc: &Value) -> Vec<Declaration> {
+fn declarations(code: &dyn EcosystemCode, source: &DepSource, doc: &Value, root: RootEntry<'_>) -> Vec<Declaration> {
     let notation = &source.notation;
     let of = |read: &PackageRead<CodeRef<kind::Form>>| -> Vec<Declaration> {
         let one = |ReadPackage { written, value, at }| {
@@ -379,7 +374,7 @@ fn declarations(code: &dyn EcosystemCode, source: &DepSource, doc: &Value) -> Ve
             let name = normalised(Some(notation), code, &written.name);
             Declaration { name, written: written.name, version, toolchain: read.toolchain, range, value, at }
         };
-        packages(code, std::slice::from_ref(read), doc).into_iter().map(one).collect()
+        packages(code, std::slice::from_ref(read), doc, root).into_iter().map(one).collect()
     };
     source.read.iter().flat_map(of).collect()
 }

@@ -7,21 +7,9 @@ use forge_core::pattern::{Fixed, fixed};
 
 pub use forge_core::version::{DepVersion, Version, VersionRange};
 
-/// The range an npm declaration allows; an alias (`npm:other@^6.0.2`, `npm:^6.0.2`) that of the package it names.
-/// `None` when it is no range (`workspace:*`, a URL).
-pub fn npm_range(declared: &str) -> Option<VersionRange> {
-    let declared = declared.trim();
-    let range = declared.strip_prefix("npm:").map_or(declared, |alias| match alias.rfind('@') {
-        // `@` first is a scope's: the alias says no version
-        Some(at) if at > 0 => &alias[at + 1..],
-        _ => alias,
-    });
-    VersionRange::parse(range).ok()
-}
-
 /// The lowest version an npm declaration allows (`^15.1.0` → `15.1.0`, `*` → `0.0.0`); unreadable when it is no range.
 pub fn npm_lowest(declared: &str) -> DepVersion {
-    npm_range(declared).and_then(|range| range.lowest()).into()
+    VersionRange::parse(declared).ok().and_then(|range| range.lowest()).into()
 }
 
 /// A PEP 440 version as Forge orders versions (03.25): its first three release numbers (a missing one 0), a
@@ -188,6 +176,8 @@ impl Requirement {
     /// install, a path or a URL without a name.
     pub fn of_line(line: &str) -> Option<Requirement> {
         let line = line.find(" #").map_or(line, |i| &line[..i]).trim();
+        // what goes on below: its options
+        let line = line.strip_suffix('\\').map_or(line, str::trim_end);
         let r = Requirement::parse(line)?;
         // what follows a name is a specifier, a marker, options or `@ <url>`: anything else is a path or a URL
         let follows = r.specifier.is_empty() || r.specifier.starts_with(['=', '<', '>', '!', '~', ';', '@', '(', '-']);

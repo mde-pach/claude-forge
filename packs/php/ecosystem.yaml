@@ -5,6 +5,11 @@ ecosystems:
     ranges:
       # the stability or the commit asked for (`^1.0@dev`, `dev-main#c0ffee`)
       - replace: ['[@#]\S+', '']
+      # a branch (`2.x-dev`), which npm would read as versions, is none
+      - keep: '^(?!.*\d\.x-dev)'
+      - replace: ['(^|[\s|,<>=~^!])v(?=\d)', '$1']
+      # a fourth number, in a version alone, is left out: 1.2.3.4
+      - replace: ['^(\d+\.\d+\.\d+)(?:\.\d+)+$', '$1']
       - replace: ['\s*\|\|?\s*', ' || ']
       - replace: ['\s*,\s*', ' ']
       - replace: ['([<>=~^])\s+', '$1']

@@ -31,14 +31,6 @@ signals:
           - key: tool.uv
             file: pyproject.toml
             in: [unit, project]
-dependencies:
-  # read before PEP 621's dependencies (rank 10): a name here wins over the version they give it
-  - rank: 5
-    ecosystem: pypi
-    files: pyproject.toml
-    read:
-      - key: tool.uv.dev-dependencies.*
-        lines: '^\s*(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(?P<version>[^;]*)'
 workspaces:
   members:
     - {file: pyproject.toml, key: tool.uv.workspace.members}

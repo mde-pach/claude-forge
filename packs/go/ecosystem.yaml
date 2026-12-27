@@ -32,6 +32,11 @@ dependencies:
     # every version looked at, has no `read`. Left out: what only another module needs (`// indirect`), and what an
     # `exclude` or a `replace` names
     read:
+      # a tool of the project (Go 1.24, go.dev/ref/mod#go-mod-file-tool): its package. `go get -tool` marks the module
+      # that has it `// indirect`, as what it needs itself
+      - lines: '^tool\s+(?P<name>[^\s(]\S*)'
+      - within: {from: '^tool\s*\(', until: '^\)'}
+        lines: '^\s+(?P<name>[^\s/]\S*)'
       # `require example.com/a v1.2.3`
       - lines: '^require\s+(?P<name>[^\s(]\S*)\s+(?P<version>v\S+)\s*(?://(?!\s*indirect\b).*)?$'
       # the same, one a line, in `require (`

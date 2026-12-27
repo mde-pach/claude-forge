@@ -12,6 +12,8 @@ ecosystems:
       - replace: ["[\"']", '']
       - replace: ['\s*,\s*', ' ']
       - replace: ['([<>=~])\s+', '$1']
+      # a fourth number, in a version alone, is left out: 7.0.8.1
+      - replace: ['^(\d+\.\d+\.\d+)(?:\.\d+)+$', '$1']
       # a pre-release is after a dot: 7.1.0.rc1
       - replace: ['(\d+\.\d+\.\d+)\.([a-z])', '$1-$2']
       # `~>` lets the last number written grow: of two, the minor
@@ -39,6 +41,8 @@ managers:
     exec: bundle exec
     manifest: Gemfile
     locks:
+      # Bundler reads gems.rb, and its lock, before a Gemfile
+      - {file: gems.locked, read: {lines: '^ {4}(?P<name>\S+) \((?P<version>[^)-]+)(?:-[^)]*)?\)$'}}
       - file: Gemfile.lock
         made_by: bundle lock
         # four spaces: a gem (six: what it needs); a platform after its version: `nokogiri (1.18.0-arm64-darwin)`
@@ -48,7 +52,7 @@ managers:
       # configured with (bundler.io/man/bundle-config.1.html)
       find:
         - ask: [ruby, -rbundler/setup, -e, "puts File.dirname(Gem.bindir)"]
-          kept_by: [Gemfile, Gemfile.lock, .bundle/config, ~/.bundle/config, $BUNDLE_*, $GEM_*, $PATH]
+          kept_by: [gems.rb, gems.locked, Gemfile, Gemfile.lock, .bundle/config, ~/.bundle/config, $BUNDLE_*, $GEM_*, $PATH]
       launch: [bundle, exec, "{program}"]
 dependencies:
   # each gem a line names, with the versions written after its name; what Ruby computes is not read
@@ -61,7 +65,7 @@ dependencies:
     ecosystem: rubygems
     files: "*.gemspec"
     read:
-      lines: '\.add_(?:runtime_|development_)?dependency[ (]\s*["''](?P<name>[^"'']+)["''](?:\s*,\s*(?P<version>["''][^"'']*["''](?:\s*,\s*["''][^"'']*["''])*))?'
+      lines: '^\s*\w+\.add_(?:runtime_|development_)?dependency[ (]\s*["''](?P<name>[^"'']+)["''](?:\s*,\s*(?P<version>["''][^"'']*["''](?:\s*,\s*["''][^"'']*["''])*))?'
 languages:
   ruby:
     files: ["*.rb", "*.rake", "*.gemspec", "*.ru", Gemfile, Rakefile]

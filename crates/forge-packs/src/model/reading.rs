@@ -6,7 +6,8 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt;
 
-use forge_core::keypath::{KeyPath, Segments, scalar};
+use forge_core::keypath::{KeyPath, Segments, names_of, scalar};
+use forge_core::template::{Template, TemplateError};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
@@ -14,13 +15,17 @@ use serde_json::Value;
 use crate::fields::{OneOrMany, True, marker, one_or_many};
 use crate::model::code::Written;
 use crate::model::files::Block;
-use crate::model::values::Pattern;
+use crate::model::holes::names;
+use crate::model::values::{DataFormat, Pattern};
 
 /// What is read of one thing, by field name.
 pub type Fields = BTreeMap<String, String>;
 
 /// `{key}`, where a field's path is written.
 const KEY: &str = "{key}";
+
+/// Its name, among the placeholders of a path.
+const HOLE_KEY: &str = "key";
 
 /// Where a field of an item is.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -169,6 +174,10 @@ pub struct PackageRead<C> {
     #[serde(default, deserialize_with = "one_or_many", skip_serializing_if = "Vec::is_empty")]
     #[schemars(with = "Option<OneOrMany<Pattern>>")]
     pub lines: Vec<Pattern>,
+    /// The entries that only name another of the project root, which is read instead: the first that holds.
+    #[serde(default, deserialize_with = "one_or_many", skip_serializing_if = "Vec::is_empty")]
+    #[schemars(with = "Option<OneOrMany<Reference>>")]
+    pub refers: Vec<Reference>,
     /// Only the lines of such blocks are read.
     #[serde(default)]
     pub within: Option<Block>,
@@ -195,6 +204,80 @@ pub struct PackageFields {
     #[serde(default = "own_version", deserialize_with = "one_or_many")]
     #[schemars(with = "Option<OneOrMany<String>>")]
     pub version: Vec<FieldPath>,
+}
+
+names! {
+    /// What the entry a package refers to is found by: `key`, or a named group of `matches`.
+    ReferenceHole,
+}
+
+/// How a manifest leaves a package to its project root, and where the root declares it (`foo.workspace = true`,
+/// `"react": "catalog:"`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Reference {
+    /// Where the value says so: a path in it, itself when left out.
+    #[serde(default = "itself")]
+    #[schemars(with = "Option<String>")]
+    pub by: FieldPath,
+    /// What the text there is; without it, any.
+    #[serde(default)]
+    pub matches: Option<Pattern>,
+    /// The file of the project root.
+    pub file: String,
+    /// How it parses: the format of its name (03.59).
+    #[serde(skip)]
+    pub format: Option<DataFormat>,
+    /// The key of the entry in it, the first of these that is there: a path whose names may hold `{key}`, the key the
+    /// package was found under, and the named groups of `matches`.
+    #[serde(deserialize_with = "one_or_many")]
+    #[schemars(with = "OneOrMany<String>")]
+    pub to: Vec<EntryPath>,
+}
+
+fn itself() -> FieldPath {
+    FieldPath::Item(KeyPath::default())
+}
+
+/// The path of one key, whose names may hold placeholders.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EntryPath {
+    written: String,
+    names: Vec<Template<ReferenceHole>>,
+}
+
+impl<'de> Deserialize<'de> for EntryPath {
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<EntryPath, D::Error> {
+        let written = String::deserialize(d)?;
+        let names = names_of(&written).map_err(serde::de::Error::custom)?;
+        let names = names.iter().map(|n| Template::parse(n)).collect::<Result<_, TemplateError>>();
+        Ok(EntryPath { names: names.map_err(serde::de::Error::custom)?, written })
+    }
+}
+
+impl Serialize for EntryPath {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&self.written)
+    }
+}
+
+impl Reference {
+    /// The names its paths hold, each once per place.
+    fn holes(&self) -> impl Iterator<Item = &str> {
+        self.to.iter().flat_map(|to| &to.names).flat_map(Template::holes).map(ReferenceHole::as_str)
+    }
+
+    /// The keys of the entry `item` leaves its package to, when it does.
+    fn of(&self, item: &Item<'_>) -> Option<Vec<Segments>> {
+        let text = item.field(std::slice::from_ref(&self.by)).into_iter().next()?;
+        let groups = self.matches.as_ref().map_or_else(|| Some(Vec::new()), |m| m.fields(&text))?;
+        let hole = |h: &ReferenceHole| match h.as_str() {
+            HOLE_KEY => item.key.unwrap_or_default(),
+            name => groups.iter().find(|(n, _)| *n == name).map_or("", |(_, v)| v),
+        };
+        Some(self.to.iter().map(|to| Segments::new(to.names.iter().map(|n| n.fill(|h| hole(h).into())))).collect())
+    }
 }
 
 fn own(field: &str) -> Vec<FieldPath> {
@@ -224,11 +307,17 @@ pub struct ReadPackage {
     pub at: Segments,
 }
 
+/// Why `{key}` stands for nothing.
+const NO_KEY: &str = "`{key}` is what a wildcard of `key` matched, and a path here has no wildcard";
+
+/// The value at a key of a file of the project root, where a reference leads.
+pub type RootEntry<'r> = &'r dyn Fn(&Reference, &[Segments]) -> Option<Value>;
+
 impl<C> PackageRead<C> {
     /// The same words, with the code `read_by` names.
     pub fn with_code<D>(self, read_by: Option<D>) -> PackageRead<D> {
-        let PackageRead { key, fields, lines, within, package, toolchain, read_by: _ } = self;
-        PackageRead { key, fields, lines, within, package, toolchain, read_by }
+        let PackageRead { key, fields, lines, refers, within, package, toolchain, read_by: _ } = self;
+        PackageRead { key, fields, lines, refers, within, package, toolchain, read_by }
     }
 
     /// Each problem of its words together, with the pointer of the word.
@@ -237,6 +326,7 @@ impl<C> PackageRead<C> {
         let words = [
             ("/fields", self.fields.is_some()),
             ("/lines", !self.lines.is_empty()),
+            ("/refers", !self.refers.is_empty()),
             ("/within", self.within.is_some()),
             ("/package", self.package.is_some()),
         ];
@@ -255,6 +345,21 @@ impl<C> PackageRead<C> {
                 out.push(("/within", "it keeps the lines `lines` reads, and there are none".to_owned()));
             }
         }
+        // a path of plain names finds its value under no key it could give
+        let keyless = self.key.is_empty() || self.key.iter().any(|k| k.captures() == 0);
+        let fields = self.fields.iter().flat_map(|f| f.name.iter().chain(&f.version));
+        if keyless && fields.into_iter().any(|f| *f == FieldPath::Key) {
+            out.push(("/fields", NO_KEY.to_owned()));
+        }
+        for refers in &self.refers {
+            let group = |n: &str| refers.matches.as_ref().is_some_and(|m| m.groups().any(|g| g == n));
+            if self.key.is_empty() || (keyless && refers.holes().any(|h| h == HOLE_KEY)) {
+                out.push(("/refers", NO_KEY.to_owned()));
+            }
+            if let Some(other) = refers.holes().find(|h| *h != HOLE_KEY && !group(h)) {
+                out.push(("/refers", format!("{{{other}}} is neither {KEY} nor a named group of `matches`")));
+            }
+        }
         for form in &self.lines {
             if let Some(other) = form.groups().find(|g| ![NAME, VERSION].contains(g)) {
                 out.push(("/lines", format!("the group {other} is nothing of a package: `name` or `version`")));
@@ -267,17 +372,26 @@ impl<C> PackageRead<C> {
         out
     }
 
-    /// The packages of `doc`, a file parsed by its format (its text, whole, where no `key` is read), in reading order.
-    pub fn packages(&self, doc: &Value, code: impl Fn(&C, &Value) -> Vec<Written>) -> Vec<ReadPackage> {
+    /// The packages of `doc`, a file parsed by its format (its text, whole, where no `key` is read), in reading order;
+    /// `root` gives the entries of the project root they refer to.
+    pub fn packages(
+        &self,
+        doc: &Value,
+        code: impl Fn(&C, &Value) -> Vec<Written>,
+        root: RootEntry<'_>,
+    ) -> Vec<ReadPackage> {
         let read = |item: &Item<'_>| match (&self.read_by, item.value) {
             (Some(by), value) => {
                 let found = |written| ReadPackage { written, value: value.clone(), at: item.place.clone() };
                 code(by, value).into_iter().map(found).collect()
             }
-            (None, Value::String(text)) if !self.lines.is_empty() => self.of_text(item, text, self.key.is_empty()),
+            (None, Value::String(text)) if !self.lines.is_empty() => self.of_text(item, text, root),
             (None, _) if !self.lines.is_empty() => Vec::new(),
             (None, value) => {
-                self.package(item, &Fields::new(), value.clone(), item.place.clone()).into_iter().collect()
+                // several ways of one package (Poetry's, by Python or platform): the first
+                let first = value.as_array().and_then(|ways| ways.first()).unwrap_or(value);
+                let item = &Item { value: first, ..*item };
+                self.package(item, &Fields::new(), (value.clone(), item.place.clone()), root).into_iter().collect()
             }
         };
         if self.key.is_empty() {
@@ -286,8 +400,9 @@ impl<C> PackageRead<C> {
         items(doc, &self.key, read).concat()
     }
 
-    /// The packages the lines of `text`, the value of `item`, name; `whole`: it is the file.
-    fn of_text(&self, item: &Item<'_>, text: &str, whole: bool) -> Vec<ReadPackage> {
+    /// The packages the lines of `text`, the value of `item`, name.
+    fn of_text(&self, item: &Item<'_>, text: &str, root: RootEntry<'_>) -> Vec<ReadPackage> {
+        let whole = self.key.is_empty();
         let lines: Vec<&str> = text.lines().collect();
         let blocks = match &self.within {
             Some(block) => block.ranges(&lines),
@@ -301,15 +416,30 @@ impl<C> PackageRead<C> {
                 let place =
                     if whole || lines.len() > 1 { item.place.child(&line.to_string()) } else { item.place.clone() };
                 let value = Value::String(lines[line].trim().to_owned());
-                out.extend(found.iter().filter_map(|f| self.package(item, f, value.clone(), place.clone())));
+                out.extend(found.iter().filter_map(|f| self.package(item, f, (value.clone(), place.clone()), root)));
             }
         }
         out
     }
 
-    /// The package `item` is: what the groups of its line give, else its fields, else the one meant; `None` when
-    /// nothing names it.
-    fn package(&self, item: &Item<'_>, line: &Fields, value: Value, at: Segments) -> Option<ReadPackage> {
+    /// The package `item` is, written as `value` at `at`: what the groups of its line give, else its fields, else the
+    /// one meant; `None` when nothing names it. One that refers to an entry of the project root is that entry, and has
+    /// no version when there is none.
+    fn package(
+        &self,
+        item: &Item<'_>,
+        line: &Fields,
+        (value, at): (Value, Segments),
+        root: RootEntry<'_>,
+    ) -> Option<ReadPackage> {
+        let mut led = self.refers.iter().filter_map(|r| Some((r, r.of(item)?))).peekable();
+        let refers = led.peek().is_some();
+        let entry = led.find_map(|(r, keys)| root(r, &keys));
+        let none = Fields::new();
+        let (item, line) = match &entry {
+            Some(entry) => (&Item { value: entry, ..*item }, &none),
+            None => (item, line),
+        };
         let field = |name: &str, paths: fn(&PackageFields) -> &[FieldPath], own: fn() -> Vec<FieldPath>| {
             let said = || match &self.fields {
                 Some(fields) => item.field(paths(fields)),
@@ -318,7 +448,7 @@ impl<C> PackageRead<C> {
             line.get(name).cloned().or_else(|| said().into_iter().next())
         };
         let name = field(NAME, |f| &f.name, own_name).or_else(|| self.package.clone()).filter(|n| !n.is_empty())?;
-        let version = field(VERSION, |f| &f.version, own_version);
+        let version = field(VERSION, |f| &f.version, own_version).filter(|_| entry.is_some() || !refers);
         Some(ReadPackage { written: Written { name, version }, value, at })
     }
 }
