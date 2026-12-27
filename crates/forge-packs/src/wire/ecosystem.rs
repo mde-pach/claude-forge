@@ -8,7 +8,7 @@ use crate::ids::ToolId;
 use crate::model::ecosystem::{Create, DeclareHole, OtherHole, TestDeclaration};
 use crate::model::environment::{Environment, LaunchHole, Way};
 use crate::model::reading::PackageRead;
-use crate::model::role_config::Step;
+use crate::model::steps::Step;
 use crate::model::values::True;
 use schemars::JsonSchema;
 use serde::Deserialize;

@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use forge_core::glob::Polarity;
 use forge_core::keypath::KeyPath;
 use forge_packs::model::ecosystem::EcosystemIndex;
-use forge_packs::model::files::{BlockEnd, Compare, Content, GroupFiles, Matching, Selection};
+use forge_packs::model::files::{Compare, Content, GroupFiles, Matching, Selection};
 use forge_packs::model::values::{Anchor, DataFormat, FilePattern, FilePatterns};
 use serde_json::Value;
 
@@ -76,17 +76,19 @@ impl<'a> Lines<'a> {
             prefixes.iter().any(|p| t.starts_with(p.as_str()))
         };
         let c = self.compare;
+        let lines: Vec<&str> = text.unwrap_or("").lines().collect();
         // A skipped line starts no block.
         let skipped = |l: &str| l.trim().is_empty() || c.skip.iter().flatten().any(|r| r.is_match(l)) || comment(l);
         let mut out = Vec::new();
-        let mut open: Option<(&BlockEnd, i64)> = None;
-        for l in text.unwrap_or("").lines() {
-            if in_block(&mut open, l) || skipped(l) {
-                continue;
-            }
-            match c.blocks.iter().flatten().find(|b| b.from.is_match(l)) {
-                Some(b) => open = b.end.opened(l).map(|depth| (&b.end, depth)),
-                None => out.push(if c.indent.is_some() { l.trim() } else { l }.to_owned()),
+        let mut at = 0;
+        while let Some(l) = lines.get(at) {
+            let skip = if skipped(l) { Some(at + 1) } else { None };
+            match skip.or_else(|| c.blocks.iter().flatten().find_map(|b| b.ends(&lines, at))) {
+                Some(end) => at = end,
+                None => {
+                    out.push(if c.indent.is_some() { l.trim() } else { l }.to_owned());
+                    at += 1;
+                }
             }
         }
         // `only`: what it matches in the lines kept, match by match, spaces as one.
@@ -96,20 +98,6 @@ impl<'a> Lines<'a> {
         let text = out.join("\n");
         re.find_iter(&text).map(|m| m.as_str().split_whitespace().collect::<Vec<_>>().join(" ")).collect()
     }
-}
-
-/// Whether `l` is a line of the open block, which it may close: the line that ends an `until` block is read, any
-/// other line of a block is not.
-fn in_block(open: &mut Option<(&BlockEnd, i64)>, l: &str) -> bool {
-    let Some((end, depth)) = open else {
-        return false;
-    };
-    let until = matches!(end, BlockEnd::Until(_));
-    let closed = end.closes(l, depth);
-    if closed {
-        *open = None;
-    }
-    !(closed && until)
 }
 
 /// A file set ready to judge: its files, `matching`, its content test and `compare`.

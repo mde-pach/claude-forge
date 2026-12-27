@@ -14,8 +14,8 @@ use serde_json::Value;
 
 use crate::fields::{OneOrMany, True, marker, one_or_many};
 use crate::model::code::Written;
-use crate::model::files::Block;
 use crate::model::holes::names;
+use crate::model::steps::Part;
 use crate::model::values::{DataFormat, Pattern};
 
 /// What is read of one thing, by field name.
@@ -180,7 +180,7 @@ pub struct PackageRead<C> {
     pub refers: Vec<Reference>,
     /// Only the lines of such blocks are read.
     #[serde(default)]
-    pub within: Option<Block>,
+    pub within: Option<Part>,
     /// The package meant, where the file does not name it.
     #[serde(default)]
     pub package: Option<String>,
@@ -406,13 +406,12 @@ impl<C> PackageRead<C> {
         let lines: Vec<&str> = text.lines().collect();
         let blocks = match &self.within {
             Some(block) => block.ranges(&lines),
-            None if lines.is_empty() => Vec::new(),
-            None => vec![(0, lines.len() - 1)],
+            None => vec![0..lines.len()],
         };
         let mut out = Vec::new();
-        for (first, last) in blocks {
-            for (at, found) in read_lines(&self.lines, &lines[first..=last], |_| None) {
-                let line = first + at;
+        for block in blocks {
+            for (at, found) in read_lines(&self.lines, &lines[block.clone()], |_| None) {
+                let line = block.start + at;
                 let place =
                     if whole || lines.len() > 1 { item.place.child(&line.to_string()) } else { item.place.clone() };
                 let value = Value::String(lines[line].trim().to_owned());

@@ -5,6 +5,7 @@ use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 use forge_core::glob::Filling;
+use forge_core::lines::Traced;
 use forge_core::template::Template;
 use forge_core::text::{Dollar, has_word};
 use forge_packs::model::files::{
@@ -53,7 +54,7 @@ pub(super) fn related(tree: &Tree<'_>, t: &Related) -> Vec<Said> {
             RelatedAsks::Mention { text, says } => {
                 let first = related.first().filter(|first| check.established(&f, text, first));
                 if let Some(first) = first.filter(|_| !check.mentioned(&f, text, &related)) {
-                    out.extend(names.iter().map(|(name, line)| check.unmentioned(&f, first, (name, *line), says)));
+                    out.extend(names.iter().map(|name| check.unmentioned(&f, first, name, says)));
                 }
             }
             RelatedAsks::Names(says) => out.extend(check.every_name(&f, &related, &names, says)),
@@ -117,15 +118,15 @@ impl Check<'_, '_> {
     }
 
     /// The finding of a name of `f` at its line, `first` being its first related file.
-    fn unmentioned(&self, f: &str, first: &str, (name, line): (&str, u32), says: &Says<Unmentioned>) -> Said {
+    fn unmentioned(&self, f: &str, first: &str, name: &Traced, says: &Says<Unmentioned>) -> Said {
         let message = self.tree.say(says, |hole| match hole {
             Unmentioned::File => self.tree.repo(f).into(),
             Unmentioned::Dir => self.tree.repo(dir_of(f)).into(),
             Unmentioned::Stem => stem_of(f).into(),
             Unmentioned::Related => self.tree.repo(first).into(),
-            Unmentioned::Name => name.into(),
+            Unmentioned::Name => name.text.as_str().into(),
         });
-        Said { at: Some(f.to_owned()), line: Some(line), message }
+        Said { at: Some(f.to_owned()), line: Some(name.line()), message }
     }
 
     /// Whether the first related file names another file of the set in this directory that declares names.
@@ -140,11 +141,11 @@ impl Check<'_, '_> {
     }
 
     /// Every name in each related file there: one finding per file that lacks some.
-    fn every_name(&self, f: &str, related: &[String], names: &[(String, u32)], says: &Says<Lacking>) -> Vec<Said> {
+    fn every_name(&self, f: &str, related: &[String], names: &[Traced], says: &Says<Lacking>) -> Vec<Said> {
         let lacking = |r: &String| {
             let text = self.text_of(r).unwrap_or_default();
             let missing: Vec<&str> =
-                names.iter().filter(|(n, _)| !has_word(&text, n, Dollar::Sign)).map(|(n, _)| n.as_str()).collect();
+                names.iter().map(|n| n.text.as_str()).filter(|n| !has_word(&text, n, Dollar::Sign)).collect();
             let message = || {
                 self.tree.say(says, |hole| match hole {
                     Lacking::File => self.tree.repo(f).into(),

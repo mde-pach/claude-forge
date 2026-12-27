@@ -5,8 +5,9 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::model::condition::KeyTest;
-use crate::model::files::{Compare, Content, CopyOf, Matching, Names, Placement, Report};
+use crate::model::files::{Compare, Content, CopyOf, Matching, Placement, Report};
 use crate::model::items::{BaseRef, Phase};
+use crate::model::steps::Part;
 use crate::model::values::{LiteralPath, Pattern, True};
 
 /// A `files` enforcement as written: the four forms as fields, exactly one given.
@@ -147,4 +148,25 @@ pub(crate) struct RelatedFiles {
     pub(crate) files: Option<Vec<String>>,
     /// A template whose value the related files share.
     pub(crate) same: Option<String>,
+}
+
+/// How a file's names are read.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Names {
+    /// The sources, the first that applies read.
+    #[schemars(length(min = 1))]
+    pub(crate) first: Vec<NameSource>,
+}
+
+/// A source of names: captures of `pattern`, within blocks, or each block's first group holding `has`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct NameSource {
+    /// The names it captures.
+    pub(crate) pattern: Option<Pattern>,
+    /// The blocks it reads.
+    pub(crate) within: Option<Part>,
+    /// A pattern a block holds.
+    pub(crate) has: Option<Pattern>,
 }

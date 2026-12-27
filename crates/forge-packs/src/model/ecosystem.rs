@@ -14,7 +14,7 @@ use crate::model::code::{CodeRef, kind};
 use crate::model::condition::{Condition, EvalTime, Run};
 use crate::model::environment::{Environment, LaunchHole, PackageManifest, Way};
 use crate::model::reading::PackageRead;
-use crate::model::role_config::Step;
+use crate::model::steps::Step;
 use crate::model::values::{DataFormat, Globs};
 use forge_core::holes;
 

@@ -5,7 +5,7 @@
 use forge_core::ids::ToolId;
 use forge_core::output::Severity;
 pub use forge_packs::model::tool_audit::Audit;
-use forge_packs::model::tool_config::{Config, ShownBy, ShownCodes};
+use forge_packs::model::tool_config::{Config, ShownBy};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -171,7 +171,7 @@ impl RunsWith {
     /// What the operation of `shown_by` printed; `None` when it holds no config.
     pub fn printed(shown_by: &ShownBy, out: &ToolOutput) -> Option<RunsWith> {
         match shown_by {
-            ShownBy::Codes(shown) => Some(RunsWith::Codes(codes_shown(shown, &out.both()))),
+            ShownBy::Codes(shown) => Some(RunsWith::Codes(shown.read(&out.both()))),
             ShownBy::Config(_) => crate::read::json::first_object(&out.stdout).map(RunsWith::Printed),
         }
     }
@@ -236,28 +236,6 @@ fn at_code<'v>(cfg: &Config, settings: &'v Value, code: &str) -> impl Iterator<I
     let placed = cfg.codes.iter().find_map(|at| Some((at, at.parts(code)?)));
     let paths = placed.map(|(at, parts)| at.on_at.iter().map(|p| p.of(code, &parts)).collect::<Vec<_>>());
     paths.into_iter().flatten().filter_map(|p| p.get(settings))
-}
-
-/// The codes on that an operation's output lists, as `shown` says.
-fn codes_shown(shown: &ShownCodes, output: &str) -> Vec<String> {
-    let mut on = false;
-    let mut out = Vec::new();
-    for l in output.lines() {
-        if !on {
-            on = l.trim() == shown.after.trim();
-            continue;
-        }
-        if l.trim() == shown.until.trim() {
-            break;
-        }
-        for c in shown.code.captures_iter(l) {
-            let code = c.name("code").or_else(|| c.get(0)).map_or("", |m| m.as_str()).to_owned();
-            if !out.contains(&code) {
-                out.push(code);
-            }
-        }
-    }
-    out
 }
 
 /// The `unsatisfied` text for a code not on (06.108).

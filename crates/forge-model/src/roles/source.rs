@@ -2,7 +2,9 @@
 //! and the items each of its values takes from it.
 
 use forge_core::keypath::scalar;
-use forge_packs::model::role_config::{Invalid, NoteHole, PathBase, RoleValue, Source, Step};
+use forge_core::lines::Traced;
+use forge_packs::model::role_config::{Invalid, NoteHole, PathBase, RoleValue, Source};
+use forge_packs::model::steps;
 use forge_packs::model::values::DataFormat;
 use serde_json::Value;
 
@@ -32,8 +34,12 @@ pub(super) fn read_source(s: &Source, files: &RepoFiles) -> Option<Doc> {
     if s.steps.is_empty() {
         return Some(Doc { file: file.clone(), value });
     }
-    let items: Vec<Value> =
-        items(&value).into_iter().flat_map(|i| Step::run(&s.steps, i)).flatten().map(Value::String).collect();
+    let items: Vec<Value> = items(&value)
+        .into_iter()
+        .flat_map(|i| steps::run(&s.steps, Traced::of(&i)))
+        .flatten()
+        .map(|i| Value::String(i.text))
+        .collect();
     (!items.is_empty()).then(|| Doc { file: file.clone(), value: Value::Array(items) })
 }
 
@@ -55,8 +61,8 @@ pub(super) fn read_value(doc: &Doc, spec: &RoleValue, notes: &mut Vec<String>) -
     };
     let mut kept = Vec::new();
     for item in items(&raw) {
-        for x in Step::run(&spec.steps, item.clone()) {
-            match x.and_then(|x| as_path(x, spec.path, doc)) {
+        for x in steps::run(&spec.steps, Traced::of(&item)) {
+            match x.and_then(|x| as_path(x.text, spec.path, doc)) {
                 Some(x) if spec.nonempty && x.is_empty() => {}
                 Some(x) => kept.push(x),
                 None => invalid(spec, doc, &item, &raw, notes)?,

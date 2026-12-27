@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use forge_core::glob::{Dialect, Glob};
 use forge_core::keypath::{KeyPath, Segments, names_of};
+use forge_core::pattern::{PatternError, escape};
 use forge_core::template::{Template, TemplateError};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
@@ -13,6 +14,7 @@ use serde_json::Value;
 use crate::fields::{OneOrMany, True, adding, marker, one_or_many, part};
 use crate::ids::OpName;
 use crate::model::holes::names;
+use crate::model::steps::{End, Part};
 use crate::model::tool_release::ByRelease;
 use crate::model::values::{DataFormat, Pattern};
 
@@ -322,18 +324,56 @@ impl CodeAt {
 
 /// An operation whose text lists the codes that are on.
 #[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(rename = "ShownCodes")]
+#[serde(try_from = "ShownText")]
+#[schemars(with = "ShownText", rename = "ShownCodes")]
 pub struct ShownCodes {
+    /// The operation.
+    op: OpName,
+    /// The list, from the line before it.
+    list: Part,
+    /// A code in a line of it: its group `code`, else the whole match.
+    code: Pattern,
+}
+
+/// An operation whose text lists the codes that are on.
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct ShownText {
     /// The operation.
     #[schemars(with = "String")]
     op: OpName,
     /// The line before the list.
-    pub after: String,
+    after: String,
     /// The line after the list.
-    pub until: String,
+    until: String,
     /// A code in a line between: its group `code`, else the whole match.
-    pub code: Pattern,
+    code: Pattern,
+}
+
+impl TryFrom<ShownText> for ShownCodes {
+    type Error = PatternError;
+
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
+    fn try_from(ShownText { op, after, until, code }: ShownText) -> Result<ShownCodes, PatternError> {
+        let line = |text: &str| Pattern::new(&format!(r"^\s*{}\s*$", escape(text.trim())));
+        Ok(ShownCodes { op, list: Part { from: line(&after)?, end: End::Until(line(&until)?) }, code })
+    }
+}
+
+impl ShownCodes {
+    /// The codes that `output` lists, each once.
+    pub fn read(&self, output: &str) -> Vec<String> {
+        let lines: Vec<&str> = output.lines().collect();
+        let list = self.list.ranges(&lines).into_iter().next().map_or(0..0, |list| list.start + 1..list.end);
+        let mut out = Vec::new();
+        for c in lines[list].iter().flat_map(|l| self.code.captures_iter(l)) {
+            let code = c.name("code").or_else(|| c.get(0)).map_or("", |m| m.as_str()).to_owned();
+            if !out.contains(&code) {
+                out.push(code);
+            }
+        }
+        out
+    }
 }
 
 /// The operation that prints the config the tool runs with for `{file}` (06.108).

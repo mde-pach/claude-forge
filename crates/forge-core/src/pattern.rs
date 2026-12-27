@@ -12,6 +12,8 @@ use fancy_regex::{Expander, Regex, Replacer};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
+use crate::lines::Traced;
+
 /// What a match captured, by group number or name.
 pub type Captures<'t> = fancy_regex::Captures<'t, str>;
 
@@ -112,12 +114,17 @@ impl Pattern {
 
     /// The first group of the first match in `text`, else the whole match.
     pub fn first_or_whole<'t>(&self, text: &'t str) -> Option<&'t str> {
-        self.captures(text).and_then(|c| first_or_whole(&c))
+        self.captures(text).and_then(|c| first_or_whole(&c)).map(|m| m.as_str())
     }
 
     /// The first group of each match in `text`, else the whole match.
-    pub fn firsts_or_wholes<'t>(&self, text: &'t str) -> impl Iterator<Item = &'t str> {
+    pub fn firsts_or_wholes<'t>(&self, text: &'t str) -> impl Iterator<Item = Match<'t>> {
         self.captures_iter(text).filter_map(|c| first_or_whole(&c))
+    }
+
+    /// The index of the first line of `text` it matches.
+    pub fn line_in(&self, text: &str) -> Option<usize> {
+        text.lines().position(|line| self.is_match(line))
     }
 
     /// Its named groups.
@@ -230,14 +237,27 @@ impl Replacement {
         self.pattern.is_match(text).then(|| self.pattern.replace(text, self.with.as_str()).into_owned())
     }
 
-    /// `text` with every match replaced.
-    pub fn all(&self, text: &str) -> String {
-        self.pattern.replace_all(text, self.with.as_str()).into_owned()
+    /// `text` with every match replaced, what stands for one on the line it started on.
+    pub fn all(&self, text: &Traced) -> Traced {
+        let Ok(all) = self.pattern.regex().captures_iter(text.text.as_str()).collect::<Result<Vec<_>, _>>() else {
+            return text.clone();
+        };
+        let (mut out, mut at) = (Traced::default(), 0);
+        for found in all {
+            let Some(whole) = found.get(0) else { continue };
+            out.push(text, at..whole.start());
+            let mut with = String::new();
+            found.expand(&self.with, &mut with);
+            out.push_at(&with, text.line_at(whole.start()));
+            at = whole.end();
+        }
+        out.push(text, at..text.text.len());
+        out
     }
 }
 
-fn first_or_whole<'t>(c: &Captures<'t>) -> Option<&'t str> {
-    c.get(1).or_else(|| c.get(0)).map(|m| m.as_str())
+fn first_or_whole<'t>(c: &Captures<'t>) -> Option<Match<'t>> {
+    c.get(1).or_else(|| c.get(0))
 }
 
 /// `text` as an expression that matches exactly it, inside a character class too.

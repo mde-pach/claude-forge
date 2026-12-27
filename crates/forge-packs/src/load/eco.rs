@@ -19,7 +19,7 @@ use crate::model::ecosystem::{
 };
 use crate::model::environment::{PackageManifest, Way};
 use crate::model::reading::PackageRead;
-use crate::model::role_config;
+use crate::model::steps::Step;
 use crate::model::values::DataFormat;
 use crate::wire::Kind;
 use crate::wire::ecosystem as w;
@@ -359,9 +359,7 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
         };
         Some(TestManifest { file: m.file.clone(), format, start: m.start.clone(), add: m.add.clone() })
     });
-    for (i, _) in
-        e.ranges.iter().flatten().enumerate().filter(|(_, step)| matches!(step, role_config::Step::Capture(_)))
-    {
+    for (i, _) in e.ranges.iter().flatten().enumerate().filter(|(_, step)| matches!(step, Step::Capture(_))) {
         let why = "a range is one text, and `capture` makes a list of it: rewrite it with `replace` (03.78)";
         ctx.issues.error(file, ptr(&ptr(&p, "ranges"), i), why);
     }

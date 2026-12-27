@@ -5,12 +5,13 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use forge_core::keypath::Segments;
+use forge_core::lines::Traced;
 use forge_core::version::{DepVersion, VersionRange};
 use forge_packs::ids::{EcosystemId, SourceName};
 use forge_packs::model::code::{Allowed, CodeRef, kind};
 use forge_packs::model::ecosystem::{DepSource, EcosystemIndex, Lock, Notation};
 use forge_packs::model::reading::{PackageRead, ReadPackage, Reference, RootEntry};
-use forge_packs::model::role_config::Step;
+use forge_packs::model::steps;
 use serde_json::Value;
 
 use crate::error::FactsError;
@@ -288,8 +289,8 @@ fn allowed(notation: &Notation, code: &dyn EcosystemCode, text: &str) -> Allowed
     if let Some(versions) = &notation.versions {
         return code.read_version(versions, text);
     }
-    let rewritten = Step::run(&notation.ranges, text.trim().to_owned()).into_iter().next().flatten();
-    let range = rewritten.and_then(|r| VersionRange::parse(r.trim()).ok());
+    let rewritten = steps::run(&notation.ranges, Traced::of(text.trim())).into_iter().next().flatten();
+    let range = rewritten.and_then(|r| VersionRange::parse(r.text.trim()).ok());
     Allowed { version: range.as_ref().and_then(VersionRange::lowest).into(), range }
 }
 

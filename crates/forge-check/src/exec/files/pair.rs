@@ -184,7 +184,7 @@ pub(super) fn companion(tree: &Tree<'_>, c: &Companion) -> Vec<Said> {
         }
         let message = match chosen {
             None => tree.say(&c.says, |NoCompanion::File| tree.repo(&f).into()),
-            Some(i) if tree.now(&cands[i]).unwrap_or_default().lines().any(|l| c.line.is_match(l)) => continue,
+            Some(i) if tree.now(&cands[i]).is_some_and(|text| c.line.line_in(&text).is_some()) => continue,
             Some(i) => tree.say(&c.unmatched, |hole| match hole {
                 Unmatched::File => tree.repo(&f).into(),
                 Unmatched::Companion => tree.repo(&cands[i]).into(),

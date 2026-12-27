@@ -2,10 +2,12 @@
 
 use forge_core::hash::Sha256Hex;
 use forge_core::keypath::Segments;
+use forge_core::lines::Traced;
 use forge_core::version::Version;
 use forge_packs::FileTree;
 use forge_packs::model::environment::{ManifestSays, PackageManifest};
 use forge_packs::model::permission::{FileTool, PathStart, PermissionRule, RuleTool, Spec};
+use forge_packs::model::steps::{self, End, Part, Step};
 use forge_packs::model::values::DataFormat;
 
 fn read(text: &str) -> PermissionRule {
@@ -87,4 +89,40 @@ fn s03_59_b_dotted_yaml_joins_levels_however_they_are_written() {
 fn the_bundled_digest_covers_every_bundled_file() {
     let files = FileTree::bundled().digest();
     assert_eq!(FileTree::BUNDLED_DIGEST, Sha256Hex::of_bytes(files.as_bytes()).as_str());
+}
+
+fn step(written: serde_json::Value) -> Step {
+    serde_json::from_value(written).expect("a step")
+}
+
+fn part(written: serde_json::Value) -> Part {
+    serde_json::from_value(written).expect("a part")
+}
+
+#[test]
+fn s04_57_a_part_of_a_text_ends_through_until_or_balance() {
+    let lines = ["a (", "b", ") c", "a", "", "a (c)", "d"];
+    let ranges = |written| part(written).ranges(&lines);
+    assert_eq!(ranges(serde_json::json!({"from": "^a", "through": "c"})), [0..3, 3..6]);
+    assert_eq!(ranges(serde_json::json!({"from": "^a", "until": "^(a|$)"})), [0..3, 3..4, 5..7]);
+    assert_eq!(ranges(serde_json::json!({"from": "^a", "balance": "()"})), [0..3, 3..4, 5..6]);
+    assert_eq!(ranges(serde_json::json!({"from": "^b", "through": "z"})), [1..7], "else at the text's end");
+    let one_line = Part { end: End::Line, ..part(serde_json::json!({"from": "^a", "until": "x"})) };
+    assert_eq!(one_line.ranges(&lines), [0..1, 3..4, 5..6]);
+}
+
+#[test]
+fn s04_63_steps_keep_the_line_each_value_comes_from() {
+    let text = Traced::of("x = 1\nclass A:\n  # B\n  t = 'C'\n\nclass D:\n  t = 'E'\nend\n");
+    let class = Step::Part(part(serde_json::json!({"from": "^class", "until": r"^[^ \t#]"})));
+    let read = |steps: &[Step]| -> Vec<Option<(String, u32)>> {
+        steps::run(steps, text.clone()).into_iter().map(|v| v.map(|v| (v.text.clone(), v.line()))).collect()
+    };
+    let found = |text: &str, line| Some((text.to_owned(), line));
+    let word = step(serde_json::json!({"capture": "'(.)'"}));
+    assert_eq!(read(&[class.clone(), word.clone()]), [found("C", 4), found("E", 7)]);
+    let uncommented = step(serde_json::json!({"replace": [r"(?m)^\s*#.*\n", ""]}));
+    assert_eq!(read(&[class.clone(), uncommented, word.clone()]), [found("C", 4), found("E", 7)]);
+    let kept = step(serde_json::json!({"keep": "D"}));
+    assert_eq!(read(&[class, kept, word]), [None, found("E", 7)], "what `keep` refuses stays known");
 }

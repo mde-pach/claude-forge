@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use forge_core::lines::{Logical, logical};
+use forge_core::lines::{Traced, logical};
 use forge_core::pattern::Captures;
 use forge_guard::model::{Does, OptionKind};
 use forge_guard::{CommandModels, Context, Install, Line, Surroundings};
@@ -14,7 +14,7 @@ use forge_packs::model::command::Subcommand;
 use forge_packs::model::grep::{CommandHole, GrepPattern, Installs, RecordSyntax, Records, UnlockedHole};
 
 /// The file's records under a syntax.
-fn records(syntax: &RecordSyntax, text: &str) -> Vec<Logical> {
+fn records(syntax: &RecordSyntax, text: &str) -> Vec<Traced> {
     let comment = |l: &str| syntax.comment.as_ref().is_some_and(|c| c.is_match(l));
     logical(text, comment, |l| Some(syntax.continued.as_ref()?.find(l)?.start()))
 }
@@ -60,7 +60,7 @@ pub(crate) fn scan(asks: &Asks<'_>, text: &str) -> Vec<(u32, String)> {
 }
 
 /// What the patterns match in a record's body (after its head, at `at`), and its installs.
-fn hits(asks: &Asks<'_>, rec: &Logical, at: usize, key: &str) -> Vec<(u32, String)> {
+fn hits(asks: &Asks<'_>, rec: &Traced, at: usize, key: &str) -> Vec<(u32, String)> {
     let body = &rec.text[at..];
     let matched = |p: &GrepPattern| -> Vec<(u32, String)> {
         let kept = p.pattern.captures_iter(body).filter(|caps| !p.leaves_out(caps));
@@ -103,7 +103,7 @@ impl Surroundings for Detached {
 }
 
 /// What the installs of a record's commands are told (04.40).
-fn installs(asks: &Asks<'_>, rec: &Logical, at: usize, i: &Installs) -> Vec<(u32, String)> {
+fn installs(asks: &Asks<'_>, rec: &Traced, at: usize, i: &Installs) -> Vec<(u32, String)> {
     let body = &rec.text[at..];
     let start = forge_guard::line::Start::at(asks.cwd);
     let line = Line::parse(body, asks.models, &start);

@@ -172,38 +172,70 @@ pub fn at_offset(text: &str, offset: usize) -> u32 {
     number(text.as_bytes()[..offset.min(text.len())].iter().filter(|b| **b == b'\n').count())
 }
 
-/// One logical line: its text, and where each of the file's lines it joins starts in it.
+/// A text taken or made from a file's, which knows the file's line each of its own comes from: a part of it, its lines
+/// joined, or it with some of it replaced.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Logical {
+pub struct Traced {
     /// The text.
     pub text: String,
-    /// Each joined line's offset in `text` and its number, from 1.
+    /// Where the lines of the file start in `text`, each with its number, from 1.
     starts: Vec<(usize, u32)>,
 }
 
-impl Logical {
-    /// The number, from 1, of the file's line holding the byte `offset` of the text.
-    pub fn line_at(&self, offset: usize) -> u32 {
-        self.starts.iter().take_while(|(start, _)| *start <= offset).last().map_or(1, |(_, line)| *line)
+impl Traced {
+    /// The whole text of a file.
+    pub fn of(text: &str) -> Traced {
+        let ends = text.match_indices('\n').map(|(i, _)| i + 1);
+        let starts = std::iter::once(0).chain(ends).enumerate().map(|(i, at)| (at, number(i))).collect();
+        Traced { text: text.to_owned(), starts }
     }
 
-    fn join(&mut self, part: &str, line: u32) {
-        if !self.text.is_empty() {
-            self.text.push(' ');
-        }
+    /// The number, from 1, of the file's line holding the byte `offset` of the text.
+    pub fn line_at(&self, offset: usize) -> u32 {
+        let next = self.starts.partition_point(|(start, _)| *start <= offset);
+        next.checked_sub(1).map_or(1, |i| self.starts[i].1)
+    }
+
+    /// The number, from 1, of the file's line it starts on.
+    pub fn line(&self) -> u32 {
+        self.line_at(0)
+    }
+
+    /// The bytes `range` of it.
+    pub fn part(&self, range: Range<usize>) -> Traced {
+        let mut out = Traced::default();
+        out.push(self, range);
+        out
+    }
+
+    /// Adds the bytes `range` of `from`, on the lines they are on there.
+    pub(crate) fn push(&mut self, from: &Traced, range: Range<usize>) {
+        let at = self.text.len();
+        self.starts.push((at, from.line_at(range.start)));
+        let first = from.starts.partition_point(|(start, _)| *start <= range.start);
+        let inside = from.starts[first..].iter().take_while(|(start, _)| *start < range.end);
+        self.starts.extend(inside.map(|(start, line)| (at + start - range.start, *line)));
+        self.text.push_str(&from.text[range]);
+    }
+
+    /// Adds `text`, written on the line `line` of the file.
+    pub(crate) fn push_at(&mut self, text: &str, line: u32) {
         self.starts.push((self.text.len(), line));
-        self.text.push_str(part);
+        self.text.push_str(text);
     }
 }
 
 /// The logical lines of `text`, blank ones left out: a line `continued` says where its text ends goes on with the
 /// next one, joined by a space; the lines `comment` takes are left out, between continued lines too.
-pub fn logical(text: &str, comment: impl Fn(&str) -> bool, continued: impl Fn(&str) -> Option<usize>) -> Vec<Logical> {
+pub fn logical(text: &str, comment: impl Fn(&str) -> bool, continued: impl Fn(&str) -> Option<usize>) -> Vec<Traced> {
     let mut out = Vec::new();
-    let mut current = Logical::default();
+    let mut current = Traced::default();
     for (i, line) in text.lines().enumerate().filter(|(_, l)| !comment(l)) {
         let end = continued(line);
-        current.join(&line[..end.unwrap_or(line.len())], number(i));
+        if !current.text.is_empty() {
+            current.text.push(' ');
+        }
+        current.push_at(&line[..end.unwrap_or(line.len())], number(i));
         if end.is_none() {
             out.push(std::mem::take(&mut current));
         }

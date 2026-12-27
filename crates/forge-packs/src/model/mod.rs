@@ -23,6 +23,7 @@ pub mod role_config;
 pub mod settings;
 pub mod setup;
 pub mod shell;
+pub mod steps;
 pub mod support;
 pub mod tool_audit;
 pub mod tool_config;

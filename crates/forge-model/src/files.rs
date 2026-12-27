@@ -35,7 +35,7 @@ pub(crate) fn first_line_of(text: &str, pattern: &Pattern) -> LineAnswer {
     if text.len() > CONTENT_LIMIT {
         return LineAnswer::Unreadable;
     }
-    text.lines().position(|l| pattern.is_match(l)).map_or(LineAnswer::None, |i| LineAnswer::At(i + 1))
+    pattern.line_in(text).map_or(LineAnswer::None, |i| LineAnswer::At(i + 1))
 }
 
 /// Something read that could not be used, said under the facts (03.72; an error only at a strict root manifest).

@@ -10,7 +10,8 @@ use forge_core::glob::{Dialect, Filling, Glob, GlobTemplate, Globs, literal_path
 use forge_core::ini::{self, Ini, IniError};
 use forge_core::json_edit::JsonDoc;
 use forge_core::keypath::{self, KeyPath, Segments};
-use forge_core::pattern::{self, Pattern};
+use forge_core::lines::Traced;
+use forge_core::pattern::{self, Pattern, Replacement};
 use forge_core::shell::expand_braces;
 use forge_core::template::{Hole, Template, one_of};
 use forge_core::version::{DepVersion, PinError, Version, VersionRange, lock_pin};
@@ -1227,4 +1228,32 @@ fn s05_81_a_properties_file_gets_the_entry_it_lacks(
     if let Some(with) = with {
         assert_eq!(keys(path).get(&properties::parse(&with)), Some(&json!(value)));
     }
+}
+
+// ----- texts that know their lines -----
+
+#[test]
+fn s04_63_a_part_of_a_text_knows_the_line_of_the_file_it_comes_from() {
+    let file = Traced::of("a\nbb\r\nccc\n\nd");
+    assert_eq!([0, 1, 2, 6, 10, 11].map(|at| file.line_at(at)), [1, 1, 2, 3, 4, 5]);
+    let part = file.part(3..11);
+    assert_eq!((part.text.as_str(), part.line()), ("b\r\nccc\n\n", 2));
+    let inner = part.part(4..6);
+    assert_eq!((inner.text.as_str(), inner.line()), ("cc", 3), "a part of a part counts in the file");
+    assert_eq!(Traced::of("").part(0..0).line(), 1);
+}
+
+#[test]
+fn s04_63_a_text_keeps_the_lines_of_what_a_replacement_leaves() {
+    let replaced = |pattern: &str, with: &str| {
+        let replacement = Replacement::new(Pattern::new(pattern).expect("a pattern"), with.into());
+        replacement.expect("a replacement").all(&Traced::of("one\n# two\n# three\nfour five\nsix"))
+    };
+    let at = |text: &Traced, word: &str| text.line_at(text.text.find(word).expect("the word"));
+    let cut = replaced(r"(?m)^#.*\n", "");
+    assert_eq!(cut.text, "one\nfour five\nsix");
+    assert_eq!(["one", "four", "six"].map(|w| at(&cut, w)), [1, 4, 5]);
+    let grown = replaced(r"(four) (five)", "$2\n$1\n");
+    assert_eq!(["five", "four", "six"].map(|w| at(&grown, w)), [4, 4, 5], "what stands for a match is on its line");
+    assert_eq!(replaced("seven", "x"), Traced::of("one\n# two\n# three\nfour five\nsix").part(0..32));
 }

@@ -1,14 +1,16 @@
 //! A `files` enforcement (spec 04.56–04.66): its one form and the file sets it reads, every pattern, glob and text
 //! compiled at load.
 
-use forge_core::relpath::name_of;
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 
 use forge_core::glob::{Dialect, Filling, GlobTemplate, Polarity, has_wildcard};
 use forge_core::keypath::KeyPath;
+use forge_core::lines::Traced;
+use forge_core::relpath::name_of;
 use forge_core::template::{Hole, Template};
 use schemars::{JsonSchema, Schema, SchemaGenerator};
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Deserializer};
 
 use crate::fields::refused_at;
 use crate::ids::FactName;
@@ -16,6 +18,7 @@ use crate::issues::RefusedEntry;
 use crate::model::condition::KeyTest;
 use crate::model::ecosystem::ManagerCommand;
 use crate::model::items::{BaseRef, Phase};
+use crate::model::steps::{self, Part, Step};
 use crate::model::values::{
     Anchor, DataFormat, FilePattern, FilePatterns, GlobEntry, Globs, LiteralPath, Pattern, True, Written,
 };
@@ -337,134 +340,11 @@ pub struct Compare {
     /// Comment lines left out (as the file's language writes them, 03.58).
     pub comments: Option<True>,
     /// Blocks of lines left out.
-    pub blocks: Option<Vec<Block>>,
+    pub blocks: Option<Vec<Part>>,
     /// Indentation ignored.
     pub indent: Option<True>,
     /// Only what this matches counts.
     pub only: Option<Pattern>,
-}
-
-/// How a block of lines ends.
-#[derive(Debug, Clone, PartialEq)]
-pub enum BlockEnd {
-    /// At the first line matching it, that line included.
-    Through(Pattern),
-    /// Before the next line matching it.
-    Until(Pattern),
-    /// When the opening character's count is balanced by the closing one's.
-    Balance(char, char),
-}
-
-/// A block of lines: from a line matching `from` to its end.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(try_from = "BlockText", into = "BlockText")]
-#[schemars(with = "BlockText")]
-pub struct Block {
-    /// Its first line.
-    pub from: Pattern,
-    /// Its end.
-    pub end: BlockEnd,
-}
-
-/// A block as written: `from`, then `through`, `until` or `balance`, one of them.
-#[derive(Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct BlockText {
-    from: Pattern,
-    through: Option<Pattern>,
-    until: Option<Pattern>,
-    balance: Option<String>,
-}
-
-impl TryFrom<BlockText> for Block {
-    type Error = String;
-
-    fn try_from(b: BlockText) -> Result<Block, String> {
-        let end = match (b.through, b.until, b.balance) {
-            (Some(t), None, None) => BlockEnd::Through(t),
-            (None, Some(u), None) => BlockEnd::Until(u),
-            (None, None, Some(pair)) => match pair.chars().collect::<Vec<_>>().as_slice() {
-                &[open, close] => BlockEnd::Balance(open, close),
-                _ => return Err(format!("balance is an opening and a closing character, not {pair:?}")),
-            },
-            _ => return Err("a block ends by through, until or balance, one of them".to_owned()),
-        };
-        Ok(Block { from: b.from, end })
-    }
-}
-
-impl From<Block> for BlockText {
-    fn from(Block { from, end }: Block) -> BlockText {
-        let (through, until, balance) = match end {
-            BlockEnd::Through(t) => (Some(t), None, None),
-            BlockEnd::Until(u) => (None, Some(u), None),
-            BlockEnd::Balance(open, close) => (None, None, Some([open, close].iter().collect())),
-        };
-        BlockText { from, through, until, balance }
-    }
-}
-
-/// The occurrences of `c` in a line.
-fn count(l: &str, c: char) -> i64 {
-    i64::try_from(l.matches(c).count()).unwrap_or(i64::MAX)
-}
-
-impl BlockEnd {
-    /// How deep a block opened at `line` is after it; `None`: the block ends at that line.
-    pub fn opened(&self, line: &str) -> Option<i64> {
-        match self {
-            BlockEnd::Through(re) if re.is_match(line) => None,
-            BlockEnd::Balance(o, c) if count(line, *o) - count(line, *c) <= 0 => None,
-            BlockEnd::Balance(o, c) => Some(count(line, *o) - count(line, *c)),
-            BlockEnd::Through(_) | BlockEnd::Until(_) => Some(0),
-        }
-    }
-
-    /// Whether `line`, inside an open block at `depth`, ends it (`depth` updated); a line ending an `until` block
-    /// is not part of it.
-    pub fn closes(&self, line: &str, depth: &mut i64) -> bool {
-        match self {
-            BlockEnd::Through(re) | BlockEnd::Until(re) => re.is_match(line),
-            BlockEnd::Balance(o, c) => {
-                *depth += count(line, *o) - count(line, *c);
-                *depth <= 0
-            }
-        }
-    }
-}
-
-impl Block {
-    /// Its occurrences in `lines`: their first and last line indexes.
-    pub(crate) fn ranges(&self, lines: &[&str]) -> Vec<(usize, usize)> {
-        let mut out = Vec::new();
-        let mut i = 0;
-        while i < lines.len() {
-            if !self.from.is_match(lines[i]) {
-                i += 1;
-                continue;
-            }
-            let last = match &self.end {
-                BlockEnd::Through(re) => (i..lines.len()).find(|&j| re.is_match(lines[j])).unwrap_or(lines.len() - 1),
-                BlockEnd::Until(re) => {
-                    (i + 1..lines.len()).find(|&j| re.is_match(lines[j])).map_or(lines.len() - 1, |j| j - 1)
-                }
-                BlockEnd::Balance(o, c) => {
-                    let mut depth = 0;
-                    let mut j = i;
-                    loop {
-                        depth += count(lines[j], *o) - count(lines[j], *c);
-                        if depth <= 0 || j + 1 == lines.len() {
-                            break j;
-                        }
-                        j += 1;
-                    }
-                }
-            };
-            out.push((i, last));
-            i = last.max(i) + 1;
-        }
-        out
-    }
 }
 
 /// A file set (04.57): globs and `@role`s (`F`) narrowed by `matching` and `content`, a change counted as `compare`
@@ -769,68 +649,31 @@ pub enum RelatedAsks {
     },
 }
 
-/// How a file's names are read.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Names {
-    /// The sources, the first that applies read.
-    #[schemars(length(min = 1))]
-    pub(crate) first: Vec<NameSource>,
-}
-
-/// A source of names: captures of `pattern`, within blocks, or each block's first group holding `has`.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct NameSource {
-    /// The names it captures.
-    pub(crate) pattern: Option<Pattern>,
-    /// The blocks it reads.
-    pub(crate) within: Option<Block>,
-    /// A pattern a block holds.
-    pub(crate) has: Option<Pattern>,
-}
-
-impl NameSource {
-    /// The names of `lines`, with their line; `None`: the source does not apply.
-    pub(crate) fn names(&self, lines: &[&str]) -> Option<Vec<(String, u32)>> {
-        let blocks = match &self.within {
-            None if lines.is_empty() => Vec::new(),
-            None => vec![(0, lines.len() - 1)],
-            Some(b) => b.ranges(lines),
-        };
-        if self.within.is_some() && blocks.is_empty() {
-            return None;
-        }
-        let line_no = |i: usize| u32::try_from(i + 1).unwrap_or(u32::MAX);
-        let mut out = Vec::new();
-        for (a, b) in blocks {
-            match &self.pattern {
-                Some(p) => {
-                    out.extend((a..=b).flat_map(|i| p.firsts(lines[i]).map(move |n| (n.to_owned(), line_no(i)))))
-                }
-                None => out.extend(self.block_name(&lines[a..=b]).map(|n| (n, line_no(a)))),
-            }
-        }
-        Some(out)
-    }
-
-    /// The name a `within` block declares on its first line, when it holds `has`.
-    fn block_name(&self, block: &[&str]) -> Option<String> {
-        let held = self.has.as_ref().is_none_or(|h| block.iter().any(|l| h.is_match(l)));
-        let captures = self.within.as_ref()?.from.captures(block[0])?;
-        captures.get(1).filter(|_| held).map(|m| m.as_str().to_owned())
-    }
-}
+/// How a file's names are read: the sources, each in steps, the first that applies read.
+#[derive(Debug, Clone)]
+pub struct Names(pub(crate) Vec<Vec<Step>>);
 
 impl Names {
+    /// The names `source` gives; `None`: `text` has no such part as the source starts with.
+    fn read(source: &[Step], text: &Traced) -> Option<Vec<Traced>> {
+        let (parts, steps) = match source.split_first() {
+            Some((Step::Part(part), steps)) => (part.of(text), steps),
+            _ => (vec![text.clone()], source),
+        };
+        let named = |part| steps::run(steps, part).into_iter().flatten();
+        (!parts.is_empty()).then(|| parts.into_iter().flat_map(named).collect())
+    }
+
     /// The names a file declares now, by the first source that applies, each once, but those its base copy (`None`: it
     /// had none) had by any source.
-    pub fn names(&self, now: &str, base: Option<&str>) -> Vec<(String, u32)> {
-        let lines: Vec<&str> = now.lines().collect();
-        let found = self.first.iter().find_map(|s| s.names(&lines)).unwrap_or_default();
-        let then: Vec<&str> = base.map(|b| b.lines().collect()).unwrap_or_default();
-        let had = self.first.iter().filter_map(|s| s.names(&then)).flatten().map(|(n, _)| n);
-        let mut seen: std::collections::BTreeSet<String> = had.collect();
-        found.into_iter().filter(|(n, _)| seen.insert(n.clone())).collect()
+    pub fn names(&self, now: &str, base: Option<&str>) -> Vec<Traced> {
+        // a line of a source's pattern ends where the file's does, `\r\n` too
+        let lines = |text: &str| Traced::of(&text.lines().collect::<Vec<_>>().join("\n"));
+        let now = lines(now);
+        let found = self.0.iter().find_map(|source| Names::read(source, &now)).unwrap_or_default();
+        let then = lines(base.unwrap_or_default());
+        let had = self.0.iter().filter_map(|source| Names::read(source, &then)).flatten();
+        let mut seen: BTreeSet<String> = had.map(|n| n.text).collect();
+        found.into_iter().filter(|n| seen.insert(n.text.clone())).collect()
     }
 }

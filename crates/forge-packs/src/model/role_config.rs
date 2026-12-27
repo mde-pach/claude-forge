@@ -6,15 +6,15 @@ use std::collections::BTreeMap;
 
 use forge_core::glob::{Dialect, Glob, GlobTemplate, Polarity};
 use forge_core::keypath::KeyPath;
-use forge_core::pattern::Replacement;
 use forge_core::template::Template;
 use schemars::JsonSchema;
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
-use crate::fields::{OneOrMany, True, marker, part, refused_at, some_one_or_many};
+use crate::fields::{OneOrMany, True, marker, part, some_one_or_many};
 use crate::model::holes::names;
-use crate::model::values::{DataFormat, Pattern};
+use crate::model::steps::Step;
+use crate::model::values::DataFormat;
 use forge_core::holes;
 
 holes! {
@@ -285,44 +285,6 @@ pub struct RoleValue {
     pub invalid: Invalid,
     /// The note an invalid item gives.
     pub note: Option<Template<NoteHole>>,
-}
-
-/// One step an item goes through.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase", deny_unknown_fields)]
-pub enum Step {
-    /// Each match's first group (else the whole match) is an item; an item with no match is dropped.
-    Capture(Pattern),
-    /// Every match is replaced (`[pattern, text]`, where `$1` names a group).
-    #[serde(deserialize_with = "replacement")]
-    #[schemars(with = "(Pattern, String)")]
-    Replace(Replacement),
-    /// An item that does not match is invalid.
-    Keep(Pattern),
-}
-
-fn replacement<'de, D: Deserializer<'de>>(d: D) -> Result<Replacement, D::Error> {
-    let (pattern, with) = <(Pattern, String)>::deserialize(d)?;
-    Replacement::new(pattern, with).map_err(|e| serde::de::Error::custom(refused_at("/1", e)))
-}
-
-impl Step {
-    /// `item` through `steps`, in order: the items it gives, `None` for each that became invalid.
-    pub fn run(steps: &[Step], item: String) -> Vec<Option<String>> {
-        let mut items = vec![Some(item)];
-        for step in steps {
-            items = items.into_iter().flat_map(|x| x.map_or_else(|| vec![None], |x| step.apply(x))).collect();
-        }
-        items
-    }
-
-    fn apply(&self, item: String) -> Vec<Option<String>> {
-        match self {
-            Step::Capture(re) => re.firsts_or_wholes(&item).map(|m| Some(m.to_owned())).collect(),
-            Step::Replace(replacement) => vec![Some(replacement.all(&item))],
-            Step::Keep(re) => vec![re.is_match(&item).then_some(item)],
-        }
-    }
 }
 
 /// What a path read is relative to.

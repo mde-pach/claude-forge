@@ -2,16 +2,18 @@
 //! placeholders of its place.
 
 use forge_core::glob::{Polarity, has_wildcard};
+use forge_core::pattern::{Pattern, Replacement};
 use forge_core::template::{Hole, Template};
 
 use super::compile::Compile;
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, globs};
 use crate::model::files::{
-    Attribute, Companion, CompanionPath, FilesCheck, FilesForm, Forbade, Forbidden, Group, GroupFiles, Immutable, Need,
-    OwnPath, Pair, PairSays, Related, RelatedAsks, RelatedFiles, Report, Said, Says, Selection,
+    Attribute, Companion, CompanionPath, FilesCheck, FilesForm, Forbade, Forbidden, Group, GroupFiles, Immutable,
+    Names, Need, OwnPath, Pair, PairSays, Related, RelatedAsks, RelatedFiles, Report, Said, Says, Selection,
 };
 use crate::model::items::Phase;
+use crate::model::steps::{End, Part, Step};
 use crate::model::values::FilePatterns;
 use crate::wire::files as wf;
 
@@ -241,6 +243,7 @@ impl Compile<'_, '_> {
     fn related(&mut self, w: &wf::Related, says: &str, p: &str) -> Option<Related> {
         let at = ptr(p, "related");
         let files = self.patterns(w.files.as_ref(), ptr(&at, "files"));
+        let names = self.names(&w.names, &ptr(&ptr(&at, "names"), "first"));
         let related = self.related_files(&w.related, &ptr(&at, "related"));
         let pointer = ptr(p, "says");
         let asks = match &w.mention {
@@ -253,11 +256,43 @@ impl Compile<'_, '_> {
         };
         Some(Related {
             files: files?,
-            names: w.names.clone(),
+            names: names?,
             related: related?,
             package: w.package.clone().unwrap_or_default(),
             asks,
         })
+    }
+
+    /// The steps of each source of names. A pattern reads line by line; without one, each block says its name on its
+    /// first line, by the first group of its `from`.
+    fn names(&mut self, w: &wf::Names, p: &str) -> Option<Names> {
+        let source = |(i, w): (usize, &wf::NameSource)| {
+            let mut steps: Vec<Step> = w.within.iter().cloned().map(Step::Part).collect();
+            let at = ptr(p, i);
+            match (&w.within, &w.pattern) {
+                (_, Some(pattern)) if pattern.group_count() > 0 => {
+                    steps.push(Step::Part(Part { from: self.pattern("", &at)?, end: End::Line }));
+                    steps.push(Step::Capture(pattern.clone()));
+                }
+                (Some(Part { from, .. }), None) if from.group_count() > 0 => {
+                    if let Some(has) = &w.has {
+                        steps.push(Step::Keep(self.pattern(&format!("(?m){has}"), &at)?));
+                    }
+                    let after_first = self.pattern(r"(?s)\n.*", &at)?;
+                    steps.push(Step::Replace(Replacement::new(after_first, String::new()).ok()?));
+                    steps.push(Step::Capture(self.pattern(&format!(r"\A.*?(?:{from})"), &at)?));
+                }
+                // no group: it names nothing
+                _ => steps.push(Step::Capture(self.pattern(r"[^\s\S]", &at)?)),
+            }
+            Some(steps)
+        };
+        w.first.iter().enumerate().map(source).collect::<Vec<_>>().into_iter().collect::<Option<_>>().map(Names)
+    }
+
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
+    fn pattern(&mut self, text: &str, pointer: &str) -> Option<Pattern> {
+        Pattern::new(text).map_err(|e| self.refused::<()>(pointer, e)).ok()
     }
 
     fn related_files(&mut self, w: &wf::RelatedFiles, p: &str) -> Option<RelatedFiles> {
