@@ -207,7 +207,9 @@ fn s08_23_b_a_changed_config_file_has_every_file_of_the_rule_read() {
 fn s08_23_c_a_changed_config_file_says_nothing_where_the_rule_has_no_file() {
     let p = Project::new();
     let pyproject = |more: &str| {
-        format!("[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"sqlfluff\"{more}]\n\n[tool.sqlfluff.core]\ndialect = \"postgres\"\n")
+        format!(
+            "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"sqlfluff\"{more}]\n\n[tool.sqlfluff.core]\ndialect = \"postgres\"\n"
+        )
     };
     p.file("pyproject.toml", &pyproject("")).commit("init");
     p.file("pyproject.toml", &pyproject(", \"six\"")).stage(&["pyproject.toml"]);
