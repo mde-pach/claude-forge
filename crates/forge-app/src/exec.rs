@@ -74,7 +74,7 @@ fn make(ctx: &Context<'_>, project: &Project<'_>, tool: &str, rel: &str) -> Opti
             let dir = units.get(units.of_path(rel)).dir().to_owned();
             let unit = c.units.at(&dir);
             let resolved = c.tools.resolve(unit, &id).ok()?;
-            let spec = c.tools.specs().get(&resolved.tool)?;
+            let spec = c.tools.catalog().tool(&resolved.tool)?;
             let launch = Launch::of(spec, &resolved, unit);
             Some((dirs, dir, launch))
         })

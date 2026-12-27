@@ -46,7 +46,7 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
 /// The codes a fix run fixed, as its operation's `fixed` reads them (06.81); `safe fixes` when it says none.
 fn fixed_codes(exec: &Exec<'_>, apply: &Action, output: &str) -> String {
     let op = match apply {
-        Action::Tool { tool, op, .. } => exec.tools.spec(tool).and_then(|s| s.operations.get(op)),
+        Action::Tool { tool, op, .. } => exec.tools.catalog().tool(tool).and_then(|s| s.operations.get(op)),
         _ => None,
     };
     let codes: Vec<String> = op.map(|op| op.fixed(output)).unwrap_or_default().into_iter().collect();

@@ -20,6 +20,7 @@ use crate::model::data::TestBlockId;
 use crate::model::ecosystem::{Create, DepSource, Manager, most_specific};
 use crate::model::guard::Judges;
 use crate::model::items::Offer;
+use crate::model::support::Tool;
 use crate::model::tool_serve::McpTools;
 use crate::model::values::Globs;
 
@@ -335,9 +336,7 @@ impl Catalog {
 
     /// The MCP servers the tool files describe, in tool order.
     pub fn known_servers(&self) -> Vec<KnownServer> {
-        let of = |(id, tool): (&ToolId, &crate::model::support::Tool)| {
-            Some(KnownServer { tool: id.clone(), tools: tool.mcp.as_ref()?.tools.clone() })
-        };
-        self.tools.iter().filter_map(of).collect()
+        let of = |t: &Tool| Some(KnownServer { tool: t.id.clone(), tools: t.mcp.as_ref()?.tools.clone() });
+        self.tools().filter_map(of).collect()
     }
 }

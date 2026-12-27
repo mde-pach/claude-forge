@@ -1,6 +1,6 @@
 //! Building a level's desired state from its plan, its decisions and this machine's facts (spec 10 "Desired
-//! state"). What needs another layer's knowledge comes in as values or ports ([`Inputs`]): the tool specs
-//! (forge-tools), the servers' rendered entries (forge-services), the capability triggers' events, this machine's
+//! state"). What needs another layer's knowledge comes in as values or ports ([`Inputs`]): the releases
+//! tools resolve to (forge-tools), the servers' rendered entries (forge-services), the capability triggers' events, this machine's
 //! sandbox values, the person's enabled plugins and the git hooks directory.
 
 pub mod commit;
@@ -21,7 +21,6 @@ use forge_packs::model::guard;
 use forge_packs::model::items::{Level, Os, SandboxValue};
 use forge_packs::model::norms_file;
 use forge_packs::model::permission::Decision;
-use forge_tools::ToolSpecs;
 use forge_tools::config::RenderError;
 use serde_json::Value;
 
@@ -76,8 +75,6 @@ pub trait SandboxValues {
 
 /// What a desired state is built from besides the plan.
 pub struct Inputs<'a> {
-    /// The tool specs (forge-tools).
-    pub tools: &'a ToolSpecs,
     /// The release each tool resolves to here (06.54: codes are written under its names).
     pub versions: &'a BTreeMap<ToolId, forge_core::version::Version>,
     /// `--settings-local`.
@@ -159,7 +156,7 @@ impl Built {
 pub fn build(plan: &Plan<'_, '_>, actual: &Actual, inputs: &Inputs<'_>) -> Result<Built, DesiredError> {
     let bases = actual.bases();
     let mut b = Builder { plan, bases, inputs, built: Built::empty(plan.level()) };
-    b.built.desired.meta = Some(meta::meta(plan, inputs.tools));
+    b.built.desired.meta = Some(meta::meta(plan));
     b.reviewer()?;
     b.permissions();
     b.policies();
@@ -170,8 +167,7 @@ pub fn build(plan: &Plan<'_, '_>, actual: &Actual, inputs: &Inputs<'_>) -> Resul
         }
         b.capabilities();
         b.servers()?;
-        let specs = inputs.tools.iter().map(AsRef::as_ref);
-        tools::artifacts(plan, &|_| true, (specs, inputs.versions), actual, &mut b.built)?;
+        tools::artifacts(plan, &|_| true, inputs.versions, actual, &mut b.built)?;
         commit::artifact(plan.facts().catalog(), actual, &inputs.hooks_dir, &mut b.built.desired);
     }
     Ok(b.built)
@@ -180,15 +176,9 @@ pub fn build(plan: &Plan<'_, '_>, actual: &Actual, inputs: &Inputs<'_>) -> Resul
 /// The tool configs of `plan`'s rule `rule` alone (06.59–06.64): Forge's layer of each tool and the include that
 /// makes the project's config read it, as [`build`] makes them. `forge pack test` commits them with a case's head
 /// (04.84).
-pub fn tool_configs(
-    plan: &Plan<'_, '_>,
-    rule: &RuleId,
-    specs: &ToolSpecs,
-    actual: &Actual,
-) -> Result<Desired, DesiredError> {
+pub fn tool_configs(plan: &Plan<'_, '_>, rule: &RuleId, actual: &Actual) -> Result<Desired, DesiredError> {
     let mut built = Built::empty(plan.level());
-    let specs = specs.iter().map(AsRef::as_ref);
-    tools::artifacts(plan, &|id| id == rule, (specs, &BTreeMap::new()), actual, &mut built)?;
+    tools::artifacts(plan, &|id| id == rule, &BTreeMap::new(), actual, &mut built)?;
     Ok(built.desired)
 }
 

@@ -106,7 +106,7 @@ impl Eval<'_> {
             return Vec::new();
         }
         let codes = || match &self.settings.places {
-            Places::Tool(tool) => Some((tool, self.tree.exec.tools.spec(tool)?.selects_codes()?)),
+            Places::Tool(tool) => Some((tool, self.tree.exec.tools.catalog().tool(tool)?.selects_codes()?)),
             _ => None,
         };
         match never {

@@ -34,7 +34,7 @@ use crate::functions::Engine;
 use crate::host::{Held, PackCode};
 use crate::outcome::{Candidate, Origin, Part, Ran, RuleRun, Skip};
 use crate::policy::{RunPolicy, Step, Trigger};
-use crate::tools::Tools;
+use crate::tools::ToolBench;
 
 /// What every job of a run shares: read-only, so jobs run concurrently.
 #[derive(Clone)]
@@ -48,7 +48,7 @@ pub(crate) struct Exec<'a> {
     pub(crate) coverage: &'a Coverage,
     pub(crate) policy: &'a RunPolicy,
     pub(crate) trigger: Trigger,
-    pub(crate) tools: &'a dyn Tools,
+    pub(crate) tools: &'a ToolBench<'a>,
     pub(crate) world: &'a World,
     /// The pack host: what calls an action's code, the engine functions included.
     pub(crate) host: &'a dyn PackCode,

@@ -273,7 +273,8 @@ fn runs_as(exec: &Exec<'_>, job: &Job<'_>) -> Option<String> {
     let tool_there = |tool: &forge_core::ids::ToolId| {
         // what the resolution says beside the tool (06.20) changes nothing it runs
         let resolved = forge_tools::ResolvedTool { notes: Vec::new(), ..exec.tools.resolve(&job.unit.dir, tool).ok()? };
-        let config = exec.tools.spec(tool).and_then(|s| forge_tools::config::location(s, exec.repo, &job.unit.dir));
+        let config =
+            exec.tools.catalog().tool(tool).and_then(|s| forge_tools::config::location(s, exec.repo, &job.unit.dir));
         Some(format!("{}\0{config:?}", serde_json::to_string(&resolved).ok()?))
     };
     match &check.whole {

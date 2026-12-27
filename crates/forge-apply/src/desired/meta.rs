@@ -7,14 +7,13 @@ use forge_core::ids::{RoleName, THIS_RELEASE};
 use forge_model::{Audience as Binds, Plan, ProjectFacts};
 use forge_packs::model::items::ScopeFiles;
 use forge_packs::model::values::Polarity;
-use forge_tools::ToolSpecs;
 
 use super::CLAUDE_CODE_MIN;
 use crate::artifact::Meta;
 
 /// The record's version keys and tables (spec 10 "The record"): only what binds everyone, so the shared record is
 /// the same on every machine (10.53).
-pub(super) fn meta(plan: &Plan<'_, '_>, tools: &ToolSpecs) -> Meta {
+pub(super) fn meta(plan: &Plan<'_, '_>) -> Meta {
     let facts = plan.facts();
     let shared: Vec<_> = plan.rules().filter(|r| r.is_active() && r.binding.binds_project()).collect();
     let mut rules: BTreeMap<String, String> =
@@ -41,7 +40,7 @@ pub(super) fn meta(plan: &Plan<'_, '_>, tools: &ToolSpecs) -> Meta {
     let tools: BTreeMap<String, String> = plan
         .tools_run(|binds| binds == Binds::Everyone)
         .iter()
-        .filter_map(|t| tools.get(t))
+        .filter_map(|t| facts.catalog().tool(t))
         .filter_map(|s| s.pin.as_ref().map(|p| (s.id.to_string(), p.version.to_string())))
         .collect();
     let mut fp = String::new();

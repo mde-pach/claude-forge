@@ -15,7 +15,7 @@ impl Provisioner<'_> {
     /// other entry of `<cache>/path/` (06.100).
     pub fn link_path_dirs(&self) -> Result<(), Box<(ToolId, ProvisionError)>> {
         let mut keep: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        for pin in self.world.specs.iter().filter_map(|s| s.pin.as_ref()).filter(|p| !p.linked.is_empty()) {
+        for pin in self.world.catalog.tools().filter_map(|s| s.pin.as_ref()).filter(|p| !p.linked.is_empty()) {
             if let InstallState::Installed { exe, .. } = self.state(pin) {
                 self.link_path_dir(pin, &exe)?;
                 keep.insert(pin.tool.to_string(), pin.linked.clone());
@@ -45,7 +45,7 @@ impl Provisioner<'_> {
     pub fn path_dirs<'a>(&self, exposed: impl IntoIterator<Item = &'a ToolId>) -> Vec<PathBuf> {
         let ids: BTreeSet<&ToolId> = exposed.into_iter().collect();
         ids.into_iter()
-            .filter(|id| self.world.specs.get(id).is_some_and(|s| s.is_pinned()))
+            .filter(|id| self.world.catalog.tool(id).is_some_and(|s| s.is_pinned()))
             .map(|id| self.world.home.path_dir(id))
             .filter(|d| d.is_dir())
             .collect()

@@ -22,7 +22,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
-use forge_check::{CheckCall, Function, Held, PackCode, Scratch, Tools};
+use forge_check::{CheckCall, Function, Held, PackCode, Scratch, ToolBench};
 use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind};
 use forge_core::version::DepVersion;
@@ -85,7 +85,7 @@ pub struct SetupGround<'a, 'f, 'c> {
     /// This machine: what the conditions left to the run are judged on (03.10).
     pub machine: &'a dyn Machine,
     /// The level's tools.
-    pub tools: &'a dyn Tools,
+    pub tools: &'a ToolBench<'a>,
     /// The level's base, absolute, and its repository's id (`None` at user level): its state holds the call's directory.
     pub repository: (&'a Path, Option<&'a RepoId>),
 }
@@ -93,7 +93,7 @@ pub struct SetupGround<'a, 'f, 'c> {
 /// What a code's unit request is built from, whatever its kind.
 struct UnitCall<'a> {
     catalog: &'a Catalog,
-    tools: &'a dyn Tools,
+    tools: &'a ToolBench<'a>,
     root: &'a Path,
     held: &'a Held,
     /// The settings of the code's own pack (07.35).
@@ -185,11 +185,11 @@ impl<'w> PackHost<'w> {
     #[expect(clippy::disallowed_methods, reason = "the one place pack code is given tools")]
     fn with_tools<R>(
         &self,
-        (tools, env): (&dyn Tools, &[(String, OsString)]),
+        (tools, env): (&ToolBench<'_>, &[(String, OsString)]),
         (request, resolved): (&UnitRequest, Vec<forge_tools::ResolvedTool>),
         call: impl FnOnce(&Ports<'_>) -> R,
     ) -> R {
-        self.with_ports(&PackTools::new(request, tools.specs(), tools.runner().in_tree(env), resolved), call)
+        self.with_ports(&PackTools::new(request, tools.catalog(), tools.runner().in_tree(env), resolved), call)
     }
 
     #[expect(clippy::disallowed_methods, reason = "the one place pack code is given ports")]
@@ -284,7 +284,7 @@ impl UnitCall<'_> {
         let places = |t: &&ToolId| {
             (
                 t.as_str().to_owned(),
-                self.tools.spec(t).map(forge_tools::config::places).unwrap_or_default(),
+                self.tools.catalog().tool(t).map(|t| forge_tools::config::places(t)).unwrap_or_default(),
             )
         };
         let role = |r: &&str| held.roles.get(*r).map(|files| ((*r).to_owned(), files.clone()));

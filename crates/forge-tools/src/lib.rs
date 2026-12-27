@@ -1,7 +1,6 @@
 //! Layer 4 of Forge: every external program runs through it.
 //!
-//! - [`spec`]: the Catalog's tools by id ([`spec::ToolSpecs`]); their sections are typed in forge-packs `model`.
-//! - [`resolve`]: the one [`resolve::ToolTable`] of a Project: specs, search path, version cache, provisioning, and
+//! - [`resolve`]: the one [`resolve::ToolTable`] of a Project: the catalog, search path, version cache, provisioning, and
 //!   each tool resolved once per process and unit (project, pinned cache, path; substitutes), with typed
 //!   [`resolve::Unavailable`] reasons.
 //! - [`provision`]: Forge's pins, checksum-verified downloads and installer packages under a lock, under the
@@ -37,12 +36,10 @@ pub mod runner;
 pub mod sdk;
 pub mod serve;
 pub mod served;
-pub mod spec;
 pub mod unit;
 mod values;
 pub mod versions;
 
 pub use ops::{BoundOp, OpCall, OpInputs, OpOutcome, Refusal, bind};
 pub use resolve::{Provenance, Resolution, Resolutions, ResolvedTool, TableParts, ToolTable, Unavailable};
-pub use spec::ToolSpecs;
 pub use unit::UnitView;

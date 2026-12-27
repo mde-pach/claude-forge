@@ -30,7 +30,7 @@ Beside the pipeline:
 
 ```
 World (ports, built once in forge-cli): Env · Home · Proc · Git · Http · Clock
-Tools:   ToolSpecs + PATH + version cache + provisioning (downloads: the trigger's run policy) ─► ToolTable, one per
+Tools:   Catalog + PATH + version cache + provisioning (downloads: the trigger's run policy) ─► ToolTable, one per
          Project ─► each (tool, unit) resolved once: a tool with its provenance, or unavailable
 Servers: Project.runtime() ─► the one Starter (fingerprint, supervision record, backoff, one deadline) ─► a server
          handed its configuration (the type service's units in `load`, an MCP server's at its start); none reads the
@@ -61,7 +61,7 @@ holds every allowed edge (each crate's allowed dependents) and `cargo deny check
 | 2 | `forge-guard` | Bash parsing with the command models, what a call does to the files it names (`Act`), policy deciders, behaviour counting. | Pure. |
 | 3 | `forge-sdk` | The contract pack code is written against: typed requests and responses, context, data access; the registry of compiled code and what is wrong with it. | The only API pack code uses. |
 | 3 | `forge-ecosystems`, `forge-extensions` | Pack code. `forge-ecosystems`: the manifests and locks a pack's words cannot read, name and version rules, installed modules, environment probes, base-tree preparation, the type servers' code, the machine values sandbox policies name. `forge-extensions`: the `check` and `setup-action` extensions. | Depend on `forge-sdk` and `forge-core` only. |
-| 4 | `forge-tools` | The ToolTable (specs, search path, version cache, provisioning, one resolution per tool and unit), invocation and an operation's outcome, readers, config dialects and layers; the served port (`served::Servers`: what a run asks of a running server). | Every external tool runs through it. |
+| 4 | `forge-tools` | The ToolTable (the catalog, search path, version cache, provisioning, one resolution per tool and unit), invocation and an operation's outcome, readers, config dialects and layers; the served port (`served::Servers`: what a run asks of a running server). | Every external tool runs through it. |
 | 4 | `forge-services` | Supervised servers: the type service (and the LSP clients it relays), MCP servers; the one Starter; `Running`, the served port's implementation. Depends on `forge-tools`. | One lifecycle for every server; a server runs with the configuration its starter hands it. |
 | 4 | `forge-check` | The Run: triggers, the run policy, the repository at a turn's start (`turn`: the one model of it, which the session stores as it is, and the working tree's state), the change against a base, executors, rule runs, attribution, dispositions; a catalogue's entries (`catalogue`: the entry reader on the linked ast-grep, reach and order). Depends on `forge-tools`, never on `forge-services`. | Reaches a server only through the served port it is handed. |
 | 4 | `forge-capabilities` | Triggers, gates, the capability selector as the machine configures it. | No vendor client or model pin in code. |
@@ -98,8 +98,8 @@ holds every allowed edge (each crate's allowed dependents) and `cargo deny check
    `forge-tests`; a crate's own `tests/` holds only what the binary cannot show (load refusals, races in one process)
    or what a table shows best (a pure function over the cases the spec lists). ADR 0007.
 9. A Project's stages are assembled in `forge-project` alone: `Catalog::load`, `ProjectConfig::parse`,
-   `PersonalConfig::parse`, `Decisions::new`/`none`, `ProjectFacts::gather`/`user_level`, `Plan::build`,
-   `ToolSpecs::from_catalog` and `ToolTable::new` are called there once each (clippy `disallowed_methods`, `clippy.toml`), and every command, hook and pack tool opens a
+   `PersonalConfig::parse`, `Decisions::new`/`none`, `ProjectFacts::gather`/`user_level`, `Plan::build` and
+   `ToolTable::new` are called there once each (clippy `disallowed_methods`, `clippy.toml`), and every command, hook and pack tool opens a
    `Project` (`deny.toml`: forge-app depends on neither forge-packs nor forge-model). Servers likewise: the type service's
    place (`Place::of`: its socket path, log and supervision record), the one `Starter`, `Running` (the served port)
    and running the type service or an MCP server are reached only through the Project's `Runtime`; the MCP launch

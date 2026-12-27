@@ -29,9 +29,9 @@ use forge_packs::model::support::Tool;
 use forge_packs::model::tool_release::Span;
 use forge_packs::model::tool_version::VersionFrom;
 
-use crate::spec::ToolSpecs;
 use crate::unit::{EnvironmentRecord, UnitView, environments_of};
 use crate::versions::{Identity, VersionCache};
+use forge_packs::Catalog;
 
 /// Where a resolved executable came from; recorded with it, never worked out again from its path.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, strum::Display)]
@@ -248,13 +248,13 @@ impl Search {
     }
 }
 
-/// The tool table of a Project (06.11): the tool specs, the search path, the version cache, provisioning under the
+/// The tool table of a Project (06.11): the catalog, the search path, the version cache, provisioning under the
 /// invocation's downloads (06.96) and the resolution of each (tool, unit), made at most once while the process runs.
 /// The one place that answers "which executable, which version" (ARCHITECTURE invariant 2), built by forge-project
 /// alone (invariant 9) and handed to every user of a tool: a run, apply's analysis and setups, audits, servers, the
 /// hook, pack code.
 pub struct ToolTable<'w> {
-    specs: ToolSpecs,
+    catalog: &'w Catalog,
     provisioner: Provisioner<'w>,
     proc: &'w Proc,
     /// The `PATH` Forge read at startup, without Forge's launcher directories (06.23, 06.102).
@@ -289,8 +289,8 @@ pub struct TableParts<'w> {
     pub http: &'w Http,
     /// Processes.
     pub proc: &'w Proc,
-    /// The catalog's tools.
-    pub specs: ToolSpecs,
+    /// The catalog, whose tools it resolves.
+    pub catalog: &'w Catalog,
     /// The level's base (the repository root, Claude Code's directory at user level); `None` outside a repository.
     pub base: Option<PathBuf>,
     /// The repository whose failure memory it keeps (06.94); `None` outside a repository and at user level.
@@ -315,12 +315,12 @@ impl<'w> ToolTable<'w> {
             http: parts.http,
             proc: parts.proc,
             search: SearchPath::new(Vec::new(), inherited.clone()),
-            specs: parts.specs.clone(),
+            catalog: parts.catalog,
             platform: Platform::current(),
             downloads: parts.downloads,
         });
         ToolTable {
-            specs: parts.specs,
+            catalog: parts.catalog,
             provisioner,
             proc: parts.proc,
             inherited,
@@ -334,15 +334,15 @@ impl<'w> ToolTable<'w> {
         }
     }
 
-    /// The tools it knows.
-    pub fn specs(&self) -> &ToolSpecs {
-        &self.specs
+    /// The catalog whose tools it resolves.
+    pub fn catalog(&self) -> &'w Catalog {
+        self.catalog
     }
 
     /// The search path (06.23): Forge's path directories of its pinned tools, then the inherited `PATH`.
     fn search_path(&self) -> &SearchPath {
         self.search.get_or_init(|| {
-            let exposed = self.provisioner.path_dirs(self.specs.iter().map(|s| &s.id));
+            let exposed = self.provisioner.path_dirs(self.catalog.tools().map(|s| &s.id));
             SearchPath::new(exposed, self.inherited.clone())
         })
     }
@@ -389,7 +389,7 @@ impl<'w> ToolTable<'w> {
     /// Resolves `tool` in `unit`: substitutes first (06.26), then the tool's sources in order. Asked by
     /// [`ToolTable::resolve`] at most once per (tool, unit).
     fn resolve_now(&self, unit: &dyn UnitView, tool: &ToolId) -> Resolution {
-        let Some(spec) = self.specs.get(tool) else {
+        let Some(spec) = self.catalog.tool(tool) else {
             return Err(Unavailable::NoTool { tool: tool.clone() });
         };
         let substitute = spec.substitutes.iter().find(|s| unit.holds(&s.when));
@@ -397,7 +397,7 @@ impl<'w> ToolTable<'w> {
     }
 
     fn resolve_one(&self, unit: &dyn UnitView, requested: &ToolId, id: &ToolId) -> Resolution {
-        let spec = self.specs.get(id).ok_or_else(|| Unavailable::NoTool { tool: id.clone() })?;
+        let spec = self.catalog.tool(id).ok_or_else(|| Unavailable::NoTool { tool: id.clone() })?;
         let mut declared_missing = None;
         let mut found = self.search(unit, spec, &mut declared_missing).found(&spec.label)?;
         let resolved = |found: Found, version: Option<Version>| {
@@ -491,7 +491,7 @@ impl<'w> ToolTable<'w> {
         let Ok(program) = ToolId::parse(&argv[0]) else {
             return Some(argv);
         };
-        let Some(launcher) = self.specs.get(&program).filter(|l| l.id != spec.id) else {
+        let Some(launcher) = self.catalog.tool(&program).filter(|l| l.id != spec.id) else {
             return Some(argv);
         };
         let words = match self.resolve(unit, &program) {
@@ -726,7 +726,7 @@ impl<'t> Resolutions<'t> {
     /// The note of the version problem of each resolved tool an active rule calls (06.42), for `forge apply` and
     /// `forge status`: `<tool> <version> is newer than the releases Forge's tool file was proven on …`.
     pub fn version_lines(&self) -> Vec<String> {
-        let specs = self.table.specs();
+        let catalog = self.table.catalog();
         let mut out = Vec::new();
         for (_, _, r) in self.iter() {
             match r {
@@ -734,7 +734,7 @@ impl<'t> Resolutions<'t> {
                     out.push(format!("{tool}: its version could not be read"))
                 }
                 Ok(t) => {
-                    let Some(spec) = specs.get(&t.tool) else {
+                    let Some(spec) = catalog.tool(&t.tool) else {
                         continue;
                     };
                     if let (Some(tested), Some(version)) = (spec.tested(), &t.version)

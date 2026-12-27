@@ -108,7 +108,6 @@ pub(crate) fn prepare(
     let triggers = Triggers::embedded().map_err(|e| AppError::Other(e.to_string()))?.entries();
     let home = world.env.home_dir();
     let inputs = Inputs {
-        tools: level.tools.specs(),
         versions,
         settings: opened.target.settings(),
         servers: &level.desired_servers(servers),
@@ -192,7 +191,7 @@ impl SetupRunner for Checker<'_, '_> {
     }
 
     fn tool_package(&self, ecosystem: &EcosystemId, tool: &ToolId) -> Option<DevPackage> {
-        let spec = self.tools.specs().get(tool)?;
+        let spec = self.tools.catalog().tool(tool)?;
         let name = spec.package.as_ref().filter(|p| p.ecosystem == *ecosystem)?.name.clone();
         let version = spec.oldest().map(|v| format!(">={v}")).unwrap_or_default();
         Some(DevPackage { name, version })

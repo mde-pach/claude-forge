@@ -39,7 +39,7 @@ std::process::exit(result.exit_code());
   - the hints of the rules with a shown finding (04.18), for the caller to show once after their findings;
   - the step timings.
 - Ports:
-  - `Tools`: tool binding and resolution, with `ToolBench` built over the Project's tool table (each tool resolved once per unit and process, never stored).
+  - `ToolBench`: tool binding and resolution over the Project's tool table (each tool resolved once per unit and process, never stored).
   - `UnitViews`.
   - `PackCode` (forge-project's pack host): calls a pack extension and a `prepare`. `Engine`
     holds the engine functions (`lock-sync`, `lock-updated`, `test-edits`, in `functions/`: one table of name,

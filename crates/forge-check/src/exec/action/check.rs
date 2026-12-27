@@ -70,7 +70,7 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
 /// Which files `action`, an operation, reads, none of them in the change (06.71).
 fn nothing_to_read(exec: &Exec<'_>, action: &Action) -> String {
     let Action::Tool { tool, op, .. } = action else { return "the change holds no file it reads".to_owned() };
-    let decl = exec.tools.spec(tool).and_then(|t| t.operations.get(op));
+    let decl = exec.tools.catalog().tool(tool).and_then(|t| t.operations.get(op));
     let reads: Vec<&str> = decl.iter().flat_map(|op| &op.reads).map(Glob::as_str).collect();
     let what = if reads.is_empty() { "the rule's files".to_owned() } else { reads.join(", ") };
     format!("{tool}/{op} reads {what}, and the change holds none")

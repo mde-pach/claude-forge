@@ -10,10 +10,10 @@ use std::path::{Path, PathBuf};
 use forge_core::ids::ToolId;
 use forge_core::json_template::{Given, JsonTemplate};
 use forge_core::output::{Note, NoteKind};
+use forge_packs::Catalog;
 use forge_packs::model::support::Tool;
 use forge_packs::model::tool_pin::PackageHole;
 use forge_packs::model::tool_serve::{CommandHole, Mcp, PerLanguage};
-use forge_tools::ToolSpecs;
 use forge_tools::provision::PinSource;
 use forge_tools::serve::Places;
 use serde_json::{Value, json};
@@ -90,7 +90,7 @@ pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
         for (id, language) in mcp.languages.iter().filter(|(id, _)| holding.contains(*id)) {
             let Some(server) = &language.server else { continue };
             // the project's own file of a server's tool has none (06.4)
-            let serves = places.table.specs().get(server).and_then(|t| t.language_server.as_ref());
+            let serves = places.table.catalog().tool(server).and_then(|t| t.language_server.as_ref());
             let started = match serves {
                 Some(serves) => places.server(server, serves).map(|_| ()).map_err(|why| why.to_string()),
                 None => Err(format!("the project's {server} has no language server")),
@@ -124,11 +124,11 @@ pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
 /// A server's `.mcp.json` entry (10.32): Forge's `serve mcp <server>` where Forge is installed, else its pinned package
 /// run as its ecosystem's installer runs one (`run_once`), with the same `args`: Claude Code starts both in the
 /// repository. Each word is quoted for `sh`. The one place the MCP launch command is written.
-pub fn entry(tool: &ToolId, mcp: &Mcp, specs: &ToolSpecs) -> Value {
+pub fn entry(tool: &ToolId, mcp: &Mcp, catalog: &Catalog) -> Value {
     // it pins a package whose installer has `run_once` (checked at load)
-    let once = specs.get(tool).and_then(|s| s.pin.as_ref()).and_then(|pin| {
+    let once = catalog.tool(tool).and_then(|s| s.pin.as_ref()).and_then(|pin| {
         let PinSource::Package(package) = &pin.source else { return None };
-        let installer = specs.installer(&package.ecosystem)?.pin.as_ref()?.installer.as_ref()?;
+        let installer = catalog.installer(&package.ecosystem)?.pin.as_ref()?.installer.as_ref()?;
         let word = |h: &PackageHole| h.value(&package.name, &pin.version, &pin.program).into();
         Some(installer.run_once.as_ref()?.iter().map(|w| w.fill(word)).collect::<Vec<String>>())
     });

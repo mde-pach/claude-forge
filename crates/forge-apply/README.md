@@ -23,7 +23,7 @@ Record (forge.lock …) ───┘
 
   The servers (`Server`), the hook entries and the reviewer's definition come in already made by the caller.
 - `Record::read(bases)` reads the record from the shared `forge.lock` (the user-level one at `~/.claude/forge-user.lock`) and the machine record `<state>/<repo-id>/record.toml`. It refuses unknown keys, bad paths and entries that are not allowed.
-- `diff(desired, actual, record, format) -> ChangeSet` gives typed `Change`s, each with its `Ownership`, `Audience` and `Consent` and the exact before and after text. It also reports `Drift` per key and `Notice`s. A stuck change needs `Force::Yes`. Shared JSON and include lines are written as `format` (forge-tools' `Format`) leaves them (10.13); `desired::formatters(plan, specs)` lists the active formatters, which the caller resolves into forge-tools' `Formatters`.
+- `diff(desired, actual, record, format) -> ChangeSet` gives typed `Change`s, each with its `Ownership`, `Audience` and `Consent` and the exact before and after text. It also reports `Drift` per key and `Notice`s. A stuck change needs `Force::Yes`. Shared JSON and include lines are written as `format` (forge-tools' `Format`) leaves them (10.13); `desired::formatters(plan)` lists the active formatters, which the caller resolves into forge-tools' `Formatters`.
 - `write(world, changeset, bases, force)` is the one writer:
   - It writes a journal first (`journal`), from which the next command ends or undoes a write that was stopped (10.89).
   - It checks under the journal's lock that the records and the files the diff read are as they were, else `WriteError::Stale`: nothing is written, the caller plans again (10.95). Each file is checked once more before its own change.

@@ -42,7 +42,7 @@ pub(crate) fn items(
             return Vec::new();
         }
     };
-    let bound = match bind_resolved(table.specs(), resolved, &call) {
+    let bound = match bind_resolved(table.catalog(), resolved, &call) {
         Ok(b) => b,
         Err(r) => {
             notes.push(gave_nothing(&r.to_string()));

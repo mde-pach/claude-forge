@@ -221,7 +221,7 @@ fn shown(exec: &Exec<'_>, mode: ActionMode, check: &RunCheck, change: &crate::ch
     let Action::Tool { tool, op, .. } = mode.action(check) else {
         return false;
     };
-    let Some(spec) = exec.tools.spec(tool) else {
+    let Some(spec) = exec.tools.catalog().tool(tool) else {
         return false;
     };
     let serves = spec.language_server.as_ref().filter(|_| spec.is_served(op.as_str()));

@@ -291,7 +291,7 @@ impl Finder<'_, '_> {
         }
         let tool = ToolId::parse(run.first()?).ok()?;
         let runner = self.tools.runner();
-        let inv = match self.tools.specs().get(&tool) {
+        let inv = match self.tools.catalog().tool(&tool) {
             Some(spec) => runner.invocation(spec, run),
             None => runner.plain(run),
         };

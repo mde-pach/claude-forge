@@ -2,11 +2,13 @@
 //! caller keeps it for as long as a command runs.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use serde_json::Value;
 
 use crate::ids::{
-    CapabilityId, CatalogueId, CodeName, CommandId, DataName, Decidable, PackId, RoleName, RuleId, SetupId, ToolId,
+    CapabilityId, CatalogueId, CodeName, CommandId, DataName, Decidable, EcosystemId, PackId, RoleName, RuleId,
+    SetupId, ToolId,
 };
 use crate::issues::Issues;
 use crate::model::code::{CodeEntry, CodeKind};
@@ -25,7 +27,7 @@ pub struct Catalog {
     pub(crate) catalogues: BTreeMap<CatalogueId, Catalogue>,
     pub(crate) setups: BTreeMap<SetupId, Setup>,
     pub(crate) roles: BTreeMap<RoleName, Role>,
-    pub(crate) tools: BTreeMap<ToolId, Tool>,
+    pub(crate) tools: BTreeMap<ToolId, Arc<Tool>>,
     pub(crate) commands: BTreeMap<CommandId, CommandModel>,
     pub(crate) ecosystems: EcosystemIndex,
     pub(crate) data: BTreeMap<DataName, BTreeMap<String, Value>>,
@@ -82,10 +84,6 @@ by_id! {
     role,
     /// Every role, by name.
     roles: RoleName => Role;
-    /// A tool.
-    tool,
-    /// Every tool, by id.
-    tools: ToolId => Tool;
     /// A command model.
     command,
     /// Every command model, by id.
@@ -93,13 +91,29 @@ by_id! {
 }
 
 impl Catalog {
+    /// A tool, shared with what runs it.
+    pub fn tool(&self, id: &ToolId) -> Option<&Arc<Tool>> {
+        self.tools.get(id)
+    }
+
+    /// Every tool, by id.
+    pub fn tools(&self) -> impl Iterator<Item = &Tool> {
+        self.tools.values().map(AsRef::as_ref)
+    }
+
     /// Where a setup comes from: a setup file's, or the tool file of the tool whose include setup it is (spec 05
     /// "Include setup"). Its owner is what its decisions are looked up through (07.10).
     pub fn setup_provenance(&self, id: &SetupId) -> Option<&crate::model::Provenance> {
         self.setups
             .get(id)
             .map(|s| &s.provenance)
-            .or_else(|| self.tools.values().find(|t| t.include_setup().as_ref() == Some(id)).map(|t| &t.provenance))
+            .or_else(|| self.tools().find(|t| t.include_setup().as_ref() == Some(id)).map(|t| &t.provenance))
+    }
+
+    /// The pinned tool that installs packages of `ecosystem` (`installer.ecosystem`, 06.89).
+    pub fn installer(&self, ecosystem: &EcosystemId) -> Option<&Tool> {
+        self.tools()
+            .find(|t| t.pin.as_ref().and_then(|p| p.installer.as_ref()).is_some_and(|i| i.ecosystem == *ecosystem))
     }
 
     /// The warnings of the load (02.60): they never stop a command.

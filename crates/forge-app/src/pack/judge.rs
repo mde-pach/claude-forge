@@ -57,8 +57,7 @@ fn commit(git: &GitRepo, amend: bool) -> Result<(), String> {
 /// 06.59–06.64); what it wrote, by path.
 fn tool_configs(o: &Opened<'_>, rule: &RuleId) -> Result<Files, String> {
     let plan = o.stages.plan().map_err(|e| e.to_string())?;
-    let specs = o.stages.tools().map_err(|e| e.to_string())?.specs();
-    let desired = forge_apply::desired::tool_configs(plan, rule, specs, &forge_apply::Actual::new(o.bases.clone()))
+    let desired = forge_apply::desired::tool_configs(plan, rule, &forge_apply::Actual::new(o.bases.clone()))
         .map_err(|e| e.to_string())?;
     let mut written: Files = desired
         .files

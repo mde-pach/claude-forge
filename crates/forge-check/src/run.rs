@@ -34,7 +34,7 @@ use crate::outcome::RuleRunRecord;
 use crate::policy::{RunPolicy, RunStatus, Step, Trigger, TriggerPolicy};
 use crate::scratch::Scratch;
 use crate::settle::{AdviceLedger, Settlement};
-use crate::tools::Tools;
+use crate::tools::ToolBench;
 use crate::writes::Unstaged;
 use forge_tools::served::Servers;
 
@@ -47,7 +47,7 @@ pub struct Check<'a, 'f, 'c> {
     /// Pack settings from `forge.yaml` (07.35).
     pub settings: &'a BTreeMap<PackId, Value>,
     /// The tools the actions run.
-    pub tools: &'a dyn Tools,
+    pub tools: &'a ToolBench<'a>,
     /// The repository's running servers (the tools' served port, 06.155): what a rule's `where` asks (04.27).
     pub servers: Option<&'a dyn Servers>,
     /// The pack host: what calls the packs' code.

@@ -19,8 +19,8 @@ use crate::runner::{RunFailure, ToolRunner};
 use forge_packs::model::support::{Operation, Tool, Usage};
 use forge_packs::model::tool_ops::{OpHole, Word};
 
-use crate::spec::ToolSpecs;
 use crate::unit::UnitView;
+use forge_packs::Catalog;
 
 /// A reference from an enforcement to a tool's operation, with its arguments (spec 06 "Operation call").
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -442,14 +442,14 @@ impl BoundOp {
 /// resolved version (06.34–06.36, 06.41).
 pub fn bind(table: &ToolTable<'_>, unit: &dyn UnitView, call: &OpCall) -> Result<BoundOp, Refusal> {
     let resolved = table.resolve(unit, &call.tool).map_err(Refusal::Unavailable)?;
-    bind_resolved(table.specs(), resolved, call)
+    bind_resolved(table.catalog(), resolved, call)
 }
 
 /// Binds `call` to a tool already resolved: its template on that version (06.34–06.36,
 /// 06.41).
-pub fn bind_resolved(specs: &ToolSpecs, resolved: ResolvedTool, call: &OpCall) -> Result<BoundOp, Refusal> {
-    let spec = specs
-        .get(&resolved.tool)
+pub fn bind_resolved(catalog: &Catalog, resolved: ResolvedTool, call: &OpCall) -> Result<BoundOp, Refusal> {
+    let spec = catalog
+        .tool(&resolved.tool)
         .cloned()
         .ok_or_else(|| Refusal::Unavailable(Unavailable::NoTool { tool: resolved.tool.clone() }))?;
     bind_spec(spec, resolved, call)

@@ -22,7 +22,7 @@ pub(crate) fn format_copy(exec: &Exec<'_>, job: &Job<'_>, action: &Action, path:
                 unit: job.unit.dir.clone(),
                 covers: Box::new(|_: &str| true),
             };
-            let formatters = Formatters::new(exec.tools.specs(), exec.tools.runner(), vec![covering]);
+            let formatters = Formatters::new(exec.tools.catalog(), exec.tools.runner(), vec![covering]);
             let out = formatters.format(text, path);
             // Unchanged bytes are what a failing filter gives too: the plain comparison applies.
             if out == text {

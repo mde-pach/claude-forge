@@ -172,10 +172,8 @@ impl One<'_> {
     /// A hit's code as the tool file writes it, whatever its release calls it (06.54).
     fn code(&self, h: &Hit) -> Option<String> {
         let code = h.code.as_ref()?;
-        let (exec, tool) = (self.exec, &self.bound.resolved().tool);
-        let version = exec.tools.resolve(&self.job.unit.dir, tool).ok().and_then(|r| r.version);
-        let canonical = exec.tools.spec(tool).zip(version).map(|(spec, v)| spec.codes.canonical(code, &v).to_owned());
-        Some(canonical.unwrap_or_else(|| code.clone()))
+        let version = self.bound.resolved().version.as_ref();
+        Some(version.map_or(code.as_str(), |v| self.bound.spec().codes.canonical(code, v)).to_owned())
     }
 
     /// A hit as the rule's finding.

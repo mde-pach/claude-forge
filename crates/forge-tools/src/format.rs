@@ -11,7 +11,7 @@ use forge_packs::model::support::Tool;
 use crate::ops::{OpCall, OpInputs, bind_resolved};
 use crate::resolve::ResolvedTool;
 use crate::runner::ToolRunner;
-use crate::spec::ToolSpecs;
+use forge_packs::Catalog;
 
 /// The tool's operation that formats bytes (`formats: true`, 06.148), if it is a formatter.
 pub fn format_op(spec: &Tool) -> Option<&OpName> {
@@ -54,15 +54,15 @@ pub struct Covering<'a> {
 
 /// The project's active formatters, the first covering a path formatting it.
 pub struct Formatters<'a, 'w> {
-    specs: &'w ToolSpecs,
+    catalog: &'w Catalog,
     runner: ToolRunner<'w>,
     covering: Vec<Covering<'a>>,
 }
 
 impl<'a, 'w> Formatters<'a, 'w> {
     /// The formatters `covering`, in order, run through `runner`.
-    pub fn new(specs: &'w ToolSpecs, runner: ToolRunner<'w>, covering: Vec<Covering<'a>>) -> Formatters<'a, 'w> {
-        Formatters { specs, runner, covering }
+    pub fn new(catalog: &'w Catalog, runner: ToolRunner<'w>, covering: Vec<Covering<'a>>) -> Formatters<'a, 'w> {
+        Formatters { catalog, runner, covering }
     }
 }
 
@@ -72,11 +72,11 @@ impl Format for Formatters<'_, '_> {
         let Some(c) = self.covering.iter().find(|c| (c.covers)(path)) else {
             return unchanged();
         };
-        let Some(op) = self.specs.get(&c.tool.tool).and_then(|s| format_op(s)).cloned() else {
+        let Some(op) = self.catalog.tool(&c.tool.tool).and_then(|s| format_op(s)).cloned() else {
             return unchanged();
         };
         let call = OpCall { tool: c.tool.tool.clone(), op, args: Vec::new() };
-        let Ok(bound) = bind_resolved(self.specs, c.tool.clone(), &call) else {
+        let Ok(bound) = bind_resolved(self.catalog, c.tool.clone(), &call) else {
             return unchanged();
         };
         let file = match c.unit.as_str() {

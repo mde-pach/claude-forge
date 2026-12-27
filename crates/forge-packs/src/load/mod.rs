@@ -19,6 +19,7 @@ mod project;
 mod support;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use rayon::prelude::*;
 
@@ -344,7 +345,7 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
         catalogues: catalog_items.catalogues,
         setups: catalog_items.setups,
         roles,
-        tools,
+        tools: tools.into_iter().map(|(id, t)| (id, Arc::new(t))).collect(),
         commands,
         ecosystems,
         data,

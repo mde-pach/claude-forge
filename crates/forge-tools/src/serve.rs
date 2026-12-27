@@ -11,7 +11,6 @@ use forge_core::ids::{EcosystemId, ToolId};
 use forge_core::version::Version;
 use forge_packs::model::ecosystem::Ecosystem;
 use forge_packs::model::package::PackageOf;
-use forge_packs::model::support::Tool;
 use forge_packs::model::tool_pin::PinSource;
 use forge_packs::model::tool_serve::{LanguageServer, PackageFile, Run, Server};
 
@@ -230,7 +229,7 @@ impl Places<'_, '_> {
 
     fn in_pin(&self, c: &PackageFile, tool: &ToolId) -> Result<PackagedFile, NotFound> {
         let none = || NotFound::Unavailable(Unavailable::NoTool { tool: tool.clone() });
-        let pin = self.table.specs().get(tool).and_then(|t| t.pin.as_ref()).ok_or_else(none)?;
+        let pin = self.table.catalog().tool(tool).and_then(|t| t.pin.as_ref()).ok_or_else(none)?;
         // its pin is a package's (checked at load)
         let PinSource::Package(package) = &pin.source else { return Err(none()) };
         let install = self.table.pin_dir(pin).map_err(NotFound::Unavailable)?;
@@ -267,8 +266,7 @@ impl Places<'_, '_> {
 
     /// The variables the program of `tool`'s server is launched with (06.44): its own tool's.
     pub fn env(&self, program: &Program) -> BTreeMap<String, String> {
-        let tool =
-            |t: &ResolvedTool| self.table.specs().get(&t.tool).map(|spec: &std::sync::Arc<Tool>| spec.env.clone());
+        let tool = |t: &ResolvedTool| self.table.catalog().tool(&t.tool).map(|spec| spec.env.clone());
         match program {
             Program::Tool(t) => tool(t).unwrap_or_default(),
             Program::File(_) => BTreeMap::new(),

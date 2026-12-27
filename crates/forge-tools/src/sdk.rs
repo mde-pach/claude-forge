@@ -19,14 +19,14 @@ use crate::read::{Hit, ReadContext, ReadOutcome};
 use crate::resolve::ResolvedTool;
 use crate::run_files::{lay, prepared};
 use crate::runner::ToolRunner;
-use crate::spec::ToolSpecs;
+use forge_packs::Catalog;
 
 /// The tools of one call of pack code: its request's, with the resolutions of the tools its code entry declared.
 #[derive(Debug)]
 pub struct PackTools<'w> {
     /// What the call was asked: its unit, data, time and directory.
     req: &'w UnitRequest,
-    specs: &'w ToolSpecs,
+    catalog: &'w Catalog,
     runner: ToolRunner<'w>,
     resolved: BTreeMap<ToolId, ResolvedTool>,
     /// When the call began: its request's time left counts from here.
@@ -34,16 +34,16 @@ pub struct PackTools<'w> {
 }
 
 impl<'w> PackTools<'w> {
-    /// The port of the call `req`, over `specs` and `runner`, for the tools `resolved` (by the id the code entry
+    /// The port of the call `req`, over `catalog` and `runner`, for the tools `resolved` (by the id the code entry
     /// names), made when the call begins.
     pub fn new(
         req: &'w UnitRequest,
-        specs: &'w ToolSpecs,
+        catalog: &'w Catalog,
         runner: ToolRunner<'w>,
         resolved: impl IntoIterator<Item = ResolvedTool>,
     ) -> PackTools<'w> {
         let resolved = resolved.into_iter().map(|r| (r.requested.clone(), r)).collect();
-        PackTools { req, specs, runner, resolved, started: Instant::now() }
+        PackTools { req, catalog, runner, resolved, started: Instant::now() }
     }
 }
 
@@ -58,7 +58,7 @@ impl Tools for PackTools<'_> {
         let Ok(op) = OpName::parse(&call.op) else {
             return Err(failure(format!("{} has no operation {:?}", call.tool, call.op)));
         };
-        match bind_resolved(self.specs, resolved, &OpCall { tool: id, op: op.clone(), args: call.args.clone() }) {
+        match bind_resolved(self.catalog, resolved, &OpCall { tool: id, op: op.clone(), args: call.args.clone() }) {
             Ok(bound) => self.run(call, &bound, &op),
             Err(refusal) => Err(SdkError::ToolUnavailable(refusal.note())),
         }
@@ -86,15 +86,12 @@ impl PackTools<'_> {
             files: call.files.clone(),
             base: call.base.as_ref().map(|b| b.display().to_string()),
             scratch: Some(work.clone()),
-            state_dir: None,
-            stdin: None,
             cwd: Some(run_dir),
             // the action's time left (08.54): a call is stopped when the action's would be
             timeout: Duration::from_millis(req.timeout_ms).saturating_sub(self.started.elapsed()),
             unit: Some(req.unit.clone()),
-            overlay: None,
             copies: hiding,
-            config: None,
+            ..OpInputs::default()
         };
         let out = bound.run(&self.runner, &inputs).output().map_err(SdkError::ToolUnavailable)?;
         let reason = || bound.spec().failure(&out.stdout, &out.stderr);

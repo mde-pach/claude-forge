@@ -126,7 +126,7 @@ impl<'c> Auditor<'_, 'c> {
 
     /// The tool's file, and its audit.
     fn audited(&self, tool: &ToolId) -> Option<(&Tool, &Audit)> {
-        let spec: &Tool = self.tools.specs().get(tool)?;
+        let spec: &Tool = self.tools.catalog().tool(tool)?;
         Some((spec, spec.audit.as_ref()?))
     }
 

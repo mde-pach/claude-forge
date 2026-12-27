@@ -6,7 +6,6 @@ use forge_core::ids::ToolId;
 use forge_model::{Plan, ProjectFacts, ScopePath, UnitId, UnitScope};
 use forge_packs::ids::OpName;
 use forge_packs::model::items::{Action, Enforcement};
-use forge_tools::ToolSpecs;
 use forge_tools::format::format_op;
 
 /// One active formatter in one unit.
@@ -37,8 +36,9 @@ fn called(e: &Enforcement) -> Vec<(&ToolId, &OpName)> {
 }
 
 /// The plan's active formatters, in rule order: shared bytes are formatted only by what binds everyone.
-pub fn formatters<'p, 'c>(plan: &'p Plan<'_, 'c>, specs: &ToolSpecs) -> Vec<ActiveFormatter<'p, 'c>> {
-    let is_format = |tool: &ToolId, op: &OpName| specs.get(tool).and_then(|s| format_op(s)) == Some(op);
+pub fn formatters<'p, 'c>(plan: &'p Plan<'_, 'c>) -> Vec<ActiveFormatter<'p, 'c>> {
+    let catalog = plan.facts().catalog();
+    let is_format = |tool: &ToolId, op: &OpName| catalog.tool(tool).and_then(|s| format_op(s)) == Some(op);
     let mut out = Vec::new();
     for r in plan.rules().filter(|r| r.binding.binds_project()) {
         for u in &r.units {

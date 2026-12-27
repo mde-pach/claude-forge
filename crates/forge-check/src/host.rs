@@ -17,7 +17,7 @@ use forge_sdk::action::{ActionRequest, ActionResponse, AsBase, Coverage, NewDepe
 use forge_sdk::ecosystem::{EnvVar, PrepareInput};
 use serde_json::{Map, Value};
 
-use crate::tools::Tools;
+use crate::tools::ToolBench;
 
 /// The pack host (forge-project): it looks the code up, builds its request, gives its ports, and answers for code that
 /// breaks.
@@ -50,7 +50,7 @@ pub struct CheckCall<'a> {
     /// The packs.
     pub catalog: &'a Catalog,
     /// The run's tools.
-    pub tools: &'a dyn Tools,
+    pub tools: &'a ToolBench<'a>,
     /// The tree the action runs in, absolute.
     pub root: &'a Path,
     /// The variables its tools' runs set there (a base tree copy's environments, 08.44).

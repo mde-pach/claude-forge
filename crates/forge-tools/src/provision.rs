@@ -37,7 +37,7 @@ use forge_sdk::action::Downloads;
 use serde::{Deserialize, Serialize};
 
 use crate::runner::{RunFailure, SearchPath, ToolRunner};
-use crate::spec::ToolSpecs;
+use forge_packs::Catalog;
 
 /// Written last into a package install: its presence means the install completed (06.91).
 pub const MARKER: &str = ".forge-installed";
@@ -275,8 +275,8 @@ pub(crate) struct ProvisionWorld<'w> {
     pub(crate) proc: &'w Proc,
     /// The `PATH` installers run with.
     pub(crate) search: SearchPath,
-    /// The tools, with their pins.
-    pub(crate) specs: ToolSpecs,
+    /// The catalog, whose tools have the pins.
+    pub(crate) catalog: &'w Catalog,
     /// This machine.
     pub(crate) platform: Option<Platform>,
     /// The invocation's downloads (06.96).
@@ -316,9 +316,9 @@ impl<'w> Provisioner<'w> {
     /// The pinned tool installing `p`'s ecosystem: its spec, its pin and what it installs (06.89).
     fn installer_of(&self, pin: &Pin, p: &PackageOf) -> Result<(&Tool, &Pin, &Installer), ProvisionError> {
         self.world
-            .specs
+            .catalog
             .installer(&p.ecosystem)
-            .and_then(|s| Some((s.as_ref(), s.pin.as_ref()?)))
+            .and_then(|s| Some((s, s.pin.as_ref()?)))
             .and_then(|(s, ip)| ip.installer.as_ref().map(|i| (s, ip, i)))
             .ok_or_else(|| ProvisionError::NoInstaller {
                 tool: pin.tool.clone(),
@@ -543,7 +543,7 @@ impl<'w> Provisioner<'w> {
     /// The tools among `tools` that `ensure_all` installs or finds: those with a pin, each once, in order.
     pub fn pinned<'a>(&self, tools: impl IntoIterator<Item = &'a ToolId>) -> Vec<&'a ToolId> {
         let wanted: BTreeSet<&ToolId> = tools.into_iter().collect();
-        wanted.into_iter().filter(|id| self.world.specs.get(id).is_some_and(|s| s.pin.is_some())).collect()
+        wanted.into_iter().filter(|id| self.world.catalog.tool(id).is_some_and(|s| s.pin.is_some())).collect()
     }
 
     /// Installs the pins of `tools` and of every installer they need (06.99), never stopping at a failure, and
@@ -555,7 +555,7 @@ impl<'w> Provisioner<'w> {
     ) -> ProvisionReport {
         let mut report = ProvisionReport::default();
         let mut failed_installers: BTreeSet<ToolId> = BTreeSet::new();
-        for pin in self.pinned(tools).into_iter().filter_map(|id| self.world.specs.get(id)?.pin.as_ref()) {
+        for pin in self.pinned(tools).into_iter().filter_map(|id| self.world.catalog.tool(id)?.pin.as_ref()) {
             let before = self.installed().len();
             on(&pin.tool, Progress::Installing);
             let result = self.ensure(pin);

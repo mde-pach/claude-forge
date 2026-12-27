@@ -15,7 +15,7 @@ use forge_packs::model::items::Level;
 use forge_packs::model::support::Tool;
 use forge_packs::model::tool_serve::{LanguageServer, Mcp, McpLanguage};
 use forge_tools::config::ProjectFiles;
-use forge_tools::{TableParts, ToolSpecs, ToolTable};
+use forge_tools::{TableParts, ToolTable};
 
 use crate::error::ProjectError;
 use crate::inputs::{Ground, Repository};
@@ -212,7 +212,7 @@ impl<'s, 'e> Stages<'s, 'e> {
     pub fn tools(&self) -> Result<&'s ToolTable<'s>, ProjectError> {
         kept(&self.cells.tools, || {
             let world = self.project.world;
-            let specs = ToolSpecs::from_catalog(self.catalog()?);
+            let catalog = self.catalog()?;
             let base = self.project.base();
             let repo = self.project.repository().map(|r| r.id.clone());
             let servers = crate::runtime::running(world, self.project.repository())
@@ -223,7 +223,7 @@ impl<'s, 'e> Stages<'s, 'e> {
             };
             let (home, http, proc) = (&world.home, &world.http, &world.proc);
             let path = world.env.path_dirs();
-            Ok(ToolTable::new(TableParts { home, http, proc, specs, base, repo, path, servers, downloads }))
+            Ok(ToolTable::new(TableParts { home, http, proc, catalog, base, repo, path, servers, downloads }))
         })
     }
 }

@@ -148,7 +148,7 @@ impl RuleCases<'_> {
             private_dir(&project).map_err(|e| e.to_string())?;
             write_files(&project, &BTreeMap::from([(file.to_owned(), text.to_owned())])).map_err(io)?;
             let tool = ToolId::parse(tool).map_err(|e| e.to_string())?;
-            let spec = self.tools.specs().get(&tool).ok_or_else(|| format!("Forge has no tool {tool}"))?;
+            let spec = self.tools.catalog().tool(&tool).ok_or_else(|| format!("Forge has no tool {tool}"))?;
             let pin =
                 spec.pin.as_ref().ok_or_else(|| format!("Forge pins no {tool} to install the case's tests.deps"))?;
             // Forge's own pin of the installer, for the test run: a failure is this machine's, not one of the case

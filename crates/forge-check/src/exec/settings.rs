@@ -28,7 +28,7 @@ use self::tree::{Loaded, Side, SideFiles, Tree};
 use super::{Done, Exec, Job};
 use crate::change::Coverage;
 use crate::outcome::{Candidate, Part, Ran, RuleRun};
-use crate::tools::Tools;
+use crate::tools::ToolBench;
 
 /// One run of an enforcement over the tree.
 struct Eval<'t> {
@@ -78,13 +78,13 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, settings: &Settings) -> Done {
 /// a directory above it, out of the unit's files (04.50).
 pub(crate) fn config_changed(
     settings: &Settings,
-    tools: &dyn Tools,
+    tools: &ToolBench<'_>,
     root: &Path,
     coverage: &Coverage,
     dir: &str,
 ) -> bool {
     let Some(tool) = settings.unit_config() else { return false };
-    let read = |side| config::location(tools.spec(tool)?, &SideFiles { root, coverage, side }, dir);
+    let read = |side| config::location(tools.catalog().tool(tool)?, &SideFiles { root, coverage, side }, dir);
     [Side::Now, Side::Base].into_iter().filter_map(read).any(|found| coverage.is_changed(&found.file))
 }
 
@@ -95,7 +95,7 @@ fn places_of(exec: &Exec<'_>, settings: &Settings) -> Vec<Place> {
     match &settings.places {
         Places::Files(files) | Places::FirstExisting(files) => files.clone(),
         Places::Tool(tool) => {
-            let config = exec.tools.spec(tool).and_then(|s| s.config.as_ref());
+            let config = exec.tools.catalog().tool(tool).and_then(|s| s.config.as_ref());
             config.into_iter().flat_map(|c| &c.files).map(place).collect()
         }
     }
@@ -150,7 +150,7 @@ impl Eval<'_> {
     /// The file `tool` reads its settings from in the unit, on a side (06.57).
     fn configured(&self, tool: &ToolId, side: Side) -> Option<Loaded> {
         let (tree, exec) = (self.tree, self.tree.exec);
-        let found = config::location(exec.tools.spec(tool)?, &tree.files(side), &tree.job.unit.dir)?;
+        let found = config::location(exec.tools.catalog().tool(tool)?, &tree.files(side), &tree.job.unit.dir)?;
         Some(tree.load(side, &found.file, format_of(found.format), found.within.settings().as_ref()))
     }
 

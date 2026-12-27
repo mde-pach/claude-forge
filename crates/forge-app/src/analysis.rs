@@ -55,11 +55,11 @@ pub(crate) fn analyse<'s, R>(
         let (plan, tools, units) = (level.plan, level.tools, level.units);
         let mut table = plan_tools(plan, tools, units);
         let actives = match opened.target {
-            Target::Project(_) => formatters(plan, tools.specs()),
+            Target::Project(_) => formatters(plan),
             Target::User => Vec::new(),
         };
         let covering = coverings(plan, &actives, &mut table, units);
-        let format = Formatters::new(tools.specs(), tools.runner(), covering);
+        let format = Formatters::new(tools.catalog(), tools.runner(), covering);
         let servers = level.mcp_servers()?;
         // 06.54: the release each tool resolves to at the root, so codes are written under the names it uses.
         let versions = table

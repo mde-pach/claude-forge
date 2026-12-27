@@ -162,17 +162,17 @@ impl ToolAt<'_> {
 
 /// Adds to `out` the artifacts of every tool with a `config` section the plan's rules use (those `rules` keeps), and
 /// the project keys that replace what Forge's layer sets, one line each (06.65).
-pub(crate) fn artifacts<'s>(
+pub(crate) fn artifacts(
     plan: &Plan<'_, '_>,
     rules: &dyn Fn(&RuleId) -> bool,
-    (specs, versions): (impl Iterator<Item = &'s Tool>, &BTreeMap<ToolId, forge_core::version::Version>),
+    versions: &BTreeMap<ToolId, forge_core::version::Version>,
     actual: &Actual,
     out: &mut Built,
 ) -> Result<(), DesiredError> {
     let root = actual.bases().base().to_path_buf();
     let read = |rel: &str| actual.read_rel(rel);
     let facts = plan.facts();
-    for spec in specs {
+    for spec in facts.catalog().tools() {
         // 06.159: the config the release here takes
         let at_release = spec.at_release(versions.get(&spec.id));
         let spec: &Tool = &at_release;
