@@ -211,18 +211,15 @@ impl<'a, 'c> Judge<'a, 'c> {
         for u in self.places(&key.places, unit) {
             let Some(path) = join(self.facts.units().get(u).dir(), key.at.file.as_str()) else { continue };
             let Some(parsed) = self.facts.files().document(&path, key.at.format) else { continue };
-            let found = match parsed {
-                Err(e) => KeyFound::Unparsable(e),
+            let (found, holds) = match parsed {
+                Err(e) => (KeyFound::Unparsable(e), false),
                 Ok(v) => {
                     // of the values it reaches, one that passes, else the first
                     let mut values: Vec<_> = key.at.matches(&v).into_iter().map(|(_, m)| m.value).collect();
-                    let passing = values.iter().position(|v| key.test.passes(v)).unwrap_or(0);
-                    if values.is_empty() { KeyFound::Missing } else { KeyFound::Value(values.swap_remove(passing)) }
+                    let passing = values.iter().position(|v| key.test.passes(v));
+                    let first = (!values.is_empty()).then(|| values.swap_remove(passing.unwrap_or(0)));
+                    (first.map_or(KeyFound::Missing, KeyFound::Value), passing.is_some())
                 }
-            };
-            let holds = match &found {
-                KeyFound::Value(v) => key.test.passes(v),
-                KeyFound::Missing | KeyFound::Unparsable(_) => false,
             };
             let seen = Seen::Key { path, found };
             if holds {

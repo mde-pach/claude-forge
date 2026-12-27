@@ -111,8 +111,13 @@ fn glob_template_refusals(#[case] text: &str) {
 fn pattern_gives_its_groups() {
     let p = Pattern::new(r"(?<file>\w+):(?<line>\d+)?").expect("a pattern");
     assert_eq!(p.fields("a: b:2"), Some(vec![("file", "a")]));
-    assert_eq!(p.firsts("a: b:2").collect::<Vec<_>>(), ["a", "b"]);
+    assert_eq!(p.firsts_or_wholes("a: b:2").map(|m| m.as_str()).collect::<Vec<_>>(), ["a", "b"]);
     assert_eq!(p.replace_all("a: b:2", "$file"), "a b");
+    let names = |pattern: &str| -> Vec<String> {
+        let p = Pattern::new(pattern).expect("a pattern");
+        p.firsts_or_wholes("a ab").map(|m| m.as_str().to_owned()).collect()
+    };
+    assert_eq!((names("ab?"), names("a(b)?")), (vec!["a".into(), "ab".into()], vec!["b".into()]));
 }
 
 #[test]

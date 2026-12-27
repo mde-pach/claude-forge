@@ -7,7 +7,7 @@ use std::path::Path;
 
 use forge_core::glob::Filling;
 use forge_core::lines::Traced;
-use forge_core::relpath::{dir_of, join, name_of};
+use forge_core::relpath::{ancestors, dir_of, join, name_of, within};
 use forge_core::template::Template;
 use forge_core::text::{Dollar, has_word};
 use forge_model::{Places, ProjectFacts, ScopePath};
@@ -60,17 +60,9 @@ impl Around<'_> {
     /// without its extension: `experimental/client` for `pkg/experimental/client.py`.
     fn module_of(&self, beside: &Beside, path: &str) -> String {
         let marked = |d: &str| beside.package.iter().filter_map(|k| join(d, k.as_str())).any(|k| self.is_there(&k));
-        let mut d = dir_of(path).to_owned();
-        let mut m = stem_of(path).to_owned();
-        let mut top = String::new();
-        while !d.is_empty() && marked(&d) {
-            if !top.is_empty() {
-                m = format!("{top}/{m}");
-            }
-            top = name_of(&d).to_owned();
-            d = dir_of(&d).to_owned();
-        }
-        m
+        let own = dir_of(path);
+        let outermost = ancestors(own).take_while(|d| !d.is_empty() && marked(d)).last().unwrap_or(own);
+        join(dir_of(within(outermost, path).unwrap_or(path)), stem_of(path)).unwrap_or_default()
     }
 
     /// `text` filled from `file`; `None` when it names no path in the repository.

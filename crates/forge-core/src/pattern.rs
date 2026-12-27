@@ -107,16 +107,6 @@ impl Pattern {
         self.regex().captures_iter(text).map_while(Result::ok)
     }
 
-    /// The first group of each match in `text` that has one.
-    pub fn firsts<'t>(&self, text: &'t str) -> impl Iterator<Item = &'t str> {
-        self.captures_iter(text).filter_map(|c| c.get(1).map(|m| m.as_str()))
-    }
-
-    /// The first group of the first match in `text`, else the whole match.
-    pub fn first_or_whole<'t>(&self, text: &'t str) -> Option<&'t str> {
-        self.captures(text).and_then(|c| first_or_whole(&c)).map(|m| m.as_str())
-    }
-
     /// The first group of each match in `text` it takes part in; the whole match when the pattern has no group.
     pub fn firsts_or_wholes<'t>(&self, text: &'t str) -> impl Iterator<Item = Match<'t>> {
         let group = usize::from(self.group_count() > 0);
@@ -255,10 +245,6 @@ impl Replacement {
         out.push(text, at..text.text.len());
         out
     }
-}
-
-fn first_or_whole<'t>(c: &Captures<'t>) -> Option<Match<'t>> {
-    c.get(1).or_else(|| c.get(0))
 }
 
 /// `text` as an expression that matches exactly it, inside a character class too.
