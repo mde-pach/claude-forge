@@ -8,7 +8,9 @@
 #   123), and stdin's code comes back formatted on stdout.
 # - 23.1.0 and later print the path absolute when run on a directory (`black --check .`); 22.x
 #   prints it relative to the working directory.
-# - An unknown option is click's usage error: `Error: No such option '--x'.` on stderr, exit 2.
+# - An unknown option is click's usage error: `Error: No such option '--x'.` on stderr, exit 2,
+#   and a wrong value `Error: Invalid value for '-l' / '--line-length': ...`. A missing or unreadable file is said the
+#   same way of `'SRC ...'`: no usage error.
 # - Releases before 22.12 need click < 8.1 and fail to start on Python 3.12 and later; that is
 #   the project's environment's matter, not a flag change.
 
@@ -53,7 +55,7 @@ operations:
     args: [--quiet, --stdin-filename, "{file}", "-"]
     stdin: true
     formats: true
-usage: {exit: [2], pattern: "^Error: (No such option|Invalid value|Got unexpected extra argument)"}
+usage: {exit: [2], pattern: "^Error: (No such option|Invalid value for '-|Got unexpected extra argument)"}
 errors: {stream: stderr, lines: '^error: '}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
 requires: [pypi:python >=3.0.0]

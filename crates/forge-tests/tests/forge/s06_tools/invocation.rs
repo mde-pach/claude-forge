@@ -109,6 +109,37 @@ fn s06_47_b_what_a_failing_playwright_test_prints_is_no_usage_error() {
 }
 
 #[test]
+fn s06_47_c_a_file_black_does_not_find_is_no_usage_error() {
+    let p = Project::new();
+    let rule = |args: Value| {
+        json!({
+            "description": "black passes.",
+            "enforce": [{"run": "black/format-check", "args": args, "phase": "lint"}],
+            "tests": {"match": [{"files": {"a.py": "x=1\n"}}]}
+        })
+    };
+    p.pack(
+        &Pack::new("t")
+            .rule("missing", rule(json!(["missing.py"])))
+            .rule("option", rule(json!(["--no-such-option"])))
+            .rule("value", rule(json!(["--line-length", "wide"]))),
+    );
+    p.file("a.py", "x = 1\n");
+
+    let run = p.check_all();
+
+    let of = |rule: &str| {
+        let notes = run.notes();
+        let said = notes.iter().find(|n| n["about"] == rule).and_then(|n| n["text"].as_str()).unwrap_or_default();
+        said.to_owned()
+    };
+    assert!(of("t/option").contains("rejected the command"), "{run:?}");
+    assert!(of("t/value").contains("rejected the command"), "{run:?}");
+    assert!(!of("t/missing").contains("rejected the command"), "{run:?}");
+    assert!(run.output().contains("Path 'missing.py' does not exist"), "{run:?}");
+}
+
+#[test]
 fn s06_48_a_stdin_operation_is_never_a_usage_error() {
     let p = Project::new();
     let mut tool = gg();
