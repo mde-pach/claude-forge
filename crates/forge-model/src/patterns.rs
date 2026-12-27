@@ -10,7 +10,7 @@ use forge_core::glob::{Dialect, Glob, GlobEntry, Globs, Polarity, list_matches};
 use forge_core::relpath::{deepest, name_of, under, within};
 use forge_packs::ids::RoleName;
 use forge_packs::model::support::RoleMarker;
-use forge_packs::model::values::{Anchor, FilePattern};
+use forge_packs::model::values::{Anchor, FilePattern, FilePatterns};
 use serde::{Deserialize, Serialize};
 
 use crate::plan::ScopePath;
@@ -142,8 +142,7 @@ pub trait Places {
     /// The vendored directories.
     fn vendored(&self) -> &Vendored;
 
-    /// Whether the entry `e` of a list judged in the unit at `unit` takes `path`: the one answer every site gives
-    /// (03.18, 04.7). A unit glob is matched within the unit, one starting with `/` against the repository path, a role
+    /// Whether the entry `e` of a list judged in the unit at `unit` takes `path` (03.18, 04.7). A unit glob is matched within the unit, one starting with `/` against the repository path, a role
     /// by its files; outside the repository only a unit glob takes a path, the absolute one (04.8).
     fn takes(&self, e: &FilePattern, unit: &str, path: ScopePath<'_>) -> bool {
         match (path, e) {
@@ -157,6 +156,12 @@ pub trait Places {
             }
             (ScopePath::Outside(_), _) => false,
         }
+    }
+
+    /// Whether `list`, judged in the unit at `unit`, holds `path` (04.7): the one answer every site gives. A path of a unit
+    /// below it is one of its own (a workspace's manifests, for its lock).
+    fn holds(&self, list: &FilePatterns, unit: &str, path: ScopePath<'_>) -> bool {
+        list.is_match(|e| self.takes(e, unit, path))
     }
 
     /// The directories of the inner repositories: the submodules, and the repositories nested in this one (08.5).

@@ -110,8 +110,7 @@ impl Around<'_> {
     }
 
     fn holds(&self, files: &FilePatterns, rel: &str) -> bool {
-        let path = self.unit.repo_path(rel);
-        files.is_match(|e| self.facts.takes(e, &self.unit.dir, ScopePath::Repository(&path)))
+        self.facts.holds(files, &self.unit.dir, ScopePath::Repository(&self.unit.repo_path(rel)))
     }
 }
 

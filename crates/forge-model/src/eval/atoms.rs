@@ -41,7 +41,7 @@ impl<'a, 'c> Judge<'a, 'c> {
                 .filter_map(|name| u.path_of(name))
                 .find(|p| files.contains(p) && facts.units().of_path(p) == unit && extra(p));
         }
-        let held = |p: &String| list.is_match(|e| facts.takes(e, u.dir(), ScopePath::Repository(p)));
+        let held = |p: &String| facts.holds(list, u.dir(), ScopePath::Repository(p));
         let first = u.files().iter().filter_map(|rel| u.path_of(rel)).filter(held).find(|p| extra(p));
         match &first {
             // one file answers it: while it is there, no other changes the answer

@@ -4,17 +4,9 @@ use forge_core::glob::Polarity;
 use forge_core::relpath::{dir_of, upward};
 use forge_packs::model::ecosystem::EcosystemIndex;
 use forge_packs::model::file_set::{Change, FileSet, Ignore, Ignored};
-use forge_packs::model::values::{Anchor, DataFormat, FilePattern, FilePatterns};
+use forge_packs::model::values::{DataFormat, FilePattern, FilePatterns};
 
 use super::Tree;
-
-/// Whether `path` (unit-relative, or a `/` path of another unit) matches a file-pattern list judged in the unit (04.7,
-/// 04.57). A unit glob is about the unit's own files: it takes no `/` path.
-pub(super) fn matches(tree: &Tree<'_>, patterns: &FilePatterns, path: &str) -> bool {
-    let (elsewhere, path) = (path.starts_with('/'), tree.repo(path));
-    let of_the_unit = |e: &FilePattern| matches!(e, FilePattern::Glob { anchor: Anchor::Unit, .. });
-    patterns.is_match(|e| !(elsewhere && of_the_unit(e)) && tree.takes(e, &path))
-}
 
 /// Whether `line` is only a comment in the language of `path` (03.58).
 pub(super) fn is_comment(ecosystems: &EcosystemIndex, path: &str, line: &str) -> bool {
@@ -71,7 +63,7 @@ impl<'t, 'a> Set<'t, 'a> {
     /// Whether `path` is one of the files the set names (the rule's files when it names none).
     pub(super) fn names(&self, path: &str) -> bool {
         let named = match &self.of.files {
-            Some(files) => matches(self.tree, files, path),
+            Some(files) => self.tree.holds(files, path),
             None => self.tree.in_scope(path),
         };
         named && self.of.matching.as_ref().is_none_or(|m| m.is_match(path))

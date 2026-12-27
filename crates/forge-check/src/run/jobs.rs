@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use forge_core::relpath::{deepest, within};
-use forge_model::{EnforcementHere, Judge, Places as _, ProjectFacts, RuleInUnit, ScopePath, UnitId};
+use forge_model::{EnforcementHere, Judge, Places as _, RuleInUnit, ScopePath, UnitId};
 use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
 use forge_packs::model::items::{
@@ -11,7 +11,6 @@ use forge_packs::model::items::{
 };
 use forge_packs::model::settings::Settings;
 use forge_packs::model::support::RoleMarker;
-use forge_packs::model::values::FilePatterns;
 
 use super::{Check, Planned};
 use crate::change::Coverage;
@@ -173,7 +172,7 @@ impl<'c> Check<'_, '_, 'c> {
         let unscoped = unit.rule.scope.language.is_none() && matches!(unit.rule.scope.files, ScopeFiles::All);
         let dir = unit.data.dir.as_str();
         let watched = |fs: &[String]| -> Vec<String> {
-            fs.iter().filter(|p| matches_patterns(self.facts(), &r.when_changed, dir, p)).cloned().collect()
+            fs.iter().filter(|p| self.facts().holds(&r.when_changed, dir, ScopePath::of(p))).cloned().collect()
         };
         let (files, deleted) = if unscoped && !r.when_changed.is_empty() {
             (watched(&self.without_links(&unit.files)), watched(&unit.deleted))
@@ -306,10 +305,10 @@ impl<'c> Check<'_, '_, 'c> {
             .existing
             .iter()
             .filter(in_unit)
-            .filter(|p| !r.config_files.is_empty() && matches_patterns(facts, &r.config_files, unit_dir, p))
+            .filter(|p| facts.holds(&r.config_files, unit_dir, ScopePath::of(p)))
             .cloned()
             .collect();
-        let watched = |p: &&String| !r.when_changed.is_empty() && matches_patterns(facts, &r.when_changed, unit_dir, p);
+        let watched = |p: &&String| facts.holds(&r.when_changed, unit_dir, ScopePath::of(p));
         let triggers = change.changed.iter().filter(watched);
         let touched = files.iter().chain(deleted).chain(triggers).chain(&configs).cloned().collect();
         let in_edit = policy.phase_mode == PhaseMode::AfterEdit;
@@ -336,12 +335,6 @@ fn due(coverage: &Coverage, touched: bool) -> Option<Done> {
 /// The same of what reads only the files it is given (a pattern, a fix, a files action): due when there is one.
 fn given(files: &[String]) -> Option<Done> {
     files.is_empty().then(|| Done::of(RuleRun::NotDue))
-}
-
-/// Whether `path` matches a `when_changed` or `config_files` list in the unit at `unit_dir`, or in a unit below it (a
-/// workspace's manifests, for its lock).
-fn matches_patterns(facts: &ProjectFacts<'_>, patterns: &FilePatterns, unit_dir: &str, path: &str) -> bool {
-    patterns.is_match(|e| facts.takes(e, unit_dir, ScopePath::of(path)))
 }
 
 /// A rule in one unit, as its jobs are prepared.

@@ -18,7 +18,7 @@ use forge_model::{Places, ScopePath};
 use forge_packs::ids::RoleName;
 use forge_packs::model::file_set::{Change, FileSet};
 use forge_packs::model::files::{self, Changed, FilesCheck, FilesForm, Says};
-use forge_packs::model::values::FilePattern;
+use forge_packs::model::values::FilePatterns;
 
 use super::{Done, Exec, Job};
 use crate::change;
@@ -147,9 +147,9 @@ impl<'a> Tree<'a> {
         self.exec.engine.facts.roles().get(name).is_some_and(|r| !r.patterns().is_empty())
     }
 
-    /// Whether the entry `e`, judged in the unit, takes the repository path `path`.
-    pub(super) fn takes(&self, e: &FilePattern, path: &str) -> bool {
-        self.exec.engine.facts.takes(e, &self.job.unit.dir, ScopePath::Repository(path))
+    /// Whether a file-pattern list judged in the unit holds `rel` (04.7, 04.57).
+    pub(super) fn holds(&self, files: &FilePatterns, rel: &str) -> bool {
+        self.exec.engine.facts.holds(files, &self.job.unit.dir, ScopePath::Repository(&self.repo(rel)))
     }
 
     /// `says` filled: what its form gives by `value`, and the commands of the manager a fact names (04.64).

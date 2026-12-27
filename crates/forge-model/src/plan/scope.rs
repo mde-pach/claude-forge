@@ -53,7 +53,7 @@ impl Held {
         // scope's job (03.15/03.16).
         let named = |names: &Vec<PathPattern>| list_matches(names, |n| n.polarity, |n| n.glob.is_match(name_of(p)));
         self.names.as_ref().is_none_or(named)
-            && self.entries.as_ref().is_none_or(|all| all.is_match(|e| places.takes(e, &self.dir, path)))
+            && self.entries.as_ref().is_none_or(|all| places.holds(all, &self.dir, path))
             && !self.formatted.iter().any(|f| f.contains(places, path))
     }
 }
