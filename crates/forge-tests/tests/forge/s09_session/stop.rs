@@ -2,6 +2,7 @@
 
 use std::fs;
 
+use forge_tests::gg::shell_rule;
 use forge_tests::{Pack, Project};
 
 use super::support::*;
@@ -57,9 +58,24 @@ fn s09_72_a_failed_tree_shown_once_is_let_through_with_a_note() {
     let p = ready(&[todo_note_marker()]);
     let s = p.session().prompted("write");
     p.file("a.txt", "TODO\n");
-    s.stop().blocks("a.txt:1");
+    // the pattern's finding ends the check before the lint step: the person is told, the agent is not
+    s.stop().blocks("a.txt:1").context_lacks("not checked");
     s.stop_again().no_opinion();
-    assert!(p.take_note_texts().iter().any(|t| t == STOPPED_AFTER_SHOWN), "no note: {STOPPED_AFTER_SHOWN}");
+    let shown = STOPPED_AFTER_SHOWN.trim_end_matches('.');
+    assert_eq!(
+        p.take_note_texts(),
+        [format!("{shown}; not checked: lint (the check ends at the first step that fails).")]
+    );
+}
+
+#[test]
+fn s09_72_b_a_stop_check_that_reached_every_step_names_none() {
+    let p = ready(&[Pack::new("acme").rule("lint", shell_rule("lint", "echo LINTED; exit 1"))]);
+    let s = p.session().prompted("write");
+    p.file("a.txt", "x\n");
+    s.stop().blocks("LINTED");
+    s.stop_again().no_opinion();
+    assert_eq!(p.take_note_texts(), [STOPPED_AFTER_SHOWN]);
 }
 
 #[test]

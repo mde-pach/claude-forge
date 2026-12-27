@@ -22,7 +22,10 @@ pub(crate) enum StopOutcome {
     /// The run passed.
     Passed,
     /// It failed, and the agent was shown its findings.
-    Failed,
+    Failed {
+        /// What it says of the steps it did not reach (08.20).
+        unreached: Option<String>,
+    },
     /// Only advice: shown once.
     Advised,
 }
@@ -254,7 +257,7 @@ impl Turn {
         let left = |text: String| Some(Some(Note::new(NoteKind::FindingsLeft, text)));
         match stops.outcomes.get(input.tree) {
             Some(StopOutcome::Passed | StopOutcome::Advised) => Some(None),
-            Some(StopOutcome::Failed) => left(shown_once()),
+            Some(StopOutcome::Failed { unreached }) => left(shown_once(unreached.as_deref())),
             None if stops.blocks >= budgets::STOP_BLOCKS => left(gave_up(stops.blocks)),
             None => None,
         }
@@ -308,7 +311,7 @@ impl Turn {
         self.claim_advice(run);
         let block = run.blocks();
         let outcome = match &block {
-            Some(_) if run.fails => StopOutcome::Failed,
+            Some(_) if run.fails => StopOutcome::Failed { unreached: run.unreached.take() },
             Some(_) => StopOutcome::Advised,
             None => StopOutcome::Passed,
         };
@@ -362,6 +365,8 @@ pub(crate) struct RunSummary {
     pub formatted: Vec<(String, String)>,
     /// Each rule the run was due to judge: `None` when it judged, else why it did not (09.63).
     pub enforced: BTreeMap<String, Option<String>>,
+    /// What it says of the steps it did not reach (08.20).
+    pub unreached: Option<String>,
 }
 
 impl RunSummary {
@@ -413,9 +418,10 @@ impl RunSummary {
     }
 }
 
-fn shown_once() -> String {
+fn shown_once(unreached: Option<&str>) -> String {
+    let unreached = unreached.map(|u| format!("; {u}")).unwrap_or_default();
     format!(
-        "Claude stopped with the Stop check's findings left after being shown them once; run {PROGRAM} check to see them."
+        "Claude stopped with the Stop check's findings left after being shown them once; run {PROGRAM} check to see them{unreached}."
     )
 }
 

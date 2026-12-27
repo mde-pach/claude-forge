@@ -29,6 +29,41 @@ fn s08_20_advice_never_ends_a_step() {
 }
 
 #[test]
+fn s08_20_b_a_run_that_ends_at_a_failing_step_names_the_steps_it_did_not_reach() {
+    let p = Project::new();
+    p.pack(
+        &Pack::new("t")
+            .rule("lint", shell_rule("lint", "echo bad; exit 1"))
+            .rule("tests", shell_rule("test", CLEAN_SHELL)),
+    );
+    p.file("app.txt", "x\n").commit("init");
+    p.file("app.txt", "y\n").stage_all();
+    let not_checked = "not checked: test (the check ends at the first step that fails)";
+
+    p.forge(["check", "--changed"]).exit(1).stdout_has(not_checked);
+    // the full report goes on
+    p.forge(["check", "--all"]).exit(1).stdout_lacks("not checked: test");
+}
+
+#[test]
+fn s08_20_c_a_tool_enforcement_s_step_is_the_one_its_tool_would_run_in() {
+    // checked without the rule that runs ruff, t/ruff runs it itself (04.48), in the lint step
+    let p = Project::new();
+    p.pack(
+        &Pack::new("t")
+            .rule("ruff", forge_tests::fixtures::ruff_rule(&["S307"], json!({})))
+            .rule("no-todo", grep_rule_at("No TODO is left.", "TODO", &["**/*.py"], "a.py", "TODO\n")),
+    );
+    p.file("ruff.toml", "extend = \".forge/tools/ruff.settings.toml\"\n").file("a.py", "x = 1\n").commit("init");
+    p.apply();
+    p.file("a.py", "x = 1  # TODO\n").stage(&["a.py"]);
+
+    let run = p.forge(["check", "--changed", "--rules", "t/no-todo,t/ruff"]);
+
+    run.exit(1).stdout_has("not checked: lint (the check ends at the first step that fails)");
+}
+
+#[test]
 fn s08_21_the_rules_of_a_phase_run_at_once_and_report_in_rule_id_order() {
     // `a-waits` goes on only once `b-ends`, the later rule, has run beside it
     let waits = "n=0; until [ -e .git/b-ended ] || [ $n -ge 200 ]; do sleep 0.05; n=$((n+1)); done; \

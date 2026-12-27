@@ -23,6 +23,8 @@ A finding in a file the turn did not change is compared with a run on the base: 
 - The tree is the same as at the turn's start, or already passed.
 - The tree already failed and Claude was shown the findings once: it may stop with them left, and you get the note
   `Claude stopped with the Stop check's findings left after being shown them once; run forge check to see them.`
+  The check ends at the first step that fails, so the note ends with the steps it did not reach
+  (`not checked: lint, test`).
 - The stop was blocked three times in the turn.
 - The check could not run at all (the packs do not load, the tree cannot be read): you get a note; Claude is not
   blocked by Forge's own failure.

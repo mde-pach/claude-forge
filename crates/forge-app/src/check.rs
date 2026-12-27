@@ -6,15 +6,16 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use forge_check::{
-    AdviceLedger, ApprovedTests, Check, CheckError, Disposition, Request, RuleRun, RunResult, RunStatus, Step,
-    ToolBench,
+    AdviceLedger, AfterFailure, ApprovedTests, Check, CheckError, Disposition, Part, Request, RuleRun, RunResult,
+    RunStatus, Step, ToolBench, TriggerPolicy as _,
 };
 use forge_core::ids::RuleId;
-use forge_core::output::{Finding, Location, Note};
+use forge_core::output::{Finding, Location, Note, NoteKind};
 use forge_core::world::env::Caller;
 use forge_core::world::home::RepoId;
 use forge_project::model::{AcceptBy, Decisions, Plan};
 use forge_project::packs::ids::PackId;
+use forge_project::packs::model::items::{Enforcement, Phase};
 use forge_project::{ProjectError, Stages};
 use forge_tools::ToolTable;
 use forge_tools::runner::ToolRunner;
@@ -120,6 +121,9 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
             let mut result = c.run(&request, only.as_ref()).unwrap_or_else(|e| RunResult::not_run(&e));
             drop(held);
             started.into_iter().for_each(|n| result.output.note(n));
+            c.unreached(&request, &result)
+                .into_iter()
+                .for_each(|t| result.output.note(Note::new(NoteKind::NotEnforced, t)));
             result
         })?;
         reported(ctx, flags, o, result)
@@ -258,6 +262,38 @@ impl Checker<'_, '_> {
         self.running(request, only, (approved, ledger), self.tools.runner())
     }
 
+    /// 08.20: what a run on `request` that ended at a failing step says of the steps after it that hold a rule it was
+    /// given; `None` when it reached them all.
+    pub(crate) fn unreached(&self, request: &Request, r: &RunResult) -> Option<String> {
+        if r.status != RunStatus::Fail || request.trigger().policy().after_failure != AfterFailure::Stop {
+            return None;
+        }
+        let (last, _) = r.timings.last()?;
+        let catalog = self.plan.facts().catalog();
+        // a `tool` enforcement checked without a rule that runs its tool runs it as such a rule does (04.48)
+        let runs = |tool| {
+            let runs = self.plan.rules().flat_map(|pr| &pr.rule.enforce).filter_map(Enforcement::run);
+            let mut checks = runs.filter(|r| r.phase != Phase::Format && r.actions().any(|a| a.is_run_of(tool)));
+            checks.next().map(|r| Step::Phase(r.phase))
+        };
+        let steps: BTreeSet<Step> = r
+            .rule_runs
+            .iter()
+            .filter(|rec| rec.run == RuleRun::NotDue)
+            .filter_map(|rec| match rec.part {
+                Part::Enforcement(i) => {
+                    let e = catalog.rule(&rec.rule)?.enforce.get(i)?;
+                    e.step().or_else(|| runs(&e.tool_check()?.tool))
+                }
+                Part::Fix => None,
+            })
+            .filter(|step| step > last)
+            .collect();
+        let names: Vec<&str> = steps.into_iter().map(step_name).collect();
+        (!names.is_empty())
+            .then(|| format!("not checked: {} (the check ends at the first step that fails)", names.join(", ")))
+    }
+
     fn running(
         &self,
         request: &Request,
@@ -286,6 +322,20 @@ impl Checker<'_, '_> {
         .run(request)?;
         self.host.failures().into_iter().for_each(|n| result.output.note(n));
         Ok(result)
+    }
+}
+
+/// A step as the spec names it (08 Definitions).
+fn step_name(step: Step) -> &'static str {
+    match step {
+        Step::Ratchets => "ratchets",
+        Step::Patterns => "patterns",
+        Step::Phase(Phase::Format) => "format",
+        Step::Phase(Phase::Lint) => "lint",
+        Step::Phase(Phase::Codegen) => "codegen",
+        Step::Phase(Phase::Typecheck) => "typecheck",
+        Step::Phase(Phase::Migration) => "migration",
+        Step::Phase(Phase::Test) => "test",
     }
 }
 

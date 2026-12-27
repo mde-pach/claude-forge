@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use forge_check::{Area, Edited, Request, RuleRun, RunResult, RunStatus, Skip};
+use forge_check::{Area, CheckError, Edited, Request, RuleRun, RunResult, RunStatus, Skip};
 use forge_core::output::NoteKind;
 
 use super::Live;
@@ -48,13 +48,16 @@ pub(crate) fn run(live: &Live<'_>, asked: Asked<'_>, turn: &Turn) -> Result<RunS
         },
         Asked::TurnEnd => Request::TurnEnd { turn: base },
     };
-    let result =
-        ready(&live.ctx, live.stages, &project.root, |c| c.run_in(&request, None, &turn.approved(), &turn.advice()))??;
-    Ok(summary(result))
+    let summary = ready(&live.ctx, live.stages, &project.root, |c| {
+        let result = c.run_in(&request, None, &turn.approved(), &turn.advice())?;
+        let unreached = c.unreached(&request, &result);
+        Ok::<_, CheckError>(summary(result, unreached))
+    })??;
+    Ok(summary)
 }
 
 /// A run result as the session reads it, errors first.
-fn summary(r: RunResult) -> RunSummary {
+fn summary(r: RunResult, unreached: Option<String>) -> RunSummary {
     let enforced = enforced(&r);
     let mut findings = r.output.findings;
     findings.sort_by_key(|f| f.severity);
@@ -66,6 +69,7 @@ fn summary(r: RunResult) -> RunSummary {
         notes: r.output.notes,
         formatted: r.formatted,
         enforced,
+        unreached,
     }
 }
 

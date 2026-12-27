@@ -140,7 +140,9 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.19** Steps run in order: `ratchets` (every ratchet-mode pattern), `patterns` (every `forbid`-mode pattern),
   then each phase in phase order; a step's rule runs are those of enforcements of its kind and phase.
 - **08.20** Where the run policy says stop, the run ends after the first step holding a blocking finding; advice
-  never ends a step.
+  never ends a step. When later steps hold rules it was given, it says so, whether or not the change makes them due:
+  `not checked: <steps> (the check ends at the first step that fails)`, the steps by name in run order; `forge check`
+  as a `not-enforced` note, Stop in the note of 09.72.
 - **08.21** The rule runs of one phase run concurrently, at most one per core; their results are taken in rule-id
   order, so the run result equals a sequential run's.
 - **08.22** In a change, a `run` enforcement is due when its scope holds a changed file, there or deleted (a deleted
