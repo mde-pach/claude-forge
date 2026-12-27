@@ -47,13 +47,15 @@ pub enum FilePattern {
         polarity: Polarity,
         /// The role, checked at load to be loaded.
         role: RoleName,
+        /// Of its files, those this glob takes by their path in the unit (`@role/<glob>`).
+        within: Option<Glob>,
     },
 }
 
 /// An entry of a file-pattern list as written, its marks read.
 pub(crate) enum Written<'a> {
-    /// `@<role>`.
-    Role { polarity: Polarity, name: &'a str },
+    /// `@<role>`, or `@<role>/<glob>`.
+    Role { polarity: Polarity, name: &'a str, glob: Option<&'a str> },
     /// A glob, without `!` or leading `/`.
     Glob { polarity: Polarity, anchor: Anchor, glob: &'a str },
 }
@@ -61,8 +63,9 @@ pub(crate) enum Written<'a> {
 impl Written<'_> {
     pub(crate) fn of(text: &str) -> Written<'_> {
         let (polarity, text) = Polarity::read(text);
-        if let Some(name) = text.strip_prefix('@') {
-            return Written::Role { polarity, name };
+        if let Some(role) = text.strip_prefix('@') {
+            let (name, glob) = role.split_once('/').map_or((role, None), |(name, glob)| (name, Some(glob)));
+            return Written::Role { polarity, name, glob };
         }
         match text.strip_prefix('/') {
             Some(glob) => Written::Glob { polarity, anchor: Anchor::Repository, glob },
@@ -82,15 +85,14 @@ impl TryFrom<String> for FilePattern {
 impl FilePattern {
     /// Compiles one entry.
     pub(crate) fn parse(text: &str) -> Result<FilePattern, String> {
+        let compiled = |glob: &str| Glob::new(glob, Dialect::Files).map_err(|e| e.to_string());
         Ok(match Written::of(text) {
-            Written::Role { polarity, name } => {
-                FilePattern::Role { polarity, role: RoleName::parse(name).map_err(|e| format!("{text}: {e}"))? }
-            }
-            Written::Glob { polarity, anchor, glob } => FilePattern::Glob {
+            Written::Role { polarity, name, glob } => FilePattern::Role {
                 polarity,
-                anchor,
-                glob: Glob::new(glob, Dialect::Files).map_err(|e| e.to_string())?,
+                role: RoleName::parse(name).map_err(|e| format!("{text}: {e}"))?,
+                within: glob.map(compiled).transpose()?,
             },
+            Written::Glob { polarity, anchor, glob } => FilePattern::Glob { polarity, anchor, glob: compiled(glob)? },
         })
     }
 
@@ -107,7 +109,8 @@ impl FilePattern {
         match self {
             FilePattern::Glob { anchor: Anchor::Repository, glob, .. } => format!("{bang}/{}", glob.as_str()),
             FilePattern::Glob { glob, .. } => format!("{bang}{}", glob.as_str()),
-            FilePattern::Role { role, .. } => format!("{bang}@{role}"),
+            FilePattern::Role { role, within: None, .. } => format!("{bang}@{role}"),
+            FilePattern::Role { role, within: Some(glob), .. } => format!("{bang}@{role}/{}", glob.as_str()),
         }
     }
 }

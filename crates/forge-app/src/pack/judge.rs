@@ -8,7 +8,7 @@ use forge_apply::Audience;
 use forge_check::{Disposition, Origin, Request, RuleRun, RunResult, Skip, TurnStart};
 use forge_core::ids::RuleId;
 use forge_core::world::git::GitRepo;
-use forge_project::model::{Placement, Plan};
+use forge_project::model::{Inactivity, Placement, Plan};
 use forge_project::packs::model::items::Severity;
 use forge_project::{Project, Repository};
 use forge_services::policy::WAITS;
@@ -31,14 +31,14 @@ const TYPES_LOADED_WAIT: Duration = Duration::from_secs(180);
 
 type Files = BTreeMap<String, String>;
 
-/// Why the rule `id` is active nowhere in `plan`; `None` when it is active.
-fn inactive(plan: &Plan<'_, '_>, id: &RuleId) -> Option<String> {
+/// Why the rule `id` is active nowhere in `plan`, and whether its own `when` says so; `None` when it is active.
+fn inactive(plan: &Plan<'_, '_>, id: &RuleId) -> Option<(String, bool)> {
     let Some(r) = plan.rules().find(|r| &r.rule.id == id) else {
-        return Some("it is not in the plan".to_owned());
+        return Some(("it is not in the plan".to_owned(), false));
     };
     match &r.placement {
         Placement::Active { .. } => None,
-        Placement::Inactive(why) => Some(inactivity(why)),
+        Placement::Inactive(why) => Some((inactivity(why), matches!(why, Inactivity::Condition(_)))),
     }
 }
 
@@ -184,8 +184,9 @@ impl RuleCases<'_> {
         request: &Request,
     ) -> Result<(bool, String), String> {
         let rule = case.rule;
-        if let Some(why) = inactive(c.plan, &rule.id) {
-            return Ok((false, format!("the rule is not active in the case's project: {why}")));
+        if let Some((why, by_its_when)) = inactive(c.plan, &rule.id) {
+            let passes = by_its_when && matches!(case.expect, Expect::NoMatch);
+            return Ok((passes, format!("the rule is not active in the case's project: {why}")));
         }
         let typed = c.plan.type_units(|id| *id == rule.id);
         shared.typed.extend(typed.iter().cloned());

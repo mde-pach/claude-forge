@@ -4,10 +4,10 @@ when:
   dep: npm:tailwindcss >=4.0.0
 scope: {files: ["**/*.vue", "**/*.svelte", "**/*.astro", "**/*.module.css"]}
 enforce:
-  - shell: "found=0\nfor f in $(git ls-files -co --exclude-standard '*.vue' '*.svelte' '*.astro' '*.module.css'); do\n  grep -q '@apply' \"$f\" || continue\n  grep -qE '@reference[[:space:]]|@import[[:space:]]+[\"'\"'\"']tailwindcss' \"$f\" && continue\n  awk '/@apply/ { print FILENAME \":\" FNR \": @apply without @reference \\\"<main CSS>\\\" in this file\" }' \"$f\"\n  found=1\ndone\n[ \"$found\" = 0 ]"
-    phase: lint
-    on_files:
-      shell: "found=0\nfor f in {files}; do\n  grep -q '@apply' \"$f\" || continue\n  grep -qE '@reference[[:space:]]|@import[[:space:]]+[\"'\"'\"']tailwindcss' \"$f\" && continue\n  awk '/@apply/ { print FILENAME \":\" FNR \": @apply without @reference \\\"<main CSS>\\\" in this file\" }' \"$f\"\n  found=1\ndone\n[ \"$found\" = 0 ]"
+  - content: '@apply'
+    not: {content: '@reference\s|@import\s+["'']tailwindcss'}
+    forbidden: true
+    says: "@apply without @reference \"<main CSS>\" in this file"
 tests:
   match:
     - files: {src/components/Card.vue: "<template>\n  <div class=\"card\"><slot /></div>\n</template>\n\n<style scoped>\n.card {\n  @apply rounded-lg p-4;\n}\n</style>\n"}

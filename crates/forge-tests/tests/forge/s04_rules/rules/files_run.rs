@@ -1,6 +1,6 @@
 //! 04.56–04.77, 04.129–04.131: the `files` and `run` enforcements.
 
-use forge_tests::{LoadIssues, Pack, Project, Value, json};
+use forge_tests::{LoadIssues, Pack, Project, Value, json, merge};
 
 use super::shell_run;
 use forge_tests::fixtures::*;
@@ -12,14 +12,19 @@ fn shell_lint(script: &str) -> Value {
 
 // ----- files -----
 
+/// Files of `frozen/` stay as the base had them.
+fn frozen() -> Value {
+    json!({"files": "frozen/*", "change": ["modified", "deleted"], "forbidden": true, "says": "{file} was {what}"})
+}
+
 #[test]
-fn s04_57_compare_says_what_counts_as_a_change() {
+fn s04_57_ignore_says_what_is_no_change() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
         "frozen",
         files_rule(
             "The lock list stays as it is.",
-            json!({"says": "{file} was {what}", "immutable": {"files": ["locked.txt"], "compare": {"skip": ["^version:"]}}}),
+            json!({"files": "locked.txt", "change": ["modified", "deleted"], "ignore": ["re:^version:.*"], "forbidden": true, "says": "{file} was {what}"}),
         ),
     ));
     p.file("locked.txt", "version: 1\nentry\n");
@@ -33,16 +38,17 @@ fn s04_57_compare_says_what_counts_as_a_change() {
 }
 
 #[test]
-fn s04_58_a_pair_needs_a_changed_file_in_each_set() {
+fn s04_58_a_change_needs_a_changed_file_in_each_set() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
         "migrations",
         files_rule(
             "Models change with a migration.",
-            json!({"says": "{file} changed without its migration", "pair": {
-                "changed": {"files": ["**/models.txt"]},
-                "needs": [{"files": ["**/migrations/*.txt"], "added": true}],
-            }}),
+            json!({
+                "files": "**/models.txt",
+                "needs": [{"files": "**/migrations/*.txt", "change": "created"}],
+                "says": "{file} changed without its migration",
+            }),
         ),
     ));
     p.file("app/models.txt", "one\n").file("app/migrations/0001.txt", "init\n");
@@ -62,11 +68,12 @@ fn s04_60_each_unit_has_its_finding_about_no_file() {
     p.pack(&units_pack());
     let mut said = shell_lint("echo no licence; exit 1");
     said["when"] = json!({"files": ["unit.toml"]});
-    let bump = json!({"says": "{dir}: bump the version", "pair": {
-        "group": {"nearest": "unit.toml"},
-        "changed": {"files": ["**/*.txt"]},
-        "needs": [{"files": ["{dir}/VERSION"]}],
-    }});
+    let bump = json!({
+        "files": "**/*.txt",
+        "nearest": {"files": "unit.toml"},
+        "needs": [{"files": "{dir}/VERSION"}],
+        "says": "{dir}: bump the version",
+    });
     p.pack(&Pack::new("acme").rule("said", said).rule("bump", files_rule("A change bumps its unit.", bump)));
     unit(&p, "a");
     unit(&p, "b");
@@ -81,11 +88,12 @@ fn s04_60_each_unit_has_its_finding_about_no_file() {
 #[test]
 fn s04_58_a_group_its_file_leaves_out_needs_nothing() {
     let p = Project::new();
-    let bump = json!({"says": "{dir}: bump the version", "pair": {
-        "group": {"nearest": "package.json", "unless": {"key": "private", "equals": true}},
-        "changed": {"files": ["**/*.txt"]},
-        "needs": [{"files": ["{dir}/VERSION"]}],
-    }});
+    let bump = json!({
+        "files": "**/*.txt",
+        "nearest": {"files": "package.json", "not": {"key": "private", "equals": true}},
+        "needs": [{"files": "{dir}/VERSION"}],
+        "says": "{dir}: bump the version",
+    });
     p.pack(&Pack::new("acme").rule("bump", files_rule("A change bumps its package.", bump)));
     // a nested key and a text are not the key's `true`
     p.file("a/package.json", r#"{"private": true}"#).file("a/x.txt", "1\n");
@@ -101,10 +109,12 @@ fn s04_58_a_group_its_file_leaves_out_needs_nothing() {
 #[test]
 fn s04_57_b_the_content_of_a_changed_file_is_the_one_it_has_now() {
     let p = Project::new();
-    let noted = json!({"says": "{file} changed without a note", "pair": {
-        "changed": {"files": ["*.txt"], "content": {"pattern": "^api"}},
-        "needs": [{"files": ["NOTES"]}],
-    }});
+    let noted = json!({
+        "files": "*.txt",
+        "content": "^api",
+        "needs": [{"files": "NOTES"}],
+        "says": "{file} changed without a note",
+    });
     p.pack(&Pack::new("acme").rule("noted", files_rule("A change of the API is noted.", noted)));
     p.file("bytes.txt", "api 1\n").file("gone.txt", "api 1\n").file("other.txt", "api 1\n").commit("base");
     std::fs::write(p.path("bytes.txt"), b"api \xff\x00\n").expect("written");
@@ -114,42 +124,43 @@ fn s04_57_b_the_content_of_a_changed_file_is_the_one_it_has_now() {
 }
 
 #[test]
-fn s04_59_a_companion_is_the_first_existing_one_holding_the_line() {
+fn s04_59_the_file_beside_is_the_first_that_is_there_and_holds_the_line() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
         "tested",
         files_rule(
             "Each module has its test.",
-            json!({"says": "{file} has no test file", "pair": {
-                "changed": {"files": ["src/*.txt"]},
-                "companion": {"first": ["{file}.test", "{dir}/shared.test"], "line": "^test ", "unmatched": "{file}'s test file tests nothing"},
-            }}),
+            json!({
+                "files": "src/*.txt",
+                "beside": {"first": ["{file}.test", "{dir}/shared.test"], "content": "^test "},
+                "says": "{file} has no test in {beside}",
+            }),
         ),
     ));
     p.file("src/a.txt", "a\n").file("src/b.txt", "b\n").file("src/c.txt", "c\n");
-    // `first` templates take `{file}` (the repository path) and `{dir}`; the first existing companion counts
+    // the first one that is there counts
     p.file("src/b.txt.test", "notes only\n").file("src/c.txt.test", "test c\n");
     p.commit("base");
     p.file("src/a.txt", "a2\n").file("src/b.txt", "b2\n").file("src/c.txt", "c2\n").stage_all();
 
     assert_eq!(
         p.check_changed().sorted_messages("acme/tested"),
-        ["src/a.txt has no test file", "src/b.txt's test file tests nothing"]
+        ["src/a.txt has no test in src/a.txt.test", "src/b.txt has no test in src/b.txt.test"]
     );
 }
 
 #[test]
-fn s04_60_report_once_gives_one_finding_for_all() {
+fn s04_60_a_message_of_all_files_is_said_once() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
         "migrations",
         files_rule(
             "Models change with a migration.",
-            json!({"says": "{files} changed without a migration", "pair": {
-                "changed": {"files": ["**/models.txt"]},
-                "needs": [{"files": ["**/migrations/*.txt"], "added": true}],
-                "report": "once",
-            }}),
+            json!({
+                "files": "**/models.txt",
+                "needs": [{"files": "**/migrations/*.txt", "change": "created"}],
+                "says": "{files} changed without a migration",
+            }),
         ),
     ));
     p.file("a/models.txt", "1\n").file("b/models.txt", "1\n");
@@ -160,12 +171,9 @@ fn s04_60_report_once_gives_one_finding_for_all() {
 }
 
 #[test]
-fn s04_61_immutable_reports_modified_and_deleted_base_files() {
+fn s04_61_files_the_base_had_stay_as_they_were() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "frozen",
-        files_rule("Frozen files stay.", json!({"says": "{file} was {what}", "immutable": {"files": ["frozen/*"]}})),
-    ));
+    p.pack(&Pack::new("acme").rule("frozen", files_rule("Frozen files stay.", frozen())));
     p.file("frozen/a.txt", "a\n").file("frozen/b.txt", "b\n");
     p.commit("base");
     p.file("frozen/a.txt", "a2\n").remove("frozen/b.txt").file("frozen/new.txt", "n\n").stage_all();
@@ -180,8 +188,7 @@ fn s04_61_immutable_reports_modified_and_deleted_base_files() {
 fn s04_61_b_a_message_names_the_file_by_its_repository_path() {
     let p = Project::new();
     p.pack(&units_pack());
-    let mut rule =
-        files_rule("Frozen files stay.", json!({"says": "{file} was {what}", "immutable": {"files": ["frozen/*"]}}));
+    let mut rule = files_rule("Frozen files stay.", frozen());
     rule["when"] = json!({"files": ["unit.toml"]});
     p.pack(&Pack::new("acme").rule("frozen", rule));
     unit(&p, "svc");
@@ -199,13 +206,13 @@ fn s04_62_forbidden_reports_each_changed_file_of_the_set() {
         &Pack::new("acme")
             .rule(
                 "no-logs",
-                files_rule("No logs.", json!({"says": "{file} is a log", "forbidden": {"files": ["**/*.log"]}})),
+                files_rule("No logs.", json!({"files": "**/*.log", "forbidden": true, "says": "{file} is a log"})),
             )
             .rule(
                 "no-new-dumps",
                 files_rule(
                     "No new dumps.",
-                    json!({"says": "{file} is a new dump", "forbidden": {"files": ["**/*.dump"], "added": true}}),
+                    json!({"files": "**/*.dump", "change": "created", "forbidden": true, "says": "{file} is a new dump"}),
                 ),
             ),
     );
@@ -223,24 +230,24 @@ fn s04_62_forbidden_reports_each_changed_file_of_the_set() {
 }
 
 #[test]
-fn s04_63_related_files_name_what_a_file_declares() {
+fn s04_63_the_file_beside_has_the_names_a_file_declares() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
         "documented",
         files_rule(
             "Each new command is documented.",
-            json!({"says": "{file} declares a command its docs do not name", "related": {
-                "files": ["src/*.txt"],
-                "names": {"first": [{"pattern": "^command (\\w+)"}]},
-                "related": {"templates": ["docs/{stem}.md"]},
-            }}),
+            json!({
+                "files": "src/*.txt",
+                "beside": {"first": ["docs/{stem}.md"], "names": [{"capture": "^command (\\w+)"}]},
+                "says": "{file} declares a command its docs do not name",
+            }),
         ),
     ));
     p.file("src/cli.txt", "command start\n").file("docs/cli.md", "start: starts it\n");
     p.commit("base");
 
     p.file("src/cli.txt", "command start\ncommand stop\n").stage_all();
-    // without `mention`, a related file lacking names is one finding with no location (04.63)
+    // a file that lacks names is one finding with no location (04.63)
     assert_eq!(
         p.check_changed().finding_messages("acme/documented"),
         ["src/cli.txt declares a command its docs do not name"]
@@ -255,14 +262,14 @@ fn s04_63_related_files_name_what_a_file_declares() {
 #[test]
 fn s04_63_c_a_match_without_a_name_is_no_name() {
     let p = Project::new();
-    let documented = json!({"says": "{related} lacks {missing}", "related": {
-        "files": ["src/*.txt"],
-        "names": {"first": [{"pattern": "^command(?: (\\w+))?"}]},
-        "related": {"templates": ["docs/{stem}.md"]},
-    }});
+    let documented = json!({
+        "files": "src/*.txt",
+        "beside": {"first": ["docs/{stem}.md"], "names": [{"capture": "^command(?: (\\w+))?"}]},
+        "says": "{beside} lacks {missing}",
+    });
     p.pack(&Pack::new("acme").rule("documented", files_rule("Each new command is documented.", documented)));
-    p.file("docs/cli.md", "used\n").commit("base");
-    p.file("src/cli.txt", "command\ncommand stop\n").stage_all();
+    p.file("docs/cli.md", "start\n").commit("base");
+    p.file("src/cli.txt", "command\ncommand start\ncommand stop\n").stage_all();
 
     assert_eq!(p.check_changed().finding_messages("acme/documented"), ["docs/cli.md lacks stop"]);
 }
@@ -275,12 +282,15 @@ fn s04_63_b_a_mention_is_asked_of_new_names_where_the_convention_is_in_use() {
         "registered",
         files_rule(
             "Each part is registered.",
-            json!({"says": "{name} is not in {related}", "related": {
+            json!({
                 "files": ["parts/*.py", "!**/index.py"],
-                "names": {"first": [{"pattern": "^part (\\w+)"}]},
-                "mention": "{stem}",
-                "related": {"templates": ["{dir}/index.py"]},
-            }}),
+                "beside": {
+                    "first": ["{dir}/index.py"],
+                    "names": [{"capture": "^part (\\w+)"}],
+                    "mention": "{stem}",
+                },
+                "says": "{missing} is not in {beside}",
+            }),
         ),
     ));
     let found = || p.check_changed().finding_messages("acme/registered");
@@ -303,7 +313,7 @@ fn s04_66_a_forbidden_path_is_placed_once_under_its_directory() {
         "no-build",
         files_rule(
             "No build output.",
-            json!({"says": "{file} is build output", "forbidden": {"files": ["build/**"], "at": "directory"}}),
+            json!({"files": "build/**", "forbidden": true, "says": "{file} is build output"}),
         ),
     ));
     p.file("README.md", "x\n");
@@ -311,6 +321,153 @@ fn s04_66_a_forbidden_path_is_placed_once_under_its_directory() {
     p.file("build/a.txt", "a\n").file("build/b.txt", "b\n").stage_all();
 
     assert_eq!(p.check_changed().finding_paths("acme/no-build"), ["build/"]);
+}
+
+/// 04.57: only a file is there; a link is the file it leads to, one to a directory or to nothing is none.
+#[test]
+fn s04_57_c_a_link_that_leads_to_no_file_is_no_file() {
+    let p = Project::new();
+    let entry = json!({"files": ["*.txt"], "change": ["created", "modified", "deleted"], "forbidden": true, "says": "{file} was {what}"});
+    p.pack(&Pack::new("acme").rule("told", files_rule("Texts stay.", entry)));
+    let link = |to: &str, at: &str| std::os::unix::fs::symlink(to, p.path(at)).expect("a link");
+    p.file("dir/x", "x\n").file("dir2/x", "x\n").file("replaced.txt", "1\n").file("same.txt", "1\n");
+    link("dir", "moved.txt");
+    p.commit("base");
+    p.remove("replaced.txt").remove("moved.txt");
+    for (to, at) in [
+        ("dir", "to-dir.txt"),
+        ("nowhere", "broken.txt"),
+        ("same.txt", "to-file.txt"),
+        ("dir", "replaced.txt"),
+        ("dir2", "moved.txt"),
+    ] {
+        link(to, at);
+    }
+    p.stage_all();
+
+    assert_eq!(p.check_changed().sorted_messages("acme/told"), ["replaced.txt was deleted", "to-file.txt was created"]);
+}
+
+/// 04.57: a file whose mode alone changed is not modified, nor one whose blank lines did beside what is ignored.
+#[test]
+fn s04_57_d_a_new_mode_is_no_change() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule("frozen", files_rule("Frozen files stay.", frozen())));
+    p.file("frozen/a.txt", "a\n").file("frozen/b.txt", "b\n").commit("base");
+    std::fs::set_permissions(p.path("frozen/a.txt"), std::fs::Permissions::from_mode(0o755)).expect("set");
+    p.file("frozen/b.txt", "b2\n").stage_all();
+
+    assert_eq!(p.check_changed().finding_paths("acme/frozen"), ["frozen/b.txt"]);
+}
+
+/// 04.59: a file beside another is asked about from both ends, in a hidden directory too.
+#[test]
+fn s04_59_b_a_change_of_the_hidden_file_beside_asks_again() {
+    let p = Project::new();
+    let entry = json!({"files": "src/*.txt", "beside": {"first": [".github/{stem}.cfg"], "content": "^on"}, "says": "{beside}"});
+    p.pack(&Pack::new("acme").rule("watched", files_rule("Each source is watched.", entry)));
+    p.file("src/x.txt", "x\n").file("src/y.txt", "y\n");
+    p.file(".github/x.cfg", "on\n").file(".github/y.cfg", "off\n").commit("base");
+    p.file(".github/x.cfg", "off\n").stage_all();
+    assert_eq!(p.check_changed().finding_paths("acme/watched"), ["src/x.txt"]);
+
+    p.remove(".github/x.cfg").stage_all();
+    assert_eq!(p.check_changed().finding_paths("acme/watched"), ["src/x.txt"]);
+}
+
+/// 04.59: a path of `beside` can lead to the file itself, which is there.
+#[test]
+fn s04_59_d_a_file_can_be_the_one_beside_itself() {
+    let p = Project::new();
+    let entry = json!({"files": "**/*.md", "beside": {"first": ["{dir}/README.md"]}, "says": "{file}"});
+    p.pack(&Pack::new("acme").rule("read-first", files_rule("Each folder has its README.", entry)));
+    p.file("a/README.md", "a\n").file("b/other.md", "b\n").stage_all();
+    assert_eq!(p.check_changed().finding_paths("acme/read-first"), ["b/other.md"]);
+}
+
+/// 04.59: whether git ignores the file beside, there or not; a changed ignore file asks again.
+#[test]
+fn s04_59_c_git_ignores_the_file_beside() {
+    let p = Project::new();
+    let entry = |path: &str, ignored: bool| json!({"files": "*.tpl", "beside": {"first": [path], "git_ignored": ignored}, "says": "{beside} of {file}"});
+    p.pack(
+        &Pack::new("acme")
+            .rule("kept-out", files_rule("The output is ignored.", entry("out/", true)))
+            .rule("kept", files_rule("The lock is not ignored.", entry("{stem}.lock", false))),
+    );
+    p.file("a.tpl", "1\n").file(".gitignore", "out/\n").commit("base");
+    p.file("a.tpl", "2\n").stage_all();
+    p.check_changed().no_finding("acme/kept-out").no_finding("acme/kept");
+    p.commit("two");
+
+    p.file(".gitignore", "*.lock\n").stage_all();
+    let run = p.check_changed();
+    assert_eq!(run.finding_paths("acme/kept-out"), ["out/"]);
+    assert_eq!(run.finding_paths("acme/kept"), ["a.lock"]);
+    assert_eq!(run.finding_messages("acme/kept"), ["a.lock of a.tpl"]);
+}
+
+/// 04.62: a finding stands at the first place that says it.
+#[test]
+fn s04_62_b_a_finding_stands_at_the_first_line_that_says_it() {
+    let p = Project::new();
+    let entry = |test: Value| merge(json!({"forbidden": true, "says": "{file}"}), test);
+    p.pack(
+        &Pack::new("acme")
+            .rule("text", files_rule("No MARK.", entry(json!({"files": "*.txt", "content": "MARK"}))))
+            .rule("value", files_rule("No b.", entry(json!({"files": "*.json", "key": "a.b"}))))
+            .rule(
+                "was",
+                files_rule("MARK stays.", entry(json!({"files": "*.txt", "content": "MARK", "change": "modified"}))),
+            ),
+    );
+    p.file("a.txt", "one\nMARK\n").commit("base");
+    p.file("a.txt", "one\ntwo\nMARK\nMARK\n").file("a.json", "{\n  \"a\": {\n    \"b\": 1\n  }\n}\n").stage_all();
+
+    let run = p.check_changed();
+    let line = |rule: &str| run.findings_of(rule)[0]["line"].clone();
+    assert_eq!((line("acme/text"), line("acme/value")), (json!(3), json!(3)));
+    assert!(line("acme/was").is_null(), "the text of the base is not this one");
+}
+
+/// 04.62: a file is asked again when the change touched the file it was told by.
+#[test]
+fn s04_62_c_a_change_of_the_nearest_file_asks_again() {
+    let p = Project::new();
+    let entry = json!({
+        "files": "**/*.lock",
+        "nearest": {"files": "package.json", "key": "published", "equals": true},
+        "forbidden": true,
+        "says": "{file}",
+    });
+    p.pack(&Pack::new("acme").rule("no-lock", files_rule("A published package has no lock.", entry)));
+    p.file("a/x.lock", "1\n").file("a/package.json", "{}").file("b/x.lock", "1\n").file("b/package.json", "{}");
+    p.commit("base");
+    p.file("a/package.json", r#"{"published": true}"#).stage_all();
+
+    assert_eq!(p.check_changed().finding_paths("acme/no-lock"), ["a/x.lock"]);
+}
+
+/// 04.58: a needed value is one that passes the test; a unit none of whose files has it needs nothing.
+#[test]
+fn s04_58_b_a_need_of_a_value() {
+    let p = Project::new();
+    let entry = json!({
+        "files": "**/*.txt",
+        "nearest": {"files": "unit.json"},
+        "needs": [{"files": "{dir}/unit.json", "key": "version"}],
+        "says": "{dir} is still {value}",
+    });
+    p.pack(&Pack::new("acme").rule("bump", files_rule("A change bumps its unit.", entry)));
+    for (dir, unit) in [("a", r#"{"version": "1.0.0"}"#), ("b", r#"{"version": "2.0.0"}"#), ("c", "{}")] {
+        p.file(&format!("{dir}/unit.json"), unit).file(&format!("{dir}/x.txt"), "1\n");
+    }
+    p.commit("base");
+    p.file("a/x.txt", "2\n").file("b/x.txt", "2\n").file("c/x.txt", "2\n");
+    p.file("b/unit.json", r#"{"version": "2.0.1"}"#).stage_all();
+
+    assert_eq!(p.check_changed().finding_messages("acme/bump"), ["a is still 1.0.0"]);
 }
 
 // ----- run -----
@@ -548,10 +705,7 @@ fn s04_76_when_changed_makes_a_run_due_and_timeout_is_bounded() {
 #[test]
 fn s04_77_base_branch_refuses_fixes() {
     let p = Project::new();
-    let mut rule = files_rule(
-        "Branch check.",
-        json!({"says": "{file} was {what}", "base": "branch", "immutable": {"files": ["frozen/*"]}}),
-    );
+    let mut rule = files_rule("Branch check.", merge(frozen(), json!({"base": "branch"})));
     rule["fix"] = json!({"shell": "true {files}"});
     p.pack(&Pack::new("acme").rule("branch", rule));
     p.assert_refused_at("acme/rules/branch.yaml", "/fix");

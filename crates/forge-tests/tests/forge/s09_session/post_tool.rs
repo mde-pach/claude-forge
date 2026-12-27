@@ -490,19 +490,16 @@ fn s09_112_a_hooks_own_work_after_an_edit_does_not_grow_with_the_repository() {
     assert!(b <= 2 * a.max(25), "post-tool CPU: {a} ms at 500 files, {b} ms at 5000");
 }
 
-/// A pair: a changed `.py` file outside `tests/` needs a changed file under `tests/`.
+/// A changed `.py` file outside `tests/` needs a changed file under `tests/`.
 const UNTESTED: &str = r#"
 description: A change to code comes with a test.
 scope:
   files: ['**/*.py', '!**/tests/**']
 severity: advice
 enforce:
-  - files:
-      pair:
-        changed: {compare: {comments: true}}
-        needs: [files: ["**/tests/**"]]
-        report: once
-      says: "UNTESTED {files}"
+  - ignore: [comments]
+    needs: [files: "**/tests/**"]
+    says: "UNTESTED {files}"
 tests:
   match: [{files: {app.py: "x = 1\n"}}]
   no_match: [{files: {app.py: "x = 1\n", tests/test_app.py: "def test_x():\n    pass\n"}}]

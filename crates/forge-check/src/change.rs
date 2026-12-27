@@ -141,11 +141,6 @@ impl Coverage {
         }
     }
 
-    /// Whether the base had `path` ([`Change::existed`]); in the whole project, whether it is there.
-    pub(crate) fn existed(&self, root: &Path, path: &str) -> bool {
-        self.change().map_or_else(|| root.join(path).is_file(), |c| c.existed(root, path))
-    }
-
     /// Whether the change created `path`; never in the whole project.
     pub(crate) fn created(&self, path: &str) -> bool {
         self.change().is_some_and(|c| c.created(path))

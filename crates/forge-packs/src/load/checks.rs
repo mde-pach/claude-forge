@@ -12,13 +12,12 @@ use crate::issues::{FileRef, Issues, ptr};
 use crate::load::Ctx;
 use crate::model::code::Builtin;
 use crate::model::condition::{Condition, EvalTime, Run};
-use crate::model::items::{BaseRef, PatternMode, Phase};
+use crate::model::items::{BaseRef, PatternMode};
 use crate::model::shell::ShellHole;
 use crate::model::support::Tool;
 use crate::source::TreeFile;
 use crate::wire::Reader;
 use crate::wire::call::Call;
-use crate::wire::files as wf;
 use crate::wire::rule as wr;
 
 /// The rule being checked: its file, its tools and its compiled `when`.
@@ -31,7 +30,6 @@ pub(crate) struct Subject<'a> {
 /// Every cross-field check of a rule.
 pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
     one_per_kind(w, s.file, ctx);
-    files_agree(w, s.file, ctx);
     for (i, e) in w.enforce.iter().enumerate() {
         let p = ptr("/enforce", i);
         match e {
@@ -80,31 +78,6 @@ fn one_per_kind(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
     for twice in named.filter(|t| !tools.insert(*t)) {
         let m = format!("a rule has one tool enforcement per tool; {twice} has two (04.44)");
         ctx.issues.error(file, "/enforce", m);
-    }
-}
-
-/// 04.65: a rule's `files` enforcements share one phase and one base, and `forbidden` mixes with no other form.
-fn files_agree(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let files: Vec<&wf::Files> = w
-        .enforce
-        .iter()
-        .filter_map(|e| match e {
-            wr::Enforcement::Files(f) => Some(&**f),
-            _ => None,
-        })
-        .collect();
-    let phase_bases: BTreeSet<(Phase, bool)> =
-        files.iter().map(|f| (f.phase.unwrap_or(Phase::Lint), f.base == Some(BaseRef::Branch))).collect();
-    if phase_bases.len() > 1 {
-        ctx.issues.error(file, "/enforce", "a rule's files enforcements share one phase and one base (04.65)");
-    }
-    let forbidden: BTreeSet<bool> = files.iter().map(|f| f.forbidden.is_some()).collect();
-    if forbidden.len() > 1 {
-        ctx.issues.error(
-            file,
-            "/enforce",
-            "a rule's files enforcements do not mix forbidden with another form (04.65)",
-        );
     }
 }
 

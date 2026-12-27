@@ -2,14 +2,12 @@ description: "With Changesets, a change to a package whose package.json is not \
 when: {files: [.changeset/config.json], in: [unit, project]}
 severity: advice
 enforce:
-  - files:
-      pair:
-        changed: {files: ["**", "!.changeset/**", "!**/node_modules/**"], deleted: true}
-        group: {nearest: package.json, unless: {key: private, equals: true}}
-        needs: [{files: ["/.changeset/*.md", "!/.changeset/README.md"], added: true}]
-        report: once
-      base: branch
-      says: "The change touches a published package and adds no changeset; add one (.changeset/<name>.md, e.g. with {managers[js.pm].exec} changeset) describing it, or say why it needs no release note"
+  - files: ["**", "!.changeset/**", "!**/node_modules/**"]
+    change: [created, modified, deleted]
+    nearest: {files: package.json, not: {key: private, equals: true}}
+    needs: [{files: ["/.changeset/*.md", "!/.changeset/README.md"], change: created}]
+    base: branch
+    says: "The change touches a published package ({groups}) and adds no changeset; add one (.changeset/<name>.md, e.g. with {managers[js.pm].exec} changeset) describing it, or say why it needs no release note"
 tests:
   match:
     - head: {.changeset/config.json: "{\"baseBranch\": \"main\"}\n", package.json: "{\"name\": \"root\", \"private\": true, \"workspaces\": [\"packages/*\"]}\n", packages/sdk/package.json: "{\"name\": \"@acme/sdk\", \"version\": \"1.4.0\"}\n", packages/sdk/src/index.ts: "export const a = 1;\n"}

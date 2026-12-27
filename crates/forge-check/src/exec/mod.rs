@@ -55,6 +55,8 @@ pub(crate) struct Exec<'a> {
     /// The engine functions.
     pub(crate) engine: Engine<'a>,
     pub(crate) catalog: &'a Catalog,
+    /// The plan: which files each rule is given in a unit.
+    pub(crate) plan: &'a forge_model::Plan<'a, 'a>,
     /// Every pack's settings from `forge.yaml` (07.35).
     pub(crate) settings: &'a BTreeMap<PackId, Value>,
     /// The run scratch directory (08.63).

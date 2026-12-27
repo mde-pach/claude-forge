@@ -1,67 +1,101 @@
-//! A `files` enforcement (spec 04.56–04.66): its one form and the file sets it reads, every pattern, glob and text
-//! compiled at load.
+//! What an enforcement asks of files (spec 04.56–04.66): that they are not there (`forbidden`), that another change comes
+//! with theirs (`needs`), or what a file beside each holds (`beside`); every pattern, glob and text compiled at load.
 
 use std::collections::BTreeSet;
 
 use forge_core::holes;
 use forge_core::lines::Traced;
 use forge_core::template::{Hole, Template};
-use schemars::JsonSchema;
-use serde::Deserialize;
 
-use crate::ids::FactName;
+use crate::ids::{FactName, LanguageId};
 use crate::model::ecosystem::ManagerCommand;
-use crate::model::file_set::{Beside, FileSet, GroupFiles, OfGroup, OwnPath};
+use crate::model::file_set::{BesidePath, FileSet, GroupFiles, OwnPath};
+use crate::model::file_test::{Content, KeyTest};
 use crate::model::items::{BaseRef, Phase};
 use crate::model::steps::{self, Step};
-use crate::model::value_at::ValueAt;
-use crate::model::values::{LiteralPath, Pattern};
 
-/// A `files` enforcement.
+/// What is asked of files.
 #[derive(Debug, Clone)]
 pub struct FilesCheck {
     /// The phase it runs in.
     pub(crate) phase: Phase,
     /// What it compares against.
     pub base: BaseRef,
-    /// The files it is about.
+    /// Of the files of the rule's scope, those it is about.
     pub set: FileSet,
-    /// What it asks of them.
-    pub form: FilesForm,
+    /// The language they are of.
+    pub language: Option<LanguageId>,
+    /// The message; absent: the rule's description.
+    pub says: Option<Template<Said>>,
+    /// What it asks.
+    pub asks: Asks,
 }
 
-/// What a `files` enforcement asks of the files of its set.
+/// What is asked of each file.
 #[derive(Debug, Clone)]
-pub enum FilesForm {
-    /// Changing one needs another to change (`pair`).
-    Needs(Needs),
-    /// Files beside it hold something (`pair` with `companion`, `related`).
-    Beside(Beside, Asks),
-    /// It does not change (`immutable`).
-    Unchanged(Says<Changed>),
-    /// It does not belong in the change (`forbidden`).
-    Forbidden(Forbidden),
+pub enum Asks {
+    /// It is not so; with a list, where one of these files is beside it.
+    Forbidden(Option<Vec<BesidePath>>),
+    /// Each of these changed with it: one of its sets has a file that did.
+    Needs(Vec<Vec<Need>>),
+    /// A file beside it holds something.
+    Beside(Beside),
 }
 
-impl FilesForm {
-    /// Whether the form compares the change with its base (a pair, immutable files): with no base it does not
-    /// apply.
-    pub(crate) fn compares_with_base(&self) -> bool {
-        matches!(self, FilesForm::Needs(_) | FilesForm::Beside(_, Asks::Line { .. }) | FilesForm::Unchanged(_))
+/// What must change too.
+#[derive(Debug, Clone)]
+pub struct Need {
+    /// The files.
+    pub files: FileSet<GroupFiles>,
+    /// What of them changed: their values that pass this; absent: anything.
+    pub value: Option<KeyTest>,
+}
+
+/// The file beside another, and what is asked of it: with nothing asked, that it is there.
+#[derive(Debug, Clone)]
+pub struct Beside {
+    /// How it is found.
+    pub paths: Vec<BesidePath>,
+    /// Whether every one there is asked, else the first.
+    pub every: bool,
+    /// What it holds.
+    pub content: Option<Content>,
+    /// The names of the file it holds, when it holds one.
+    pub names: Option<Names>,
+    /// What stands for the names in it: one of the paths holds it, where the first one there holds that of a file next to
+    /// this one.
+    pub mention: Option<Template<OwnPath>>,
+    /// Whether git ignores it, there or not.
+    pub git_ignored: Option<bool>,
+}
+
+impl FilesCheck {
+    /// Whether it compares the change with its base: with no base it does not apply.
+    pub fn compares_with_base(&self) -> bool {
+        match &self.asks {
+            Asks::Forbidden(_) => !self.set.change.is_empty(),
+            Asks::Needs(_) => true,
+            Asks::Beside(beside) => beside.git_ignored.is_none(),
+        }
     }
 
-    /// Whether the form judges a file against the change's other files (a pair, related files): only the whole
-    /// turn's change can answer it, never one edit's (09.59).
+    /// Whether another file's change can ask for it again.
+    pub fn looks_elsewhere(&self) -> bool {
+        self.set.nearest.is_some() || matches!(self.asks, Asks::Forbidden(Some(_)) | Asks::Beside(_))
+    }
+
+    /// Whether it judges a file against the change's other files: only the whole turn's change can answer it, never one
+    /// edit's (09.59).
     pub fn across_files(&self) -> bool {
-        matches!(self, FilesForm::Needs(_) | FilesForm::Beside(..))
+        !matches!(self.asks, Asks::Forbidden(_)) && self.compares_with_base()
     }
 }
 
-/// A placeholder of a `files` message: one its form gives (`H`), or `{managers[<fact>].<key>}` (04.64).
+/// A placeholder of the message: what the check gives, or `{managers[<fact>].<key>}` (04.64).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Said<H> {
-    /// What the form gives.
-    Form(H),
+pub enum Said {
+    /// What the check gives.
+    Found(Found),
     /// A command of the package manager a fact names.
     Manager(ManagerSays),
 }
@@ -75,10 +109,10 @@ pub struct ManagerSays {
     pub command: ManagerCommand,
 }
 
-impl<H: Hole> Hole for Said<H> {
-    fn parse(name: &str) -> Result<Said<H>, String> {
+impl Hole for Said {
+    fn parse(name: &str) -> Result<Said, String> {
         let Some(rest) = name.strip_prefix("managers[") else {
-            return H::parse(name).map(Said::Form);
+            return Found::parse(name).map(Said::Found);
         };
         let (fact, key) = rest.split_once("].").ok_or("a manager's command is {managers[<fact>].<key>} (04.64)")?;
         Ok(Said::Manager(ManagerSays {
@@ -88,189 +122,54 @@ impl<H: Hole> Hole for Said<H> {
     }
 }
 
-/// A message of a `files` form.
-pub type Says<H> = Template<Said<H>>;
-
 holes! {
-    /// The message of a pair about one file (04.60).
-    pub PairFile {
+    /// What a finding about files says of them (04.60).
+    pub Found {
         /// The file.
         File,
-        /// The first group of the first `if` set's content.
-        If,
-    }
-    /// The message of a pair about one group (04.60).
-    pub PairGroup {
-        /// The group's directory.
-        Dir,
-        /// The value a need's key has now.
-        Value,
-        /// The first group of the first `if` set's content.
-        If,
-    }
-    /// The message of a pair about the whole change (04.60).
-    pub PairOnce {
         /// The first files, and how many more.
         Files,
-        /// Every group's directory.
+        /// The directory of the nearest file.
+        Dir,
+        /// Every such directory.
         Groups,
-        /// The first group of the first `if` set's content.
-        If,
-    }
-    /// The message about a file with no companion (04.59).
-    pub NoCompanion {
-        /// The file.
-        File,
-    }
-    /// The message about a companion without its line (04.59).
-    pub Unmatched {
-        /// The file.
-        File,
-        /// Its companion.
-        Companion,
-    }
-    /// The message about an immutable file (04.61).
-    pub Changed {
-        /// The file.
-        File,
-        /// `modified` or `deleted`.
+        /// The value a needed key has now.
+        Value,
+        /// The file beside it.
+        Beside,
+        /// The names the file beside it lacks.
+        Missing,
+        /// What the change made of it.
         What,
     }
-    /// The message about a forbidden file (04.62).
-    pub Forbade {
-        /// The file.
-        File,
-        /// The file it copies (`copy_of`).
-        Original,
-    }
-    /// The message about the names a related file lacks (04.63).
-    pub Lacking {
-        /// The file.
-        File,
-        /// Its directory.
-        Dir,
-        /// Its name without its extension.
-        Stem,
-        /// The related file.
-        Related,
-        /// The names it lacks.
-        Missing,
-    }
-    /// The message about a name of a file no related file mentions (04.63).
-    pub Unmentioned {
-        /// The file.
-        File,
-        /// Its directory.
-        Dir,
-        /// Its name without its extension.
-        Stem,
-        /// The first related file.
-        Related,
-        /// The name.
-        Name,
+}
+
+/// How many findings a message is said in (04.60).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Per {
+    /// One for all of them.
+    Change,
+    /// One for the files under each nearest file.
+    Group,
+    /// One for each file.
+    File,
+}
+
+impl Per {
+    /// What `says` asks for, by what it names.
+    pub fn of(says: Option<&Template<Said>>) -> Per {
+        let names = |found: Found| says.is_some_and(|says| says.holes().any(|hole| *hole == Said::Found(found)));
+        if names(Found::Files) || names(Found::Groups) {
+            Per::Change
+        } else if names(Found::Dir) {
+            Per::Group
+        } else {
+            Per::File
+        }
     }
 }
 
-/// How a pair reports.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-#[schemars(transform = crate::wire::words)]
-pub enum Report {
-    /// One finding per file or group.
-    #[default]
-    Each,
-    /// One finding for the change.
-    Once,
-}
-
-/// What a changed file needs beside it (04.58, 04.60).
-#[derive(Debug, Clone)]
-pub struct Needs {
-    /// What must change too.
-    pub needs: Vec<Need>,
-    /// Preconditions that must hold in the project.
-    pub if_: Vec<FileSet>,
-    /// What it reports, and as how many findings.
-    pub says: PairSays,
-}
-
-/// What must change too.
-#[derive(Debug, Clone)]
-pub enum Need {
-    /// Any of these.
-    Any(Vec<Need>),
-    /// The first value at a key of a file.
-    Key(ValueAt<Template<OfGroup>>),
-    /// A file of a set.
-    File(Box<FileSet<GroupFiles>>),
-}
-
-/// A pair's message, by how it reports (04.60).
-#[derive(Debug, Clone)]
-pub enum PairSays {
-    /// One finding per file.
-    File(Says<PairFile>),
-    /// One finding per group.
-    Group(Says<PairGroup>),
-    /// One finding for the change.
-    Once(Says<PairOnce>),
-}
-
-/// `forbidden` (04.62).
-#[derive(Debug, Clone)]
-pub struct Forbidden {
-    /// The file beside it that is there, which it copies.
-    pub original: Option<Beside>,
-    /// The file beside it that git does not ignore, there or not: the finding is at its path.
-    pub unignored: Option<Beside>,
-    /// Where a finding is placed; absent: at the file.
-    pub at: Option<Placement>,
-    /// The message.
-    pub says: Says<Forbade>,
-}
-
-/// Where a `forbidden` finding is placed (04.62).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case", deny_unknown_fields)]
-pub enum Placement {
-    /// The shallowest directory every file of which is in the set.
-    Directory,
-    /// The shallowest directory holding one of these files.
-    Marker(Vec<LiteralPath>),
-}
-
-/// What the files beside a file hold (04.59, 04.63).
-#[derive(Debug, Clone)]
-pub enum Asks {
-    /// The first there is holds a line.
-    Line {
-        /// The line.
-        line: Pattern,
-        /// The message when there is none.
-        says: Says<NoCompanion>,
-        /// The message when it lacks the line.
-        unmatched: Says<Unmatched>,
-    },
-    /// Each there is holds every name the file declares.
-    Names {
-        /// The names.
-        names: Names,
-        /// The message.
-        says: Says<Lacking>,
-    },
-    /// One of them holds a mention of a file that declares names, where the first one has one of another file of the
-    /// set.
-    Mention {
-        /// The names.
-        names: Names,
-        /// The mention.
-        text: Template<OwnPath>,
-        /// The message.
-        says: Says<Unmentioned>,
-    },
-}
-
-/// How a file's names are read: the sources, each in steps, the first that applies read.
+/// How a file's names are read: the sources, each in steps, the first whose part is there read.
 #[derive(Debug, Clone)]
 pub struct Names(pub(crate) Vec<Vec<Step>>);
 
@@ -285,16 +184,22 @@ impl Names {
         (!parts.is_empty()).then(|| parts.into_iter().flat_map(named).collect())
     }
 
-    /// The names a file declares now, by the first source that applies, each once, but those its base copy (`None`: it
-    /// had none) had by any source.
-    pub fn names(&self, now: &str, base: Option<&str>) -> Vec<Traced> {
-        // a line of a source's pattern ends where the file's does, `\r\n` too
-        let lines = |text: &str| Traced::of(&text.lines().collect::<Vec<_>>().join("\n"));
-        let now = lines(now);
-        let found = self.0.iter().find_map(|source| Names::read(source, &now)).unwrap_or_default();
+    /// The names a file declares, by the first source that applies.
+    pub fn of(&self, text: &str) -> Vec<Traced> {
+        let text = lines(text);
+        self.0.iter().find_map(|source| Names::read(source, &text)).unwrap_or_default()
+    }
+
+    /// Of `names`, those a file's base copy (`None`: it had none) had by no source, each once.
+    pub fn new_in<'n>(&self, names: &'n [Traced], base: Option<&str>) -> Vec<&'n Traced> {
         let then = lines(base.unwrap_or_default());
         let had = self.0.iter().filter_map(|source| Names::read(source, &then)).flatten();
         let mut seen: BTreeSet<String> = had.map(|n| n.text).collect();
-        found.into_iter().filter(|n| seen.insert(n.text.clone())).collect()
+        names.iter().filter(|n| seen.insert(n.text.clone())).collect()
     }
+}
+
+/// A line of a source's pattern ends where the file's does, `\r\n` too.
+fn lines(text: &str) -> Traced {
+    Traced::of(&text.lines().collect::<Vec<_>>().join("\n"))
 }

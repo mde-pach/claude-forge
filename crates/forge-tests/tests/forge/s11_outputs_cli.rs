@@ -26,9 +26,8 @@ tests:
 const NO_ORIG: &str = r#"
 description: No .orig files are kept.
 enforce:
-  - files:
-      says: "No .orig files are kept."
-      forbidden: {files: ["**/*.orig"]}
+  - files: "**/*.orig"
+    forbidden: true
 tests:
   match:
     - {files: {a.orig: "x\n"}}

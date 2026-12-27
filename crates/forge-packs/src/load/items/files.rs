@@ -1,326 +1,305 @@
-//! A rule's `files` enforcement (spec 04.56–04.66): its form, its file sets and its texts, each compiled over the
-//! placeholders of its place.
+//! What a rule asks of files (spec 04.56–04.66), and the file set of an entry (04.57): each compiled over the placeholders
+//! of its place. What is refused is said of each entry at its own place, all of a check at once.
 
-use forge_core::glob::{Polarity, has_wildcard};
-use forge_core::pattern::{Pattern, Replacement};
-use forge_core::template::{Hole, Template};
+use std::fmt::Display;
+
+use forge_core::glob::Polarity;
+use forge_core::template::Template;
+use strum::VariantNames;
 
 use super::compile::Compile;
+use crate::ids::LanguageId;
 use crate::issues::{FileRef, ptr};
-use crate::load::{Ctx, globs};
-use crate::model::file_set::{Beside, BesidePath, Change, FileSet, GroupFiles, Ignore, Ignored, OwnPath};
-use crate::model::file_test::{FileTest, Nearest};
-use crate::model::files::{
-    Asks, FilesCheck, FilesForm, Forbade, Forbidden, Names, Need, Needs, PairSays, Report, Said, Says,
-};
+use crate::load::cond::At;
+use crate::load::{Ctx, file_test};
+use crate::model::file_set::{BesidePath, Change, FileSet, GroupFiles, GroupPattern, Ignored, OwnPath};
+use crate::model::files::{Asks, Beside, FilesCheck, Found, Names, Need, Per, Said};
 use crate::model::items::Phase;
-use crate::model::steps::{End, Part, Step};
-use crate::model::value_at::ValueAt;
-use crate::model::values::FilePatterns;
+use crate::model::steps::Step;
+use crate::model::values::Pattern;
+use crate::wire::OneOrMany;
 use crate::wire::files as wf;
 
-/// A `files` enforcement written at `p`; `None` when a part of it is refused.
+/// What the entry at `p` asks of files; `None` when a part of it is refused.
 pub(super) fn files(w: &wf::Files, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -> Option<FilesCheck> {
     let mut c = Compile { file, ctx };
-    let (set, form) = match (&w.pair, &w.immutable, &w.forbidden, &w.related) {
-        (Some(pair), None, None, None) => match &pair.companion {
-            Some(companion) => c.companion(pair, companion, &w.says, p),
-            None => c.pair(pair, &w.says, p),
-        },
-        (None, Some(set), None, None) => {
-            let set = c.selection(set, vec![Change::Modified, Change::Deleted], &ptr(p, "immutable"));
-            let says = c.says(&w.says, ptr(p, "says"));
-            Some((set?, FilesForm::Unchanged(says?)))
+    let entry = &w.entry;
+    let grouped = entry.set.nearest.is_some();
+    let default: &[Change] = if w.forbidden.is_some() { &[] } else { &MADE };
+    let set = c.of_the_scope(&entry.set, default, p);
+    let language = match &entry.language {
+        Some(name) => c.ctx.resolve::<LanguageId>(name, file, ptr(p, "language")).map(Some),
+        None => Some(None),
+    };
+    let asks = match (&w.forbidden, &w.needs, &w.beside) {
+        (Some(wf::Forbidden::Always(_)), None, None) => Some(Asks::Forbidden(None)),
+        (Some(wf::Forbidden::Beside(w)), None, None) => {
+            let at = ptr(&ptr(&ptr(p, "forbidden"), "beside"), "first");
+            c.beside_paths(&w.beside.first, &at).map(|paths| Asks::Forbidden(Some(paths)))
         }
-        (None, None, Some(f), None) => c.forbidden(f, &w.says, p),
-        (None, None, None, Some(r)) => c.related(r, &w.says, p),
-        _ => c.refused(p, "a files enforcement gives exactly one of pair, immutable, forbidden, related"),
-    }?;
-    Some(FilesCheck { phase: w.phase.unwrap_or(Phase::Lint), base: w.base.unwrap_or_default(), set, form })
+        (None, Some(needs), None) => c.needs(needs, grouped, &ptr(p, "needs")).map(Asks::Needs),
+        (None, None, Some(w)) => c.beside(w, &ptr(p, "beside")).map(Asks::Beside),
+        _ => c.refused(p, "one of forbidden, needs and beside is written"),
+    };
+    let says = match &entry.says {
+        Some(says) => c.says(says, &placeholders(w), ptr(p, "says")).map(Some),
+        None => Some(None),
+    };
+    let (phase, base) = (w.phase.unwrap_or(Phase::Lint), w.base.unwrap_or_default());
+    let (mut set, asks) = (set?, asks?);
+    if matches!(asks, Asks::Needs(_)) && set.change.is_empty() {
+        set.change = MADE.to_vec();
+    }
+    Some(FilesCheck { phase, base, set, language: language?, says: says?, asks })
 }
 
-/// What is no change of a file, by what `compare` leaves out.
-fn ignore(w: &wf::Compare) -> Ignore {
-    let line = |from: &Pattern| Ignored::Part(Part { from: from.clone(), end: End::Line });
-    // a line left out starts no block
-    let parts = w.skip.iter().flatten().map(line).chain(w.comments.map(|_| Ignored::Comments));
-    let parts = parts.chain(w.blocks.iter().flatten().cloned().map(Ignored::Part)).collect();
-    Ignore { parts, indent: w.indent.is_some(), only: w.only.clone() }
-}
+/// What happened to a file, where nothing is written of it.
+const MADE: [Change; 2] = [Change::Created, Change::Modified];
 
-/// The set of `files`, as `w` narrows it.
-fn narrowed<F>(files: Option<F>, change: Vec<Change>, w: &wf::Selection) -> FileSet<F> {
-    let (matching, content, ignore) = (w.matching.clone(), w.content.clone(), w.compare.as_ref().map(ignore));
-    FileSet { matching, content, change, ignore, ..FileSet::of(files) }
+/// What the message of `w` can say of one file, of the files under one nearest file, or of all of them.
+fn placeholders(w: &wf::Files) -> [Vec<Found>; 3] {
+    let when = |given: bool, found: Found| given.then_some(found);
+    let nearest = w.entry.set.nearest.is_some();
+    let sets = w.needs.iter().flatten().flat_map(|need| match need {
+        wf::Need::Any(w) => w.any.as_slice(),
+        wf::Need::Files(set) => std::slice::from_ref(&**set),
+    });
+    let value = when(sets.into_iter().any(|set| set.held.key.is_some()), Found::Value);
+    let other = w.beside.is_some() || matches!(w.forbidden, Some(wf::Forbidden::Beside(_)));
+    let names = w.beside.as_ref().is_some_and(|b| b.names.is_some());
+    let what = w.forbidden.is_some() && w.entry.set.change.is_some();
+    let of_file = [when(other, Found::Beside), when(names, Found::Missing), when(what, Found::What), value];
+    [
+        [Found::File].into_iter().chain(of_file.into_iter().flatten()).collect(),
+        [when(nearest, Found::Dir), value].into_iter().flatten().collect(),
+        [Some(Found::Files), when(nearest, Found::Groups)].into_iter().flatten().collect(),
+    ]
 }
 
 impl Compile<'_, '_> {
-    /// The templates of a list, which has one.
-    fn templates<H: Hole>(&mut self, texts: &[String], pointer: &str) -> Option<Vec<Template<H>>> {
-        if texts.is_empty() {
-            return self.refused(pointer, "the list is empty: nothing could be found by it");
+    /// Each of `list`, written at `pointer`, as `read` says it, those refused said at their place.
+    fn each<S, T, E: Display>(
+        &mut self,
+        list: &[S],
+        pointer: &str,
+        mut read: impl FnMut(&mut Self, &S) -> Result<T, E>,
+    ) -> Option<Vec<T>> {
+        let mut out = Vec::new();
+        for (i, written) in list.iter().enumerate() {
+            match read(self, written) {
+                Ok(read) => out.push(read),
+                Err(why) => drop(self.refused::<()>(ptr(pointer, i), why)),
+            }
         }
-        let all: Vec<_> = texts.iter().enumerate().map(|(i, t)| self.template(t, ptr(pointer, i))).collect();
-        all.into_iter().collect()
+        (out.len() == list.len()).then_some(out)
     }
 
-    /// A message: its placeholders are its form's, or commands of the manager a loaded fact names (04.64).
-    fn says<H: Hole>(&mut self, text: &str, pointer: String) -> Option<Says<H>> {
-        let says: Says<H> = self.template(text, pointer.clone())?;
+    /// The message `text`, which can say what `can` lists for as many findings as it is said in.
+    fn says(&mut self, text: &str, can: &[Vec<Found>; 3], pointer: String) -> Option<Template<Said>> {
+        #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
+        let read = Template::<Said>::parse(text);
+        let [of_file, of_group, of_all] = can;
+        let list = |can: &[Found]| {
+            let names: Vec<String> =
+                can.iter().map(|found| format!("{{{}}}", Found::VARIANTS[*found as usize])).collect();
+            names.join(", ")
+        };
+        let says = match read {
+            Ok(says) => says,
+            Err(e) if e.name.starts_with("managers[") => return self.refused(pointer, e),
+            Err(e) => {
+                let all = [of_file, of_group, of_all].into_iter().filter(|can| !can.is_empty()).map(|can| list(can));
+                let all = all.collect::<Vec<_>>().join("; or ");
+                return self
+                    .refused(pointer, format!("{{{}}} is no placeholder here: only {all} can stand here", e.name));
+            }
+        };
+        let (can, once) = match Per::of(Some(&says)) {
+            Per::File => (of_file, "once for each file"),
+            Per::Group => (of_group, "once for each {dir}"),
+            Per::Change => (of_all, "once for all files"),
+        };
         for hole in says.holes() {
-            let Said::Manager(m) = hole else { continue };
-            self.ctx.resolve::<crate::ids::FactName>(m.fact.as_str(), self.file, pointer.clone())?;
-            if !self.ctx.names.managers.contains(&m.fact) {
-                let why = format!("{} is not the manager fact of an ecosystem (04.64)", m.fact);
-                return self.refused(pointer, why);
+            match hole {
+                Said::Found(found) if !can.contains(found) => {
+                    let name = Found::VARIANTS[*found as usize];
+                    let only = if can.is_empty() { "no placeholder".to_owned() } else { format!("only {}", list(can)) };
+                    let why = format!("{{{name}}} is no placeholder here: said {once}, {only} can stand here (04.60)");
+                    return self.refused(pointer, why);
+                }
+                Said::Found(_) => {}
+                Said::Manager(m) => {
+                    self.ctx.resolve::<crate::ids::FactName>(m.fact.as_str(), self.file, pointer.clone())?;
+                    if !self.ctx.names.managers.contains(&m.fact) {
+                        let why = format!("{} is not the manager fact of an ecosystem (04.64)", m.fact);
+                        return self.refused(pointer, why);
+                    }
+                }
             }
         }
         Some(says)
     }
 
-    /// The file patterns of a place with no group; `None` inside: it gives none.
-    fn patterns(&mut self, list: Option<&Vec<String>>, pointer: String) -> Option<Option<FilePatterns>> {
-        let Some(list) = list else { return Some(None) };
-        self.takes_some(list, &pointer)?;
-        let compiled = GroupFiles::parse(list).and_then(|files| files.everywhere());
-        match compiled.and_then(|p| globs::loaded(&p, &self.ctx.names.roles).map(|()| p)) {
-            Ok(p) => Some(Some(p)),
-            Err(e) => self.refused_entry(&pointer, &e),
-        }
-    }
-
-    /// A list with no entry that adds files matches none (04.7).
-    fn takes_some(&mut self, list: &[String], pointer: &str) -> Option<()> {
-        if list.iter().any(|entry| Polarity::read(entry).0 == Polarity::Include) {
-            return Some(());
-        }
-        self.refused(pointer, "no entry adds files, so the list matches none (04.7)")
-    }
-
-    fn selection(&mut self, w: &wf::Selection, change: Vec<Change>, p: &str) -> Option<FileSet> {
-        Some(narrowed(self.patterns(w.files.as_ref(), ptr(p, "files"))?, change, w))
-    }
-
-    /// A set a pair reads as a selection alone: what only a need reads is refused there (04.58).
-    fn plain_set(&mut self, w: &wf::FileSet, change: Vec<Change>, p: &str) -> Option<FileSet> {
-        let of_a_need = [("added", w.added.is_some()), ("key", w.key.is_some()), ("any", w.any.is_some())];
-        if let Some((field, _)) = of_a_need.iter().find(|(_, given)| *given) {
-            return self.refused(ptr(p, field), format!("{field} is read only in a pair's needs (04.58)"));
-        }
-        self.selection(&w.set, change, p)
-    }
-
-    fn pair(&mut self, w: &wf::Pair, says: &str, p: &str) -> Option<(FileSet, FilesForm)> {
-        let at = ptr(p, "pair");
-        let none = wf::FileSet::default();
-        let side = w.changed.as_ref().unwrap_or(&none);
-        let mut change = vec![Change::Created, Change::Modified];
-        change.extend(side.deleted.map(|_| Change::Deleted));
-        let changed = self.plain_set(side, change, &ptr(&at, "changed"));
-        let needs = w.needs.iter().flatten().enumerate();
-        let needs: Vec<Option<Need>> =
-            needs.map(|(i, n)| self.need(n, w.group.is_some(), &ptr(&ptr(&at, "needs"), i))).collect();
-        if needs.is_empty() {
-            return self.refused(at, "a pair gives needs or a companion (04.58, 04.59)");
-        }
-        let ifs = w.if_.iter().flatten().enumerate();
-        let if_: Vec<Option<FileSet>> =
-            ifs.map(|(i, s)| self.plain_set(s, Vec::new(), &ptr(&ptr(&at, "if"), i))).collect();
-        let nearest = match &w.group {
-            Some(g) => Some(self.nearest(g, &ptr(&at, "group"))?),
-            None => None,
-        };
-        let pointer = ptr(p, "says");
-        let says = match (w.report.unwrap_or_default(), &w.group) {
-            (Report::Each, None) => self.says(says, pointer).map(PairSays::File),
-            (Report::Each, Some(_)) => self.says(says, pointer).map(PairSays::Group),
-            (Report::Once, _) => self.says(says, pointer).map(PairSays::Once),
-        };
-        let needs = needs.into_iter().collect::<Option<_>>()?;
-        let form = Needs { needs, if_: if_.into_iter().collect::<Option<_>>()?, says: says? };
-        Some((FileSet { nearest, ..changed? }, FilesForm::Needs(form)))
-    }
-
-    /// The file whose directory groups a pair's changes: `unless` reads it.
-    fn nearest(&mut self, w: &wf::Group, p: &str) -> Option<Nearest> {
-        if w.unless.is_some() {
-            self.ctx.format(w.nearest.as_str(), self.file, ptr(p, "nearest"))?;
-        }
-        let not = w.unless.iter().map(|key| FileTest { key: Some(key.clone()), ..FileTest::default() }).collect();
-        Some(Nearest { files: vec![w.nearest.clone()], holds: FileTest::default(), not })
-    }
-
-    /// A need, whose files may name the directory of the pair's group when it is `grouped`.
-    fn need(&mut self, w: &wf::FileSet, grouped: bool, p: &str) -> Option<Need> {
-        if let Some(any) = &w.any {
-            let sets: Vec<_> =
-                any.iter().enumerate().map(|(i, n)| self.need(n, grouped, &ptr(&ptr(p, "any"), i))).collect();
-            return sets.into_iter().collect::<Option<_>>().map(Need::Any);
-        }
-        let pointer = ptr(p, "files");
-        if let Some(key) = &w.key {
-            let [path] = w.set.files.as_deref().unwrap_or_default() else {
-                return self.refused(p, "key is read in the one file that files names (04.58)");
-            };
-            let file: Template<_> = self.template(path, ptr(&pointer, 0))?;
-            if path.starts_with(['@', '!', '/']) || has_wildcard(&file.fill(|_| "".into())) {
-                return self.refused(
-                    ptr(&pointer, 0),
-                    format!("{path}: key is read in one file, which files names by its path (04.58)"),
-                );
+    /// A file list, whose globs may name the directory of a nearest file (`{dir}`) where there is one (`grouped`).
+    fn file_list(&mut self, list: &OneOrMany<String>, grouped: bool, pointer: &str) -> Option<GroupFiles> {
+        let list = list.as_slice();
+        let entries = self.each(list, pointer, |c, text| {
+            let entry = GroupPattern::parse(text)?;
+            match entry.role() {
+                Some(role) if !c.ctx.names.roles.contains(role) => Err(format!("no role {role} is loaded (02.55)")),
+                _ if !grouped && entry.is_of_a_group() => {
+                    Err(format!("{text}: {{dir}} is the directory of the nearest file, and no nearest is written here"))
+                }
+                _ => Ok(entry),
             }
-            if !grouped && file.holes().next().is_some() {
-                return self.refused(pointer, format!("{path}: {{dir}} is the directory of a group (04.58)"));
-            }
-            let format = self.ctx.format(path, self.file, pointer)?;
-            return Some(Need::Key(ValueAt { file, format, keys: vec![key.clone()] }));
+        });
+        if !list.iter().any(|entry| Polarity::read(entry).0 == Polarity::Include) {
+            return self.refused(pointer, "no entry adds files, so the list matches none (04.7)");
         }
-        let files = match w.set.files.as_ref().map(|list| GroupFiles::parse(list)).transpose() {
-            Ok(files) => files,
-            Err(e) => return self.refused_entry(&pointer, &e),
-        };
-        if let Some(list) = &w.set.files {
-            self.takes_some(list, &pointer)?;
-        }
-        // roles are checked, and `{dir}` refused without a group, on the list as it reads at a directory
-        let checked = match &files {
-            Some(f) if grouped => globs::loaded(&f.at(""), &self.ctx.names.roles),
-            Some(f) => f.everywhere().and_then(|f| globs::loaded(&f, &self.ctx.names.roles)),
-            None => Ok(()),
-        };
-        if let Err(e) = checked {
-            return self.refused_entry(&pointer, &e);
-        }
-        let change = if w.added.is_some() { vec![Change::Created] } else { vec![Change::Created, Change::Modified] };
-        Some(Need::File(Box::new(narrowed(files, change, &w.set))))
+        entries.map(GroupFiles::from)
     }
 
-    fn companion(&mut self, pair: &wf::Pair, w: &wf::Companion, says: &str, p: &str) -> Option<(FileSet, FilesForm)> {
-        let at = ptr(p, "pair");
-        let of_needs = [
-            ("needs", pair.needs.is_some()),
-            ("group", pair.group.is_some()),
-            ("if", pair.if_.is_some()),
-            ("report", pair.report.is_some()),
-        ];
-        if let Some((field, _)) = of_needs.iter().find(|(_, given)| *given) {
-            return self.refused(ptr(&at, field), format!("{field} is read with needs, not with a companion (04.59)"));
-        }
-        let none = wf::FileSet::default();
-        let changed = self.plain_set(pair.changed.as_ref().unwrap_or(&none), Vec::new(), &ptr(&at, "changed"));
-        let at = ptr(&at, "companion");
-        let first: Option<Vec<Template<OwnPath>>> = self.templates(&w.first, &ptr(&at, "first"));
-        let unmatched = self.says(&w.unmatched, ptr(&at, "unmatched"));
-        let says = self.says(says, ptr(p, "says"));
-        let first = first?;
-        if first.iter().flat_map(Template::holes).any(|hole| !matches!(hole, OwnPath::File | OwnPath::Dir)) {
-            return self.refused(ptr(&at, "first"), "only {file}, {dir} can stand here (04.59)");
-        }
-        let paths = first.into_iter().map(BesidePath::At).collect();
-        let asks = Asks::Line { line: w.line.clone(), says: says?, unmatched: unmatched? };
-        Some((changed?, FilesForm::Beside(Beside::of(paths), asks)))
+    /// The file set of an entry of `enforce`: of the files of the rule's scope.
+    pub(super) fn of_the_scope(&mut self, w: &wf::FileSet, default: &[Change], p: &str) -> Option<FileSet> {
+        self.set(w, default, false, p).map(|set| set.with(|files| files.at("")))
     }
 
-    fn forbidden(&mut self, w: &wf::Forbidden, says: &str, p: &str) -> Option<(FileSet, FilesForm)> {
-        let at = ptr(p, "forbidden");
-        let files = self.patterns(w.files.as_ref(), ptr(&at, "files"));
-        if w.unignored_sibling.is_some() && w.at.is_some() {
-            return self.refused(ptr(&at, "at"), "with unignored_sibling the finding is at the sibling (04.62)");
-        }
-        let says: Says<Forbade> = self.says(says, ptr(p, "says"))?;
-        if w.copy_of.is_none() && says.holes().any(|h| *h == Said::Form(Forbade::Original)) {
-            return self.refused(ptr(p, "says"), "{original} is the file copy_of names, which is not given (04.62)");
-        }
-        let original = match &w.copy_of {
-            Some(copy) => match Replacement::new(copy.pattern.clone(), copy.original.clone()) {
-                Ok(name) => Some(Beside::of(vec![BesidePath::Renamed(name)])),
-                Err(why) => return self.refused(ptr(&ptr(&at, "copy_of"), "original"), why),
-            },
-            None => None,
+    /// The set written at `p`, whose files are asked for `default` where it does not say what happened to them.
+    fn set(&mut self, w: &wf::FileSet, default: &[Change], grouped: bool, p: &str) -> Option<FileSet<GroupFiles>> {
+        let files = match &w.files {
+            Some(list) => self.file_list(list, grouped, &ptr(p, "files")).map(Some),
+            None => Some(None),
         };
-        let unignored = match &w.unignored_sibling {
-            Some(name) => {
-                let path = self.template(&format!("{{dir}}/{}", name.as_str()), ptr(&at, "unignored_sibling"))?;
-                Some(Beside::of(vec![BesidePath::At(path)]))
-            }
-            None => None,
+        let at = At { file: self.file, pointer: p.to_owned(), site: () };
+        let (names, issues) = (&mut self.ctx.names, &mut self.ctx.issues);
+        let holds = file_test::held(&w.held, &at, names, issues);
+        let not = file_test::none_of(w.not.as_ref(), &at.sub("not"), names, issues);
+        let nearest = match &w.nearest {
+            Some(w) => file_test::nearest(w, &at.sub("nearest"), names, issues).map(Some),
+            None => Some(None),
         };
-        let form = Forbidden { original, unignored, at: w.at.clone(), says };
-        let set = FileSet {
-            content: w.content.clone(),
-            change: w.added.iter().map(|_| Change::Created).collect(),
+        let by_key = w.held.key.is_some() || w.not.iter().flat_map(OneOrMany::as_slice).any(|held| held.key.is_some());
+        if let Some(list) = w.files.as_ref().filter(|_| by_key) {
+            file_test::with_format(list.as_slice(), &at.sub("files"), names, issues)?;
+        }
+        let change = w.change.iter().flat_map(OneOrMany::as_slice).copied().collect::<Vec<_>>();
+        let ignore = self.ignore(w.ignore.as_deref().unwrap_or_default(), &ptr(p, "ignore"));
+        let asked = if change.is_empty() { default } else { &change };
+        if w.ignore.is_some() && !asked.contains(&Change::Modified) {
+            let why = "only the texts of a modified file are compared, and nothing asks for one here: \
+                       write `change: modified`, or leave ignore out";
+            return self.refused(ptr(p, "ignore"), why);
+        }
+        Some(FileSet {
+            files: files?,
+            holds: holds?,
+            not: not?,
+            change,
+            ignore: ignore?,
             attribute: w.attribute.clone(),
             size_over: w.size_over,
-            ..FileSet::of(files?)
-        };
-        Some((set, FilesForm::Forbidden(form)))
+            executable: w.executable,
+            nearest: nearest?,
+        })
     }
 
-    fn related(&mut self, w: &wf::Related, says: &str, p: &str) -> Option<(FileSet, FilesForm)> {
-        let at = ptr(p, "related");
-        let files = self.patterns(w.files.as_ref(), ptr(&at, "files"));
-        let names = self.names(&w.names, &ptr(&ptr(&at, "names"), "first"));
-        let paths = self.related_files(&w.related, &ptr(&at, "related"));
-        let pointer = ptr(p, "says");
-        let asks = match &w.mention {
-            Some(mention) => {
-                let text: Option<Template<OwnPath>> = self.template(mention, ptr(&at, "mention"));
-                let says = self.says(says, pointer);
-                Asks::Mention { names: names?, text: text?, says: says? }
-            }
-            None => {
-                let says = self.says(says, pointer);
-                Asks::Names { names: names?, says: says? }
-            }
-        };
-        let beside = Beside { paths: paths?, package: w.package.clone().unwrap_or_default() };
-        let set = FileSet { change: vec![Change::Created, Change::Modified], ..FileSet::of(files?) };
-        Some((set, FilesForm::Beside(beside, asks)))
+    /// What is no change of a file.
+    fn ignore(&mut self, list: &[wf::Ignored], pointer: &str) -> Option<Vec<Ignored>> {
+        self.each(list, pointer, |_, ignored| match ignored {
+            wf::Ignored::Part(part) => Ok(Ignored::Part(part.clone())),
+            wf::Ignored::Text(text) if text == "comments" => Ok(Ignored::Comments),
+            wf::Ignored::Text(text) => match text.strip_prefix("re:") {
+                Some(pattern) => Pattern::of_text(pattern).map(Ignored::Matches).map_err(|e| e.to_string()),
+                None => Err(format!("{text:?}: what is ignored is `comments`, a pattern `re:…` or a part of the text")),
+            },
+        })
     }
 
-    /// The steps of each source of names. A pattern reads line by line; without one, each block says its name on its
-    /// first line, by the first group of its `from`.
+    /// What must change too, each of these.
+    fn needs(&mut self, w: &[wf::Need], grouped: bool, p: &str) -> Option<Vec<Vec<Need>>> {
+        let mut out = Vec::new();
+        for (i, need) in w.iter().enumerate() {
+            let p = ptr(p, i);
+            out.push(match need {
+                wf::Need::Files(set) => self.need(set, grouped, &p).map(|need| vec![need]),
+                wf::Need::Any(w) => {
+                    let p = ptr(&p, "any");
+                    let any: Vec<_> =
+                        w.any.iter().enumerate().map(|(i, w)| self.need(w, grouped, &ptr(&p, i))).collect();
+                    any.into_iter().collect()
+                }
+            });
+        }
+        out.into_iter().collect()
+    }
+
+    /// A set of files one of which must have changed, or a value of one: `key` says which value.
+    fn need(&mut self, w: &wf::FileSet, grouped: bool, p: &str) -> Option<Need> {
+        if w.files.is_none() {
+            return self.refused(p, "a need names its files: `files`");
+        }
+        let mut files = self.set(w, &MADE, grouped, p)?;
+        if files.change.is_empty() {
+            files.change = MADE.to_vec();
+        }
+        let value = files.holds.key.take();
+        Some(Need { files, value })
+    }
+
+    /// The files beside another, each by its path or by its name made from the file's.
+    fn beside_paths(&mut self, list: &[wf::BesidePath], pointer: &str) -> Option<Vec<BesidePath>> {
+        self.each(list, pointer, |_, path| match path {
+            wf::BesidePath::Path(text) => BesidePath::try_from(text.clone()),
+            wf::BesidePath::Made(Step::Replace(name)) => Ok(BesidePath::Renamed(name.clone())),
+            wf::BesidePath::Made(_) => Err("a name is made from the file's by `replace`".to_owned()),
+        })
+    }
+
+    fn beside(&mut self, w: &wf::Beside, p: &str) -> Option<Beside> {
+        let (paths, every) = match (&w.first, &w.every) {
+            (Some(first), None) => (self.beside_paths(first, &ptr(p, "first")), false),
+            (None, Some(every)) => (self.beside_paths(every, &ptr(p, "every")), true),
+            _ => return self.refused(p, "one of first and every is written"),
+        };
+        let content = match &w.content {
+            Some(content) => {
+                let at = At { file: self.file, pointer: ptr(p, "content"), site: () };
+                file_test::text(content, &at, &mut self.ctx.names, &mut self.ctx.issues).map(Some)
+            }
+            None => Some(None),
+        };
+        let names = match &w.names {
+            Some(names) => self.names(names, &ptr(p, "names")).map(Some),
+            None => Some(None),
+        };
+        let mention = match &w.mention {
+            Some(text) => self.template::<OwnPath>(text, ptr(p, "mention")).map(Some),
+            None => Some(None),
+        };
+        if w.mention.is_some() && w.names.is_none() {
+            return self.refused(ptr(p, "mention"), "mention stands for the names of the file: write names beside it");
+        }
+        if every && w.content.is_none() && w.names.is_none() && w.git_ignored.is_none() {
+            return self
+                .refused(p, "every asks nothing by itself: write content, names or git_ignored beside it, or first");
+        }
+        let (content, names, mention) = (content?, names?, mention?);
+        Some(Beside { paths: paths?, every, content, names, mention, git_ignored: w.git_ignored })
+    }
+
+    /// The steps of each source of names.
     fn names(&mut self, w: &wf::Names, p: &str) -> Option<Names> {
-        let source = |(i, w): (usize, &wf::NameSource)| {
-            let mut steps: Vec<Step> = w.within.iter().cloned().map(Step::Part).collect();
-            let at = ptr(p, i);
-            match (&w.within, &w.pattern) {
-                (_, Some(pattern)) if pattern.group_count() > 0 => {
-                    steps.push(Step::Part(Part { from: self.pattern("", &at)?, end: End::Line }));
-                    steps.push(Step::Capture(pattern.clone()));
-                }
-                (Some(Part { from, .. }), None) if from.group_count() > 0 => {
-                    if let Some(has) = &w.has {
-                        steps.push(Step::Keep(self.pattern(&format!("(?m){has}"), &at)?));
-                    }
-                    let after_first = self.pattern(r"(?s)\n.*", &at)?;
-                    steps.push(Step::Replace(Replacement::new(after_first, String::new()).ok()?));
-                    steps.push(Step::Capture(self.pattern(&format!(r"\A.*?(?:{from})"), &at)?));
-                }
-                // no group: it names nothing
-                _ => steps.push(Step::Capture(self.pattern(r"[^\s\S]", &at)?)),
-            }
-            Some(steps)
+        let taken = |steps: &Vec<Step>| {
+            let captures = steps.iter().any(|step| matches!(step, Step::Capture(_)));
+            let why = "these steps take no name: a `capture` does";
+            if captures { Ok(steps.clone()) } else { Err(why) }
         };
-        w.first.iter().enumerate().map(source).collect::<Vec<_>>().into_iter().collect::<Option<_>>().map(Names)
-    }
-
-    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-    fn pattern(&mut self, text: &str, pointer: &str) -> Option<Pattern> {
-        Pattern::new(text).map_err(|e| self.refused::<()>(pointer, e)).ok()
-    }
-
-    fn related_files(&mut self, w: &wf::RelatedFiles, p: &str) -> Option<Vec<BesidePath>> {
-        match (&w.templates, &w.files, &w.same) {
-            (Some(paths), None, None) => {
-                let paths = self.templates(paths, &ptr(p, "templates"))?;
-                Some(paths.into_iter().map(BesidePath::At).collect())
-            }
-            (None, Some(files), Some(text)) => {
-                let files = self.patterns(Some(files), ptr(p, "files"))?;
-                Some(vec![BesidePath::Same { files: files?, text: self.template(text, ptr(p, "same"))? }])
-            }
-            _ => self.refused(p, "related files are templates, or files with same (04.63)"),
+        match w {
+            wf::Names::One(steps) => match taken(steps) {
+                Ok(steps) => Some(Names(vec![steps])),
+                Err(why) => self.refused(p, why),
+            },
+            wf::Names::First(w) => self.each(&w.first, &ptr(p, "first"), |_, steps| taken(steps)).map(Names),
         }
     }
 }

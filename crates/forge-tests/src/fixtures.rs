@@ -279,10 +279,10 @@ pub fn rule_with(description: &str, enforce: Value, sample: &str) -> Value {
 }
 
 /// A rule with one `files` enforcement and a `match` fixture case.
-pub fn files_rule(description: &str, files: Value) -> Value {
+pub fn files_rule(description: &str, entry: Value) -> Value {
     json!({
         "description": description,
-        "enforce": [{"files": files}],
+        "enforce": [entry],
         "tests": {"match": [{"head": {"a.txt": "one\n"}, "files": {"a.txt": "two\n"}}]},
     })
 }

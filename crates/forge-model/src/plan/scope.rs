@@ -138,7 +138,9 @@ impl<'c> UnitScope<'c> {
         };
         let paths = self.held.entries.iter().flat_map(FilePatterns::entries).flat_map(|e| match e {
             FilePattern::Glob { polarity, glob, .. } => vec![shown(*polarity, By::Unit, glob)],
-            FilePattern::Role { polarity, role } => {
+            // an exclusion of some of a role's files alone is left out too
+            FilePattern::Role { polarity: Polarity::Exclude, within: Some(_), .. } => Vec::new(),
+            FilePattern::Role { polarity, role, .. } => {
                 let patterns = facts.roles().get(role).into_iter().flat_map(|r| r.patterns());
                 patterns.map(|p| of_role(*polarity, &p.pattern)).collect()
             }
@@ -194,7 +196,7 @@ pub(super) fn empty_roles<'c>(scope: &'c Scope, unit: UnitId, facts: &ProjectFac
     for e in patterns.entries() {
         match e {
             FilePattern::Glob { polarity: Polarity::Include, .. } => return None,
-            FilePattern::Role { polarity: Polarity::Include, role } => roles.push(role),
+            FilePattern::Role { polarity: Polarity::Include, role, .. } => roles.push(role),
             FilePattern::Glob { .. } | FilePattern::Role { .. } => {}
         }
     }

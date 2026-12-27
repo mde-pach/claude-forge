@@ -499,7 +499,7 @@
       "description": "How bad a rule's finding is (spec 04)."
     },
     "Enforcement": {
-      "description": "One enforcement: checks of `settings`, what a phase runs (`run`, `shell`), or a map with exactly one kind key.",
+      "description": "One enforcement: what is asked of files (`forbidden`, `needs`, `beside`), checks of `settings`, what a phase runs (`run`, `shell`), or a map with exactly one kind key.",
       "if": {
         "required": [
           "settings"
@@ -513,21 +513,45 @@
           "anyOf": [
             {
               "required": [
-                "run"
+                "forbidden"
               ]
             },
             {
               "required": [
-                "shell"
+                "needs"
+              ]
+            },
+            {
+              "required": [
+                "beside"
               ]
             }
           ]
         },
         "then": {
-          "$ref": "#/$defs/Run"
+          "$ref": "#/$defs/Files"
         },
         "else": {
-          "$ref": "#/$defs/EnforcementKind"
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "run"
+                ]
+              },
+              {
+                "required": [
+                  "shell"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/Run"
+          },
+          "else": {
+            "$ref": "#/$defs/EnforcementKind"
+          }
         }
       }
     },
@@ -1146,6 +1170,805 @@
       ],
       "description": "The names another file lists: those a wildcard of `key` matches, else the entries of its value."
     },
+    "Files": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Which files. A glob is relative to the unit, or to the repository when it starts with `/`; `@role` is the files of\na role, `@role/**/*.sql` those of them that match; `!` takes out."
+        },
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Content"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The text of the file holds it."
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
+        },
+        "equals": {
+          "description": "Beside `key`: the value.",
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+        },
+        "not": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany10"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the file must not hold; of a list, none of them."
+        },
+        "change": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany11"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What happened to the file. Left out: nothing is asked in `forbidden`; created or modified elsewhere."
+        },
+        "ignore": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Ignored"
+          },
+          "description": "What is no change: taken out of both texts before they are compared.",
+          "minItems": 1
+        },
+        "attribute": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A git attribute the file has: `name`, `name=value`; `!` before it: does not have."
+        },
+        "size_over": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "description": "The file is bigger than this, in bytes."
+        },
+        "executable": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Git marks the file executable."
+        },
+        "nearest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Nearest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The nearest file of this name, in the file's directory or above it, and what is asked of it."
+        },
+        "language": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The language the files are of."
+        },
+        "says": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The message of a finding the check itself has no words for; left out, the rule's description. For files\n(`forbidden`, `needs`, `beside`): with `{files}` or `{groups}` in it, it is said once; with the `{dir}` of\n`nearest`, once for each; else once for each file.",
+          "minLength": 1
+        },
+        "forbidden": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Forbidden"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The files may not be there. The finding stands at the first place that `content` or `key` matched, else at the\nfile; for files named by a glob that ends in `/**` and nothing more, it is said once, at the directory. With\n`nearest` or `beside`, asked again when that other file changes."
+        },
+        "needs": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Need"
+          },
+          "description": "What must have changed too: each of these. With `nearest`, the files under one are a group, and each group asks.",
+          "minItems": 1
+        },
+        "beside": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Beside"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file each needs beside it, `{beside}` in the message, and what is asked of it; alone, that it is there. Asked\nwhen the file was made or changed, and when the file beside it was made, changed or removed."
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Phase"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "base": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BaseRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "description": "Files that may not be so (`forbidden`), files whose change asks for another change (`needs`), or files that need\nanother beside them (`beside`): one of the three.",
+      "oneOf": [
+        {
+          "required": [
+            "forbidden"
+          ]
+        },
+        {
+          "required": [
+            "needs"
+          ]
+        },
+        {
+          "required": [
+            "beside"
+          ]
+        }
+      ]
+    },
+    "OneOrMany10": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Held"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Held"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "Held": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Content"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The text of the file holds it."
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
+        },
+        "equals": {
+          "description": "Beside `key`: the value.",
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+        }
+      },
+      "description": "What a file holds: a text, or a value at a key."
+    },
+    "OneOrMany11": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Change"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Change"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "Change": {
+      "type": "string",
+      "enum": [
+        "created",
+        "modified",
+        "deleted"
+      ],
+      "description": "What the change made of a file."
+    },
+    "Ignored": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(comments$|re:.)"
+        },
+        {
+          "$ref": "#/$defs/Part"
+        }
+      ],
+      "description": "What is no change of a file: its comments (`comments`), as its language writes them; what a regular expression matches\n(`re:…`); or a part of its text."
+    },
+    "Part": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "The line the part starts with; every such line starts one. Alone: that one line."
+        },
+        "through": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "It ends with this line, which can be the first one; or with the text."
+        },
+        "until": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "It ends before this line, or with the text."
+        },
+        "balance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "It ends with the line that closes what its first line opens: `()`."
+        }
+      },
+      "required": [
+        "from"
+      ],
+      "description": "A part of a text, in whole lines: from a line matching `from` to its end, else to the end of the text."
+    },
+    "Nearest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "Its name, or its names."
+        },
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Content"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The text of the file holds it."
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
+        },
+        "equals": {
+          "description": "Beside `key`: the value.",
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+        },
+        "not": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany10"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it must not hold; of a list, none of them."
+        }
+      },
+      "required": [
+        "files"
+      ],
+      "description": "The nearest file of this name, in the file's directory or above it, and what is asked of it. `{dir}` is its directory."
+    },
+    "Forbidden": {
+      "anyOf": [
+        {
+          "const": true
+        },
+        {
+          "$ref": "#/$defs/ForbiddenBeside"
+        }
+      ],
+      "description": "`true`, or only where another file is there."
+    },
+    "ForbiddenBeside": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "beside": {
+          "$ref": "#/$defs/FirstOf"
+        }
+      },
+      "required": [
+        "beside"
+      ],
+      "description": "Only where this other file is there: `{beside}`."
+    },
+    "FirstOf": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "first": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BesidePath"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "first"
+      ],
+      "description": "The first of these that is there."
+    },
+    "BesidePath": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/Step"
+        }
+      ],
+      "description": "A path where `{file}` is the file, `{dir}` its folder, `{stem}` its name without extension; or a `replace` step that\nmakes the name from its own."
+    },
+    "Step": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "capture": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "capture"
+          ],
+          "additionalProperties": false,
+          "description": "Each match is a value: its first group, else all of it."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "replace": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "replace"
+          ],
+          "additionalProperties": false,
+          "description": "What matches the first is replaced by the second, where `${1}` is a group."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "keep": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "keep"
+          ],
+          "additionalProperties": false,
+          "description": "Only the values that match."
+        },
+        {
+          "$ref": "#/$defs/Part",
+          "description": "Only this part of it; of several, each is a value."
+        }
+      ],
+      "description": "One step from a text to the values in it."
+    },
+    "Need": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AnyOf"
+        },
+        {
+          "$ref": "#/$defs/FileSet"
+        }
+      ],
+      "description": "Files that must have changed, or one of several sets of them."
+    },
+    "AnyOf": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "any": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FileSet"
+          },
+          "minItems": 2
+        }
+      },
+      "required": [
+        "any"
+      ],
+      "description": "One of these."
+    },
+    "FileSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Which files. A glob is relative to the unit, or to the repository when it starts with `/`; `@role` is the files of\na role, `@role/**/*.sql` those of them that match; `!` takes out."
+        },
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Content"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The text of the file holds it."
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
+        },
+        "equals": {
+          "description": "Beside `key`: the value.",
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+        },
+        "not": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany10"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the file must not hold; of a list, none of them."
+        },
+        "change": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany11"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What happened to the file. Left out: nothing is asked in `forbidden`; created or modified elsewhere."
+        },
+        "ignore": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Ignored"
+          },
+          "description": "What is no change: taken out of both texts before they are compared.",
+          "minItems": 1
+        },
+        "attribute": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A git attribute the file has: `name`, `name=value`; `!` before it: does not have."
+        },
+        "size_over": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "description": "The file is bigger than this, in bytes."
+        },
+        "executable": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Git marks the file executable."
+        },
+        "nearest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Nearest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The nearest file of this name, in the file's directory or above it, and what is asked of it."
+        }
+      },
+      "description": "Which of the files of the rule's scope an entry is about, all that is written here holding for each; left out, all of\nthem. `content`, `key` and the tests read the file as it is now; as it was before the change, when `change` asks for a\nfile that was there (`modified`, `deleted`) and not for a created one."
+    },
+    "Beside": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "first": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/BesidePath"
+          },
+          "description": "The first of these that is there.",
+          "minItems": 1
+        },
+        "every": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/BesidePath"
+          },
+          "description": "Every one that is there; none is fine.",
+          "minItems": 1
+        },
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Content"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it holds."
+        },
+        "names": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Names"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The names in the file, taken by these steps. Where the other file already holds one of them, it must hold those the\nchange adds: `{missing}` are the ones it does not."
+        },
+        "mention": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Beside `names`: what must stand in one of these files instead of the names: `{stem}`. Asked only where the first of\nthem says it of the files next to this one."
+        },
+        "git_ignored": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Git ignores it, or does not; whether it is there or not. A change of a `.gitignore` above it asks again."
+        }
+      },
+      "description": "The file beside another, and what is asked of it.",
+      "oneOf": [
+        {
+          "required": [
+            "first"
+          ]
+        },
+        {
+          "required": [
+            "every"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "mention": [
+          "names"
+        ]
+      }
+    },
+    "Names": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "minItems": 1
+        },
+        {
+          "$ref": "#/$defs/FirstNames"
+        }
+      ],
+      "description": "The steps that take a file's names, or the first of several whose part is in the file, even if it names nothing there."
+    },
+    "FirstNames": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "first": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Step"
+            },
+            "minItems": 1
+          },
+          "minItems": 2
+        }
+      },
+      "required": [
+        "first"
+      ],
+      "description": "The first of these whose part is in the file."
+    },
+    "Phase": {
+      "type": "string",
+      "enum": [
+        "format",
+        "lint",
+        "codegen",
+        "typecheck",
+        "migration",
+        "test"
+      ],
+      "description": "The phase a run or a file check belongs to (spec 04, 08)."
+    },
+    "BaseRef": {
+      "type": "string",
+      "enum": [
+        "change",
+        "branch"
+      ],
+      "description": "What a check compares against."
+    },
     "Run": {
       "type": "object",
       "unevaluatedProperties": false,
@@ -1375,18 +2198,6 @@
         "advice"
       ]
     },
-    "Phase": {
-      "type": "string",
-      "enum": [
-        "format",
-        "lint",
-        "codegen",
-        "typecheck",
-        "migration",
-        "test"
-      ],
-      "description": "The phase a run or a file check belongs to (spec 04, 08)."
-    },
     "Judging": {
       "type": "object",
       "unevaluatedProperties": false,
@@ -1615,18 +2426,6 @@
             "tool"
           ],
           "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "files": {
-              "$ref": "#/$defs/Files"
-            }
-          },
-          "required": [
-            "files"
-          ],
-          "additionalProperties": false
         }
       ],
       "description": "An enforcement written under the key of its kind."
@@ -1708,7 +2507,7 @@
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/OneOrMany10"
+              "$ref": "#/$defs/OneOrMany12"
             }
           },
           "required": [
@@ -1721,7 +2520,7 @@
           "type": "object",
           "properties": {
             "declared": {
-              "$ref": "#/$defs/OneOrMany10"
+              "$ref": "#/$defs/OneOrMany12"
             }
           },
           "required": [
@@ -1746,7 +2545,7 @@
       ],
       "description": "A type question an `ast-grep` metavariable must answer (`where`)."
     },
-    "OneOrMany10": {
+    "OneOrMany12": {
       "anyOf": [
         {
           "$ref": "#/$defs/TypeSpec"
@@ -2036,731 +2835,6 @@
       "required": [
         "tool"
       ]
-    },
-    "Files": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "phase": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Phase"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "base": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/BaseRef"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "says": {
-          "type": "string",
-          "minLength": 1
-        },
-        "pair": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Pair"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "immutable": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Selection"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "forbidden": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Forbidden"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "related": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Related"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "required": [
-        "says"
-      ],
-      "description": "A `files` enforcement as written: the four forms as fields, exactly one given.",
-      "oneOf": [
-        {
-          "required": [
-            "pair"
-          ]
-        },
-        {
-          "required": [
-            "immutable"
-          ]
-        },
-        {
-          "required": [
-            "forbidden"
-          ]
-        },
-        {
-          "required": [
-            "related"
-          ]
-        }
-      ]
-    },
-    "BaseRef": {
-      "type": "string",
-      "enum": [
-        "change",
-        "branch"
-      ],
-      "description": "What a check compares against."
-    },
-    "Pair": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "changed": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/FileSet"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The files whose change asks for the others."
-        },
-        "group": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Group"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Groups the change by the nearest directory holding a file."
-        },
-        "needs": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/FileSet"
-          },
-          "description": "What must change too."
-        },
-        "companion": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Companion"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Each file's companion."
-        },
-        "if": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/FileSet"
-          },
-          "description": "Preconditions that must hold in the project."
-        },
-        "report": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Report"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "How it reports."
-        }
-      },
-      "description": "`pair` (04.58–04.60)."
-    },
-    "FileSet": {
-      "type": "object",
-      "additionalProperties": false,
-      "description": "A file set of a pair: a selection, or `any` of several sets.",
-      "properties": {
-        "files": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Globs and `@role`s, unit-relative (`/glob` anchored at the root, `!` excludes, `{dir}` a group's\ndirectory); absent: the rule's files."
-        },
-        "matching": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Name globs the files also match."
-        },
-        "content": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ContentTest"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "A content test the files pass."
-        },
-        "compare": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Compare"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What counts as a change."
-        },
-        "added": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Only files the change created."
-        },
-        "deleted": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Deleted files count too."
-        },
-        "key": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A key path of the set's first file whose value must change."
-        },
-        "any": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/FileSet"
-          },
-          "description": "Any of these sets."
-        }
-      }
-    },
-    "ContentTest": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "pattern": {
-          "type": "string",
-          "description": "The pattern; its first group is what the test gives."
-        },
-        "lines": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint32",
-          "minimum": 0,
-          "description": "How many lines it reads."
-        }
-      },
-      "required": [
-        "pattern"
-      ],
-      "description": "A content test: a pattern over the first `lines` lines (all without)."
-    },
-    "Compare": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "skip": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Lines left out."
-        },
-        "comments": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Comment lines left out (as the file's language writes them, 03.58)."
-        },
-        "blocks": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/Part"
-          },
-          "description": "Blocks of lines left out."
-        },
-        "indent": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Indentation ignored."
-        },
-        "only": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Only what this matches counts."
-        }
-      },
-      "description": "What counts as a change of a file (`compare`)."
-    },
-    "Part": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "from": {
-          "type": "string",
-          "description": "The line the part starts with; every such line starts one. Alone: that one line."
-        },
-        "through": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "It ends with this line, which can be the first one; or with the text."
-        },
-        "until": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "It ends before this line, or with the text."
-        },
-        "balance": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "It ends with the line that closes what its first line opens: `()`."
-        }
-      },
-      "required": [
-        "from"
-      ],
-      "description": "A part of a text, in whole lines: from a line matching `from` to its end, else to the end of the text."
-    },
-    "Group": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "nearest": {
-          "type": "string",
-          "description": "The file whose nearest directory is the group."
-        },
-        "unless": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/KeyTest"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "A key of that file that leaves the group out."
-        }
-      },
-      "required": [
-        "nearest"
-      ],
-      "description": "What a pair's changes are grouped by."
-    },
-    "Companion": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "first": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Path templates, the first existing one chosen."
-        },
-        "line": {
-          "type": "string",
-          "description": "A line the companion holds."
-        },
-        "unmatched": {
-          "type": "string",
-          "description": "The message when the companion lacks it."
-        }
-      },
-      "required": [
-        "first",
-        "line",
-        "unmatched"
-      ],
-      "description": "A pair's companion of each file."
-    },
-    "Report": {
-      "type": "string",
-      "enum": [
-        "each",
-        "once"
-      ],
-      "description": "How a pair reports."
-    },
-    "Selection": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "files": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Globs and `@role`s, unit-relative (`/glob` anchored at the root, `!` excludes, `{dir}` a group's\ndirectory); absent: the rule's files."
-        },
-        "matching": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Name globs the files also match."
-        },
-        "content": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ContentTest"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "A content test the files pass."
-        },
-        "compare": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Compare"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What counts as a change."
-        }
-      },
-      "description": "A file set (04.57): globs and `@role`s narrowed by `matching` and `content`, a change counted as `compare`\nreads it. The `immutable` form is one."
-    },
-    "Forbidden": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "files": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Globs and `@role`s; absent: the rule's files."
-        },
-        "content": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ContentTest"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "A content test."
-        },
-        "attribute": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A git attribute (`name` or `name=value`) the files have; `!` before it: they do not have it."
-        },
-        "added": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Only files the change created."
-        },
-        "size_over": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint64",
-          "minimum": 0,
-          "description": "Only files over this size."
-        },
-        "copy_of": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/CopyOf"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Copies of another file."
-        },
-        "at": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Placement"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Where a finding is placed; absent: at the file."
-        },
-        "unignored_sibling": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A name beside each file, which git does not ignore: the finding is there."
-        }
-      },
-      "description": "`forbidden` (04.62)."
-    },
-    "CopyOf": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "pattern": {
-          "type": "string",
-          "description": "The copy's name."
-        },
-        "original": {
-          "type": "string",
-          "description": "The original's name, with the pattern's groups."
-        }
-      },
-      "required": [
-        "pattern",
-        "original"
-      ],
-      "description": "A copy's name, and its original's."
-    },
-    "Placement": {
-      "oneOf": [
-        {
-          "type": "string",
-          "const": "directory",
-          "description": "The shallowest directory every file of which is in the set."
-        },
-        {
-          "type": "object",
-          "properties": {
-            "marker": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          },
-          "required": [
-            "marker"
-          ],
-          "additionalProperties": false,
-          "description": "The shallowest directory holding one of these files."
-        }
-      ],
-      "description": "Where a `forbidden` finding is placed (04.62)."
-    },
-    "Related": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "files": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Globs and `@role`s; absent: the rule's files."
-        },
-        "names": {
-          "$ref": "#/$defs/Names",
-          "description": "How names are read."
-        },
-        "related": {
-          "$ref": "#/$defs/RelatedFiles",
-          "description": "The related files."
-        },
-        "package": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "The markers of a package directory (`{module}`)."
-        },
-        "mention": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The file's mention its related files hold, instead of its names."
-        }
-      },
-      "required": [
-        "names",
-        "related"
-      ],
-      "description": "`related` (04.63)."
-    },
-    "Names": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "first": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/NameSource"
-          },
-          "description": "The sources, the first that applies read.",
-          "minItems": 1
-        }
-      },
-      "required": [
-        "first"
-      ],
-      "description": "How a file's names are read."
-    },
-    "NameSource": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "pattern": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The names it captures."
-        },
-        "within": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Part"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The blocks it reads."
-        },
-        "has": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A pattern a block holds."
-        }
-      },
-      "description": "A source of names: captures of `pattern`, within blocks, or each block's first group holding `has`."
-    },
-    "RelatedFiles": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "templates": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Path templates."
-        },
-        "files": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Globs of the files `same` compares."
-        },
-        "same": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A template whose value the related files share."
-        }
-      },
-      "description": "The related files of a file: path templates, or the set's files sharing a template's value."
     },
     "Action": {
       "type": "object",

@@ -1,7 +1,7 @@
-//! `files` enforcements (04.56–04.66): pairs, immutable files, forbidden files, related names. Each form's fields
-//! are read once into typed values; the run's change (or the project, in the full report) is read through one
-//! [`Tree`], whose paths are relative to the rule's unit (04.7). Pairs, immutable files and related names compare
-//! with the base themselves (self-attributed); a forbidden file is attributed by the file it names (04.66).
+//! What an enforcement asks of files (04.56–04.66): that they are not there, that another change comes with theirs, or what
+//! a file beside each holds. The run's change (or the project, in the full report) is read through one [`Tree`], whose
+//! paths are relative to the rule's unit (04.7). Each check gives what it found of a file ([`Hit`]), which the message
+//! says as often as it asks (04.60). A finding is the change's own: only what the change can have made true is asked.
 
 mod beside;
 mod forbidden;
@@ -9,15 +9,16 @@ mod needs;
 mod sets;
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet};
+use std::cell::OnceCell;
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use forge_core::fs::Content;
+use forge_core::fs::{Content, Held};
 use forge_core::output::{Finding, Location};
-use forge_model::{Places, ScopePath};
-use forge_packs::ids::RoleName;
-use forge_packs::model::file_set::{Change, FileSet};
-use forge_packs::model::files::{self, Changed, FilesCheck, FilesForm, Says};
+use forge_core::relpath::dir_of;
+use forge_model::{Places, RuleInUnit, ScopePath};
+use forge_packs::model::file_set::Change;
+use forge_packs::model::files::{Asks, FilesCheck, Found, Per, Said};
 use forge_packs::model::values::FilePatterns;
 
 use super::{Done, Exec, Job};
@@ -26,125 +27,109 @@ use crate::outcome::{Candidate, Ran, RuleRun};
 pub(crate) use beside::{Around, files_via};
 use sets::Set;
 
-/// The change (or the project) as one `files` job reads it: paths relative to the rule's unit.
+/// The change (or the project) as one job reads it: paths relative to the rule's unit, `/` before one outside it.
 pub(super) struct Tree<'a> {
     exec: &'a Exec<'a>,
     job: &'a Job<'a>,
     change: Option<&'a change::Change>,
-    /// The changed paths in the unit, sorted.
-    changed: Vec<String>,
-    /// The job's files (in the rule's scope), unit-relative.
-    scope: BTreeSet<String>,
+    rule: Option<&'a RuleInUnit<'a>>,
+    project: OnceCell<Vec<String>>,
 }
 
 impl<'a> Tree<'a> {
     fn new(exec: &'a Exec<'a>, job: &'a Job<'a>) -> Tree<'a> {
-        let rel = |p: &String| Self::rel_of(&job.unit.dir, p);
-        let change = exec.coverage.change();
-        Tree {
-            exec,
-            job,
-            change,
-            changed: change.map(|c| c.changed.iter().filter_map(rel).collect()).unwrap_or_default(),
-            scope: job.files.iter().filter_map(rel).collect(),
-        }
+        let units = exec.plan.rule(&job.rule.id).map(|rule| rule.units.iter());
+        let here = |ru: &&RuleInUnit<'a>| exec.engine.facts.units().get(ru.unit).dir() == job.unit.dir;
+        let rule = units.into_iter().flatten().find(here);
+        Tree { exec, job, change: exec.coverage.change(), rule, project: OnceCell::new() }
     }
 
-    /// A repository path relative to the unit `dir`; `None` outside it (or outside the repository).
-    fn rel_of(dir: &str, path: &str) -> Option<String> {
-        forge_core::relpath::within(dir, path).filter(|r| !r.starts_with('/')).map(str::to_owned)
+    /// A repository path relative to the unit; `None` outside it (or outside the repository).
+    fn rel(&self, path: &str) -> Option<String> {
+        forge_core::relpath::within(&self.job.unit.dir, path).filter(|r| !r.starts_with('/')).map(str::to_owned)
     }
 
-    /// A path as the repository's: a unit-relative one, or a repository path (`/` before it).
+    /// A repository path as the unit's sets are judged on it: relative to it, or with `/` before it outside it.
+    fn path_of(&self, path: &str) -> String {
+        self.rel(path).unwrap_or_else(|| format!("/{path}"))
+    }
+
+    /// A path as the repository's, a directory's `/` kept.
     pub(super) fn repo(&self, rel: &str) -> String {
-        rel.strip_prefix('/').map_or_else(|| self.job.unit.repo_path(rel), str::to_owned)
+        let path = rel.strip_prefix('/').map_or_else(|| self.job.unit.repo_path(rel), str::to_owned);
+        if rel.ends_with('/') && !path.ends_with('/') { path + "/" } else { path }
     }
 
     fn abs(&self, rel: &str) -> PathBuf {
         self.exec.root.join(self.repo(rel))
     }
 
+    /// Whether a file is there: a link is one when it leads to one.
     pub(super) fn exists(&self, rel: &str) -> bool {
         self.abs(rel).is_file()
     }
 
-    /// The file's text now: a changed one's as git has it, so that it compares with its base copy.
-    pub(super) fn now(&self, rel: &str) -> Option<String> {
-        if self.is_changed(rel) {
-            Content::read(&self.abs(rel)).text()
-        } else {
-            forge_core::fs::read_lossy(&self.abs(rel))
+    /// Whether the base had it (in the whole project: every file that is there), a link as it leads now.
+    pub(super) fn existed(&self, rel: &str) -> bool {
+        match self.change.filter(|c| c.is_changed(&self.repo(rel))) {
+            None => self.exists(rel),
+            Some(c) => match c.base_copy(&self.repo(rel)).map(|copy| Content::read(&copy)) {
+                Some(Content::Held(Held::Link(to))) => {
+                    let to = String::from_utf8_lossy(&to).into_owned();
+                    self.abs(dir_of(rel)).join(to).is_file()
+                }
+                Some(Content::Held(Held::File(_)) | Content::Unreadable) => true,
+                Some(Content::Absent) | None => false,
+            },
         }
     }
 
-    /// The file as the base had it: a changed file's base copy (none when the base lacked it), any other as it is.
-    pub(super) fn base(&self, rel: &str) -> Option<String> {
-        self.exec.coverage.text_at_base(self.exec.root, &self.repo(rel))
+    /// The bytes of a file now: a changed one's as git has it, so that it compares with its base copy.
+    fn now(&self, rel: &str) -> Option<Vec<u8>> {
+        let at = self.abs(rel);
+        if self.is_changed(rel) { bytes(Content::read(&at)) } else { std::fs::read(at).ok() }
+    }
+
+    /// The bytes of a file as the base had it: a changed file's base copy (none when the base lacked it), any other as it
+    /// is.
+    fn was(&self, rel: &str) -> Option<Vec<u8>> {
+        match self.change.filter(|_| self.is_changed(rel)) {
+            Some(change) => bytes(Content::read(&change.base_copy(&self.repo(rel))?)),
+            None => std::fs::read(self.abs(rel)).ok(),
+        }
     }
 
     pub(super) fn is_changed(&self, rel: &str) -> bool {
         self.exec.coverage.is_changed(&self.repo(rel))
     }
 
-    /// Whether the base had the file (in the whole project: every file).
-    pub(super) fn in_base(&self, rel: &str) -> bool {
-        self.exec.whole() || self.exec.coverage.existed(self.exec.root, &self.repo(rel))
-    }
-
-    /// What the change made of a file.
-    pub(super) fn change_of(&self, rel: &str) -> Change {
-        if self.exec.coverage.created(&self.repo(rel)) {
-            Change::Created
-        } else if self.exists(rel) {
-            Change::Modified
-        } else {
-            Change::Deleted
-        }
+    /// The changed paths of the repository.
+    pub(super) fn changed_anywhere(&self) -> impl Iterator<Item = &String> {
+        self.change.into_iter().flat_map(|c| &c.changed)
     }
 
     /// The changed paths in the unit.
-    pub(super) fn changed(&self) -> &[String] {
-        &self.changed
-    }
-
-    /// The changed files there now.
-    pub(super) fn existing(&self) -> Vec<String> {
-        self.changed.iter().filter(|p| self.exists(p)).cloned().collect()
-    }
-
-    /// The changed files there now, of the unit and, as `/` paths, of the rest of the repository.
-    pub(super) fn existing_anywhere(&self) -> Vec<String> {
-        let changed = self.change.map(|c| c.changed.iter()).into_iter().flatten();
-        let outside = changed.filter(|p| !p.starts_with('/') && Self::rel_of(&self.job.unit.dir, p).is_none());
-        let outside = outside.map(|p| format!("/{p}")).filter(|p| self.exists(p));
-        self.existing().into_iter().chain(outside).collect()
+    pub(super) fn changed(&self) -> impl Iterator<Item = String> {
+        self.changed_anywhere().filter_map(|p| self.rel(p))
     }
 
     /// The unit's files (excluded ones left out), with the change's files there now.
-    pub(super) fn project(&self) -> Vec<String> {
-        let mut all: BTreeSet<String> = self.job.unit.listing.iter().cloned().collect();
-        all.extend(self.existing());
-        all.into_iter().collect()
+    pub(super) fn project(&self) -> &[String] {
+        self.project.get_or_init(|| {
+            let mut all: BTreeSet<String> = self.job.unit.listing.iter().cloned().collect();
+            all.extend(self.changed().filter(|p| self.exists(p)));
+            all.into_iter().collect()
+        })
     }
 
     /// Where the files beside one are looked for.
     pub(super) fn around(&self) -> Around<'_> {
-        let facts = self.exec.engine.facts;
-        Around { root: self.exec.root, facts, unit: &self.job.unit, files: self.project().into() }
+        Around { root: self.exec.root, unit: &self.job.unit, files: self.project() }
     }
 
-    /// The job's files: changed and in the rule's scope (deleted ones included), or every file in scope.
-    pub(super) fn scope(&self) -> impl Iterator<Item = &String> {
-        self.scope.iter()
-    }
-
+    /// Whether the rule judges `rel`.
     pub(super) fn in_scope(&self, rel: &str) -> bool {
-        self.scope.contains(rel)
-    }
-
-    /// Whether a role's patterns name something here (it is configured), whether or not it has files yet.
-    pub(super) fn role_named(&self, name: &RoleName) -> bool {
-        self.exec.engine.facts.roles().get(name).is_some_and(|r| !r.patterns().is_empty())
+        self.rule.is_some_and(|ru| ru.judges(self.exec.engine.facts, &self.repo(rel)))
     }
 
     /// Whether a file-pattern list judged in the unit holds `rel` (04.7, 04.57).
@@ -152,96 +137,171 @@ impl<'a> Tree<'a> {
         self.exec.engine.facts.holds(files, &self.job.unit.dir, ScopePath::Repository(&self.repo(rel)))
     }
 
-    /// `says` filled: what its form gives by `value`, and the commands of the manager a fact names (04.64).
-    pub(super) fn say<'v, H>(&'v self, says: &'v Says<H>, mut value: impl FnMut(&'v H) -> Cow<'v, str>) -> String {
-        says.fill(|hole| match hole {
-            files::Said::Form(hole) => value(hole),
-            files::Said::Manager(m) => {
-                let name = self.job.unit.facts.get(m.fact.as_str()).map_or("", String::as_str);
-                let manager = self.exec.catalog.ecosystems().managers.get(name);
-                manager.and_then(|manager| manager.command(m.command)).unwrap_or(name).into()
-            }
-        })
-    }
-
     fn git(&self) -> forge_core::world::git::GitRepo {
         self.exec.world.git.repo(self.exec.root)
     }
+}
 
-    /// Whether git ignores the path.
-    pub(super) fn ignored(&self, rel: &str) -> bool {
-        self.git().is_ignored(&self.repo(rel))
+/// What a path holds, `None` when no file is there.
+fn bytes(content: Content) -> Option<Vec<u8>> {
+    content.held().map(|held| held.bytes().to_vec())
+}
+
+/// One file of a tree, each of its texts read once.
+pub(super) struct FileOf<'t> {
+    pub(super) tree: &'t Tree<'t>,
+    pub(super) path: String,
+    now: OnceCell<Option<Vec<u8>>>,
+    was: OnceCell<Option<Vec<u8>>>,
+}
+
+impl<'t> FileOf<'t> {
+    pub(super) fn new(tree: &'t Tree<'t>, path: String) -> FileOf<'t> {
+        FileOf { tree, path, now: OnceCell::new(), was: OnceCell::new() }
     }
 
-    /// The value git's attribute `attr` has for each of `paths` (unit-relative) where it is set or has a value.
-    pub(super) fn attribute(&self, attr: &str, paths: &[String]) -> BTreeMap<String, String> {
-        let paths: Vec<String> = paths.iter().map(|p| self.repo(p)).collect();
-        // without git's answer no file has the attribute
-        let found = self.git().attribute(attr, &paths).unwrap_or_default();
-        found.into_iter().filter_map(|(p, v)| Some((Self::rel_of(&self.job.unit.dir, &p)?, v))).collect()
+    fn bytes_now(&self) -> Option<&[u8]> {
+        self.now.get_or_init(|| self.tree.now(&self.path)).as_deref()
+    }
+
+    fn bytes_then(&self) -> Option<&[u8]> {
+        self.was.get_or_init(|| self.tree.was(&self.path)).as_deref()
+    }
+
+    /// Its text now.
+    pub(super) fn now(&self) -> Option<Cow<'_, str>> {
+        self.bytes_now().map(String::from_utf8_lossy)
+    }
+
+    /// Its text at the base.
+    pub(super) fn was(&self) -> Option<Cow<'_, str>> {
+        self.bytes_then().map(String::from_utf8_lossy)
+    }
+
+    /// Its size at the base.
+    pub(super) fn size_then(&self) -> Option<usize> {
+        self.bytes_then().map(<[u8]>::len)
+    }
+
+    /// What the change made of it, its texts compared by `same` when they are not the same bytes; `None`: nothing.
+    pub(super) fn made(&self, same: impl FnOnce(&str, &str) -> bool) -> Option<Change> {
+        match (self.tree.existed(&self.path), self.tree.exists(&self.path)) {
+            (false, true) => Some(Change::Created),
+            (true, false) => Some(Change::Deleted),
+            (false, false) => None,
+            (true, true) => {
+                let modified = self.tree.is_changed(&self.path)
+                    && self.bytes_now() != self.bytes_then()
+                    && !same(&self.was().unwrap_or_default(), &self.now().unwrap_or_default());
+                modified.then_some(Change::Modified)
+            }
+        }
     }
 }
 
-/// A finding of a form: where it is (unit-relative; `None`: about the change as a whole) and what it says.
-pub(super) struct Said {
+/// What a check found of a file, its paths unit-relative.
+#[derive(Default)]
+pub(super) struct Hit {
+    pub(super) file: String,
+    /// Where the finding is, a directory with its `/`; `None`: about the change as a whole.
     pub(super) at: Option<String>,
     pub(super) line: Option<u32>,
-    pub(super) message: String,
+    /// The directory of the nearest file.
+    pub(super) dir: Option<String>,
+    pub(super) value: Option<String>,
+    pub(super) beside: Option<String>,
+    pub(super) missing: String,
+    pub(super) what: Option<Change>,
 }
 
-/// Runs a `files` enforcement.
+/// Asks what `check` does of the files.
 pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, check: &FilesCheck) -> Done {
-    if exec.whole() && !matches!(check.form, FilesForm::Forbidden(_)) {
+    if exec.whole() && check.compares_with_base() {
         return Done::of(RuleRun::NotApplicable);
     }
     let tree = Tree::new(exec, job);
-    let own = |said: Vec<Said>| -> Vec<Candidate> {
-        said.into_iter().map(|s| Candidate { finding: located(&tree, s), origin: exec.self_origin() }).collect()
+    let set = Set::of_the_scope(&tree, check);
+    let (any, hits) = match &check.asks {
+        Asks::Forbidden(beside) => forbidden::forbidden(&tree, check, &set, beside.as_deref()),
+        Asks::Needs(needs) => needs::needs(&tree, set.asked(None), needs),
+        Asks::Beside(beside) => beside::beside(&tree, &set, beside),
     };
-    let set = &check.set;
-    let found = match &check.form {
-        FilesForm::Needs(needs) => own(needs::needs(&tree, set, needs)),
-        FilesForm::Beside(beside, asks) => own(beside::beside(&tree, set, beside, asks)),
-        FilesForm::Unchanged(says) => own(unchanged(&tree, set, says)),
-        FilesForm::Forbidden(f) => {
-            let by_file = |(said, judged): (Said, String)| Candidate {
-                finding: located(&tree, said),
-                origin: exec.origin_by_file(Some(&tree.repo(&judged))),
-            };
-            forbidden::forbidden(&tree, set, f).into_iter().map(by_file).collect()
-        }
-    };
+    if !any && job.files.is_empty() {
+        return Done::of(RuleRun::NotDue);
+    }
+    let of = |finding| Candidate { finding, origin: exec.self_origin() };
+    let found: Vec<Candidate> = findings(&tree, check, hits).into_iter().map(of).collect();
     Done::of(RuleRun::Ran(if found.is_empty() { Ran::Clean } else { Ran::Found(found) }))
 }
 
-/// Files the base had that the change modified or deleted (04.61).
-fn unchanged(tree: &Tree<'_>, set: &FileSet, says: &Says<Changed>) -> Vec<Said> {
-    let set = Set::new(tree, set);
-    let mut out = Vec::new();
-    for f in tree.changed().iter().filter(|f| set.asks(f)) {
-        let Some(was) = tree.base(f) else { continue };
-        let what = match tree.now(f) {
-            None => "deleted",
-            Some(now) if !set.same(f, Some(&was), Some(&now)) => "modified",
-            Some(_) => continue,
-        };
-        let message = tree.say(says, |hole| match hole {
-            Changed::File => tree.repo(f).into(),
-            Changed::What => what.into(),
-        });
-        out.push(Said { at: Some(f.clone()), line: None, message });
+/// The findings `hits` are, as often as the message is said (04.60): a place once.
+fn findings(tree: &Tree<'_>, check: &FilesCheck, hits: Vec<Hit>) -> Vec<Finding> {
+    let mut seen = BTreeSet::new();
+    match Per::of(check.says.as_ref()) {
+        Per::Change if hits.is_empty() => Vec::new(),
+        Per::Change => vec![finding(tree, check, &hits, &Hit { at: None, ..Hit::default() })],
+        Per::Group => {
+            let first = hits.iter().filter(|hit| seen.insert((hit.dir.clone(), None)));
+            first
+                .map(|hit| {
+                    finding(
+                        tree,
+                        check,
+                        &hits,
+                        &Hit { at: None, dir: hit.dir.clone(), value: hit.value.clone(), ..Hit::default() },
+                    )
+                })
+                .collect()
+        }
+        Per::File => {
+            let first = hits.iter().filter(|hit| hit.at.is_none() || seen.insert((hit.at.clone(), hit.line)));
+            first.map(|hit| finding(tree, check, &hits, hit)).collect()
+        }
     }
-    out
 }
 
-/// The finding of a form, placed at its path.
-fn located(tree: &Tree<'_>, said: Said) -> Finding {
-    let f = Finding::new(tree.job.rule.id.clone(), super::rule_severity(tree.job.rule), said.message);
-    // a directory is `<dir>/` (04.62)
-    let slash = |p: &str| if p.ends_with('/') { "/" } else { "" };
-    match (said.at, said.line) {
-        (Some(p), Some(l)) => f.at(Location::line(tree.repo(&p), l)),
-        (Some(p), None) => f.at(Location::file(tree.repo(&p) + slash(&p))),
-        (None, _) => f,
+/// The finding of `hit`, one of `all`.
+fn finding(tree: &Tree<'_>, check: &FilesCheck, all: &[Hit], hit: &Hit) -> Finding {
+    let job = tree.job;
+    let dir = |hit: &Hit| match tree.repo(hit.dir.as_deref().unwrap_or_default()) {
+        root if root.is_empty() => ".".to_owned(),
+        dir => dir,
+    };
+    let message = check.says.as_ref().map_or_else(
+        || job.rule.description.clone(),
+        |says| {
+            says.fill(|hole| match hole {
+                Said::Found(Found::File) => tree.repo(&hit.file).into(),
+                Said::Found(Found::Files) => few(all.iter().map(|hit| tree.repo(&hit.file)).collect()).into(),
+                Said::Found(Found::Dir) => dir(hit).into(),
+                Said::Found(Found::Groups) => {
+                    all.iter().map(dir).collect::<BTreeSet<_>>().into_iter().collect::<Vec<_>>().join(", ").into()
+                }
+                Said::Found(Found::Value) => hit.value.as_deref().unwrap_or("unset").into(),
+                Said::Found(Found::Beside) => hit.beside.as_ref().map(|p| tree.repo(p)).unwrap_or_default().into(),
+                Said::Found(Found::Missing) => hit.missing.as_str().into(),
+                Said::Found(Found::What) => hit.what.map_or("", <&'static str>::from).into(),
+                Said::Manager(m) => {
+                    let name = job.unit.facts.get(m.fact.as_str()).map_or("", String::as_str);
+                    let manager = tree.exec.catalog.ecosystems().managers.get(name);
+                    manager.and_then(|manager| manager.command(m.command)).unwrap_or(name).into()
+                }
+            })
+        },
+    );
+    let finding = Finding::new(job.rule.id.clone(), super::rule_severity(job.rule), message);
+    match (&hit.at, hit.line) {
+        (Some(p), Some(line)) => finding.at(Location::line(tree.repo(p), line)),
+        (Some(p), None) => finding.at(Location::file(tree.repo(p))),
+        (None, _) => finding,
     }
+}
+
+/// A list for the agent (04.60): three items, then how many more, on one line.
+fn few(items: Vec<String>) -> String {
+    let mut s = items.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
+    if items.len() > 3 {
+        s.push_str(&format!(" and {} more", items.len() - 3));
+    }
+    s
 }

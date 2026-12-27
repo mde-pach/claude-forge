@@ -1,8 +1,8 @@
 description: No binary bun.lockb; Bun's lock file is the text bun.lock, which reviews and merges read (bun install --save-text-lockfile --frozen-lockfile, then delete bun.lockb).
 enforce:
-  - shell: "_bl=$(git ls-files -co --exclude-standard -- 'bun.lockb' '*/bun.lockb')\n[ -z \"$_bl\" ] || { printf '%s: binary lock file; migrate to the text bun.lock (bun install --save-text-lockfile --frozen-lockfile) and delete it\\n' $_bl; false; }"
-    phase: lint
-    when_changed: ["**/bun.lockb", "**/package.json"]
+  - files: ["**/bun.lockb"]
+    forbidden: true
+    says: "binary lock file; migrate to the text bun.lock (bun install --save-text-lockfile --frozen-lockfile) and delete it"
 tests:
   match:
     - files: {package.json: "{\"name\": \"shop\"}\n", bun.lockb: "#!/usr/bin/env bun\nbun-lockfile-format-v0\n"}

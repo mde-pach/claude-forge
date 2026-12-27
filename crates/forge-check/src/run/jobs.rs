@@ -198,8 +198,7 @@ impl<'c> Check<'_, '_, 'c> {
         let mut done = due(at.coverage, !touched.is_empty()).or(elsewhere);
         if mode == ActionMode::Files {
             if let FilesVia::Data(_, rules) = &r.files_via {
-                let listed = unit.data.listing.as_slice().into();
-                let around = Around { root: self.git.root(), facts: self.facts(), unit: &unit.data, files: listed };
+                let around = Around { root: self.git.root(), unit: &unit.data, files: &unit.data.listing };
                 files = files_via(&around, rules, &files);
             }
             done = done.or_else(|| given(&files));
@@ -277,8 +276,8 @@ impl<'c> Check<'_, '_, 'c> {
         let mut files = unit.files.clone();
         files.extend(unit.deleted.iter().cloned());
         // one edit says nothing yet of what is judged across files
-        let one_edit = at.policy.phase_mode == PhaseMode::AfterEdit && f.form.across_files();
-        let done = due(at.coverage, !files.is_empty() && !one_edit);
+        let one_edit = at.policy.phase_mode == PhaseMode::AfterEdit && f.across_files();
+        let done = due(at.coverage, (!files.is_empty() || f.looks_elsewhere()) && !one_edit);
         let mut on_branch = false;
         if let (Some(bc), BaseRef::Branch) = (at.branch, f.base) {
             files = self.files_in_scope(unit.ru, bc);

@@ -25,22 +25,19 @@ pub(crate) fn compile<S: Copy>(
         at.sub(name).refuse(format!("{name} is written beside key"), issues);
         return None;
     }
-    let content = match content {
-        None => None,
-        Some(written) => Some(text(written, &at.sub("content"), names, issues)?),
-    };
-    let matches = match matches {
-        None => None,
-        Some(written) => Some(pattern(written, &at.sub("matches"), issues)?),
-    };
-    let key = match keys {
-        None => None,
-        Some(written) => {
-            let value = ValueTest { equals: equals.cloned(), matches };
-            Some(KeyTest { keys: key_paths(written, &at.sub("key"), issues)?, value })
-        }
-    };
+    // each read, so that what is refused is said at once
+    let content = content.map(|written| text(written, &at.sub("content"), names, issues));
+    let matches = matches.map(|written| pattern(written, &at.sub("matches"), issues));
+    let keys = keys.map(|written| key_paths(written, &at.sub("key"), issues));
+    let (content, matches, keys) = (all_read(content)?, all_read(matches)?, all_read(keys)?);
+    let key = keys.map(|keys| KeyTest { keys, value: ValueTest { equals: equals.cloned(), matches } });
     Some(FileTest { content, key })
+}
+
+/// A field that may be left out: `None` when it is refused.
+#[expect(clippy::option_option, reason = "left out, refused or read")]
+fn all_read<T>(field: Option<Option<T>>) -> Option<Option<T>> {
+    field.map_or(Some(None), |read| read.map(Some))
 }
 
 /// The key paths written at `at`.
@@ -55,7 +52,12 @@ pub(crate) fn key_paths<S: Copy>(
 }
 
 /// What a text holds: an expression, the one a data entry holds (`data`), or one of its first lines.
-fn text<S: Copy>(written: &w::Content, at: &At<'_, S>, names: &mut Names, issues: &mut Issues) -> Option<Content> {
+pub(crate) fn text<S: Copy>(
+    written: &w::Content,
+    at: &At<'_, S>,
+    names: &mut Names,
+    issues: &mut Issues,
+) -> Option<Content> {
     let (first_lines, matches, pointer) = match written {
         w::Content::Regex(matches) => (None, matches.clone(), at.pointer.clone()),
         w::Content::FirstLines(w) => (Some(w.first_lines), w.matches.clone(), at.sub("matches").pointer),
@@ -79,8 +81,31 @@ pub(crate) fn with_format<S: Copy>(files: &[String], at: &At<'_, S>, names: &Nam
 }
 
 /// What one entry of `not`, or the fields beside `files`, say.
-fn held<S: Copy>(w: &w::Held, at: &At<'_, S>, names: &mut Names, issues: &mut Issues) -> Option<FileTest> {
+pub(crate) fn held<S: Copy>(w: &w::Held, at: &At<'_, S>, names: &mut Names, issues: &mut Issues) -> Option<FileTest> {
     compile((w.content.as_ref(), w.key.as_ref(), w.equals.as_ref(), w.matches.as_ref()), at, names, issues)
+}
+
+/// What a file must not hold, the `not` written at `at`: none of these.
+pub(crate) fn none_of<S: Copy>(
+    w: Option<&OneOrMany<w::Held>>,
+    at: &At<'_, S>,
+    names: &mut Names,
+    issues: &mut Issues,
+) -> Option<Vec<FileTest>> {
+    let mut one = |w: &w::Held, at: At<'_, S>| {
+        let test = held(w, &at, names, issues)?;
+        if test.is_empty() {
+            at.refuse("what the file must not hold is a `content` or a `key`", issues);
+            return None;
+        }
+        Some(test)
+    };
+    let all: Vec<_> = match w {
+        None => Vec::new(),
+        Some(OneOrMany::One(w)) => vec![one(w, At { file: at.file, pointer: at.pointer.clone(), site: at.site })],
+        Some(OneOrMany::Many(list)) => list.iter().enumerate().map(|(i, w)| one(w, at.sub(i))).collect(),
+    };
+    all.into_iter().collect()
 }
 
 /// The nearest file written at `at`.
@@ -90,17 +115,9 @@ pub(crate) fn nearest<S: Copy>(
     names: &mut Names,
     issues: &mut Issues,
 ) -> Option<Nearest> {
-    let holds = held(&w.held, at, names, issues)?;
-    let mut not = Vec::new();
-    for (i, entry) in w.not.iter().flat_map(OneOrMany::as_slice).enumerate() {
-        let at = at.sub("not").sub(i);
-        let test = held(entry, &at, names, issues)?;
-        if test.is_empty() {
-            at.refuse("what the file must not hold is a `content` or a `key`", issues);
-            return None;
-        }
-        not.push(test);
-    }
+    let holds = held(&w.held, at, names, issues);
+    let not = none_of(w.not.as_ref(), &at.sub("not"), names, issues);
+    let (holds, not) = (holds?, not?);
     let (list, at) = (w.files.as_slice(), at.sub("files"));
     if not.iter().chain([&holds]).any(|test| test.key.is_some()) {
         with_format(list, &at, names, issues)?;

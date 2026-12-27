@@ -76,7 +76,9 @@ fn names_file(files: &FilePatterns, file: &File, ctx: &Context<'_>) -> bool {
         let shown = rel.as_deref().unwrap_or(&file.written);
         files.is_match(|e| match e {
             FilePattern::Glob { glob, .. } => glob.is_match(shown),
-            FilePattern::Role { role, .. } => rel.as_deref().is_some_and(|r| ctx.world.has_role(r, role)),
+            FilePattern::Role { role, within, .. } => rel
+                .as_deref()
+                .is_some_and(|r| ctx.world.has_role(r, role) && within.as_ref().is_none_or(|glob| glob.is_match(r))),
         })
     })
 }

@@ -1,8 +1,8 @@
 description: "Content collections are declared in src/content.config.ts, not src/content/config.ts (the legacy location Astro 6 refuses): move the file there."
 enforce:
-  - shell: "! git ls-files -co --exclude-standard 'src/content/config.*' | grep ."
-    phase: lint
-    when_changed: ["src/content/**", "src/content.config.*"]
+  - files: ["src/content/config.*"]
+    forbidden: true
+    says: "is where Astro 5 and older read the content collections; move it to src/content.config.*"
 when:
   dep: npm:astro >=5.0.0
 tests:

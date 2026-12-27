@@ -458,7 +458,7 @@ impl Enforcement {
             Enforcement::Grep(g) => g.mode != PatternMode::Forbid,
             Enforcement::AstGrep(a) => a.mode != PatternMode::Forbid,
             Enforcement::Settings(s) => s.compares_with_base(),
-            Enforcement::Files(f) => f.form.compares_with_base(),
+            Enforcement::Files(f) => f.compares_with_base(),
             Enforcement::Run(r) => r.whole.reads_a_change(),
             Enforcement::Tool(_) => false,
         }

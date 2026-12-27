@@ -96,7 +96,7 @@ fn enforcement(
             settings(s, &p, (here.file, here.env.tools), setup_refs, ctx).map(Enforcement::Settings)
         }
         wr::Enforcement::Files(f) => {
-            super::files::files(f, &ptr(&p, "files"), here.file, ctx).map(|f| Enforcement::Files(Box::new(f)))
+            super::files::files(f, &p, here.file, ctx).map(|f| Enforcement::Files(Box::new(f)))
         }
         wr::Enforcement::Run(r) => run_check(r, p, here, ctx).map(|r| Enforcement::Run(Box::new(r))),
     }

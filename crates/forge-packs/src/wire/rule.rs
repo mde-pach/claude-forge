@@ -58,7 +58,8 @@ pub(crate) struct Scope {
     pub(crate) unformatted: Option<True>,
 }
 
-/// One enforcement: checks of `settings`, what a phase runs (`run`, `shell`), or a map with exactly one kind key.
+/// One enforcement: what is asked of files (`forbidden`, `needs`, `beside`), checks of `settings`, what a phase runs
+/// (`run`, `shell`), or a map with exactly one kind key.
 #[derive(Debug, Clone)]
 #[allow(clippy::large_enum_variant)]
 pub(crate) enum Enforcement {
@@ -79,7 +80,6 @@ enum Kind {
     AstGrep(AstGrep),
     Grep(Grep),
     Tool(ToolEnforcement),
-    Files(Box<super::files::Files>),
 }
 
 impl JsonSchema for Enforcement {
@@ -89,13 +89,17 @@ impl JsonSchema for Enforcement {
 
     fn json_schema(generator: &mut SchemaGenerator) -> Schema {
         json_schema!({
-            "description": "One enforcement: checks of `settings`, what a phase runs (`run`, `shell`), or a map with exactly one kind key.",
+            "description": "One enforcement: what is asked of files (`forbidden`, `needs`, `beside`), checks of `settings`, what a phase runs (`run`, `shell`), or a map with exactly one kind key.",
             "if": {"required": ["settings"]},
             "then": generator.subschema_for::<Settings>(),
             "else": {
-                "if": {"anyOf": [{"required": ["run"]}, {"required": ["shell"]}]},
-                "then": generator.subschema_for::<Run>(),
-                "else": generator.subschema_for::<Kind>(),
+                "if": {"anyOf": [{"required": ["forbidden"]}, {"required": ["needs"]}, {"required": ["beside"]}]},
+                "then": generator.subschema_for::<super::files::Files>(),
+                "else": {
+                    "if": {"anyOf": [{"required": ["run"]}, {"required": ["shell"]}]},
+                    "then": generator.subschema_for::<Run>(),
+                    "else": generator.subschema_for::<Kind>(),
+                },
             },
         })
     }
@@ -107,6 +111,8 @@ impl<'de> Deserialize<'de> for Enforcement {
         let written = Value::deserialize(d)?;
         let read = if written.get("settings").is_some() {
             part(&written, "").map(Enforcement::Settings)
+        } else if ["forbidden", "needs", "beside"].iter().any(|key| written.get(key).is_some()) {
+            part(&written, "").map(|files| Enforcement::Files(Box::new(files)))
         } else if ["run", "shell"].iter().any(|key| written.get(key).is_some()) {
             part(&written, "").map(|run| Enforcement::Run(Box::new(run)))
         } else {
@@ -114,7 +120,6 @@ impl<'de> Deserialize<'de> for Enforcement {
                 Kind::AstGrep(a) => Enforcement::AstGrep(a),
                 Kind::Grep(g) => Enforcement::Grep(g),
                 Kind::Tool(t) => Enforcement::Tool(t),
-                Kind::Files(f) => Enforcement::Files(f),
             })
         };
         read.map_err(serde::de::Error::custom)

@@ -545,15 +545,12 @@ fn s08_14_the_base_copy_is_formatted_as_the_formatter_is_configured_now() {
 fn changelog_rule() -> Value {
     json!({
         "description": "A change to src comes with a CHANGELOG entry.",
-        "enforce": [{"files": {
-            "says": "{file} changed without a CHANGELOG entry",
+        "enforce": [{
+            "files": "src/*.txt",
+            "needs": [{"files": "CHANGELOG.md"}],
             "base": "branch",
-            "pair": {
-                "changed": {"files": ["src/*.txt"]},
-                "needs": [{"files": ["CHANGELOG.md"]}],
-                "report": "each"
-            }
-        }}],
+            "says": "{file} changed without a CHANGELOG entry"
+        }],
         "tests": {
             "match": [{"head": {"src/a.txt": "a\n", "CHANGELOG.md": "# Changes\n"}, "files": {"src/a.txt": "a2\n"}}],
             "no_match": [{

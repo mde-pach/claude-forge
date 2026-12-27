@@ -5,7 +5,7 @@ use std::fmt::Display;
 
 use forge_core::template::{Hole, Template};
 
-use crate::issues::{FileRef, RefusedEntry, ptr};
+use crate::issues::FileRef;
 use crate::load::Ctx;
 
 /// The file an enforcement is written in, and what its texts may name.
@@ -18,11 +18,6 @@ impl Compile<'_, '_> {
     pub(super) fn refused<T>(&mut self, pointer: impl Into<String>, why: impl Display) -> Option<T> {
         self.ctx.issues.error(self.file, pointer.into(), why.to_string());
         None
-    }
-
-    /// An entry of the list at `pointer`, refused.
-    pub(super) fn refused_entry<T>(&mut self, pointer: &str, entry: &RefusedEntry) -> Option<T> {
-        self.refused(ptr(pointer, entry.index), &entry.why)
     }
 
     #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]

@@ -2,15 +2,12 @@ description: An accepted architecture decision record already on the default bra
 scope: {files: ["@adr"]}
 severity: advice
 enforce:
-  - files:
-      immutable:
-        files: ["@adr"]
-        content: {pattern: '(?im)^status:[ \t]*["'']?accepted["'']?[ \t]*$|^#+[ \t]+status[ \t]*\r?\n(?:[ \t]*\r?\n)*[^A-Za-z\n]*accepted([^A-Za-z]|$)'}
-        compare:
-          skip: ['(?i)^status:']
-          blocks: [{from: '(?i)^#+[ \t]+status[ \t]*$', until: '^#'}]
-      base: branch
-      says: "an accepted ADR was rewritten; an ADR is a record of a decision: only its status may change (superseded, deprecated), and the new decision goes in a new ADR that supersedes it"
+  - change: [modified, deleted]
+    content: '(?i)^status:[ \t]*["'']?accepted["'']?[ \t]*$|^#+[ \t]+status[ \t]*\r?\n(?:[ \t]*\r?\n)*[^A-Za-z\n]*accepted([^A-Za-z]|$)'
+    ignore: ['re:(?i)^status:.*', {from: '(?i)^#+[ \t]+status[ \t]*$', until: '^#'}]
+    forbidden: true
+    base: branch
+    says: "an accepted ADR was rewritten; an ADR is a record of a decision: only its status may change (superseded, deprecated), and the new decision goes in a new ADR that supersedes it"
 tests:
   match:
     - head: {docs/adr/0002-use-postgres.md: "# 2. Use PostgreSQL\n\nDate: 2026-03-02\n\n## Status\n\nAccepted\n\n## Context\n\nWe need transactions across orders and payments.\n\n## Decision\n\nWe use PostgreSQL 17.\n"}

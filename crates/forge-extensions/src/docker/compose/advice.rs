@@ -73,8 +73,7 @@ fn usage(call: &Call<'_>, lang: &TestLanguage, tests: &[String]) -> Result<Use, 
     };
     for f in tests.iter().chain(setup) {
         let text = call.read(f)?.unwrap_or_default();
-        let hit =
-            if lang.by_line { text.lines().any(|l| lang.imports.is_match(l)) } else { lang.imports.is_match(&text) };
+        let hit = if lang.by_line { lang.imports.line_in(&text).is_some() } else { lang.imports.is_match(&text) };
         if hit {
             return Ok(Use::Used);
         }
