@@ -289,7 +289,8 @@ fn s09_39_opening_a_turn_tells_the_type_service_the_files_changed_since_the_last
     };
     s.prompt("look around");
     // the question shows shop.py to the server
-    assert_eq!(errors("shop.py")["diagnostics"], json!([]));
+    let shop = errors("shop.py");
+    assert_eq!(shop["diagnostics"], json!([]), "{shop:#}");
     assert_eq!(errors("b.py")["diagnostics"], json!([]));
     s.stop();
 

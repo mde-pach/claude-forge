@@ -39,24 +39,23 @@ class Schema:
             s = self.defs.get(owner, {})
         return s, owner
 
-    def declared(self, s, owner, depth=0, seen=()):
-        """Every field below schema `s` (`tests` aside)."""
+    def declared(self, s, owner, seen=()):
+        """Every field below schema `s`."""
         if isinstance(s, dict) and "$ref" in s:
             if s["$ref"] in seen:
                 return set()
             seen = seen + (s["$ref"],)
         s, owner = self.resolve(s, owner)
-        if depth > 10 or not isinstance(s, dict):
+        if not isinstance(s, dict):
             return set()
         out = set()
         for k, v in s.get("properties", {}).items():
-            if k != "tests":
-                out.add(f"{owner}.{k}")
-            out |= self.declared(v, f"{owner}.{k}", depth + 1, seen)
+            out.add(f"{owner}.{k}")
+            out |= self.declared(v, f"{owner}.{k}", seen)
         subs = [s[k] for k in ("items", "additionalProperties") if isinstance(s.get(k), dict)]
         subs += branches(s)
         for x in subs:
-            out |= self.declared(x, owner, depth + 1, seen)
+            out |= self.declared(x, owner, seen)
         return out
 
     def alternatives(self, s, owner):
@@ -69,20 +68,20 @@ class Schema:
                 todo += [self.resolve(x, o) for x in branches(a)]
         return alts
 
-    def used(self, v, s, owner, depth=0):
+    def used(self, v, s, owner):
         """The fields value `v` sets, against schema `s`."""
         s, owner = self.resolve(s, owner)
-        if depth > 16 or not isinstance(s, dict):
+        if not isinstance(s, dict):
             return set()
         alts = self.alternatives(s, owner)
         if isinstance(v, dict):
-            return self.used_by_mapping(v, alts, depth)
+            return self.used_by_mapping(v, alts)
         listed = first(alts, lambda a: isinstance(a.get("items"), dict)) if isinstance(v, list) else None
         if not listed:
             return set()
-        return set().union(*(self.used(x, listed[0]["items"], listed[1], depth + 1) for x in v))
+        return set().union(*(self.used(x, listed[0]["items"], listed[1]) for x in v))
 
-    def used_by_mapping(self, v, alts, depth):
+    def used_by_mapping(self, v, alts):
         """The fields mapping `v` sets. An untagged enum takes the first alternative whose fields hold every key and
         that has its required ones."""
         fits = first(alts, lambda a: a.get("properties") and set(v) <= set(a["properties"])
@@ -93,19 +92,21 @@ class Schema:
             named = first(alts, lambda a, k=k: k in a.get("properties", {}))
             if named:
                 out.add(f"{named[1]}.{k}")
-                out |= self.used(x, named[0]["properties"][k], f"{named[1]}.{k}", depth + 1)
+                out |= self.used(x, named[0]["properties"][k], f"{named[1]}.{k}")
                 continue
             extra = first(alts, lambda a: isinstance(a.get("additionalProperties"), dict))
             if extra:
-                out |= self.used(x, extra[0]["additionalProperties"], extra[1], depth + 1)
+                out |= self.used(x, extra[0]["additionalProperties"], extra[1])
         return out
 
 
 def pack_file_kind(path):
-    """The schema name of a bundled pack file, or None for data, extensions and other files."""
+    """The schema name of a bundled pack file (a data file's: its own name), or None for extensions and other files."""
     parts = os.path.relpath(path, "packs").split("/")
-    if {"data", "extensions"} & set(parts[:-1]):
+    if "extensions" in parts[:-1]:
         return None
+    if "data" in parts[:-1]:
+        return parts[-1][: -len(".yaml")]
     if parts[-1] in ("pack.yaml", "ecosystem.yaml"):
         return parts[-1][: -len(".yaml")]
     return next((KINDS[p] for p in parts[:-1] if p in KINDS), None)
@@ -131,9 +132,9 @@ def fields_listed(name):
 
 
 def read_schemas(schemas_dir):
-    """Each generated schema by name (`rule`, `pack`, ...)."""
+    """Each generated schema by name (`rule`, `pack`, `hook-managers`, ...)."""
     schemas = {}
-    for path in glob.glob(os.path.join(schemas_dir, "*.schema.json")):
+    for path in glob.glob(os.path.join(schemas_dir, "**", "*.schema.json"), recursive=True):
         with open(path, encoding="utf-8") as f:
             schemas[os.path.basename(path)[: -len(".schema.json")]] = json.load(f)
     return schemas
