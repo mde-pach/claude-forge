@@ -983,6 +983,8 @@ dependencies = [
  "forge-core",
  "forge-packs",
  "forge-sdk",
+ "forge-test-packs",
+ "forge-tests",
  "forge-tools",
  "rustix",
  "serde",

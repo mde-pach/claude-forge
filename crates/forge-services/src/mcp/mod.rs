@@ -7,13 +7,12 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use forge_core::ids::ToolId;
 use forge_core::json_template::{Given, JsonTemplate};
 use forge_core::output::{Note, NoteKind};
 use forge_packs::Catalog;
 use forge_packs::model::support::Tool;
 use forge_packs::model::tool_pin::PackageHole;
-use forge_packs::model::tool_serve::{CommandHole, Mcp, PerLanguage};
+use forge_packs::model::tool_serve::{CommandHole, PerLanguage};
 use forge_tools::provision::PinSource;
 use forge_tools::serve::Places;
 use serde_json::{Value, json};
@@ -123,23 +122,29 @@ pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
 
 /// A server's `.mcp.json` entry (10.32): Forge's `serve mcp <server>` where Forge is installed, else its pinned package
 /// run as its ecosystem's installer runs one (`run_once`), with the same `args`: Claude Code starts both in the
-/// repository. Each word is quoted for `sh`. The one place the MCP launch command is written.
-pub fn entry(tool: &ToolId, mcp: &Mcp, catalog: &Catalog) -> Value {
+/// repository. Each word is quoted for `sh`. Both get the tool's `env`; its home (`home_variable`) is a folder of this
+/// machine and stays out of the shared file. The one place the MCP launch command is written.
+pub fn entry(tool: &Tool, catalog: &Catalog) -> Value {
     // it pins a package whose installer has `run_once` (checked at load)
-    let once = catalog.tool(tool).and_then(|s| s.pin.as_ref()).and_then(|pin| {
+    let once = tool.pin.as_ref().and_then(|pin| {
         let PinSource::Package(package) = &pin.source else { return None };
         let installer = catalog.installer(&package.ecosystem)?.pin.as_ref()?.installer.as_ref()?;
         let word = |h: &PackageHole| h.value(&package.name, &pin.version, &pin.program).into();
         Some(installer.run_once.as_ref()?.iter().map(|w| w.fill(word)).collect::<Vec<String>>())
     });
-    let words: Vec<String> = once.unwrap_or_default().into_iter().chain(mcp.args.iter().cloned()).collect();
-    let forge = forge_core::shell::join(&[forge_core::PROGRAM, "serve", "mcp", tool.as_str()]);
+    let args = tool.mcp.iter().flat_map(|mcp| &mcp.args);
+    let words: Vec<String> = once.unwrap_or_default().into_iter().chain(args.cloned()).collect();
+    let forge = forge_core::shell::join(&[forge_core::PROGRAM, "serve", "mcp", tool.id.as_str()]);
     let command = format!(
         "command -v {program} >/dev/null 2>&1 && exec {forge}; exec {}",
         forge_core::shell::join(&words),
         program = forge_core::PROGRAM
     );
-    json!({"command": "sh", "args": ["-c", command], "alwaysLoad": true})
+    let mut entry = json!({"command": "sh", "args": ["-c", command], "alwaysLoad": true});
+    if !tool.env.is_empty() {
+        entry["env"] = json!(tool.env);
+    }
+    entry
 }
 
 /// The settings file's new text: `existing` with the `default` keys it lacks, then each key `set`, one entry for each
