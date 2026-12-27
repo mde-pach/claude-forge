@@ -402,8 +402,5 @@ fn types_by_file(
 }
 
 fn server_failure(e: ServerError) -> Response {
-    match e {
-        ServerError::Loading => Response::failed(Failure::Loading, e.to_string()),
-        ServerError::Failed(_) => Response::failed(Failure::Failed, e.to_string()),
-    }
+    Response::failed(Failure::Failed, e.to_string())
 }

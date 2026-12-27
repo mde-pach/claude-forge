@@ -151,8 +151,9 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   every enforcement is due, a `run`, `settings` or `files` one even where its scope holds no file. What reads only the
   files it is given (a pattern, a fix, a files action, an operation reading files, 06.71) does not run without one, in the full report too: it passed
   nothing (08.32).
-- **08.23** In a change, a due `run` enforcement with `on_files` runs it on its changed files in scope (plus
-  changed `config_files`), mapped through `files_via` when given; otherwise it runs its whole action.
+- **08.23** In a change, a due `run` enforcement with `on_files` runs it on its changed files in scope, mapped
+  through `files_via` when given; otherwise it runs its whole action. When one of its `config_files` changed, it runs its
+  whole action, on every file its rule judges in the unit (an operation reading files is not due where there is none); after an edit, `on_files` with those `config_files` too.
 - **08.24** Phase traits:
 
 | Phase | Failure header | Diagnostics attributed by file | Findings only elsewhere | In after-edit runs | In scratch runs | Excerpt lines |

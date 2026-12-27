@@ -110,7 +110,6 @@ impl TypesClient {
         match r.failure {
             None => Ok(r),
             Some(Failure::Unreadable) => Err(TypesError::Unreadable(why())),
-            Some(Failure::Loading) => Err(TypesError::Loading),
             Some(Failure::Failed) => Err(TypesError::Failed(why())),
             Some(Failure::UnknownLanguage) => Err(TypesError::UnknownLanguage(why())),
             Some(Failure::NotLoaded) => Err(TypesError::NotLoaded(why())),

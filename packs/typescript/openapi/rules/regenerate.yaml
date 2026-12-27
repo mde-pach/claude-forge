@@ -1,5 +1,5 @@
 description: A change to a tracked OpenAPI document comes with the regenerated client (a file whose header names openapi-typescript, orval or @hey-api/openapi-ts), when a package.json script runs one of them; checked at Stop.
-hint: 'Regenerate the client (the "{if}" script) and keep both changes together.'
+hint: 'Regenerate the client (the package.json script that generates it) and keep both changes together.'
 enforce:
   - files:
       pair:

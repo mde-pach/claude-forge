@@ -158,7 +158,9 @@ chapter 06.
   project's own). The `.mcp.json` entry is `{"command": "sh", "args": ["-c", <line>], "alwaysLoad": true}`, its
   line `command -v claude-forge >/dev/null 2>&1 && exec claude-forge serve mcp <server>; exec <run_once> <args>`:
   `<run_once>` is what runs the tool's pinned package without Forge, as the installer of its ecosystem says
-  (`run_once`, chapter 06), and `<args>` the server's `args`, each word quoted for `sh` when it needs it. `{name}` in one of its `files` is, as a JSON string, the name
+  (`run_once`, chapter 06), and `<args>` the server's `args`, each word quoted for `sh` when it needs it. A tool with an `env`
+  (06.44) has it in the entry too (`"env"`), so that the server runs with it where Forge is not installed; its
+  `home_variable` names a folder of one machine and stays out. `{name}` in one of its `files` is, as a JSON string, the name
   the file there already holds, else the repository's: the last part of its remote's address (`origin`, else the first
   one), else the directory of its main working tree, never that of a linked one; and `{languages}` is the JSON list of the languages that hold (06.141).
 - **10.33** The server's project files (`files`) are owned shared files; the directories of its `state` are recorded

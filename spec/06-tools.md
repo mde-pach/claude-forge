@@ -391,7 +391,9 @@ ordered, and the first one there is is used.
   the invocation's directory (06.66), every invocation appends that argument with the layer's path.
 - **06.46** Every tool output that Forge reads has its terminal escape sequences removed first (CSI colours and cursor
   moves, OSC hyperlinks and titles).
-- **06.47** An exit status that matches `usage.exit`, together with a line that matches `usage.pattern`, is a usage error.
+- **06.47** An exit status that matches `usage.exit`, together with an output that matches `usage.pattern`, is a usage error. The
+  pattern is read on the whole output, stdout then stderr: `^` and `$` are the ends of a line, `\A` the start of the output.
+  `<line>` below is the line it matched on.
   A usage error gives the `not-enforced` note `skipped: <tool> <version> rejected the command (<tool> <words>): <line>`
   and no finding.
 - **06.48** The output of an operation declared with `stdin: true` is never read as a usage error.
@@ -1253,8 +1255,8 @@ is refused at load (06.38).
 | `stop` | | answered once the servers have exited |
 | `relay` | `language` (a language of an MCP server, 06.133), `config`: the configuration of its server, as the client's starter prepared it (06.133) | nothing; then the connection carries `Content-Length` framed LSP messages both ways (06.133) |
 
-Every request may name its `unit` (06.124; absent: the root). An answer that fails has `error` (for the person) and `failure`, its kind: `unreadable` (06.127), `loading`
-(06.132), `failed` (the language's server failed or did not start), `unknown-language` (the service is not configured
+Every request may name its `unit` (06.124; absent: the root). An answer that fails has `error` (for the person) and `failure`, its kind: `unreadable` (06.127),
+`failed` (the language's server failed or did not start), `unknown-language` (the service is not configured
 for it), `not-loaded` (no starter handed the service the unit, 06.124: the next starter loads it), `stopping`.
 
 ### `commands/<cmd>.yaml`

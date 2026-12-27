@@ -181,6 +181,11 @@ impl<'c> Check<'_, '_, 'c> {
         };
         let in_scope = (dir, files.as_slice(), deleted.as_slice());
         let (mode, voice, mut files, touched) = self.run_mode(at.policy, at.coverage, r, in_scope);
+        // whole because its configuration changed, which says something of every file (08.23)
+        let by_config = mode == ActionMode::Whole && r.on_files.is_some() && at.coverage.change().is_some();
+        if by_config {
+            files = self.without_links(&self.every_file(unit.ru));
+        }
         // what the change holds of what makes it due; after one edit, what else it holds is not known
         let there: Vec<&String> = match at.coverage.change() {
             Some(c) if at.policy.phase_mode != PhaseMode::AfterEdit => {
@@ -202,8 +207,18 @@ impl<'c> Check<'_, '_, 'c> {
                 files.clear();
             }
         }
+        if by_config && self.reads_the_rules_files(&r.whole) {
+            done = done.or_else(|| given(&files));
+        }
         let wanted = !there.is_empty();
         KindJob { places, wanted, ..KindJob::of(Work::Run { check: r, mode, voice }, files, done) }
+    }
+
+    /// Whether `action` is an operation that is given the rule's files (06.71).
+    fn reads_the_rules_files(&self, action: &Action) -> bool {
+        let Action::Tool { tool, op, args, .. } = action else { return false };
+        let op = self.catalog().tool(tool).and_then(|t| t.operations.get(op));
+        op.is_some_and(|op| op.reads_the_rules_files(args))
     }
 
     /// Where `action` runs for a unit (08.72): an operation run in each project, in those the unit holds, or the one it

@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_model::{EnforcementHere, Judge, RuleInUnit, UnitId};
+use forge_model::{EnforcementHere, Judge, Places as _, RuleInUnit, UnitId};
 use forge_packs::model::items::{Action, Enforcement, Phase, Rule, Scratch as ScopeScratch, Severity as RuleSeverity};
 
 use super::jobs::{EnforcementAt, UnitJobs};
@@ -84,6 +84,14 @@ impl<'c> Check<'_, '_, 'c> {
     pub(super) fn files_in_scope(&self, ru: &RuleInUnit<'c>, coverage: &Coverage) -> Vec<String> {
         let facts = self.facts();
         coverage.files().into_iter().filter(|p| ru.judges(facts, p)).map(str::to_owned).collect()
+    }
+
+    /// Every file the rule judges in this unit, changed or not.
+    pub(super) fn every_file(&self, ru: &RuleInUnit<'c>) -> Vec<String> {
+        let facts = self.facts();
+        let unit = facts.units().get(ru.unit);
+        let judged = |p: &String| facts.is_judged(p) && ru.judges(facts, p);
+        unit.files().iter().filter_map(|f| unit.path_of(f)).filter(judged).collect()
     }
 
     /// The files of a coverage's change deleted in the rule's scope in this unit.

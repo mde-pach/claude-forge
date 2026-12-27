@@ -1260,7 +1260,7 @@
         },
         "pattern": {
           "type": "string",
-          "description": "The line it says then."
+          "description": "What it says then, looked for in its whole output, standard output first: `^` and `$` are the ends of a line, `\\A`\nthe start of the output."
         }
       },
       "required": [

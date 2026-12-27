@@ -178,7 +178,7 @@ impl<'c> Checker<'_, 'c> {
         let server = |s: &ProjectServer<'_>| Server {
             tool: s.tool.id.clone(),
             name: s.tool.id.to_string(),
-            entry: mcp::entry(&s.tool.id, s.serves, self.tools.catalog()),
+            entry: mcp::entry(s.tool, self.tools.catalog()),
             files: project_files(s.serves, self.root, &|| name.clone(), &s.languages),
             // 10.33 (176): the folders it writes while it runs (`state`).
             runtime: s.serves.state.clone(),

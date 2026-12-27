@@ -121,7 +121,7 @@ fn scratch_config(exec: &Exec<'_>, bound: &BoundOp, work: &std::path::Path) -> R
 fn groups(job: &Job<'_>, call: &OpCall, op: &Operation, given: &[String]) -> Option<Vec<Group>> {
     let pool = if !given.is_empty() {
         given
-    } else if !op.reads_files() || call.args.len() > op.params() {
+    } else if !op.reads_the_rules_files(&call.args) {
         let at = if let Places::At(dir) = &job.places { dir.clone() } else { String::new() };
         return Some(vec![(Vec::new(), at)]);
     } else {
