@@ -363,7 +363,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   action runs. Its edits are written first, then its commands run and its files are deleted, in order: a command can
   read the file a later action deletes, which need not be text and may be gone by then. A setup with an action that
   writes a file one before it deletes is not proposed, and a note says so. A setup whose files a setup accepted before
-  it in the same round changed is proposed again on them as they are, before it is asked.
+  it in the same round changed is proposed again on them as they are, before it is asked; so is every setup after one that
+  ran a command, on the environments as they are then (what is installed, 03.74).
 - **05.75** An action that fails stops its setup, puts back every file the setup's actions changed
   (including manifests and locks its tool operations may change), and prints
   `forge: <title>: <failed text> (<error>)`: the `failed` text of the action that failed, else its `what`

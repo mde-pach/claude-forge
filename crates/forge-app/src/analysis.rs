@@ -36,12 +36,14 @@ pub(crate) struct Analysis<'a, 'c> {
 }
 
 impl Analysis<'_, '_> {
-    /// `setup` proposed again on the files as they are now, after an accepted setup changed them (05.74).
+    /// `setup` proposed again on the files and the environments as they are now, after an accepted setup changed them
+    /// (05.74).
     pub(crate) fn propose_again(&self, setup: &SetupId) -> Option<SetupProposal> {
-        let Checker { plan, machine, .. } = self.level;
-        let judge = plan.judge_at_run(*machine);
-        let by = Proposer { plan, judge: &judge, runner: self.level, format: self.format };
-        propose_again(&by, setup, &Actual::new(self.opened.bases.clone()))
+        self.level.found_again(|level| {
+            let judge = level.plan.judge_at_run(level.machine);
+            let by = Proposer { plan: level.plan, judge: &judge, runner: level, format: self.format };
+            propose_again(&by, setup, &Actual::new(self.opened.bases.clone()))
+        })
     }
 }
 

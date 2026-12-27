@@ -224,6 +224,14 @@ pub(crate) fn checking<'s, R>(
 }
 
 impl Checker<'_, '_> {
+    /// This level with its units' environments, and what they hold, found again: a command may have installed something.
+    pub(crate) fn found_again<R>(&self, f: impl FnOnce(&Checker<'_, '_>) -> R) -> R {
+        let here = machine(self.ctx.world, self.root);
+        let units = FactsUnits::of(self.plan, self.root, &here, (self.ctx.world, self.host), self.tools);
+        let here = WithEnvironments { here, units: &units, ecosystems: self.machine.ecosystems };
+        f(&Checker { units: &units, machine: &here, ..*self })
+    }
+
     /// One run on `request` of the active rules, or of `only` (active or not), outside a session.
     pub(crate) fn run(&self, request: &Request, only: Option<&BTreeSet<RuleId>>) -> Result<RunResult, CheckError> {
         self.run_in(request, only, &ApprovedTests::new(), &AdviceLedger::new())
