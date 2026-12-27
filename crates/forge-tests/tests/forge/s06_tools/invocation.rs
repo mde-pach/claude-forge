@@ -89,7 +89,12 @@ fn s06_47_b_what_a_failing_playwright_test_prints_is_no_usage_error() {
             "tests": {"match": [{"files": {"a.txt": "x\n"}}]}
         })
     };
-    p.pack(&Pack::new("t").rule("e2e", rule(json!([]))).rule("bad-option", rule(json!(["--quie"]))));
+    p.pack(
+        &Pack::new("t")
+            .rule("e2e", rule(json!([])))
+            .rule("bad-option", rule(json!(["--quie"])))
+            .rule("no-value", rule(json!(["--workers"]))),
+    );
     p.file("package.json", "{\"name\": \"app\", \"devDependencies\": {\"@playwright/test\": \"1.64.1\"}}\n");
     p.file(".gitignore", "node_modules/\n").install_npm_tools();
     p.file("playwright.config.ts", "export default { testDir: \"e2e\" };\n");
@@ -102,12 +107,14 @@ fn s06_47_b_what_a_failing_playwright_test_prints_is_no_usage_error() {
 
     let run = p.check_all();
 
-    run.has_finding("t/e2e").no_finding("t/bad-option");
+    run.has_finding("t/e2e").no_finding("t/bad-option").no_finding("t/no-value");
     let rejected: Vec<String> =
         note_texts(&run, "not-enforced").into_iter().filter(|n| n.contains("rejected the command")).collect();
-    assert_eq!(rejected.len(), 1, "{run:?}");
+    assert_eq!(rejected.len(), 2, "{run:?}");
+    let refused = |with: &str| rejected.iter().any(|n| n.ends_with(with));
     // commander adds a line of its own to a near miss: `(Did you mean --quiet?)`
-    assert!(rejected[0].ends_with("error: unknown option '--quie'"), "{run:?}");
+    assert!(refused("error: unknown option '--quie'"), "{run:?}");
+    assert!(refused("error: option '-j, --workers <workers>' argument missing"), "{run:?}");
     // what the test printed is there to read (its source, which the report quotes, has it in two pieces)
     let said = run.finding_messages("t/e2e").join("\n");
     assert!(said.contains("error: unknown option '--json'"), "{run:?}");
