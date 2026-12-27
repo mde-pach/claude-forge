@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use forge_core::ids::ToolId;
-use forge_core::relpath::ancestors;
+use forge_core::relpath::upward;
 use forge_core::template::Template;
 use forge_core::version::Version;
 use forge_packs::model::condition::{Condition, Run};
@@ -96,8 +96,11 @@ pub fn package_dir(unit: &dyn UnitView, ecosystem: &Ecosystem, name: &str) -> Op
             None => r.root.iter().cloned().collect(),
         })
         .unwrap_or_default();
-    let above = env.folder.as_ref().map(|d| ancestors(unit.dir()).map(move |u| unit.root().join(u).join(d)));
-    own.into_iter().chain(above.into_iter().flatten()).map(|d| d.join(name)).find(|p| p.join(&manifest.file).is_file())
+    let there = |p: &PathBuf| p.join(&manifest.file).is_file();
+    own.into_iter().map(|d| d.join(name)).find(there).or_else(|| {
+        let package = format!("{}/{name}", env.folder.as_ref()?);
+        upward(unit.dir(), &[&package]).map(|(_, _, p)| unit.root().join(p)).find(there)
+    })
 }
 
 /// The installed version of a package: that of the manifest in its folder (06.15), which has another name where an

@@ -5,7 +5,7 @@
 pub mod dialect;
 pub mod says;
 
-use forge_core::relpath::join;
+use forge_core::relpath::{join, upward};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -39,13 +39,6 @@ pub struct FoundConfig {
     pub before: bool,
 }
 
-fn parent(dir: &str) -> Option<&str> {
-    if dir.is_empty() {
-        return None;
-    }
-    Some(forge_core::relpath::dir_of(dir))
-}
-
 /// The project's files as the config locations ask them, by repository path.
 pub trait ProjectFiles {
     /// Whether there is a file at `path`.
@@ -70,26 +63,14 @@ impl ProjectFiles for Path {
 pub fn location<F: ProjectFiles + ?Sized>(spec: &Tool, files: &F, dir: &str) -> Option<FoundConfig> {
     let cfg = spec.config.as_ref()?;
     // 06.159: the config files of the releases before the covered ones are the project's config too, after the tool's own
-    let current = cfg.files.iter().map(|l| (l, false));
-    let all: Vec<(&Location, bool)> = current.chain(spec.before().map(|l| (l, true))).collect();
-    let mut d = Some(dir);
-    while let Some(at) = d {
-        for &(l, before) in &all {
-            let Some(rel) = join(at, &l.file) else { continue };
-            if !files.is_file(&rel) {
-                continue;
-            }
-            let holds = l.within == Within::File
-                || l.always
-                || files.text(&rel).is_some_and(|s| matches!(l.read(&s), Ok(Some(_))));
-            if holds {
-                let (dir, within) = (at.to_owned(), l.within.clone());
-                return Some(FoundConfig { file: rel, dir, format: l.format, within, before });
-            }
-        }
-        d = parent(at);
-    }
-    None
+    let all: Vec<&Location> = cfg.files.iter().chain(spec.before()).collect();
+    let names: Vec<&str> = all.iter().map(|l| l.file.as_str()).collect();
+    let holds = |l: &Location, file: &str| {
+        l.within == Within::File || l.always || files.text(file).is_some_and(|s| matches!(l.read(&s), Ok(Some(_))))
+    };
+    let (dir, i, file) = upward(dir, &names).find(|(_, i, file)| files.is_file(file) && holds(all[*i], file))?;
+    let (within, before) = (all[i].within.clone(), i >= cfg.files.len());
+    Some(FoundConfig { file, dir: dir.to_owned(), format: all[i].format, within, before })
 }
 
 /// The tool's config places as pack code reads them (an action or setup request's `config`), in its search order.

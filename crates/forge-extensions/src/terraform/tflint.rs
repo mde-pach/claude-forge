@@ -15,7 +15,7 @@ use forge_sdk::tools::{RunDir, ToolCall};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::support::text::{ancestors, dir_of, join};
+use crate::support::text::{dir_of, upward};
 use crate::support::{Answer, Call, ExtError, create_dir};
 
 /// The data the code reads.
@@ -151,21 +151,9 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
 
 /// The text of the lock file of each directory, or of its nearest ancestor holding one.
 fn lock_texts(call: &Call<'_>, dirs: &BTreeSet<&str>) -> Result<Vec<String>, ExtError> {
-    let mut seen = BTreeSet::new();
-    let mut out = Vec::new();
-    for d in dirs {
-        for at in ancestors(d) {
-            let Some(lock) = join(at, LOCK) else { break };
-            if !seen.insert(lock.clone()) {
-                break;
-            }
-            if let Some(text) = call.read(&lock)? {
-                out.push(text);
-                break;
-            }
-        }
-    }
-    Ok(out)
+    let nearest = |d: &&str| upward(d, &[LOCK]).find_map(|(_, _, lock)| Some((call.read(&lock).transpose()?, lock)));
+    let found: BTreeMap<String, _> = dirs.iter().filter_map(nearest).map(|(text, lock)| (lock, text)).collect();
+    found.into_values().collect()
 }
 
 /// The rulesets a lock file lists the provider of, with their pinned versions.

@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_sdk::action::{ActionResponse, Attribution, Candidate};
 
-use super::text::{ancestors, dir_of};
+use super::text::{deepest, dir_of};
 use super::{Answer, Call, regex};
 
 /// The role of the `.env` templates.
@@ -72,11 +72,10 @@ pub(crate) fn check(call: &Call<'_>, settings: &Settings) -> Answer {
 
 /// The templates of the nearest directory at or above `dir` that has one, by path.
 fn nearest(templates: &[String], dir: &str) -> Option<Vec<String>> {
-    ancestors(dir).find_map(|d| {
-        let mut here: Vec<String> = templates.iter().filter(|t| dir_of(t) == d).cloned().collect();
-        here.sort();
-        (!here.is_empty()).then_some(here)
-    })
+    let at = deepest(templates.iter().map(|t| dir_of(t)), dir)?;
+    let mut here: Vec<String> = templates.iter().filter(|t| dir_of(t) == at).cloned().collect();
+    here.sort();
+    Some(here)
 }
 
 /// The candidates of `file`'s fields the templates (`have`, upper-cased) leave out.

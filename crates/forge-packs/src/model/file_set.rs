@@ -1,20 +1,18 @@
 //! Which files (04.57): the globs and `@role`s that name them, narrowed by what they hold and by what the change made
 //! of them; and the files beside a file.
 
-use std::borrow::Cow;
-
-use forge_core::glob::{Dialect, Filling, GlobTemplate, Polarity, has_wildcard};
+use forge_core::glob::{Dialect, Filling, Glob, GlobTemplate, Polarity, has_wildcard};
 use forge_core::holes;
 use forge_core::pattern::Replacement;
 use forge_core::relpath::name_of;
-use forge_core::template::{Hole, Template};
-use schemars::{JsonSchema, Schema, SchemaGenerator};
+use forge_core::template::Template;
+use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
 use crate::issues::RefusedEntry;
 use crate::model::steps::Part;
 use crate::model::value_at::Nearest;
-use crate::model::values::{Anchor, FilePattern, FilePatterns, GlobEntry, Globs, LiteralPath, Pattern, Written};
+use crate::model::values::{Anchor, FilePattern, FilePatterns, GlobEntry, LiteralPath, Pattern, Written};
 
 /// What the change made of a file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,28 +65,22 @@ impl FileSet<GroupFiles> {
 
 /// Name globs (`matching`): a path matches when one of them matches it or its file name. They exclude nothing: a
 /// `!` is refused (04.57).
-#[derive(Debug, Clone)]
-pub struct Matching(Globs);
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(transparent)]
+#[schemars(with = "Vec<String>", inline)]
+pub struct Matching(Vec<NameGlob>);
 
 impl Matching {
     /// Whether `path` or its file name matches one of the globs.
     pub fn is_match(&self, path: &str) -> bool {
-        let name = name_of(path);
-        self.0.is_match(path) || self.0.is_match(name)
-    }
-}
-
-impl<'de> Deserialize<'de> for Matching {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Matching, D::Error> {
-        let globs: Vec<NameGlob> = Vec::deserialize(d)?;
-        Ok(Matching(Globs::from_entries(globs.into_iter().map(|NameGlob(glob)| glob).collect())))
+        self.0.iter().any(|NameGlob(glob)| glob.is_match(path) || glob.is_match(name_of(path)))
     }
 }
 
 /// An entry of `matching`.
-#[derive(Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(try_from = "String")]
-struct NameGlob(GlobEntry);
+struct NameGlob(Glob);
 
 impl TryFrom<String> for NameGlob {
     type Error = String;
@@ -96,23 +88,9 @@ impl TryFrom<String> for NameGlob {
     fn try_from(text: String) -> Result<NameGlob, String> {
         let entry = GlobEntry::parse(&text, Dialect::Files).map_err(|e| e.to_string())?;
         match entry.polarity {
-            Polarity::Include => Ok(NameGlob(entry)),
+            Polarity::Include => Ok(NameGlob(entry.glob)),
             Polarity::Exclude => Err(format!("{text}: these globs exclude nothing (04.57)")),
         }
-    }
-}
-
-impl JsonSchema for Matching {
-    fn inline_schema() -> bool {
-        true
-    }
-
-    fn schema_name() -> Cow<'static, str> {
-        Vec::<String>::schema_name()
-    }
-
-    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
-        Vec::<String>::json_schema(generator)
     }
 }
 
@@ -164,7 +142,9 @@ pub enum Ignored {
 }
 
 /// A test of a git attribute (04.62): `name` (it is set) or `name=value`; `!` before it negates it.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(try_from = "String")]
+#[schemars(with = "String", inline)]
 pub struct Attribute {
     /// Its name.
     pub name: String,
@@ -172,17 +152,20 @@ pub struct Attribute {
     negated: bool,
 }
 
-impl Attribute {
-    /// Reads `name`, `name=value` or either after `!`.
-    pub(crate) fn parse(text: &str) -> Result<Attribute, String> {
-        let (negated, rest) = text.strip_prefix('!').map_or((false, text), |rest| (true, rest));
+impl TryFrom<String> for Attribute {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<Attribute, String> {
+        let (negated, rest) = text.strip_prefix('!').map_or((false, text.as_str()), |rest| (true, rest));
         let (name, value) = rest.split_once('=').map_or((rest, None), |(n, v)| (n, Some(v.to_owned())));
         if name.is_empty() || name.contains(char::is_whitespace) {
             return Err(format!("{text:?} is no attribute: name, name=value, or either after ! (04.62)"));
         }
         Ok(Attribute { name: name.to_owned(), value, negated })
     }
+}
 
+impl Attribute {
     /// Whether a file whose attribute git gives as `held` passes the test.
     pub fn holds(&self, held: Option<&str>) -> bool {
         let is = match (&self.value, held) {
@@ -212,24 +195,6 @@ holes! {
         Stem,
         /// Its path below its package.
         Module,
-    }
-    /// What the path of a companion is made of (04.59).
-    pub(crate) CompanionPath {
-        /// The file.
-        File,
-        /// Its directory.
-        Dir,
-    }
-    /// What a path a `files_via` rule makes of a file's is made of (04.129).
-    pub(crate) ViaPath {
-        /// The file.
-        File,
-        /// Its directory.
-        Dir,
-        /// Its name.
-        Name,
-        /// Its name without its extension.
-        Stem,
     }
 }
 
@@ -318,12 +283,6 @@ pub enum BesidePath {
     },
 }
 
-/// Reads a text of a place that takes the placeholders `H`, which are among a file's own.
-#[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-pub(crate) fn own_path<H: Hole>(text: &str) -> Result<Template<OwnPath>, String> {
-    Template::<H>::parse(text).and_then(|_| Template::parse(text)).map_err(|e| e.to_string())
-}
-
 /// One rule of a `files_via` data's `related` entry: a file whose name matches `named` is replaced by the files its
 /// `related` templates name (04.129).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -352,7 +311,10 @@ impl TryFrom<String> for Via {
 
     #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
     fn try_from(text: String) -> Result<Via, String> {
-        let path = own_path::<ViaPath>(&text)?;
+        let path: Template<OwnPath> = Template::parse(&text).map_err(|e| e.to_string())?;
+        if path.holes().any(|hole| *hole == OwnPath::Module) {
+            return Err(format!("{text}: nothing here says what a package is, so {{module}} says nothing"));
+        }
         if has_wildcard(&path.fill(|_| "".into())) {
             GlobTemplate::parse(&text, Dialect::Files).map(|g| Via(BesidePath::Glob(g))).map_err(|e| e.to_string())
         } else {

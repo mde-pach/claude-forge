@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::keypath::KeyPath;
 use forge_core::output::Severity;
+use forge_core::pattern::escape;
 use forge_core::template::Template;
 use indexmap::IndexMap;
 use schemars::JsonSchema;
@@ -16,6 +17,7 @@ use serde_json::Value;
 use crate::fields::{OneOrMany, True, marker, one_or_many, part};
 use crate::model::holes::names;
 use crate::model::reading::FieldPath;
+use crate::model::steps::{End, Part};
 use crate::model::values::Pattern;
 use forge_core::holes;
 
@@ -93,7 +95,19 @@ pub struct KeptBlocks {
     /// The files, the first there is in the unit's directory or the nearest above it.
     pub from: Vec<String>,
     /// The keys kept.
-    pub keep: Vec<String>,
+    #[serde(deserialize_with = "blocks_of")]
+    #[schemars(with = "Vec<String>")]
+    pub keep: Part,
+}
+
+/// The top-level blocks of a YAML text under these keys: a key's line, and the indented, blank or comment lines after
+/// it.
+#[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
+fn blocks_of<'de, D: Deserializer<'de>>(d: D) -> Result<Part, D::Error> {
+    let keys: Vec<String> = Vec::<String>::deserialize(d)?.iter().map(|key| escape(key)).collect();
+    let pattern = |text: &str| Pattern::new(text).map_err(serde::de::Error::custom);
+    let from = pattern(&format!(r#"^["']?(?:{})["']?\s*:"#, keys.join("|")))?;
+    Ok(Part { from, end: End::Until(pattern(r"^[^ \t#\r\n]")?) })
 }
 
 #[derive(Deserialize, JsonSchema)]

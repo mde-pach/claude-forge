@@ -81,7 +81,7 @@ pub fn name_of(path: &str) -> &str {
     path.rsplit_once('/').map_or(path, |(_, name)| name)
 }
 
-/// `dir` and each directory above it, the top (`""`) last: where "the nearest X at or above" looks.
+/// `dir` and each directory above it, the top (`""`) last.
 pub fn ancestors(dir: &str) -> impl Iterator<Item = &str> {
     let mut next = Some(dir);
     std::iter::from_fn(move || {
@@ -110,6 +110,14 @@ pub fn join(dir: &str, rel: &str) -> Option<String> {
         }
     }
     Some(parts.join("/"))
+}
+
+/// Where the nearest file of one of `names` is looked for: in `dir`, then in each directory above it, by the names in
+/// their order. Each place is its directory, the position of the name and the repository path; the caller says which
+/// one is found, reading the side of the change it is about.
+pub fn upward<'d, 'n>(dir: &'d str, names: &'n [&'n str]) -> impl Iterator<Item = (&'d str, usize, String)> {
+    let here = move |d: &'d str| names.iter().enumerate().filter_map(move |(i, name)| Some((d, i, join(d, name)?)));
+    ancestors(dir).flat_map(here)
 }
 
 /// `path` relative to the directory `dir` (both repository paths): `None` when it is not `dir` or below it; `""`

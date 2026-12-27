@@ -249,6 +249,21 @@ fn s03_44_the_nearest_manifest_selects_its_directory_down_to_the_next() {
     assert_eq!(p.check().finding_paths("acme/in-apps"), ["one/a.txt", "one/deep/b.txt"]);
 }
 
+/// A key path that reaches several values: one of them that equals the value is enough.
+#[test]
+fn s03_44_b_one_of_the_values_the_key_reaches_selects_the_manifest() {
+    let nearest =
+        json!({"nearest": {"file": "acme.toml", "key": "kinds.*", "equals": "app"}, "patterns": ["{dir}/*.txt"]});
+    let p = Project::new();
+    p.pack(
+        &Pack::new("acme").role("apps", role(json!({"config": [nearest]}))).rule("in-apps", in_role("apps", "a.txt")),
+    );
+    p.file("one/acme.toml", "kinds = [\"lib\", \"app\"]\n").file("one/a.txt", "MARK\n");
+    p.file("two/acme.toml", "kinds = [\"lib\", \"tool\"]\n").file("two/a.txt", "MARK\n");
+
+    assert_eq!(p.check().finding_paths("acme/in-apps"), ["one/a.txt"]);
+}
+
 #[test]
 fn s03_64_kept_roles_follow_new_and_deleted_files_and_changed_definitions() {
     let p = configured_project("drop", r#"["spec"]"#);

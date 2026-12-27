@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use forge_core::glob::{Glob, expand};
 use forge_core::ids::ToolId;
-use forge_core::relpath::named;
+use forge_core::relpath::{named, upward};
 use forge_core::template::Template;
 use forge_core::world::World;
 use forge_project::PackHost;
@@ -259,18 +259,17 @@ impl Finder<'_, '_> {
                 found.map(|p| (p, var.name().to_owned()))
             }
             // the nearest that is an environment: another folder of that name does not hide one above it
-            Way::Dir(DirWay { dir }) => self
-                .up(unit)
-                .into_iter()
-                .map(|d| d.join(dir.as_str()))
+            Way::Dir(DirWay { dir }) => upward(self.facts.units().get(unit).dir(), &[dir.as_str()])
+                .map(|(_, _, p)| self.root.join(p))
                 .find(|p| p.is_dir() && marked(of, p))
                 .map(|p| (p, dir.to_string())),
-            Way::PathIn(PathInWay { path_in }) => self.up(unit).into_iter().find_map(|d| {
-                let text = std::fs::read_to_string(d.join(path_in)).ok()?;
-                let line = text.lines().next()?.trim();
-                let found = d.join(line);
-                found.exists().then(|| (found, path_in.clone()))
-            }),
+            Way::PathIn(PathInWay { path_in }) => {
+                upward(self.facts.units().get(unit).dir(), &[path_in]).find_map(|(d, _, file)| {
+                    let text = std::fs::read_to_string(self.root.join(file)).ok()?;
+                    let found = self.root.join(d).join(text.lines().next()?.trim());
+                    found.exists().then(|| (found, path_in.clone()))
+                })
+            }
             Way::Ask(way) => self.ask(unit, way).map(|p| (p, way.ask.join(" "))),
         }
     }

@@ -97,6 +97,22 @@ fn s04_58_a_group_its_file_leaves_out_needs_nothing() {
     assert_eq!(p.check_changed().sorted_messages("acme/bump"), ["b: bump the version", "c: bump the version"]);
 }
 
+/// 04.57: `content` reads a changed file as it is now, whatever its bytes, and not as it was.
+#[test]
+fn s04_57_b_the_content_of_a_changed_file_is_the_one_it_has_now() {
+    let p = Project::new();
+    let noted = json!({"says": "{file} changed without a note", "pair": {
+        "changed": {"files": ["*.txt"], "content": {"pattern": "^api"}},
+        "needs": [{"files": ["NOTES"]}],
+    }});
+    p.pack(&Pack::new("acme").rule("noted", files_rule("A change of the API is noted.", noted)));
+    p.file("bytes.txt", "api 1\n").file("gone.txt", "api 1\n").file("other.txt", "api 1\n").commit("base");
+    std::fs::write(p.path("bytes.txt"), b"api \xff\x00\n").expect("written");
+    p.file("other.txt", "none\n").remove("gone.txt").stage_all();
+
+    assert_eq!(p.check_changed().finding_messages("acme/noted"), ["bytes.txt changed without a note"]);
+}
+
 #[test]
 fn s04_59_a_companion_is_the_first_existing_one_holding_the_line() {
     let p = Project::new();
@@ -233,6 +249,22 @@ fn s04_63_related_files_name_what_a_file_declares() {
     // `$` is a sign before a name (shell, PHP), not a part of it
     p.file("docs/cli.md", "start: starts it\n$stop: stops it\n").stage_all();
     p.check_changed().no_finding("acme/documented");
+}
+
+/// 04.63: a match its pattern's group takes no part in names nothing.
+#[test]
+fn s04_63_c_a_match_without_a_name_is_no_name() {
+    let p = Project::new();
+    let documented = json!({"says": "{related} lacks {missing}", "related": {
+        "files": ["src/*.txt"],
+        "names": {"first": [{"pattern": "^command(?: (\\w+))?"}]},
+        "related": {"templates": ["docs/{stem}.md"]},
+    }});
+    p.pack(&Pack::new("acme").rule("documented", files_rule("Each new command is documented.", documented)));
+    p.file("docs/cli.md", "used\n").commit("base");
+    p.file("src/cli.txt", "command\ncommand stop\n").stage_all();
+
+    assert_eq!(p.check_changed().finding_messages("acme/documented"), ["docs/cli.md lacks stop"]);
 }
 
 /// 04.63: a comment names nothing, and a name the base had is not asked again.
@@ -530,7 +562,7 @@ fn s04_129_files_via_maps_files_through_related_data() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
-            .data("acme-tests", json!({"related": [{"named": ["src/*.txt"], "related": ["tests/test_{stem}.txt"]}]}))
+            .data("acme-tests", json!({"related": [{"named": ["src/*.txt"], "related": ["tests/test_{stem}.txt", "tests/{stem}/*.txt"]}]}))
             .rule(
                 "tests",
                 json!({
@@ -546,8 +578,13 @@ fn s04_129_files_via_maps_files_through_related_data() {
     p.file("src/a.txt", "a2\n").stage_all();
     assert_eq!(p.check_changed().finding_paths("acme/tests"), ["tests/test_a.txt"]);
 
+    // a pattern gives the files there are: not the one the change deleted
+    p.file("tests/a/one.txt", "1\n").file("tests/a/two.txt", "2\n").commit("more");
+    p.remove("tests/a/two.txt").file("src/a.txt", "a3\n").stage_all();
+    assert_eq!(p.check_changed().finding_paths("acme/tests"), ["tests/a/one.txt", "tests/test_a.txt"]);
+
     // A file no rule names is dropped: the run gets no file and runs nothing.
-    p.file("src/a.txt", "a\n").file("notes.txt", "n2\n").stage_all();
+    p.file("src/a.txt", "a2\n").file("tests/a/two.txt", "2\n").file("notes.txt", "n2\n").stage_all();
     p.check_changed().no_finding("acme/tests");
 
     let p = Project::new();

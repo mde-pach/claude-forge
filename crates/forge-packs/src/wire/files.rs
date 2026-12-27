@@ -1,12 +1,10 @@
 //! The wire types of a `files` enforcement (spec 04.56–04.66): `says`, `phase`, `base` and its form as written; compiled
 //! by `load/items/files.rs`.
 
-use forge_core::pattern::Replacement;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::fields::refused_at;
-use crate::model::file_set::{Content, Matching};
+use crate::model::file_set::{Attribute, Content, Matching};
 use crate::model::files::{Placement, Report};
 use crate::model::items::{BaseRef, Phase};
 use crate::model::steps::Part;
@@ -112,7 +110,7 @@ pub(crate) struct Forbidden {
     /// A content test.
     pub(crate) content: Option<Content>,
     /// A git attribute (`name` or `name=value`) the files have; `!` before it: they do not have it.
-    pub(crate) attribute: Option<String>,
+    pub(crate) attribute: Option<Attribute>,
     /// Only files the change created.
     pub(crate) added: Option<True>,
     /// Only files over this size.
@@ -192,25 +190,10 @@ pub(crate) struct Compare {
 
 /// A copy's name, and its original's.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(try_from = "CopyText")]
-#[schemars(with = "CopyText")]
-pub(crate) struct CopyOf(pub(crate) Replacement);
-
-/// A copy as written.
-#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[schemars(rename = "CopyOf")]
-struct CopyText {
+pub(crate) struct CopyOf {
     /// The copy's name.
-    pattern: Pattern,
+    pub(crate) pattern: Pattern,
     /// The original's name, with the pattern's groups.
-    original: String,
-}
-
-impl TryFrom<CopyText> for CopyOf {
-    type Error = String;
-
-    fn try_from(w: CopyText) -> Result<CopyOf, String> {
-        Replacement::new(w.pattern, w.original).map(CopyOf).map_err(|e| refused_at("/original", e))
-    }
+    pub(crate) original: String,
 }

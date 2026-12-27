@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use forge_core::keypath::Segments;
+use forge_core::relpath::{join, upward};
 use forge_packs::model::settings::ListedIn;
 use forge_packs::model::values::DataFormat;
 use forge_tools::config::ProjectFiles;
@@ -104,14 +105,12 @@ impl Tree<'_> {
     /// project root and the root's members, spec 03), or the nearest one.
     pub(super) fn listing(&self, side: Side, listed: &ListedIn) -> Vec<Value> {
         let at = &listed.at;
-        let file = |dir: &str| forge_core::relpath::join(dir, at.file.as_str());
         if listed.every_package {
-            let files = self.job.unit.project.iter().filter_map(|dir: &String| file(dir));
+            let files = self.job.unit.project.iter().filter_map(|dir: &String| join(dir, at.file.as_str()));
             return files.filter_map(|f| self.document(side, &f, at.format)).collect();
         }
-        // the nearest directory holding it: the unit's own, else each above it up to the repository root
-        let texts = forge_core::relpath::ancestors(&self.job.unit.dir).filter_map(|dir| self.read(side, &file(dir)?));
-        texts.take(1).filter_map(|text| at.format.parse(&text).ok()).collect()
+        let nearest = upward(&self.job.unit.dir, &[at.file.as_str()]).find_map(|(_, _, f)| self.read(side, &f));
+        nearest.and_then(|text| at.format.parse(&text).ok()).into_iter().collect()
     }
 }
 

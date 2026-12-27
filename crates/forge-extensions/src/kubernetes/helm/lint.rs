@@ -8,7 +8,7 @@ use forge_sdk::SdkError;
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, Downloads, Location, Note, NoteKind};
 use forge_sdk::tools::{RunDir, ToolCall, ToolFinding};
 
-use crate::support::text::{ancestors, dir_of};
+use crate::support::text::{deepest, dir_of};
 use crate::support::{Answer, Call, ExtError, candidate, create_dir, regex};
 
 /// The role of chart manifests (`Chart.yaml`): a chart is the directory holding one.
@@ -33,7 +33,8 @@ impl Found {
 
 pub(crate) fn check(call: &Call<'_>) -> Answer {
     let chart_dirs: Vec<&str> = call.role(CHARTS)?.iter().map(|c| dir_of(c)).collect();
-    let charts: BTreeSet<&str> = call.files().iter().filter_map(|f| chart_of(&chart_dirs, f)).collect();
+    let charts: BTreeSet<&str> =
+        call.files().iter().filter_map(|f| deepest(chart_dirs.iter().copied(), dir_of(f))).collect();
     let mut found = Found::default();
     for chart in charts {
         let label = if chart.is_empty() { "." } else { chart };
@@ -44,11 +45,6 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         response = response.with_note(n);
     }
     Ok(response)
-}
-
-/// The nearest chart directory at or above `file`'s directory.
-fn chart_of<'c>(charts: &[&'c str], file: &str) -> Option<&'c str> {
-    ancestors(dir_of(file)).find_map(|d| charts.iter().find(|c| **c == d).copied())
 }
 
 /// `helm lint --strict`, then `helm template` and kubeconform, on one chart: the tool files' `lint`, `template`

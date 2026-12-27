@@ -117,9 +117,10 @@ impl Pattern {
         self.captures(text).and_then(|c| first_or_whole(&c)).map(|m| m.as_str())
     }
 
-    /// The first group of each match in `text`, else the whole match.
+    /// The first group of each match in `text` it takes part in; the whole match when the pattern has no group.
     pub fn firsts_or_wholes<'t>(&self, text: &'t str) -> impl Iterator<Item = Match<'t>> {
-        self.captures_iter(text).filter_map(|c| first_or_whole(&c))
+        let group = usize::from(self.group_count() > 0);
+        self.captures_iter(text).filter_map(move |c| c.get(group))
     }
 
     /// The index of the first line of `text` it matches.

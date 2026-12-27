@@ -8,9 +8,7 @@ use forge_core::template::{Hole, Template};
 use super::compile::Compile;
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, globs};
-use crate::model::file_set::{
-    Attribute, Beside, BesidePath, Change, CompanionPath, FileSet, GroupFiles, Ignore, Ignored, OwnPath, own_path,
-};
+use crate::model::file_set::{Beside, BesidePath, Change, FileSet, GroupFiles, Ignore, Ignored, OwnPath};
 use crate::model::files::{
     Asks, FilesCheck, FilesForm, Forbade, Forbidden, Names, Need, Needs, PairSays, Report, Said, Says,
 };
@@ -210,23 +208,15 @@ impl Compile<'_, '_> {
         let none = wf::FileSet::default();
         let changed = self.plain_set(pair.changed.as_ref().unwrap_or(&none), Vec::new(), &ptr(&at, "changed"));
         let at = ptr(&at, "companion");
-        let first: Option<Vec<Template<CompanionPath>>> = self.templates(&w.first, &ptr(&at, "first"));
+        let first: Option<Vec<Template<OwnPath>>> = self.templates(&w.first, &ptr(&at, "first"));
         let unmatched = self.says(&w.unmatched, ptr(&at, "unmatched"));
         let says = self.says(says, ptr(p, "says"));
         let first = first?;
-        // a companion of any file: `{file}` and `{dir}` are any path
-        let anywhere = |t: &Template<CompanionPath>| {
-            t.fill(|hole| match hole {
-                CompanionPath::File => "**/*".into(),
-                CompanionPath::Dir => "**".into(),
-            })
-        };
-        let places = match FilePatterns::parse(&first.iter().map(anywhere).collect::<Vec<_>>()) {
-            Ok(places) => places,
-            Err(e) => return self.refused_entry(&ptr(&at, "first"), &e),
-        };
-        let paths = w.first.iter().filter_map(|t| own_path::<CompanionPath>(t).ok()).map(BesidePath::At).collect();
-        let asks = Asks::Line { line: w.line.clone(), places, says: says?, unmatched: unmatched? };
+        if first.iter().flat_map(Template::holes).any(|hole| !matches!(hole, OwnPath::File | OwnPath::Dir)) {
+            return self.refused(ptr(&at, "first"), "only {file}, {dir} can stand here (04.59)");
+        }
+        let paths = first.into_iter().map(BesidePath::At).collect();
+        let asks = Asks::Line { line: w.line.clone(), says: says?, unmatched: unmatched? };
         Some((changed?, FilesForm::Beside(Beside::of(paths), asks)))
     }
 
@@ -236,24 +226,29 @@ impl Compile<'_, '_> {
         if w.unignored_sibling.is_some() && w.at.is_some() {
             return self.refused(ptr(&at, "at"), "with unignored_sibling the finding is at the sibling (04.62)");
         }
-        let attribute = match w.attribute.as_deref().map(Attribute::parse).transpose() {
-            Ok(a) => a,
-            Err(why) => return self.refused(ptr(&at, "attribute"), why),
-        };
         let says: Says<Forbade> = self.says(says, ptr(p, "says"))?;
         if w.copy_of.is_none() && says.holes().any(|h| *h == Said::Form(Forbade::Original)) {
             return self.refused(ptr(p, "says"), "{original} is the file copy_of names, which is not given (04.62)");
         }
-        let original = w.copy_of.as_ref().map(|copy| Beside::of(vec![BesidePath::Renamed(copy.0.clone())]));
-        let unignored = w.unignored_sibling.as_ref().and_then(|name| {
-            let path = own_path::<OwnPath>(&format!("{{dir}}/{}", name.as_str())).ok()?;
-            Some(Beside::of(vec![BesidePath::At(path)]))
-        });
+        let original = match &w.copy_of {
+            Some(copy) => match Replacement::new(copy.pattern.clone(), copy.original.clone()) {
+                Ok(name) => Some(Beside::of(vec![BesidePath::Renamed(name)])),
+                Err(why) => return self.refused(ptr(&ptr(&at, "copy_of"), "original"), why),
+            },
+            None => None,
+        };
+        let unignored = match &w.unignored_sibling {
+            Some(name) => {
+                let path = self.template(&format!("{{dir}}/{}", name.as_str()), ptr(&at, "unignored_sibling"))?;
+                Some(Beside::of(vec![BesidePath::At(path)]))
+            }
+            None => None,
+        };
         let form = Forbidden { original, unignored, at: w.at.clone(), says };
         let set = FileSet {
             content: w.content.clone(),
             change: w.added.iter().map(|_| Change::Created).collect(),
-            attribute,
+            attribute: w.attribute.clone(),
             size_over: w.size_over,
             ..FileSet::of(files?)
         };

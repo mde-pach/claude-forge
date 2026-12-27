@@ -15,7 +15,7 @@ use forge_packs::model::file_set::{Beside, BesidePath, FileSet, OwnPath, Related
 use forge_packs::model::files::{Asks, Lacking, Names, NoCompanion, Says, Unmatched, Unmentioned};
 use forge_packs::model::values::{FilePatterns, Pattern};
 
-use super::sets::{Set, is_comment, matches};
+use super::sets::{Set, is_comment};
 use super::{Said, Tree};
 use crate::exec::UnitData;
 
@@ -132,7 +132,7 @@ pub(crate) fn files_via(around: &Around<'_>, rules: &[RelatedRule], files: &[Str
 pub(super) fn beside(tree: &Tree<'_>, set: &FileSet, beside: &Beside, asks: &Asks) -> Vec<Said> {
     let check = Check { tree, set: Set::new(tree, set), beside, around: tree.around() };
     match asks {
-        Asks::Line { line, places, says, unmatched } => check.companions(line, places, (says, unmatched)),
+        Asks::Line { line, says, unmatched } => check.companions(line, (says, unmatched)),
         Asks::Names { names, says } => {
             check.declared(names).flat_map(|(f, names)| check.every_name(&f, &names, says)).collect()
         }
@@ -152,34 +152,26 @@ struct Check<'t, 'a> {
 
 impl<'t> Check<'t, '_> {
     /// Each file and its companion, the first there is (04.59).
-    fn companions(
-        &self,
-        line: &Pattern,
-        places: &FilePatterns,
-        (says, unmatched): (&Says<NoCompanion>, &Says<Unmatched>),
-    ) -> Vec<Said> {
+    fn companions(&self, line: &Pattern, (says, unmatched): (&Says<NoCompanion>, &Says<Unmatched>)) -> Vec<Said> {
         let tree = self.tree;
-        // Every file of the set when a companion may have changed, else the changed ones.
-        let every = tree.changed().iter().any(|f| matches(tree, places, f));
-        let files = if every { tree.project() } else { tree.existing() };
         let mut out = Vec::new();
-        for f in files.into_iter().filter(|f| self.set.names(f) && tree.exists(f)) {
-            let paths = self.around.of(self.beside, &f);
+        for f in self.around.files.iter().filter(|f| self.set.names(f) && tree.exists(f)) {
+            let paths = self.around.of(self.beside, f);
             let chosen = paths.iter().position(|x| tree.exists(x));
             // The change touched the pair: the file, its companion, or one that came before it.
             let upto = chosen.map_or(paths.len(), |i| i + 1);
-            if !tree.is_changed(&f) && !paths[..upto].iter().any(|x| tree.is_changed(x)) {
+            if !tree.is_changed(f) && !paths[..upto].iter().any(|x| tree.is_changed(x)) {
                 continue;
             }
             let message = match chosen.map(|i| &paths[i]) {
-                None => tree.say(says, |NoCompanion::File| tree.repo(&f).into()),
+                None => tree.say(says, |NoCompanion::File| tree.repo(f).into()),
                 Some(p) if tree.now(p).is_some_and(|text| line.line_in(&text).is_some()) => continue,
                 Some(p) => tree.say(unmatched, |hole| match hole {
-                    Unmatched::File => tree.repo(&f).into(),
+                    Unmatched::File => tree.repo(f).into(),
                     Unmatched::Companion => tree.repo(p).into(),
                 }),
             };
-            out.push(Said { at: Some(f), line: None, message });
+            out.push(Said { at: Some(f.clone()), line: None, message });
         }
         out
     }

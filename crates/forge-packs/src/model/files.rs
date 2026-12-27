@@ -15,7 +15,7 @@ use crate::model::file_set::{Beside, FileSet, GroupFiles, OfGroup, OwnPath};
 use crate::model::items::{BaseRef, Phase};
 use crate::model::steps::{self, Step};
 use crate::model::value_at::ValueAt;
-use crate::model::values::{FilePatterns, LiteralPath, Pattern};
+use crate::model::values::{LiteralPath, Pattern};
 
 /// A `files` enforcement.
 #[derive(Debug, Clone)]
@@ -246,8 +246,6 @@ pub enum Asks {
     Line {
         /// The line.
         line: Pattern,
-        /// Where the file beside any file may be.
-        places: FilePatterns,
         /// The message when there is none.
         says: Says<NoCompanion>,
         /// The message when it lacks the line.

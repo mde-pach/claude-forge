@@ -4,7 +4,8 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use forge_core::relpath::ancestors;
+use forge_core::lines::Traced;
+use forge_core::relpath::upward;
 use forge_packs::model::support::Operation;
 use forge_packs::model::tool_findings::{KeptBlocks, Prepared};
 use forge_sdk::SdkError;
@@ -17,9 +18,10 @@ pub fn prepared(op: &Operation, codes: &[String], (root, unit): (&Path, &str)) -
         Prepared::Text(t) => t.fill_lines(codes, |_, code| code.as_str().into()),
         Prepared::Data(d) => d.text.clone(),
         Prepared::Kept(KeptBlocks { from, keep }) => {
-            let in_dir = |dir: &str| from.iter().find_map(|f| std::fs::read_to_string(root.join(dir).join(f)).ok());
-            let file = ancestors(unit).find_map(in_dir);
-            file.map(|text| kept_blocks(&text, keep)).unwrap_or_default()
+            let names: Vec<&str> = from.iter().map(String::as_str).collect();
+            let text = upward(unit, &names).find_map(|(_, _, file)| std::fs::read_to_string(root.join(file)).ok());
+            let blocks = keep.of(&Traced::of(&text.unwrap_or_default()));
+            blocks.into_iter().map(|block| block.text + "\n").collect()
         }
     };
     op.prepares.iter().map(|(name, p)| (name.clone(), text(p))).collect()
@@ -37,22 +39,4 @@ pub fn lay(scratch: &Path, files: &BTreeMap<String, String>) -> Result<(), SdkEr
         std::fs::write(&path, text).map_err(io(&path))?;
     }
     Ok(())
-}
-
-/// The top-level blocks of a YAML file whose key is one of `keep`, as written (a block: its key's line and the
-/// indented, blank or comment lines after it).
-fn kept_blocks(text: &str, keep: &[String]) -> String {
-    let mut out = String::new();
-    let mut kept = false;
-    for line in text.split_inclusive('\n') {
-        let top = !line.starts_with([' ', '\t', '#', '\n', '\r']) && !line.trim().is_empty();
-        if top {
-            let key = line.split_once(':').map_or("", |(k, _)| k.trim().trim_matches(['"', '\'']));
-            kept = keep.iter().any(|k| k == key);
-        }
-        if kept {
-            out.push_str(line);
-        }
-    }
-    out
 }
