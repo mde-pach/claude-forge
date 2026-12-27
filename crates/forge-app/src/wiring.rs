@@ -1,6 +1,5 @@
 //! The adapters between the layers below, built once per command over the World and the pack host: the units
-//! forge-tools resolves in over the project facts ([`FactsUnits`], also what forge-cli hands the session) and this
-//! machine's sandbox values ([`HostSandbox`]). The tool table is the Project's (forge-project).
+//! forge-tools resolves in over the project facts ([`FactsUnits`], also what forge-cli hands the session). The tool table is the Project's (forge-project).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -11,31 +10,17 @@ use forge_project::PackHost;
 use forge_project::model::ports::{InstalledHere, Machine, ThisMachine};
 use forge_project::model::{Judge, Plan, ProjectFacts, Truth, UnitId};
 use forge_project::packs::ids::EcosystemId;
-use forge_project::packs::model::code::kind;
 use forge_project::packs::model::condition::{Condition, Run};
 use forge_project::packs::model::ecosystem::Ecosystem;
 use forge_project::packs::model::environment::ManifestSays;
 use forge_project::packs::model::items::Enforcement;
 use forge_project::packs::model::package::PackageOf;
 use forge_project::packs::model::support::Tool;
-use forge_project::packs::{Catalog, CodeRef};
 use forge_sdk::files::FileView;
 use forge_tools::unit::{EnvironmentRecord, installed_version, package_dir};
 use forge_tools::{ToolTable, UnitView};
 
 use crate::environments::Finder;
-
-/// This machine's sandbox values (04.117), found by the packs' `sandbox-value` code.
-pub(crate) struct HostSandbox<'a> {
-    pub(crate) host: &'a PackHost<'a>,
-    pub(crate) catalog: &'a Catalog,
-}
-
-impl forge_apply::desired::SandboxValues for HostSandbox<'_> {
-    fn find(&self, code: &CodeRef<kind::SandboxValue>) -> Result<Vec<String>, String> {
-        self.host.sandbox_value(self.catalog, code)
-    }
-}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Units, as forge-tools resolves in them

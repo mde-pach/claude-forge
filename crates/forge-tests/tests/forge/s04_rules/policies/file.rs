@@ -1,9 +1,7 @@
-//! The policy file (04.87–04.93, 04.133).
+//! The policy file (04.87–04.92, 04.133).
 
 use forge_tests::fixtures::{guard, ready};
 use forge_tests::{LoadIssues, Pack, Project, json};
-
-use super::here_and_other;
 
 #[test]
 fn s04_87_a_policy_refuses_asks_or_bounds_the_sandbox() {
@@ -122,29 +120,4 @@ fn s04_92_review_needs_an_ask_and_goes_to_the_reviewer() {
     let r = s.pre_tool(&agent);
     let prompt = r.updated_input().unwrap_or_default()["prompt"].as_str().unwrap_or_default().to_string();
     assert!(prompt.contains("Is this deploy what the user asked for?"), "{r:?}");
-}
-
-#[test]
-fn s04_93_the_note_of_this_machine_is_said_by_apply_and_status() {
-    let (here, other) = here_and_other();
-    let p = Project::new();
-    p.pack(&Pack::new("acme").policy(
-        "sandbox",
-        json!({
-            "description": "Bash runs in the sandbox.",
-            "sandbox": [{"key": "enabled", "value": true}],
-            "note": {
-                here: "The sandbox here cannot reach the local test database.",
-                other: "The sandbox there needs a helper installed.",
-            },
-        }),
-    ));
-    p.file("app.txt", "x\n").commit("init");
-
-    let apply = p.forge(["apply", "--yes"]);
-    apply.success();
-    apply.stderr_has("forge: note: ").stderr_has("cannot reach the local test database").stderr_lacks("needs a helper");
-    let status = p.status_text();
-    assert!(status.contains("cannot reach the local test database"), "{status}");
-    assert!(!status.contains("needs a helper"), "{status}");
 }

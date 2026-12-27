@@ -14,7 +14,6 @@
 //! | `probe` | [`ecosystem::ProbeFn`]: an environment's root and values (03.69) |
 //! | `type-service` | [`types::StartFn`]: starts (through [`types::LanguageClients`]) a [`types::TypeServer`] answering code questions |
 //! | `setup-action` | [`setup::SetupActionFn`]: a [`setup::SetupRequest`] → a [`setup::SetupResponse`] |
-//! | `sandbox-value` | [`sandbox::SandboxValueFn`]: declared data → a [`sandbox::SandboxValue`] |
 //!
 //! The composition root builds one [`Registry`] (each pack-code crate's `register`) and hands it to the
 //! loader, as its [`Inventory`](forge_packs::Inventory). The pack host (forge-project) is the one
@@ -39,7 +38,6 @@ pub mod lsp;
 pub mod ports;
 pub mod position;
 pub mod registry;
-pub mod sandbox;
 pub mod setup;
 pub mod tools;
 pub mod types;

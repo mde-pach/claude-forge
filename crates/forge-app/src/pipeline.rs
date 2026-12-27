@@ -11,15 +11,14 @@ use forge_capabilities::Triggers;
 use forge_check::ToolBench;
 use forge_core::ids::{SetupId, ToolId};
 use forge_core::output::{Note, NoteKind};
-use forge_core::platform::Os as PlatformOs;
 use forge_core::relpath::relative_to;
 use forge_core::version::Version;
 use forge_core::world::World;
-use forge_project::model::{Decisions, Plan, PlannedItem, ProjectSays};
+use forge_project::model::{Decisions, Plan, ProjectSays};
 use forge_project::packs::CodeRef;
 use forge_project::packs::ids::{Decidable, EcosystemId};
 use forge_project::packs::model::code::kind;
-use forge_project::packs::model::items::{Os, Policy, Setup};
+use forge_project::packs::model::items::Setup;
 use forge_project::{ProjectServer, SetupGround};
 use forge_sdk::setup::{DevPackage, SetupResponse};
 use forge_tools::UnitView;
@@ -31,28 +30,11 @@ use serde_json::Value;
 use crate::check::Checker;
 use crate::exit::AppError;
 use crate::project::{Opened, claude_dir};
-use crate::wiring::{FactsUnits, HostSandbox};
+use crate::wiring::FactsUnits;
 
 /// The default reviewer model and effort (10.37).
 const REVIEW_MODEL: &str = "inherit";
 const REVIEW_EFFORT: &str = "medium";
-
-/// This machine's OS, as policies name it; `None` on one they do not name.
-fn this_os() -> Option<Os> {
-    PlatformOs::current().map(|os| match os {
-        PlatformOs::Darwin => Os::Macos,
-        PlatformOs::Linux => Os::Linux,
-    })
-}
-
-/// 04.93: the notes of the active policies for this machine's OS, said by apply and status.
-pub(crate) fn os_notes(plan: &Plan<'_, '_>) -> Vec<Note> {
-    let Some(os) = this_os() else { return Vec::new() };
-    let said = |p: &PlannedItem<'_, Policy>| {
-        p.item.note.on(os).map(|says| Note::new(NoteKind::Machine, says).about(&p.item.id))
-    };
-    plan.policies().filter(|p| p.is_active()).filter_map(said).collect()
-}
 
 /// 11.48: the notes of the `FORGE_*` variables holding a value they do not take, said by apply and status.
 pub(crate) fn env_notes(world: &World) -> impl Iterator<Item = Note> {
@@ -112,8 +94,6 @@ pub(crate) fn prepare(
         settings: opened.target.settings(),
         servers: &level.desired_servers(servers),
         hooks: &crate::host::hooks::groups(plan.level(), &catalog.known_servers(), &triggers),
-        os: this_os(),
-        sandbox: &HostSandbox { host: level.host, catalog },
         user_plugins: &user_plugins(&claude_dir(world)?),
         home: home.as_deref(),
         reviewer: &crate::host::reviewer_definition(

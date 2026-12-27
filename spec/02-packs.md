@@ -92,7 +92,7 @@
 - **02.40** A code entry names a kind and a name; the pair must be a pack extension compiled into Forge for that pack, else it is rejected.
 - **02.41** Code names are unique per kind across all packs; a second entry of one kind and name is rejected, and a `check` named like an engine function (04.72), since a rule names both `forge/<name>`.
 - **02.42** A project pack's `code:` list is rejected: project packs reference bundled code and declare none.
-- **02.43** An item's code reference (a rule's check, a lock's reader, a setup action, a sandbox value) resolves to a declared code entry of the expected kind, else it is rejected.
+- **02.43** An item's code reference (a rule's check, a lock's reader, a setup action) resolves to a declared code entry of the expected kind, else it is rejected.
 - **02.44** An item of a bundled pack may reference only code declared by its own pack or a pack its pack composes; another reference is rejected. An item of a project pack may reference any bundled code entry, whether or not its pack composes the declaring pack (03.54).
 - **02.45** A code entry's `data`, `roles` and `tools` name existing data names, roles and tools, else it is rejected, and `tools` on any kind but `check` and `setup-action` is: no other kind runs a tool. At run time the code reads only what it declares.
 - **02.46** No item binds to code through text: a shell string mentioning a code name is not a reference.
@@ -214,7 +214,6 @@ code says (03.27).
 | `probe` | an ecosystem's `code` (03.54) | Turns the path a way found into an environment's root and values (03.69). |
 | `type-service` | the `code` of a tool's language server (chapter 06) | Answers type questions through a language server it opens with the engine's language client. |
 | `setup-action` | a setup step (chapter 05) | Performs a setup step. |
-| `sandbox-value` | a sandbox policy value (chapter 04) | Finds a machine value a sandbox setting needs. |
 
 ### Item files (shape)
 
@@ -223,7 +222,7 @@ Each kind's file has these fields; the chapter named defines them, with those of
 | Kind | Fields | Defined in |
 |---|---|---|
 | `rules/<name>.yaml` | `description` (required), `scope`, `when` (run time), `unmet`, `severity`, `enforce` (required), `fix`, `hint`, `review`, `tools`, `tests`, `replaces` | chapter 04 |
-| `policies/<name>.yaml` | `description` (required), `when` (plan time), at least one of `deny`, `ask`, `sandbox`, `review`, `let`, `note`, `tests`, `replaces` | chapter 04 |
+| `policies/<name>.yaml` | `description` (required), `when` (plan time), at least one of `deny`, `ask`, `sandbox`, `review`, `let`, `tests`, `replaces` | chapter 04 |
 | `capabilities/<name>.yaml` | `description` (required), `when` (plan time), `relevant`, `threshold`, `deliver`, `text`, `yields_to`, `replaces` | chapter 05 |
 | `catalogues/<name>.yaml` | `description` (required), `when` (plan time), `scope`, `entry`, `reach`, `tests`, `replaces` | chapter 05 |
 | `setups/<name>/setup.yaml` | `title` (required), `order`, `when` (run time, at apply), `why`, `actions` (required), `adds_to`, `replaces` | chapter 05 |

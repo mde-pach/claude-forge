@@ -14,11 +14,8 @@ use std::path::Path;
 
 use forge_core::ids::{RuleId, ToolId};
 use forge_model::{Audience as Binds, Plan};
-use forge_packs::CodeRef;
-use forge_packs::model::Depth;
-use forge_packs::model::code::kind;
 use forge_packs::model::guard;
-use forge_packs::model::items::{Level, Os, SandboxValue};
+use forge_packs::model::items::{Level, SandboxEntry};
 use forge_packs::model::norms_file;
 use forge_packs::model::permission::Decision;
 use forge_tools::config::RenderError;
@@ -66,13 +63,6 @@ pub struct Server {
     pub conflicts: Vec<String>,
 }
 
-/// A `sandbox-value` pack extension's answer, run by the caller through forge-sdk (04.117).
-pub trait SandboxValues {
-    /// The value `code` finds on this machine: its paths, or `Err` with why there is none (the entry is left out,
-    /// with a warning).
-    fn find(&self, code: &CodeRef<kind::SandboxValue>) -> Result<Vec<String>, String>;
-}
-
 /// What a desired state is built from besides the plan.
 pub struct Inputs<'a> {
     /// The release each tool resolves to here (06.54: codes are written under its names).
@@ -83,10 +73,6 @@ pub struct Inputs<'a> {
     pub servers: &'a [Server],
     /// The hook entries of the level: `(event, matcher group)`, the host's (spec 09 Formats, "Hook entries").
     pub hooks: &'a [(String, Value)],
-    /// This machine's OS, when policies name it.
-    pub os: Option<Os>,
-    /// This machine's sandbox values.
-    pub sandbox: &'a dyn SandboxValues,
     /// The plugins the person's user settings enable (their ids, `<name>@<marketplace>`).
     pub user_plugins: &'a BTreeSet<String>,
     /// The person's home directory, for the user level's permission path (10.21).
@@ -126,15 +112,6 @@ struct Builder<'a, 'p, 'f, 'c> {
     bases: &'a Bases,
     inputs: &'a Inputs<'a>,
     built: Built,
-}
-
-/// A sandbox entry of a policy in effect, with its value on this machine.
-struct SandboxHere<'p> {
-    policy: &'p RuleId,
-    /// How deep its pack is.
-    depth: Depth,
-    key: Segments,
-    value: Value,
 }
 
 /// A desired state and what building it found to say.
@@ -263,7 +240,7 @@ impl Builder<'_, '_, '_, '_> {
 
     /// Permission and sandbox policies (10.22, 10.23, 10.25).
     fn policies(&mut self) {
-        let mut sandbox: Vec<SandboxHere<'_>> = Vec::new();
+        let mut sandbox: Vec<&SandboxEntry> = Vec::new();
         let mut policies: Vec<_> = self.plan.policies().filter(|p| p.is_active()).collect();
         policies.sort_by_key(|p| std::cmp::Reverse(p.item.provenance.owner.depth()));
         for p in policies {
@@ -279,54 +256,20 @@ impl Builder<'_, '_, '_, '_> {
                     }
                 }
             }
-            for s in p.item.sandbox.iter().filter(|s| s.os.is_none_or(|os| Some(os) == self.inputs.os)) {
-                let (policy, key) = (&p.item.id, Segments::new(["sandbox"]).join(&s.key));
-                let value = match &s.value {
-                    SandboxValue::Literal(v) => v.clone(),
-                    SandboxValue::Found(code) => match self.inputs.sandbox.find(code) {
-                        Ok(paths) => Value::Array(paths.into_iter().map(Value::String).collect()),
-                        Err(why) => {
-                            self.built.warnings.push(format!("{policy}: {key} is left out: {why}"));
-                            continue;
-                        }
-                    },
-                };
-                sandbox.push(SandboxHere { policy, depth: p.item.provenance.owner.depth(), key, value });
-            }
+            sandbox.extend(&p.item.sandbox);
         }
-        while let Some(first) = sandbox.first() {
-            let key = first.key.clone();
-            let (same, others) = sandbox.into_iter().partition(|s| s.key == key);
-            self.sandbox_key(key, same);
-            sandbox = others;
-        }
+        self.sandbox(&sandbox);
     }
 
-    /// What `entries`, every entry of the sandbox key `key`, deepest first, write in this machine's settings: lists
-    /// merge, a deeper pack's scalar wins, and of two values of one depth that are neither, none is written
-    /// (04.116).
-    fn sandbox_key(&mut self, key: Segments, entries: Vec<SandboxHere<'_>>) {
-        let mut kept: Vec<Value> = Vec::new();
-        for depth in entries.chunk_by(|a, b| a.depth == b.depth) {
-            if depth.iter().all(|s| s.value.is_array()) {
-                kept.extend(depth.iter().map(|s| s.value.clone()));
-                continue;
+    /// What `entries`, deepest pack first, write in this machine's settings: of one key lists merge, and else the
+    /// deepest pack's value wins (04.116); two of one depth that differ are refused at load.
+    fn sandbox(&mut self, entries: &[&SandboxEntry]) {
+        for (i, entry) in entries.iter().enumerate() {
+            let same = || entries[..i].iter().filter(|e| e.key == entry.key);
+            if same().next().is_none() || (entry.value.is_array() && same().all(|e| e.value.is_array())) {
+                let key = Segments::new(["sandbox"]).join(&entry.key);
+                self.entry(self.machine_target(), key, entry.value.clone());
             }
-            if kept.is_empty() {
-                if depth.iter().all(|s| s.value == depth[0].value) {
-                    kept.push(depth[0].value.clone());
-                } else {
-                    let policies: Vec<&str> = depth.iter().map(|s| s.policy.as_str()).collect();
-                    self.built.warnings.push(format!(
-                        "{key} is left out: {}, of packs at the same depth, set it to values that do not combine",
-                        forge_core::text::and_list(&policies)
-                    ));
-                }
-            }
-            break;
-        }
-        for value in kept {
-            self.entry(self.machine_target(), key.clone(), value);
         }
     }
 

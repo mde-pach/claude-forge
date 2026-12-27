@@ -9,10 +9,10 @@ use crate::hook::Saved;
 use crate::ids::{FactName, RuleId};
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Found};
-use crate::model::code::{Builtin, kind};
+use crate::model::code::Builtin;
 use crate::model::condition::Site;
 use crate::model::guard::{Entry, Judges, Repeated, Run};
-use crate::model::items::{Policy, SandboxEntry, SandboxValue};
+use crate::model::items::{Policy, SandboxEntry};
 use crate::model::permission::Decision;
 use crate::wire::policy as wp;
 
@@ -30,8 +30,7 @@ pub(super) fn policy(
         return None;
     }
     check(&judges, file, ctx);
-    let sandbox = w.sandbox.iter().flatten().enumerate();
-    let sandbox = sandbox.filter_map(|(i, s)| sandbox_entry(s, ptr("/sandbox", i), f, ctx)).collect();
+    let sandbox = w.sandbox.into_iter().flatten().map(|s| SandboxEntry { key: s.key, value: s.value }).collect();
     let tests = w.tests.unwrap_or_default();
     if tests.matching.is_empty() && tests.not_matching.is_empty() && !judges.is_empty() {
         ctx.issues.error(file, "", "a policy has tests, unless it is made only of sandbox entries (04.125)");
@@ -42,7 +41,6 @@ pub(super) fn policy(
         judges: Saved::new(Judges::of_file(written), judges),
         when,
         sandbox,
-        note: w.note.unwrap_or_default(),
         tests,
         replaces: w.replaces.iter().flatten().filter_map(|r| RuleId::parse(r).ok()).collect(),
     })
@@ -93,33 +91,16 @@ fn decider(run: &Run, decision: Decision, file: &FileRef, ctx: &mut Ctx<'_>) {
     }
 }
 
-/// One sandbox entry: a literal value, or `{name}`, a sandbox value an extension finds.
-fn sandbox_entry(s: &wp::SandboxEntry, p: String, f: &Found, ctx: &mut Ctx<'_>) -> Option<SandboxEntry> {
-    let value = match s.value.as_str().and_then(|v| v.strip_prefix('{')).and_then(|v| v.strip_suffix('}')) {
-        Some(name) => {
-            SandboxValue::Found(ctx.code_ref::<kind::SandboxValue>(name, &f.owner, &f.file.file, ptr(&p, "value"))?)
-        }
-        None => SandboxValue::Literal(s.value.clone()),
-    };
-    Some(SandboxEntry { key: s.key.clone(), value, os: s.os })
-}
-
-/// Two sandbox entries setting one key from packs at the same depth of one level: which one
-/// wins is not decided, unless both are lists (merged) or both set the same value. A value found on the machine is
-/// known when it is applied, and settled there. Entries of two levels go to two settings files.
+/// Two sandbox entries setting one key from packs at the same depth of one level: which one wins is not decided,
+/// unless both are lists (merged) or both set the same value. Entries of two levels go to two settings files.
 pub(super) fn check_sandbox_keys(policies: &BTreeMap<RuleId, Policy>, ctx: &mut Ctx<'_>) {
     let entries: Vec<(&RuleId, &Policy, &SandboxEntry)> =
         policies.iter().flat_map(|(id, p)| p.sandbox.iter().map(move |e| (id, p, e))).collect();
     for (i, (id, p, e)) in entries.iter().enumerate() {
         for (other_id, other, o) in entries[..i].iter().filter(|(_, _, o)| o.key == e.key) {
-            let same_os = e.os.is_none() || o.os.is_none() || e.os == o.os;
-            let differ = match (&e.value, &o.value) {
-                (SandboxValue::Literal(Value::Array(_)), SandboxValue::Literal(Value::Array(_))) => false,
-                (SandboxValue::Literal(a), SandboxValue::Literal(b)) => a != b,
-                _ => false,
-            };
+            let differ = !(e.value.is_array() && o.value.is_array()) && e.value != o.value;
             let same_place = p.provenance.owner.depth() == other.provenance.owner.depth();
-            if same_os && differ && same_place {
+            if differ && same_place {
                 ctx.issues.error(
                     &p.provenance.file,
                     "/sandbox",

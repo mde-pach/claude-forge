@@ -506,8 +506,7 @@
         "prepare",
         "probe",
         "type-service",
-        "setup-action",
-        "sandbox-value"
+        "setup-action"
       ],
       "description": "The roles pack extensions play (spec 02 Formats, \"Code kinds\"), as written in `code:`."
     },

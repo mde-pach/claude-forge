@@ -11,7 +11,6 @@ and the spec defines it as such; "might be useful" is not a reason.
 - Action.from: a project's pack lies in its repository, where a text named `.gitignore` or `package.json` would act (05.85)
 - setup.replaces: a project setup takes the place of a pack's setup, the override mechanism (02.20)
 - EntryFile.tool: a project refuses a tool, an MCP server's included, which no other key names (04.95)
-- Notes.macos: the note of a policy whose sandbox entries do less on macOS; the packs' one is about Linux (04.93)
 - CommandFields.word_or_stdin: a command is told with the same keys wherever a policy tells one (04.110)
 - CallFile.word: a command is told with the same keys wherever a policy tells one (04.110)
 - CallFile.word_or_stdin: a command is told with the same keys wherever a policy tells one (04.110)

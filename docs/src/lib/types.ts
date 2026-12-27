@@ -65,7 +65,7 @@ export interface PolicyFile {
   let?: Record<string, string>;
   deny?: PolicyEntry | PolicyEntry[];
   ask?: PolicyEntry | PolicyEntry[];
-  sandbox?: { key: string; value: unknown; os?: string }[];
+  sandbox?: { key: string; value: unknown }[];
   note?: { macos?: string; linux?: string };
   replaces?: string[];
   tests?: { match?: PolicyCase[]; no_match?: PolicyCase[] };

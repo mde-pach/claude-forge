@@ -17,7 +17,6 @@ use serde_json::Value;
 
 use crate::action::CheckFn;
 use crate::ecosystem::{FormFn, ModulesFn, NamesFn, PrepareFn, ProbeFn, VersionsFn};
-use crate::sandbox::SandboxValueFn;
 use crate::setup::SetupActionFn;
 use crate::types::StartFn;
 
@@ -79,7 +78,6 @@ contracts!(
     Probe => ProbeFn,
     TypeService => StartFn,
     SetupAction => SetupActionFn,
-    SandboxValue => SandboxValueFn,
 );
 
 impl fmt::Debug for Code {

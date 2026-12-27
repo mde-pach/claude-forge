@@ -10,7 +10,6 @@
 //! | `modules` | the environments' lookup ([`PackHost::holding`]) | no ports |
 //! | `prepare` | a base tree's copy, through [`PackCode`] | refused (02.45) |
 //! | `probe` | the environments' lookup ([`PackHost::probe`]) | refused (02.45) |
-//! | `sandbox-value` | apply's settings ([`PackHost::sandbox_value`]) | refused (02.45) |
 //! | `type-service` | the type service, through forge-services' [`LanguageCode`] | refused (02.45) |
 
 mod server;
@@ -38,7 +37,6 @@ use forge_sdk::data::DataSet;
 use forge_sdk::ecosystem::{EnvVar, Holding, PrepareInput, Probed};
 use forge_sdk::files::FileView;
 use forge_sdk::registry::Contract;
-use forge_sdk::sandbox::SandboxValue;
 use forge_sdk::setup::{SetupRequest, SetupResponse};
 use forge_sdk::tools::Refused;
 use forge_sdk::types::{LanguageClients, ServerError, ServerLaunch, TypeServer};
@@ -205,17 +203,6 @@ impl<'w> PackHost<'w> {
     /// What an environment's package directories hold (03.67).
     pub fn holding(&self, code: &CodeRef<kind::Modules>, dirs: &[FileView]) -> Holding {
         self.answer(code, |f| f(dirs)).unwrap_or_default()
-    }
-
-    /// The paths a sandbox value stands for on this machine, or why it has none (04.117).
-    pub fn sandbox_value(&self, catalog: &Catalog, code: &CodeRef<kind::SandboxValue>) -> Result<Vec<String>, String> {
-        let entry = catalog.code_entry(code.kind(), code.name());
-        let data = data_of(catalog, &Declares::of(entry).data);
-        let found = self.without_tools(code.kind(), |ports| self.enter(code, |f| f(&data, ports)));
-        match found.map_err(|e| e.to_string())?.map_err(|e| e.to_string())? {
-            SandboxValue::Found(paths) => Ok(paths.iter().map(|p| p.to_string_lossy().into_owned()).collect()),
-            SandboxValue::Missing(why) => Err(why),
-        }
     }
 
     /// What an action of `setup` proposes in the unit at `dir` (05.67), given its `value`.

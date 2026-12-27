@@ -129,7 +129,6 @@ nothing and the code is not called. Items reference code structurally, by kind a
 | `names`, `versions`, `modules`, `probe`, `prepare` | an ecosystem's `code`, one name for them all |
 | `type-service` | the `code` of a tool's language server |
 | `setup-action` | a setup action's `run`, `forge/<name>` |
-| `sandbox-value` | a sandbox policy value `"{<name>}"` |
 
 An item may reference code of its own pack or of a pack its pack composes. Project packs declare no code; their items
 may reference any bundled code entry. The code itself lives in `crates/forge-ecosystems` and `crates/forge-extensions`,

@@ -45,7 +45,7 @@ const headings = [
     p.sandbox?.length ? (
       <>
         <h2 id="sandbox">Sandbox</h2>
-        <ul>{p.sandbox.map((s) => <li><code>sandbox.{s.key}</code> = <code>{JSON.stringify(s.value)}</code>{s.os ? ` (${s.os} only)` : ""}</li>)}</ul>
+        <ul>{p.sandbox.map((s) => <li><code>sandbox.{s.key}</code> = <code>{JSON.stringify(s.value)}</code></li>)}</ul>
       </>
     ) : null
   }

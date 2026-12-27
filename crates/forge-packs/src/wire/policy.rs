@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::condition::Condition;
 use crate::model::guard::Judges;
-use crate::model::items::{Notes, Os, PolicyTests};
+use crate::model::items::PolicyTests;
 
 /// A policy: calls refused or asked about, sandbox entries. Its id is `<pack id>/<file stem>`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -18,8 +18,6 @@ pub(crate) struct PolicyFile {
     pub(crate) when: Option<Condition>,
     /// Settings of Claude Code's sandbox.
     pub(crate) sandbox: Option<Vec<SandboxEntry>>,
-    /// What `forge apply` and `forge status` say on one operating system.
-    pub(crate) note: Option<Notes>,
     pub(crate) tests: Option<PolicyTests>,
     /// The policies of other packs this one stands for.
     pub(crate) replaces: Option<Vec<String>>,
@@ -33,6 +31,4 @@ pub(crate) struct SandboxEntry {
     pub(crate) key: forge_core::keypath::Segments,
     /// Its value.
     pub(crate) value: Value,
-    /// The operating system it is set on; left out, every one.
-    pub(crate) os: Option<Os>,
 }

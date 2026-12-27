@@ -89,8 +89,6 @@ code_kinds! {
     TypeService,
     /// Performs a setup step (a setup action's `run: forge/<name>`).
     SetupAction,
-    /// Finds a machine value a sandbox setting needs (a sandbox entry's `{name}` value).
-    SandboxValue,
 }
 
 /// A package as a manifest or a lock writes it (03.77).

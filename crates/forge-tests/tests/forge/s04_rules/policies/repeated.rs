@@ -3,7 +3,7 @@
 use forge_tests::fixtures::{PYPROJECT, deploy_guard, json_at, ready, strings_at};
 use forge_tests::{LoadIssues, Pack, Project, Value, json};
 
-use super::{builds_policy, here_and_other};
+use super::builds_policy;
 
 const REASON: &str = "Several builds in a row";
 
@@ -36,7 +36,6 @@ fn s04_116_a_no_bundled_pack_turns_the_sandbox_on() {
 
 #[test]
 fn s04_116_c_sandbox_entries_go_under_sandbox_merging_lists_and_the_deeper_pack_winning() {
-    let (_, other) = here_and_other();
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
@@ -45,7 +44,6 @@ fn s04_116_c_sandbox_entries_go_under_sandbox_merging_lists_and_the_deeper_pack_
                 sandbox_policy(json!([
                     {"key": "enabled", "value": true},
                     {"key": "network.allowedDomains", "value": ["pypi.org"]},
-                    {"key": "network.allowLocalBinding", "value": true, "os": other},
                 ])),
             )
             .child(Pack::new("strict").policy("sandbox", sandbox_policy(json!([{"key": "enabled", "value": false}])))),
@@ -63,7 +61,6 @@ fn s04_116_c_sandbox_entries_go_under_sandbox_merging_lists_and_the_deeper_pack_
     let mut domains = strings_at(sandbox, "network.allowedDomains");
     domains.sort();
     assert_eq!(domains, ["github.com", "pypi.org"], "{settings:#}");
-    assert!(sandbox["network"].get("allowLocalBinding").is_none(), "{settings:#}");
 
     let p = Project::new();
     p.pack(&Pack::new("acme").policy("sandbox", sandbox_policy(json!([{"key": "enabled", "value": true}]))));
@@ -275,67 +272,6 @@ fn s04_124_a_call_in_no_list_changes_nothing() {
     s.pre_tool(&s.bash("ls")).not_refused();
     s.pre_tool(&s.bash("ls -la")).not_refused();
     s.pre_tool(&s.bash("make build")).denies(REASON);
-}
-
-/// `acme` and `beta`, two packs at one depth, each setting the sandbox key `key`: to a value found on this machine,
-/// and to `literal`; applied.
-fn found_beside(key: &str, literal: Value) -> (Project, String) {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").policy("found", sandbox_policy(json!([{"key": key, "value": "{docker-socket}"}]))));
-    p.pack(&Pack::new("beta").policy("written", sandbox_policy(json!([{"key": key, "value": literal}]))));
-    p.env("DOCKER_HOST", "unix:///tmp/found.sock");
-    p.file("app.txt", "x\n").commit("init");
-    let run = p.forge(["apply", "--yes"]);
-    let said = run.success().output();
-    (p, said)
-}
-
-#[test]
-fn s04_116_b_a_found_value_beside_a_written_one_at_one_depth_is_settled_at_apply() {
-    // two lists merge
-    let (p, _) = found_beside("network.allowUnixSockets", json!(["/tmp/a.sock"]));
-    let sandbox = &json_at(&p, ".claude/settings.local.json")["sandbox"];
-    let sockets = strings_at(sandbox, "network.allowUnixSockets");
-    assert!(["/tmp/a.sock", "/tmp/found.sock"].iter().all(|s| sockets.iter().any(|x| x == s)), "{sockets:?}");
-
-    // a list and a value that is none: neither is written, and it is said
-    let (p, said) = found_beside("network.allowLocalBinding", json!(true));
-    let local = p.read_or_empty(".claude/settings.local.json");
-    assert!(!local.contains("allowLocalBinding"), "{local}");
-    let named = ["acme/found", "beta/written", "sandbox.network.allowLocalBinding"];
-    assert!(named.iter().all(|n| said.contains(n)), "{said}");
-}
-
-#[test]
-fn s04_117_a_value_found_on_this_machine_is_written_and_one_not_found_is_left_out_with_a_note() {
-    let applied = |pack_data: Option<Value>, docker_host: Option<&str>| {
-        let p = Project::new();
-        let entry = json!([{"key": "network.allowUnixSockets", "value": "{docker-socket}"}]);
-        p.pack(&Pack::new("acme").policy("found", sandbox_policy(entry)));
-        if let Some(data) = pack_data {
-            p.file(".forge/data/sandbox-values.yaml", &data.to_string());
-        }
-        if let Some(host) = docker_host {
-            p.env("DOCKER_HOST", host);
-        }
-        p.file("app.txt", "x\n").commit("init");
-        let said = p.forge(["apply", "--yes"]).success().output();
-        (p, said)
-    };
-
-    let (p, _) = applied(None, Some("unix:///tmp/found.sock"));
-    let sandbox = &json_at(&p, ".claude/settings.local.json")["sandbox"];
-    assert!(strings_at(sandbox, "network.allowUnixSockets").contains(&"/tmp/found.sock".to_owned()), "{sandbox:#}");
-
-    // this machine's own sockets are not looked at: the project's data names one place, where there is none
-    let nowhere =
-        json!({"docker-socket": {"sockets": [{"under": "HOME", "path": "none.sock"}], "missing": "no socket here"}});
-    let (p, said) = applied(Some(nowhere), None);
-    let local = p.read_or_empty(".claude/settings.local.json");
-    assert!(!local.contains("allowUnixSockets"), "{local}");
-    let note = "acme/found: sandbox.network.allowUnixSockets is left out: no socket here";
-    assert!(said.contains(note), "{said}");
-    p.forge(["status"]).success().stdout_has(note);
 }
 
 #[test]

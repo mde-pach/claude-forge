@@ -30,7 +30,7 @@ built-ins are one table). Modules are grouped by pack, declared in `lib.rs`.
 | `typescript::prisma_drops` | `typescript/prisma` | check `prisma-drops` |
 | `typescript::test_runners` | `typescript` | setup action `test-runners` |
 
-Not here: the ecosystems' code and the `docker-socket` sandbox value (forge-ecosystems), the `type-service` code
+Not here: the ecosystems' code (forge-ecosystems), the `type-service` code
 `ty` and `typescript`.
 
 ## Invariants

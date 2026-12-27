@@ -6,14 +6,12 @@
 //!   `pypi`'s own code: names, versions, modules, probe, prepare.
 //! - [`typescript`] (`packs/typescript`): form `pnpm-lock`; type services `typescript` (the native compiler's
 //!   language server) and `tsserver`.
-//! - [`docker`] (`packs/docker`): sandbox value `docker-socket`.
 //!
 //! Which files, which keys, which order, and which ecosystem uses which code are the packs' data; this code only
 //! reads what their words cannot say.
 
 #![warn(missing_docs)]
 
-pub mod docker;
 mod lsp;
 pub mod python;
 mod type_server;
@@ -25,5 +23,4 @@ use forge_sdk::Registry;
 pub fn register(registry: &mut Registry) {
     python::register(registry);
     typescript::register(registry);
-    docker::register(registry);
 }

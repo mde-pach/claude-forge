@@ -18,7 +18,6 @@ A policy holds `description`, and at least one of `deny`, `ask` and `sandbox`:
 | `let` | Texts named once, used as `{name}` in commands and regular expressions. |
 | `sandbox` | Entries under Claude Code's `sandbox` settings. |
 | `review` | The question the reviewer answers for an ask nobody is there to answer. |
-| `note` | What `apply` and `status` tell you on one operating system: `note: {linux: "…"}`. |
 | `tests` | `match` and `no_match` cases (required unless the policy is only sandbox entries). |
 | `replaces` | Rule or policy ids this one replaces where its pack is active. |
 
@@ -155,21 +154,18 @@ tells the agent, is in the pack's `ecosystem.yaml` (`managers`,
 ## Sandbox
 
 ```yaml
-# packs/testcontainers/policies/sandbox-docker.yaml (excerpt)
+# packs/safety/policies/secret-files.yaml (excerpt)
 sandbox:
-  - key: network.allowUnixSockets
-    value: ["{docker-socket}"]
-    os: macos
-  - {key: network.allowLocalBinding, value: true, os: macos}
+  - key: filesystem.denyRead
+    value: ["~/.ssh"]
 ```
 
 No bundled pack turns the sandbox on: that is the person's choice (Claude Code's `/sandbox`). A pack's entries say what
 its stack needs to work inside one.
 
 Each entry is written under `sandbox.<key>` of the level's settings (at project level in
-`.claude/settings.local.json`, since sandbox values are this machine's). `os` limits an entry to one system. Two lists
-for one key merge; otherwise the deeper pack wins. A value `"{<name>}"` is found on the machine by a pack extension of
-kind `sandbox-value`.
+`.claude/settings.local.json`, since the sandbox is this machine's). Two lists for one key merge; otherwise the deeper
+pack wins.
 
 ## Repeated calls
 

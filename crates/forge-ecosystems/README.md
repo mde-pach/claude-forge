@@ -7,7 +7,6 @@ forge-core's parsers). `register(&mut Registry)` registers everything; each modu
 |---|---|---|
 | `python` | `packs/python` | form `python-classifiers`; type service `ty`; the ecosystem `pypi`'s code `python`: names, versions, modules, probe, prepare |
 | `typescript` | `packs/typescript` | form `pnpm-lock`; type service `typescript` (tsserver and TypeScript 7's language server) |
-| `docker` | `packs/docker` | sandbox value `docker-socket` (data `sandbox-values`, schema registered) |
 
 The type services drive their servers through forge-sdk's `LanguageClients` port. Both run on one
 skeleton, the private `type_server` module (`TypeService<L: Language>`: the files shown, questions grouped by file and
@@ -23,4 +22,4 @@ preloads one source of each tsconfig project among the unit's files (`ServerLaun
 - Only what a pack's words cannot say clearly: which files, keys, order, how a manifest or a lock is read, and which
   ecosystem uses which code are the packs' data.
 - One module per pack; no module looks at another's.
-- The machine is reached through `Ports` (environment, processes); the Docker socket lookup is the docker pack's `docker/socket.rs`, the one place pack code opens a Unix socket.
+- The machine is reached through `Ports` (environment, processes).

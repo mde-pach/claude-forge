@@ -69,17 +69,6 @@
       },
       "description": "Settings of Claude Code's sandbox."
     },
-    "note": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Notes"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "What `forge apply` and `forge status` say on one operating system."
-    },
     "tests": {
       "anyOf": [
         {
@@ -864,54 +853,12 @@
         },
         "value": {
           "description": "Its value."
-        },
-        "os": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Os"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The operating system it is set on; left out, every one."
         }
       },
       "required": [
         "key",
         "value"
       ]
-    },
-    "Os": {
-      "type": "string",
-      "enum": [
-        "macos",
-        "linux"
-      ],
-      "description": "The operating systems a sandbox entry or note applies to."
-    },
-    "Notes": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "macos": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "On macOS.",
-          "pattern": "^[^\\n\\t]+$"
-        },
-        "linux": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "On Linux.",
-          "pattern": "^[^\\n\\t]+$"
-        }
-      },
-      "description": "What apply and status say on one OS (04.93)."
     },
     "PolicyTests": {
       "type": "object",

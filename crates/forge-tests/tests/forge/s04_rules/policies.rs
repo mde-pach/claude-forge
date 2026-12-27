@@ -20,9 +20,3 @@ fn builds_policy(repeated: Value) -> Value {
         "tests": {"match": ["make build"], "no_match": ["ls"]},
     })
 }
-
-/// This machine's operating system, and another one (`os` conditions).
-fn here_and_other() -> (&'static str, &'static str) {
-    let here = std::env::consts::OS;
-    (here, if here == "linux" { "macos" } else { "linux" })
-}

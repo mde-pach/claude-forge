@@ -443,8 +443,6 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   when a decider found a detail; it never names a rule id or Forge. Two reasons are two policies.
 - **04.92** `review` is accepted only on a policy with an `ask`; an ask nobody can answer goes to the reviewer
   (chapter 09) with it.
-- **04.93** `note: {macos, linux}`: while the policy is active, apply and status say the note of this machine's
-  operating system (note kind `machine`, chapter 11).
 - **04.133** `let: {<name>: <text>}` names a text used more than once: `{<name>}` in a command or a regular expression of
   the policy stands for it, as written; a named text names no other. A name is lowercase letters, digits and dashes;
   `${name}` is the shell's. In a command, a `{x}` that neither `let` nor a choice explains is refused at load.
@@ -575,16 +573,11 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 
 #### Sandbox
 
-- **04.116** A sandbox entry `{key, value, os}` is written under `sandbox.<key>` of the settings file of its level
-  (chapter 10), only where Claude Code's sandbox runs on `os` when given. Two entries setting one key (for one `os`)
-  merge when both values are lists; otherwise the entry of the deeper pack wins (the project layer deepest), and two
-  from packs at the same depth setting different values are refused at load. Where one of those two is found on the
-  machine (04.117), they are compared at apply: values that do not combine are both left out, with a note naming the
-  key and the policies.
+- **04.116** A sandbox entry `{key, value}` is written under `sandbox.<key>` of the settings file of its level
+  (chapter 10). Two entries setting one key merge when both values are lists; otherwise the entry of the deeper pack
+  wins (the project layer deepest), and two from packs at the same depth setting different values are refused at load.
   No bundled pack sets `enabled`: whether Claude's commands run in Claude Code's sandbox is the person's choice
   (`/sandbox`); a bundled pack's entries say only what its stack needs to work inside one.
-- **04.117** A value `"{<name>}"` is resolved by the pack extension of kind `sandbox-value` named `<name>` bound in the
-  pack's `code:`; one that resolves to nothing leaves the entry out, with a note.
 
 #### Repeated calls
 
@@ -866,8 +859,7 @@ order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `
 | `review` | string, one line | 04.92 |
 | `let` | `{<name>: <text>}` | 04.133 |
 | `deny`, `ask` | an entry, or a list | what is refused, what a person is asked about |
-| `sandbox` | `[{key, value, os?}]` | 04.116 |
-| `note` | `{macos?, linux?}`, each one line | 04.93 |
+| `sandbox` | `[{key, value}]` | 04.116 |
 | `tests` | `{match, no_match}` | |
 | `replaces` | list of rule or policy ids | 02.20 |
 

@@ -17,7 +17,6 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
 | `prepare` | `PrepareFn = fn(&PrepareInput, &Ports) -> Result<Vec<EnvVar>, NotIsolated>` | `ecosystem` |
 | `type-service` | `StartFn = fn(&ServerLaunch, &dyn LanguageClients, &Ports) -> Result<Box<dyn TypeServer>, ServerError>`: a `TypeServer`, a `RunningServer` with the questions | `types` |
 | `setup-action` | `SetupActionFn = fn(&SetupRequest, &Ports) -> SetupResponse` (edits proposed, never written) | `setup` |
-| `sandbox-value` | `SandboxValueFn = fn(&DataSet, &Ports) -> Result<SandboxValue, SdkError>` | `sandbox` |
 
 ## Public API
 

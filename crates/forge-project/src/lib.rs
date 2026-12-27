@@ -51,7 +51,7 @@ pub mod packs {
 
             /// The code kinds as types.
             pub mod kind {
-                pub use forge_packs::model::code::kind::{Modules, Probe, SandboxValue, SetupAction};
+                pub use forge_packs::model::code::kind::{Modules, Probe, SetupAction};
             }
         }
 
@@ -75,8 +75,8 @@ pub mod packs {
         /// Rules, policies, setups, catalogues and their parts.
         pub mod items {
             pub use forge_packs::model::items::{
-                Action, CallsStep, Capability, Catalogue, CatalogueCase, Enforcement, Level, Os, Phase, Policy,
-                PolicyCase, Rule, RuleCase, Setup, Severity, ToolCheck, type_tools,
+                Action, CallsStep, Capability, Catalogue, CatalogueCase, Enforcement, Level, Phase, Policy, PolicyCase,
+                Rule, RuleCase, Setup, Severity, ToolCheck, type_tools,
             };
         }
 

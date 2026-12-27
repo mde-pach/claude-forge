@@ -705,57 +705,13 @@ impl Rule {
 // ---------------------------------------------------------------------------------------------------------------
 // Policies
 
-/// The operating systems a sandbox entry or note applies to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
-pub enum Os {
-    /// macOS.
-    Macos,
-    /// Linux.
-    Linux,
-}
-
-/// A sandbox value: literal, or found on the machine by a `sandbox-value` extension.
-#[derive(Debug, Clone, PartialEq)]
-pub enum SandboxValue {
-    /// The value as written.
-    Literal(Value),
-    /// `{name}`: a `sandbox-value` extension finds it.
-    Found(CodeRef<kind::SandboxValue>),
-}
-
 /// A sandbox setting.
 #[derive(Debug, Clone)]
 pub struct SandboxEntry {
     /// The key path under Claude Code's `sandbox` settings.
     pub key: forge_core::keypath::Segments,
     /// The value.
-    pub value: SandboxValue,
-    /// The OS it applies to; `None`: every OS.
-    pub os: Option<Os>,
-}
-
-/// What apply and status say on one OS (04.93).
-#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Notes {
-    /// On macOS.
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub macos: Option<String>,
-    /// On Linux.
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub linux: Option<String>,
-}
-
-impl Notes {
-    /// The note for `os`.
-    pub fn on(&self, os: Os) -> Option<&str> {
-        match os {
-            Os::Macos => self.macos.as_deref(),
-            Os::Linux => self.linux.as_deref(),
-        }
-    }
+    pub value: Value,
 }
 
 /// A policy test case (04.126): a call; a command run among files; calls in order.
@@ -853,8 +809,6 @@ pub struct Policy {
     pub when: Condition<Plan>,
     /// Its sandbox entries.
     pub sandbox: Vec<SandboxEntry>,
-    /// Notes per OS.
-    pub note: Notes,
     /// Its tests.
     pub tests: PolicyTests,
     /// Items it replaces.

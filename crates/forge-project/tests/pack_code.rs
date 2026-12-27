@@ -13,7 +13,7 @@ use forge_core::version::Version;
 use forge_model::EcosystemCode as _;
 use forge_model::ports::ThisMachine;
 use forge_packs::model::condition::{Condition, Run};
-use forge_packs::model::items::{SandboxValue, SetupStep};
+use forge_packs::model::items::SetupStep;
 use forge_packs::model::package::PackageOf;
 use forge_packs::model::support::Tool;
 use forge_project::{SetupGround, Stages};
@@ -288,7 +288,6 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
     registry.add::<kind::Probe>("breaks-ecosystem", |_, _| panic!("probe"));
     registry.add::<kind::Prepare>("breaks-ecosystem", |_, _| panic!("prepare"));
     registry.add::<kind::SetupAction>("breaks-setup", |_, _| panic!("setup"));
-    registry.add::<kind::SandboxValue>("breaks-sandbox", |_, _| panic!("sandbox"));
     registry.add::<kind::TypeService>("breaks-types", |_, _, _| panic!("types"));
     let entry = |kind: &str, name: &str| json!({"kind": kind, "name": name, "description": "Breaks."});
     let code = [
@@ -301,7 +300,6 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
         ("prepare", "breaks-ecosystem"),
         ("type-service", "breaks-types"),
         ("setup-action", "breaks-setup"),
-        ("sandbox-value", "breaks-sandbox"),
     ]
     .map(|(k, n)| entry(k, n));
     let ecosystem = json!({
@@ -321,8 +319,6 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
     let extension = json!({"run": "forge/breaks-setup", "with": 1, "what": "break"});
     let setup = json!({"title": "Breaks", "order": 1, "when": {"files": ["a.txt"]}, "actions": [extension]});
     files.push(("setups/breaks/setup.yaml".to_owned(), setup));
-    let policy = json!({"description": "Breaks.", "sandbox": [{"key": "network.allowUnixSockets", "value": "{breaks-sandbox}"}]});
-    files.push(("policies/sandbox.yaml".to_owned(), policy));
     files.push(json_files());
     let repo = repo(&files, registry);
     repo.write("a.txt", "a\n");
@@ -355,9 +351,6 @@ fn asked(repo: &Repo, stages: &Stages<'_, '_>) {
     let copy = PrepareInput { root: &root, copy: &root, environments: &[] };
     let ready = host.prepare(eco.prepare.as_ref().expect("a prepare"), &copy);
     assert_eq!(ready, Err("the prepare breaks-ecosystem broke".to_owned()));
-    let policy = repo.catalog.policies().next().expect("the policy");
-    let SandboxValue::Found(value) = &policy.sandbox[0].value else { panic!("a sandbox value") };
-    assert_eq!(host.sandbox_value(&repo.catalog, value), Err("the sandbox-value breaks-sandbox broke".to_owned()));
     let setup = repo.catalog.setups().next().expect("a setup");
     let SetupStep::Extension { code, value } = &setup.actions[0].step else { panic!("a setup action") };
     let (tools, units) = (stages.tools().expect("tools"), Root(root.clone()));

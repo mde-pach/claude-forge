@@ -258,7 +258,7 @@ fn print_notes(ctx: &Context<'_>, a: &Analysis<'_, '_>) {
     for w in a.prepared.built.warnings.iter().chain(&a.setup_notes) {
         ctx.out.note(&Note::new(NoteKind::Config, w.clone()));
     }
-    for n in crate::pipeline::env_notes(ctx.world).chain(crate::pipeline::os_notes(a.level.plan)) {
+    for n in crate::pipeline::env_notes(ctx.world) {
         ctx.out.note(&n);
     }
 }

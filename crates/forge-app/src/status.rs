@@ -53,7 +53,6 @@ fn extra_notes(a: &Analysis<'_, '_>, hooks: HookNotes) -> Result<Vec<Note>, AppE
         .chain(hooks)
         .chain(config.map(|t| Note::new(NoteKind::Config, t)))
         .chain(crate::pipeline::env_notes(a.level.ctx.world))
-        .chain(crate::pipeline::os_notes(a.level.plan))
         .chain(a.level.host.failures())
         .collect())
 }

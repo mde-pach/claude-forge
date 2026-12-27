@@ -24,7 +24,3 @@ code:
     description: "A Dockerfile's final stage runs as a non-root USER (the stage graph; images exempt: data)."
     data: [docker, dockerfile]
     roles: [dockerfile]
-  - kind: sandbox-value
-    name: docker-socket
-    description: Finds this machine's {docker-socket} for sandbox policies (data/sandbox-values.yaml).
-    data: [sandbox-values]

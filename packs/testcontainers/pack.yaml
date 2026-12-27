@@ -4,3 +4,5 @@ when:
 norms:
   - text: |
       Integration tests start each third-party service they need (database, broker, cache) with Testcontainers, from a fixture or a setup file; they do not rely on a running compose stack.
+  - text: |
+      Claude Code's sandbox cannot reach Docker: where it is on, a test that starts containers fails in a sandboxed command, which is no fault of the test. Forge's check when Claude stops runs outside the sandbox.
