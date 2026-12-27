@@ -202,10 +202,10 @@ ordered, and the first one there is is used.
   03.65 defines it, and those of the file it resolves to. The answer is kept in `<state>/facts/` (chapter 12) across runs until that
   identity changes.
   The cache keeps the 200 most recently used entries.
-- **06.13** A version whose tool file says `version.cached: false` is asked once per run and never kept across runs
-  (`docker compose version`).
-- **06.14** A resolution with provenance `launcher` (06.18) asks the version once per run, by running the launch
-  with the tool's version arguments, and never keeps it across runs: nothing is written under `<state>/facts/` for it.
+- **06.13** A version whose tool file says `version.cached: false` is asked in the unit's directory, once per run for each
+  unit, and never kept across runs (`docker compose version`; rustup's `cargo`, whose release the directory chooses).
+- **06.14** A resolution with provenance `launcher` (06.18) asks the version in the unit's directory, once per run for each
+  unit, by running the launch with the tool's version arguments, and never keeps it across runs: nothing is written under `<state>/facts/` for it.
 - **06.15** A tool whose `version.from` is `package` reads its version from the installed package's manifest. Forge finds
   the manifest by walking up from the executable's real path (every symlink resolved): the first directory holding
   the ecosystem's `package_manifest` file whose `name` key equals the name of the tool's `package` gives
@@ -528,8 +528,12 @@ ordered, and the first one there is is used.
 - **06.71** An operation that reads files (its template names `{file}` or `{files}`, or it has `copies` or
   `in_each_directory`) is given those the run has for it, else the rule's in the unit; when the call's own arguments
   say what to read (`{args}`), none but those. `reads` keeps of them the ones whose name matches. With none left, it
-  does not run and nothing is said. It runs once per file (`{file}`), once in each directory of its files
+  does not run, and the rule did not run by it (08.22). It runs once per file (`{file}`), once in each directory of its files
   (`in_each_directory: true`), else once.
+- **06.168** An operation with `in_each_project: <manifest>` checks one project, the one of the manifest beside which it
+  runs. It runs once in the directory of each project (03.76) the run is about, whether or not that directory is a unit
+  (08.72). It is given no files: with `{file}`, `{files}`, `reads`, `copies` or `in_each_directory`, or with a manifest no
+  ecosystem lists in `workspaces.packages`, the tool file is refused when it loads.
 - **06.72** A rule's action may take only some codes of an operation (`codes`, chapter 04): the findings of the others
   are left out. Every rule that takes codes of the same run shares it: the operation runs once with the codes of all of
   them, which the files it `prepares` may name (`{code}`). A finding that says the tool could not read the file is taken by
@@ -1012,6 +1016,7 @@ operations:
 | `formats` | `false` | Formats bytes: the tool is a formatter (06.148). |
 | `reads` | every file | Names (globs) of the files it reads, of those it is given (06.71). |
 | `in_each_directory` | `false` | `true`: it runs once in each directory of its files (06.71). |
+| `in_each_project` | none | A package manifest (`go.mod`): the tool checks one project a run, the one it runs in, and never enters another below; it runs once in each (06.168). |
 | `prepares` | none | map name → the file of that name in `{scratch}`, written before the run: a text (a line naming `{code}` is written once per code, 06.72), `{data: <data>.<key>}` (an entry of `data/<data>.yaml`, which must exist) or `{from: [file], keep: [key]}` (these top-level blocks of the first of these files there is, in the unit's directory or the nearest above it, as 06.56 finds a config: the project's settings that hold beside Forge's). |
 | `copies` | none | `true`: it runs from a directory that holds only Forge's copies of its files, so no ignore file or config beside them is read; `{hide: [text]}`: each such text is replaced by as many `x` in the copies. |
 | `not_ready` | none | `[{pattern, says}]` (06.74). |
@@ -1290,13 +1295,13 @@ reads the files it names, but for those an `<output>` names, or with a `writes` 
 | `<elsewhere>`, `elsewhere` | It aims the command at another environment than the project's (`pip --target`, `npm -g`). |
 | `inline-program` | The program is given inline, not in a file (`python -c`). |
 | `no-op` | The command does nothing (`--dry-run`, `command -v`). |
-| `writes` | A reading command writes (`sed -i`). |
+| `writes` | It changes the files its operands name (`sed -i`). |
 | `locked` | It takes the lock as it is (`--frozen-lockfile`). |
 | `stdin` | An interpreter reads its program from its input (`sh -s`). |
 | `<command>... (;\|+)` | The words after it, up to one of those in the parentheses, are a command it runs (`find -exec`). |
 
 **Operands.** `<value>` (a word that says nothing more; the only one followed by any other), `<command>` (from here on,
-another command), `<program>` (a file to run; a path there is a local one), `<path>...` (files), `<output>` (the file it
-writes; after `<path>...`, the last of several, or each other's name below it when it is a directory, `cp a b`, not read
+another command), `<program>` (a file to run; a path there is a local one; a `<path>...` may follow), `<path>...` (files),
+`<output>` (the files it writes, `tee a b`; after `<path>...`, the last of several, or each other's name below it when it is a directory, `cp a b`, not read
 when an `<output>` option names it; after a text, the word starting with it, `of=<output>`), `<shell>...` (a command
 line, its words joined: `eval`).

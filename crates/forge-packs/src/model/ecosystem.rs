@@ -332,6 +332,8 @@ pub struct Members {
     pub exclude: bool,
     /// The globs when the file is there and the key is not.
     pub default: Option<Vec<String>>,
+    /// The manifests of the packages it lists: the `packages` beside it, else those of the nearest pack above.
+    pub of: Vec<String>,
 }
 
 /// A language (spec 03).

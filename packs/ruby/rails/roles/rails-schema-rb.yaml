@@ -1,0 +1,5 @@
+description: Rails' db/schema.rb, written by db:migrate
+# db/schema.rb is the primary database's, db/<name>_schema.rb another's
+# (guides.rubyonrails.org/active_record_multiple_databases.html)
+files: ["**/db/schema.rb", "**/db/*_schema.rb"]
+part_of: [generated-sources]

@@ -13,8 +13,10 @@
         "json",
         "jsonc",
         "yaml",
+        "dotted-yaml",
         "ini",
         "kv-lines",
+        "properties",
         "text"
       ],
       "description": "A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `settings`)."

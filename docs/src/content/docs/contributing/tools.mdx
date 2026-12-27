@@ -261,7 +261,7 @@ operations:
 - Another operation with the same output names it: `findings: lint`.
 
 What surrounds the run is said beside `findings`: the files it `reads`, `in_each_directory` for a tool that checks one
-directory, the files Forge `prepares` for it, `copies` to keep the project's ignore files out, and the outputs that
+directory, `in_each_project: go.mod` for one that checks one project and never enters another below it, the files Forge `prepares` for it, `copies` to keep the project's ignore files out, and the outputs that
 mean the machine is `not_ready`.
 
 A finding that says the tool could not read the file is taken by every rule of the run, and is reported once. A rule takes a part of an operation's findings with `codes`, and only those the base did not have

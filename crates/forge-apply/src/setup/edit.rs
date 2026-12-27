@@ -4,7 +4,7 @@
 use forge_core::json_edit::JsonDoc;
 use forge_core::keypath::{Segments, text as shown};
 use forge_core::template::Template;
-use forge_core::{ini, toml_doc, yaml, yaml_edit};
+use forge_core::{ini, properties, toml_doc, yaml_edit};
 use forge_packs::model::ecosystem::{Added, AddedKeys, PackageHole, TestDeclaration, TestManifest};
 use forge_packs::model::setup::{SetValues, ValuePath};
 use forge_packs::model::values::DataFormat;
@@ -113,7 +113,12 @@ fn with_key(format: DataFormat, before: Option<&str>, key: &Segments, value: &Va
     match format {
         DataFormat::Toml => toml(text, (&table, last), value),
         DataFormat::Json | DataFormat::Jsonc => json(before, key, value),
-        DataFormat::Yaml => yaml(text, key, (&table, last), value),
+        DataFormat::Yaml | DataFormat::DottedYaml => {
+            // an empty file's document is null
+            let there = format.parse(text).map_err(|e| format!("it is not YAML: {e}"))?;
+            if key.get(&there).is_some() { Ok(None) } else { yaml(text, key, (&table, last), value) }
+        }
+        DataFormat::Properties => Ok(properties::add(text, key, &shown(value))),
         DataFormat::Ini => ini(text, table.segments().first().map_or("", String::as_str), last, value),
         DataFormat::KvLines => ini(text, "", last, value),
         DataFormat::Text => Err("a text file has no keys".to_owned()),
@@ -139,23 +144,12 @@ fn json(before: Option<&str>, key: &Segments, value: &Value) -> Result<Option<St
     Ok(Some(doc.text().to_owned()))
 }
 
-/// The document a YAML text holds; an empty one's is null.
-fn yaml_doc(text: &str) -> Result<Value, String> {
-    if text.trim().is_empty() {
-        return Ok(Value::Null);
-    }
-    yaml::parse_strict(text).map_err(|e| format!("it is not YAML: {e}"))
-}
-
 fn yaml(
     before: &str,
     key: &Segments,
     (table, last): (&Segments, &str),
     value: &Value,
 ) -> Result<Option<String>, String> {
-    if key.get(&yaml_doc(before)?).is_some() {
-        return Ok(None);
-    }
     let line = format!("{last}: {value}");
     let with = yaml_edit::append(before, table.segments(), &[&line]);
     with.map(Some).ok_or_else(|| format!("it has no place for {key}: {value}"))
@@ -163,7 +157,7 @@ fn yaml(
 
 /// `key: value` in each item of the top-level `list` that lacks the key (05.92).
 fn yaml_items(before: &str, (list, key): (&str, &str), value: &Value) -> Result<Option<String>, String> {
-    let doc = yaml_doc(before)?;
+    let doc = DataFormat::Yaml.parse(before).map_err(|e| format!("it is not YAML: {e}"))?;
     let items = doc.get(list).and_then(Value::as_array);
     if items.is_some_and(|items| items.iter().all(|i| i.get(key).is_some())) {
         return Ok(None);

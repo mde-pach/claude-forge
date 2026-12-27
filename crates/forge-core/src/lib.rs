@@ -12,6 +12,7 @@
 
 pub mod archive;
 pub mod config;
+pub mod dotted;
 pub mod duration;
 pub mod failure;
 pub mod file_uri;
@@ -29,6 +30,7 @@ pub mod number;
 pub mod output;
 pub mod pattern;
 pub mod platform;
+pub mod properties;
 pub mod random;
 pub mod release;
 pub mod relpath;

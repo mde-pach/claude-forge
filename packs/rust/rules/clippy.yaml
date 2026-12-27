@@ -1,6 +1,5 @@
 description: The workspace passes Clippy, with the lint levels of its Cargo.toml and its clippy.toml.
 scope: {language: rust}
-when: {files: [Cargo.toml]}
 enforce:
   - run: cargo/clippy
     phase: lint
@@ -15,6 +14,19 @@ tests:
         Cargo.toml: "[workspace]\nmembers = [\"m\"]\nresolver = \"2\"\n"
         m/Cargo.toml: "[package]\nname = \"m\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
       files: {m/src/lib.rs: "pub fn g(x: Option<i32>) -> i32 {\n    return x.unwrap_or(0);\n}\n"}
+    # a crate the workspace excludes
+    - head:
+        Cargo.toml: "[workspace]\nmembers = [\"m\"]\nexclude = [\"fuzz\"]\nresolver = \"2\"\n"
+        m/Cargo.toml: "[package]\nname = \"m\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        m/src/lib.rs: "pub fn m() {}\n"
+        fuzz/Cargo.toml: "[package]\nname = \"fuzz\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+      files: {fuzz/src/lib.rs: "pub fn g(x: Option<i32>) -> i32 {\n    return x.unwrap_or(0);\n}\n"}
+    # a crate of its own below another
+    - head:
+        Cargo.toml: "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        src/lib.rs: "pub fn f() {}\n"
+        xtask/Cargo.toml: "[package]\nname = \"xtask\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+      files: {xtask/src/lib.rs: "pub fn g(x: Option<i32>) -> i32 {\n    return x.unwrap_or(0);\n}\n"}
     # it does not compile, inside a macro's expansion
     - head: {Cargo.toml: "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"}
       files: {src/lib.rs: "pub fn h() -> String {\n    format!(\"{}\", nothere)\n}\n"}

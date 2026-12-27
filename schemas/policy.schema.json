@@ -180,7 +180,7 @@
               "type": "null"
             }
           ],
-          "description": "Reading one of these files, with any tool or command: `**/.env`, `~/.netrc`."
+          "description": "Reading one of these files, with any tool or command: `**/.env`, `~/.netrc`, `@role`."
         },
         "edit": {
           "anyOf": [

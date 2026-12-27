@@ -21,7 +21,9 @@ releases:
     1.16.0: "go.dev/doc/go1.16: build commands no longer change go.mod and go.sum"
     1.23.0: "go.dev/doc/go1.23: go mod tidy -diff"
 operations:
+  # each command reads the module it runs in, never one below it
   tidy-check:
+    in_each_project: go.mod
     args:
       1.23.0: [mod, tidy, -diff]
     findings:
@@ -35,15 +37,8 @@ operations:
           "": "{path} is not what the module's imports need: run `go mod tidy`."
           "*": "go.sum does not hold the checksum of {module} ({message}): put its line back as it was, never write one by hand."
       exits: {ok: [0], found: [1]}
-  # beside each go.mod of the run: a run in a module never reads the modules below it, and Forge takes the units under
-  # another one as covered by the run made there
-  tidy-check-modules:
-    args:
-      1.23.0: [mod, tidy, -diff]
-    reads: [go.mod]
-    in_each_directory: true
-    findings: tidy-check
   vendor-check:
+    in_each_project: go.mod
     args: [list, -mod=vendor, ./...]
     findings:
       lines: ['^go: (?P<message>inconsistent vendoring) in .*:$']

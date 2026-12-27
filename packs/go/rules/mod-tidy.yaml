@@ -4,9 +4,6 @@ enforce:
   - run: go/tidy-check
     phase: codegen
     when_changed: ["**/*.go", "**/go.mod", "**/go.sum"]
-  - run: go/tidy-check-modules
-    phase: codegen
-    when_changed: ["**/go.mod", "**/go.sum"]
 tests:
   match:
     # an import go.mod does not list
@@ -25,6 +22,9 @@ tests:
     # a module below another one
     - head: {go.mod: "module example.com/shop\n\ngo 1.23\n", svc/go.mod: "module example.com/svc\n\ngo 1.23\n", svc/svc.go: "package svc\n"}
       files: {svc/go.mod: "module example.com/svc\n\ngo 1.23\n\nrequire github.com/google/uuid v1.6.0\n"}
+    # its code alone changed
+    - head: {go.mod: "module example.com/shop\n\ngo 1.23\n", svc/go.mod: "module example.com/svc\n\ngo 1.23\n"}
+      files: {svc/id.go: "package svc\n\nimport \"github.com/google/uuid\"\n\nvar ID = uuid.New()\n"}
   no_match:
     - head: {go.mod: "module example.com/shop\n\ngo 1.23\n"}
       files:

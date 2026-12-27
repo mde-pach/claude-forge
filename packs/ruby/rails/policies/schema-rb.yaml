@@ -1,12 +1,6 @@
 description: "Rails writes db/schema.rb from the database; it is never edited. Write a migration (bin/rails generate migration AddXToY) and run bin/rails db:migrate, which updates the file; on a merge conflict there, run it again."
-let:
-  # db/<name>_schema.rb: another database than the primary one (guides.rubyonrails.org/active_record_multiple_databases.html)
-  schema: '(^|/)db/(\w+_)?schema\.rb$'
 deny:
-  - edit: ['**/db/schema.rb', '**/db/*_schema.rb']
-  # what `edit` does not see: a command that changes in place the file it reads
-  - {command: '{sed,perl} {-i,--in-place}', word: '{schema}'}
-  - '{tee,truncate} ** re:{schema}'
+  edit: '@rails-schema-rb'
 tests:
   match:
     - "Edit(db/schema.rb)"

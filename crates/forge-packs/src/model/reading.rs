@@ -1,6 +1,6 @@
 //! What a document or a text gives, read by the words a pack says it with: the values a key path reaches, the fields of
 //! each, and the forms of a text's lines. A tool's findings (`findings`, 06.75, 06.76) and a manifest's or a lock's
-//! packages (`read`, 03.76) are read here, and nowhere else.
+//! packages (`read`, 03.77) are read here, and nowhere else.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -151,7 +151,7 @@ fn owned(fields: Vec<(&str, &str)>) -> Fields {
     fields.into_iter().map(|(k, v)| (k.to_owned(), v.to_owned())).collect()
 }
 
-/// What reads packages in a manifest or a lock (03.76): the values that are packages, or the lines naming them, and
+/// What reads packages in a manifest or a lock (03.77): the values that are packages, or the lines naming them, and
 /// where each says its name and its version; or the pack's code `C`, where these words cannot say it clearly.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

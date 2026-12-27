@@ -1,4 +1,4 @@
-//! What the bundled ecosystems read of what a manifest declares (03.25, 03.76, 03.77): each way they write a range,
+//! What the bundled ecosystems read of what a manifest declares (03.25, 03.77, 03.78): each way they write a range,
 //! with a version it allows and one it does not.
 
 use std::ffi::OsString;
@@ -65,7 +65,7 @@ fn unreadable(file: &str, text: &str) {
 #[case("1.2.3", "1.2.3", "1.2.4")]
 #[case::alias("npm:other@^6.0.2", "6.1.0", "7.0.0")]
 #[case::scoped_alias("npm:@scope/other@~2.1.0", "2.1.4", "2.2.0")]
-fn s03_77_npm(#[case] range: &str, #[case] inside: &str, #[case] outside: &str) {
+fn s03_78_npm(#[case] range: &str, #[case] inside: &str, #[case] outside: &str) {
     allows("package.json", &format!(r#"{{"dependencies": {{"left": "{range}"}}}}"#), inside, outside);
 }
 
@@ -74,7 +74,7 @@ fn s03_77_npm(#[case] range: &str, #[case] inside: &str, #[case] outside: &str) 
 #[case("npm:other")]
 #[case("file:../left")]
 #[case("git+https://example.com/left.git")]
-fn s03_77_npm_unreadable(#[case] range: &str) {
+fn s03_78_npm_unreadable(#[case] range: &str) {
     unreadable("package.json", &format!(r#"{{"dependencies": {{"left": "{range}"}}}}"#));
 }
 
@@ -83,7 +83,7 @@ fn s03_77_npm_unreadable(#[case] range: &str) {
 #[case("left[extra] ~= 1.4", "1.9.0", "2.0.0")]
 #[case("left==1.2.*; python_version > '3.8'", "1.2.7", "1.3.0")]
 #[case("left>=2.0rc1", "2.0.0", "1.9.0")]
-fn s03_77_python(#[case] requirement: &str, #[case] inside: &str, #[case] outside: &str) {
+fn s03_78_python(#[case] requirement: &str, #[case] inside: &str, #[case] outside: &str) {
     allows("pyproject.toml", &format!("[project]\ndependencies = [\"{requirement}\"]\n"), inside, outside);
     allows("requirements.txt", &format!("{requirement}  # why\n"), inside, outside);
 }
@@ -93,7 +93,7 @@ fn s03_77_python(#[case] requirement: &str, #[case] inside: &str, #[case] outsid
 #[case("\"1.2.3\"", "1.2.3", "1.2.4")]
 #[case("{version = \"~1.4\", extras = [\"x\"]}", "1.4.9", "1.5.0")]
 #[case("[{version = \"^1.0\", python = \"<3.9\"}, {version = \"^2.0\"}]", "1.5.0", "2.5.0")]
-fn s03_77_poetry(#[case] constraint: &str, #[case] inside: &str, #[case] outside: &str) {
+fn s03_78_poetry(#[case] constraint: &str, #[case] inside: &str, #[case] outside: &str) {
     allows("pyproject.toml", &format!("[tool.poetry.dependencies]\nleft = {constraint}\n"), inside, outside);
 }
 
@@ -101,7 +101,7 @@ fn s03_77_poetry(#[case] constraint: &str, #[case] inside: &str, #[case] outside
 #[case("pyproject.toml", "[project]\ndependencies = [\"left @ https://example.com/left.whl\"]\n")]
 #[case("pyproject.toml", "[tool.poetry.dependencies]\nleft = {git = \"https://example.com/left.git\"}\n")]
 #[case("requirements.txt", "left @ https://example.com/left.whl\n")]
-fn s03_77_python_unreadable(#[case] file: &str, #[case] text: &str) {
+fn s03_78_python_unreadable(#[case] file: &str, #[case] text: &str) {
     unreadable(file, text);
 }
 
@@ -118,7 +118,7 @@ fn s03_77_python_unreadable(#[case] file: &str, #[case] text: &str) {
 )]
 #[case("setup.py", "setup(\n    name='x',\n    python_requires='>=3.9',\n)\n", "3.12.0", "3.8.0")]
 #[case("setup.py", "setup(classifiers=['Programming Language :: Python :: 3.9'])\n", "3.9.2", "3.10.0")]
-fn s03_77_the_python_a_project_runs_on(
+fn s03_78_the_python_a_project_runs_on(
     #[case] file: &str,
     #[case] text: &str,
     #[case] inside: &str,
@@ -140,7 +140,7 @@ fn s03_77_the_python_a_project_runs_on(
     "1.2.3"
 )]
 #[case::not_the_excluded("exclude (\n\texample.com/other v1.1.0\n)\n\nrequire example.com/left v1.2.3\n", "1.2.3")]
-fn s03_76_go(#[case] requires: &str, #[case] version: &str) {
+fn s03_77_go(#[case] requires: &str, #[case] version: &str) {
     let (read, _) = declared("go.mod", &format!("module example.com/app\n\ngo 1.24\n\n{requires}"));
     assert_eq!(read.to_string(), version);
 }
@@ -156,7 +156,7 @@ fn s03_76_go(#[case] requires: &str, #[case] version: &str) {
 #[case("left = \"1.0.0-rc.1\"", "1.0.0", "2.0.0")]
 #[case("left = {version = \"1.2\", features = [\"x\"]}", "1.9.0", "2.0.0")]
 #[case::renamed("other = {package = \"left\", version = \"1.2\"}", "1.9.0", "2.0.0")]
-fn s03_77_cargo(#[case] dependency: &str, #[case] inside: &str, #[case] outside: &str) {
+fn s03_78_cargo(#[case] dependency: &str, #[case] inside: &str, #[case] outside: &str) {
     allows("Cargo.toml", &format!("[dependencies]\n{dependency}\n"), inside, outside);
     allows("Cargo.toml", &format!("[target.'cfg(unix)'.dev-dependencies]\n{dependency}\n"), inside, outside);
 }
@@ -165,7 +165,7 @@ fn s03_77_cargo(#[case] dependency: &str, #[case] inside: &str, #[case] outside:
 #[case("left = {git = \"https://example.com/left\"}")]
 #[case("left = {path = \"../left\"}")]
 #[case("left.workspace = true")]
-fn s03_77_cargo_unreadable(#[case] dependency: &str) {
+fn s03_78_cargo_unreadable(#[case] dependency: &str) {
     unreadable("Cargo.toml", &format!("[dependencies]\n{dependency}\n"));
 }
 
@@ -179,7 +179,7 @@ fn s03_77_cargo_unreadable(#[case] dependency: &str) {
 #[case::above("\"> 1.2\"", "1.2.1", "1.2.0")]
 #[case::up_to("\"<= 1.2\"", "1.2.0", "1.2.1")]
 #[case::prerelease("\">= 7.1.0.rc1\"", "7.1.0", "7.0.9")]
-fn s03_77_gems(#[case] versions: &str, #[case] inside: &str, #[case] outside: &str) {
+fn s03_78_gems(#[case] versions: &str, #[case] inside: &str, #[case] outside: &str) {
     allows(
         "Gemfile",
         &format!("source \"https://rubygems.org\"\n\ngem \"left\", {versions}, require: false\n"),
@@ -195,7 +195,7 @@ fn s03_77_gems(#[case] versions: &str, #[case] inside: &str, #[case] outside: &s
 #[case::git("gem \"left\", git: \"https://example.com/left.git\"")]
 #[case::but_one("gem \"left\", \">= 1.0\", \"!= 1.5\"")]
 #[case::four_numbers("gem \"left\", \"1.2.3.4\"")]
-fn s03_77_gems_unreadable(#[case] line: &str) {
+fn s03_78_gems_unreadable(#[case] line: &str) {
     unreadable("Gemfile", &format!("{line}\n"));
 }
 
@@ -212,7 +212,7 @@ fn s03_77_gems_unreadable(#[case] line: &str) {
 #[case::above("> 1.2", "1.2.1", "1.2.0")]
 #[case::up_to("<=1.2", "1.2.0", "1.2.1")]
 #[case::stability("^1.0@dev", "1.9.0", "2.0.0")]
-fn s03_77_composer(#[case] constraint: &str, #[case] inside: &str, #[case] outside: &str) {
+fn s03_78_composer(#[case] constraint: &str, #[case] inside: &str, #[case] outside: &str) {
     let manifest = format!(r#"{{"require": {{"php": ">=8.2", "ext-json": "*", "acme/left": "{constraint}"}}}}"#);
     allows("composer.json", &manifest, inside, outside);
 }
@@ -223,6 +223,6 @@ fn s03_77_composer(#[case] constraint: &str, #[case] inside: &str, #[case] outsi
 #[case("self.version")]
 #[case("dev-fix as 1.0.x-dev")]
 #[case(">=1.0 !=1.5")]
-fn s03_77_composer_unreadable(#[case] constraint: &str) {
+fn s03_78_composer_unreadable(#[case] constraint: &str) {
     unreadable("composer.json", &format!(r#"{{"require-dev": {{"acme/left": "{constraint}"}}}}"#));
 }

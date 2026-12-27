@@ -8,6 +8,17 @@ use crate::touch::{File, Named, Touch, end_of};
 use forge_core::relpath::{name_of, named, normalize_lexically, resolve};
 use forge_core::shell::expand_braces;
 
+/// The operands that name files, by index: those after the words that say nothing more and the program, whichever an
+/// option takes the place of (`sed -e x file`, `perl -e x file`).
+fn operand_files(call: &call::Call<'_>, words: &[Word], given: &[Arg<'_>]) -> Vec<usize> {
+    let count = |kind| given.iter().filter(|arg| matches!(arg, Arg::Opt(o) if o.is(call.options(), kind))).count();
+    let first = usize::from(count(OptionKind::FirstOperand) > 0);
+    let program = if call.operands().program() { count(OptionKind::InlineProgram).max(1) } else { 0 };
+    let operands = given.iter().filter_map(|arg| if let Arg::Positional(i) = arg { Some(*i) } else { None });
+    let before = (call.operands().values() + program).saturating_sub(first);
+    operands.filter(|&i| !words[i].text.is_empty()).skip(before).collect()
+}
+
 impl Walker<'_> {
     /// The files the words of a command run in `dirs` name: what its last position runs says what it does to them.
     pub(super) fn touches(&mut self, words: &[Word], positions: &[usize], dirs: &Dirs) {
@@ -32,29 +43,30 @@ impl Walker<'_> {
         let touch = call.touch(&given);
         let (output, given): (Vec<Arg<'_>>, Vec<Arg<'_>>) =
             given.into_iter().partition(|arg| matches!(arg, Arg::Opt(o) if o.is(call.options(), OptionKind::Output)));
-        let last = given.iter().rev().find_map(|arg| if let Arg::Positional(i) = arg { Some(*i) } else { None });
         let mut written: Vec<(&Word, &str)> = output
             .iter()
             .filter_map(|arg| if let Arg::Opt(o) = arg { Some((words.get(o.next - 1)?, o.value?)) } else { None })
             .collect();
-        let operands = given.iter().filter(|arg| matches!(arg, Arg::Positional(_))).count();
-        let mut read = given;
-        match call.operands().output() {
-            Some("") if written.is_empty() && operands > 1 => {
-                read.retain(|arg| !matches!((arg, last), (Arg::Positional(i), Some(last)) if *i == last));
-                written.extend(last.map(|i| (&words[i], words[i].text.as_str())));
-            }
-            Some("") | None => {}
-            Some(before) => {
-                let after = |i: usize| Some((&words[i], words[i].text.strip_prefix(before)?));
-                written
-                    .extend(read.iter().filter_map(|arg| if let Arg::Positional(i) = arg { after(*i) } else { None }));
-            }
+        let files = operand_files(&call, words, &given);
+        let changes = given.iter().any(|arg| matches!(arg, Arg::Opt(o) if o.is(call.options(), OptionKind::Writes)));
+        let (paths, output) = (call.operands().paths(), call.operands().output());
+        let whole: &[usize] = match output {
+            None if paths && changes => &files,
+            Some("") if !paths => &files,
+            // the last of several
+            Some("") if written.is_empty() && files.len() > 1 => &files[files.len() - 1..],
+            _ => &[],
+        };
+        written.extend(whole.iter().map(|&i| (&words[i], words[i].text.as_str())));
+        if let Some(before) = output.filter(|before| !before.is_empty()) {
+            written.extend(files.iter().filter_map(|&i| Some((&words[i], words[i].text.strip_prefix(before)?))));
         }
+        let mut read = given;
+        read.retain(|arg| !matches!(arg, Arg::Positional(i) if whole.contains(i)));
         for (word, path) in written {
             self.word_names(word, path, (Touch::Changes, Named::File), &dirs);
             // into a directory, each file takes its own name
-            if call.operands().output() == Some("") {
+            if paths && output == Some("") {
                 for arg in &read {
                     if let Arg::Positional(i) = arg {
                         let put = format!("{}/{}", path.trim_end_matches('/'), name_of(&words[*i].text));

@@ -3,7 +3,8 @@
 # is a diagnostic: rustc's, inside `message`.
 #
 # - A diagnostic is at its first primary span. One without a span (`aborting due to 1 previous error`) is a summary.
-# - A path is relative to the workspace's root, wherever cargo runs.
+# - A run checks the workspace it is in, never a crate the workspace excludes nor another one below. A path is relative
+#   to the workspace's root.
 # - With --all-targets a finding of a library comes twice, for the library and for its tests.
 # - Exit 0 with warnings alone, 101 when a lint is denied or the code does not compile; 1 is a command line cargo refuses.
 
@@ -18,6 +19,7 @@ releases:
     1.80.0: "doc.rust-lang.org/cargo/reference/external-tools.html and doc.rust-lang.org/rustc/json.html; cargo clippy of 1.80.0 and 1.100.1"
 operations:
   clippy:
+    in_each_project: Cargo.toml
     args: [clippy, --workspace, --all-targets, --message-format=json, "{args}"]
     not_ready:
       - {pattern: "'cargo-clippy' is not installed for the toolchain", says: "Clippy is not installed: `rustup component add clippy`"}
@@ -36,5 +38,8 @@ operations:
         by: code
         cases: {"": "{message}", "*": "{message} ({code})"}
       exits: {ok: [0], found: [101]}
+# each tree its own: from a directory shared by several (a person's setting), cargo answers for the base's copy with what
+# it found in the project
+env: {CARGO_TARGET_DIR: target}
 usage: {exit: [1], pattern: "^error: unexpected argument "}
 errors: {stream: stderr, lines: '^(error|Caused by)'}

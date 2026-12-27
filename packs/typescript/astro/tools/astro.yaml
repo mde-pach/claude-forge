@@ -24,6 +24,8 @@ releases:
   tested: 7.4.2
   sources:
     1.0.0: "withastro/astro packages/astro/CHANGELOG-v1.md 1.0.0; CHANGELOG-v3.md 3.0.0 (#8188: astro check needs @astrojs/check and typescript)"
+# each is a project of its own: a run checks the one of its directory
+config: {files: [astro.config.mjs, astro.config.js, astro.config.ts, astro.config.mts, astro.config.cjs]}
 operations:
   check:
     args: [check, "{args}"]

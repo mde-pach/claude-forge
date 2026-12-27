@@ -10,24 +10,10 @@ enforce:
   - settings: ["**/src/main/resources/**/application*.properties", "**/src/main/resources/**/application*.yml", "**/src/main/resources/**/application*.yaml"]
     check:
       - key:
-          # in kebab, camel or underscore case; a .properties file's key is one name, and a YAML file may join any of its
-          # levels with dots
+          # in kebab, camel or underscore case
           - 'spring.jpa.hibernate."re:^ddl(-a|_a|A)uto$"'
-          - 'spring.jpa."re:^hibernate\.ddl(-a|_a|A)uto$"'
-          - 'spring."jpa.hibernate"."re:^ddl(-a|_a|A)uto$"'
-          - 'spring."re:^jpa\.hibernate\.ddl(-a|_a|A)uto$"'
-          - '"spring.jpa".hibernate."re:^ddl(-a|_a|A)uto$"'
-          - '"spring.jpa"."re:^hibernate\.ddl(-a|_a|A)uto$"'
-          - '"spring.jpa.hibernate"."re:^ddl(-a|_a|A)uto$"'
-          - '"re:^spring\.jpa\.hibernate\.ddl(-a|_a|A)uto$"'
           # Hibernate's own name, which wins over ddl-auto
           - spring.jpa.properties.hibernate.hbm2ddl.auto
-          - spring.jpa.properties.hibernate."hbm2ddl.auto"
-          - spring.jpa.properties."hibernate.hbm2ddl.auto"
-          - spring.jpa."properties.hibernate.hbm2ddl.auto"
-          - '"spring.jpa.properties"."hibernate.hbm2ddl.auto"'
-          - '"spring.jpa.properties.hibernate"."hbm2ddl.auto"'
-          - '"spring.jpa.properties.hibernate.hbm2ddl.auto"'
         # `${DDL_AUTO:validate}` is its default, `${DDL_AUTO}` the machine's to say
         must: {matches: '^(none|validate|\$\{[^:}]+(:(none|validate)?)?\})$'}
         missing: allowed

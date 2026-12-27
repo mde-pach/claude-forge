@@ -1,10 +1,13 @@
 //! One enforcement's job in a unit: what its kind runs, on which files, and whether it is already decided.
 
-use forge_model::{EnforcementHere, Judge, Places as _, ProjectFacts, RuleInUnit, ScopePath};
+use std::collections::BTreeSet;
+
+use forge_core::relpath::{deepest, within};
+use forge_model::{EnforcementHere, Judge, Places as _, ProjectFacts, RuleInUnit, ScopePath, UnitId};
 use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
 use forge_packs::model::items::{
-    AstGrep, BaseRef, Enforcement, FilesVia, PatternMode, Phase, Rule, RunCheck, ScopeFiles,
+    Action, AstGrep, BaseRef, Enforcement, FilesVia, PatternMode, Phase, Rule, RunCheck, ScopeFiles,
 };
 use forge_packs::model::settings::Settings;
 use forge_packs::model::support::RoleMarker;
@@ -12,7 +15,7 @@ use forge_packs::model::values::FilePatterns;
 
 use super::{Check, Planned};
 use crate::change::Coverage;
-use crate::exec::{self, ActionMode, Codes, Done, Job, UnitData, Voice, Work};
+use crate::exec::{self, ActionMode, Codes, Done, Job, Places, ProjectPlace, UnitData, Voice, Work};
 use crate::outcome::{Part, RuleRun, Skip};
 use crate::policy::{Fixes, PhaseMode, Relative, RunPolicy, Step, traits};
 
@@ -91,7 +94,9 @@ impl<'c> Check<'_, '_, 'c> {
             .min_by_key(|st| Step::ORDER.iter().position(|o| o == st))
             .unwrap_or(Step::Phase(Phase::Lint));
         let files = self.without_links(&unit.files);
-        let job = KindJob { work: Work::Fix(fix), done: given(&files), files, on_branch: false };
+        let (places, elsewhere) = self.places(unit.ru.unit, &fix.apply, Some((&files, &[])));
+        let done = given(&files).or(elsewhere);
+        let job = KindJob { places, ..KindJob::of(Work::Fix(fix), files, done) };
         Some(unit.planned(Part::Fix, step, job))
     }
 
@@ -133,7 +138,8 @@ impl<'c> Check<'_, '_, 'c> {
         if g.mode != PatternMode::Forbid {
             files.extend(unit.deleted.iter().cloned());
         }
-        KindJob { work: Work::Grep(g), done: given(&files), files, on_branch: false }
+        let done = given(&files);
+        KindJob::of(Work::Grep(g), files, done)
     }
 
     /// An `ast-grep`: its type questions go to the language's service; it is not in effect where a package they need is
@@ -153,7 +159,7 @@ impl<'c> Check<'_, '_, 'c> {
             (!packages.is_empty()).then(|| Done::skipped(Skip::Lacks(packages)))
         };
         let done = given(&files).or_else(lacking);
-        KindJob { work: Work::AstGrep(a, types), files, done, on_branch: false }
+        KindJob::of(Work::AstGrep(a, types), files, done)
     }
 
     /// A `run`: skipped where its own `when` (04.76, 11.27) does not hold; its action, voice
@@ -175,7 +181,16 @@ impl<'c> Check<'_, '_, 'c> {
         };
         let in_scope = (dir, files.as_slice(), deleted.as_slice());
         let (mode, voice, mut files, touched) = self.run_mode(at.policy, at.coverage, r, in_scope);
-        let mut done = due(at.coverage, touched);
+        // what the change holds of what makes it due; after one edit, what else it holds is not known
+        let there: Vec<&String> = match at.coverage.change() {
+            Some(c) if at.policy.phase_mode != PhaseMode::AfterEdit => {
+                touched.iter().filter(|f| c.existing.contains(*f)).collect()
+            }
+            _ => Vec::new(),
+        };
+        let touched_there = at.coverage.change().map(|_| (touched.as_slice(), there.as_slice()));
+        let (places, elsewhere) = self.places(unit.ru.unit, mode.action(r), touched_there);
+        let mut done = due(at.coverage, !touched.is_empty()).or(elsewhere);
         if mode == ActionMode::Files {
             if let FilesVia::Data(_, rules) = &r.files_via {
                 files = exec::files::files_via(self.git.root(), rules, &unit.data, &files);
@@ -185,7 +200,50 @@ impl<'c> Check<'_, '_, 'c> {
                 files.clear();
             }
         }
-        KindJob { work: Work::Run { check: r, mode, voice }, files, done, on_branch: false }
+        let wanted = !there.is_empty();
+        KindJob { places, wanted, ..KindJob::of(Work::Run { check: r, mode, voice }, files, done) }
+    }
+
+    /// Where `action` runs for a unit (08.72): an operation run in each project, in those the unit holds, or the one it
+    /// is in; on a change, only in those of the files that make it due (`touched`: all of them, and those it says when none
+    /// has a project). With none it is not due there.
+    fn places(
+        &self,
+        unit: UnitId,
+        action: &Action,
+        touched: Option<(&[String], &[&String])>,
+    ) -> (Places, Option<Done>) {
+        let manifest = match action {
+            Action::Tool { tool, op, .. } => self.catalog().tool(tool).and_then(|t| t.operations.get(op)),
+            _ => None,
+        };
+        let Some(manifest) = manifest.and_then(|op| op.in_each_project.as_deref()) else {
+            return (Places::unit(), None);
+        };
+        let units = self.facts().units();
+        let all = self.facts().projects(manifest);
+        let of = |path: &str| deepest(&all, path);
+        let dir = units.get(unit).dir();
+        let own = of(dir);
+        let here = |p: &&String| units.of_path(p) == unit || Some(*p) == own;
+        let dirs: BTreeSet<&String> = match touched {
+            Some((files, _)) => files.iter().filter_map(|f| of(f)).filter(here).collect(),
+            None => all.iter().filter(here).collect(),
+        };
+        let place = |p: &&String| {
+            let holds = units.of_path(p);
+            let mut data = UnitData::at(units.get(holds).dir());
+            data.held.dependencies = crate::host::dependencies(self.plan, holds);
+            let sub = within(&data.dir, p).unwrap_or_default().to_owned();
+            ProjectPlace { unit: data, sub }
+        };
+        let places: Vec<ProjectPlace> = dirs.iter().map(place).collect();
+        let homeless = touched.and_then(|(_, there)| there.iter().find(|f| of(f).is_none()));
+        let done = places.is_empty().then(|| match homeless {
+            Some(file) => Done::skipped(Skip::NothingToRead(format!("no {manifest} is above {file}"))),
+            None => Done::of(RuleRun::NotDue),
+        });
+        (Places::Projects(places), done)
     }
 
     /// A `settings` check: the files in scope; due when one changed or was deleted, or when the change touches the config
@@ -193,7 +251,7 @@ impl<'c> Check<'_, '_, 'c> {
     fn settings_job(&self, unit: &UnitJobs<'_, 'c>, s: &'c Settings, coverage: &Coverage) -> KindJob<'c> {
         let config = || exec::settings::config_changed(s, self.tools, self.git.root(), coverage, &unit.data.dir);
         let touched = !unit.files.is_empty() || !unit.deleted.is_empty() || config();
-        KindJob { work: Work::Settings(s), files: unit.files.clone(), done: due(coverage, touched), on_branch: false }
+        KindJob::of(Work::Settings(s), unit.files.clone(), due(coverage, touched))
     }
 
     /// A `files` check: the files in scope and the deleted ones; with `base: branch` in a run comparing with
@@ -210,7 +268,7 @@ impl<'c> Check<'_, '_, 'c> {
             files.extend(self.deleted_in_scope(unit.ru, bc));
             on_branch = true;
         }
-        KindJob { work: Work::Files(f), files, done, on_branch }
+        KindJob { on_branch, ..KindJob::of(Work::Files(f), files, done) }
     }
 
     /// Symbolic links are left out of what a program is given: it would read what they point to, judged at its own path
@@ -227,7 +285,7 @@ impl<'c> Check<'_, '_, 'c> {
         files.iter().filter(|f| !self.facts().is_marked(RoleMarker::Prose, f)).cloned().collect()
     }
 
-    /// Which action a due `run` enforcement runs, how its output is taken, its files, and whether the change touches what
+    /// Which action a due `run` enforcement runs, how its output is taken, its files, and what the change touches of what
     /// makes it due (08.22, 08.23, 08.24); `files` and `deleted`: the changed files in its scope, there and deleted.
     fn run_mode(
         &self,
@@ -235,10 +293,10 @@ impl<'c> Check<'_, '_, 'c> {
         coverage: &Coverage,
         r: &RunCheck,
         (unit_dir, files, deleted): (&str, &[String], &[String]),
-    ) -> (ActionMode, Voice, Vec<String>, bool) {
+    ) -> (ActionMode, Voice, Vec<String>, Vec<String>) {
         let facts = self.facts();
         let Some(change) = coverage.change() else {
-            return (ActionMode::Whole, Voice::Reported, files.to_vec(), true);
+            return (ActionMode::Whole, Voice::Reported, files.to_vec(), Vec::new());
         };
         let in_unit = |p: &&String| facts.units().of_path(p) == facts.units().of_path(unit_dir);
         let configs: Vec<String> = change
@@ -248,9 +306,9 @@ impl<'c> Check<'_, '_, 'c> {
             .filter(|p| !r.config_files.is_empty() && matches_patterns(facts, &r.config_files, unit_dir, p))
             .cloned()
             .collect();
-        let triggered = !r.when_changed.is_empty()
-            && change.changed.iter().any(|p| matches_patterns(facts, &r.when_changed, unit_dir, p));
-        let touched = !files.is_empty() || !deleted.is_empty() || triggered || !configs.is_empty();
+        let watched = |p: &&String| !r.when_changed.is_empty() && matches_patterns(facts, &r.when_changed, unit_dir, p);
+        let triggers = change.changed.iter().filter(watched);
+        let touched = files.iter().chain(deleted).chain(triggers).chain(&configs).cloned().collect();
         let in_edit = policy.phase_mode == PhaseMode::AfterEdit;
         let voice = if in_edit && traits(r.phase).alone { Voice::Silent } else { Voice::Reported };
         match &r.on_files {
@@ -318,6 +376,8 @@ impl<'c> UnitJobs<'_, 'c> {
                 codes: self.codes.clone(),
                 reported: None,
                 shared: None,
+                places: job.places,
+                wanted: job.wanted,
             },
             done,
             unit: self.ru.unit,
@@ -343,11 +403,17 @@ struct KindJob<'c> {
     files: Vec<String>,
     done: Option<Done>,
     on_branch: bool,
+    places: Places,
+    wanted: bool,
 }
 
 impl<'c> KindJob<'c> {
     /// Decided without running.
     fn decided(done: Done) -> KindJob<'c> {
-        KindJob { work: Work::Decided, files: Vec::new(), done: Some(done), on_branch: false }
+        KindJob::of(Work::Decided, Vec::new(), Some(done))
+    }
+
+    fn of(work: Work<'c>, files: Vec<String>, done: Option<Done>) -> KindJob<'c> {
+        KindJob { work, files, done, on_branch: false, places: Places::unit(), wanted: false }
     }
 }

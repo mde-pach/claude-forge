@@ -653,7 +653,7 @@
           "description": "The `form` code reading each value, or the file's text, instead."
         }
       },
-      "description": "What reads packages in a manifest or a lock (03.76): the values that are packages, or the lines naming them, and\nwhere each says its name and its version; or the pack's code `C`, where these words cannot say it clearly."
+      "description": "What reads packages in a manifest or a lock (03.77): the values that are packages, or the lines naming them, and\nwhere each says its name and its version; or the pack's code `C`, where these words cannot say it clearly."
     },
     "OneOrMany2": {
       "anyOf": [

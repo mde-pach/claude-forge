@@ -50,6 +50,9 @@ pub enum Skip {
     NeedsTypeService(String),
     /// The packages its `where` needs that its unit's environment does not hold (04.27, 04.86).
     Lacks(Vec<String>),
+    /// The change holds files it is due for, and none its operation reads: the operation, as the person knows it, and
+    /// what it reads (06.71).
+    NothingToRead(String),
     /// Its action skipped itself (a shell command's exit 77, a function's or extension's skip), saying why.
     ByAction(String),
     /// At a change's base, the server shown the base's texts did not answer: the base tree's copy is run instead
@@ -74,6 +77,7 @@ impl Skip {
             Skip::CouldNotStart(why) => {
                 not_checked(NoteKind::ForgeFailure, &format!("the check could not start ({why})")).about(rule)
             }
+            Skip::NothingToRead(why) => not_checked(NoteKind::NotEnforced, why).about(rule),
             Skip::NeedsTypeService(why) => untyped(why, [rule]),
             Skip::Lacks(packages) => note(NoteKind::NotEnforced, format!("not enforced: {}", lacks(packages))),
             Skip::Unserved(why) => forge_tools::ops::unserved_note(why).about(rule),

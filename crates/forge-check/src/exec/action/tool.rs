@@ -17,7 +17,7 @@ use forge_tools::{BoundOp, OpCall};
 
 use super::once::One;
 use super::{Budget, Ended, Performed, Readout};
-use crate::exec::{Codes, Exec, Job, ScratchCheck};
+use crate::exec::{Codes, Exec, Job, Places, ScratchCheck};
 use crate::outcome::Skip;
 
 /// The files of one run of an operation, and the directory it runs from, unit-relative (`""`: the unit's).
@@ -122,7 +122,8 @@ fn groups(job: &Job<'_>, call: &OpCall, op: &Operation, given: &[String]) -> Opt
     let pool = if !given.is_empty() {
         given
     } else if !op.reads_files() || call.args.len() > op.params() {
-        return Some(vec![(Vec::new(), String::new())]);
+        let at = if let Places::At(dir) = &job.places { dir.clone() } else { String::new() };
+        return Some(vec![(Vec::new(), at)]);
     } else {
         &job.files
     };

@@ -85,8 +85,8 @@ deny:
 ```
 
 `read`, `edit` and `write` hold for what a call does to a file, with any tool: `edit` covers Edit, Write, a server's
-editing tool and `echo x > file`; `write` only a call that writes the whole file. Paths are Claude Code's: `**/…` at any
-depth, `~/…` under home, `//…` absolute, anything else from the project root.
+editing tool, `echo x > file` and what a command's model says it writes (`sed -i`, `tee`); `write` only a call that writes the whole file. Paths are Claude Code's: `**/…` at any
+depth, `~/…` under home, `//…` absolute, anything else from the project root; `@role` holds for the project's files of that role.
 
 `tool` holds for calling a tool, named as Claude Code's permission rules name it (`Grep`, `WebFetch(domain:x.com)`).
 

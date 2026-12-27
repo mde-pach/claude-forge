@@ -14,7 +14,7 @@ use super::base::{BaseTreeCell, mapped_are_the_changes, only_the_runs};
 use super::{Check, Planned, Seat};
 use crate::change::{Change, Coverage};
 use crate::error::CheckError;
-use crate::exec::{self, ActionMode, Done, Exec, Job, SharedRun, Work};
+use crate::exec::{self, ActionMode, Done, Exec, Job, Places, SharedRun, Work};
 use crate::outcome::{Part, RuleRun};
 use crate::policy::{AfterFailure, RunPolicy, RunStatus, Step, StepTime};
 use crate::settle::{Dispositions, RunCandidates, Settlement};
@@ -107,8 +107,10 @@ impl<'c> Check<'_, '_, 'c> {
                 || (exec.policy.rewrites == crate::policy::Rewrites::Restored
                     && matches!(j.work, Work::Run { mode: ActionMode::Files, .. }))
         };
+        share_projects(planned, indices);
         self.share_runs(exec, planned, indices);
-        let first: Vec<usize> = indices.iter().copied().filter(|i| alone(&planned[*i].job)).collect();
+        let due = |i: &usize| planned[*i].done.is_none();
+        let first: Vec<usize> = indices.iter().copied().filter(due).filter(|i| alone(&planned[*i].job)).collect();
         for i in first {
             planned[i].done = Some(exec::run(exec, &planned[i].job));
         }
@@ -132,6 +134,7 @@ impl<'c> Check<'_, '_, 'c> {
             let job = &planned[i].job;
             if let Work::Run { check, mode: ActionMode::Whole, .. } = job.work
                 && matches!(check.whole, Action::Tool { .. } | Action::Extension { .. })
+                && matches!(job.places, Places::At(_))
             {
                 by_rule.entry((job.rule.id.clone(), job.part)).or_default().push(i);
             }
@@ -218,6 +221,31 @@ impl<'c> Check<'_, '_, 'c> {
         });
         let runs = runs.collect();
         self.settle(policy, runs).status() == RunStatus::Fail
+    }
+}
+
+/// 08.72: each project a rule's operation runs in is one job's: that of the unit holding it when it is due, else the
+/// first that has it. A job left with none is another's.
+fn share_projects(planned: &mut [Planned<'_>], indices: &[usize]) {
+    let mut owners: BTreeMap<(RuleId, Part, String), usize> = BTreeMap::new();
+    for &i in indices {
+        let job = &planned[i].job;
+        let Places::Projects(projects) = &job.places else { continue };
+        for p in projects {
+            let owner = owners.entry((job.rule.id.clone(), job.part, p.dir())).or_insert(i);
+            if p.unit.dir == job.unit.dir {
+                *owner = i;
+            }
+        }
+    }
+    for &i in indices {
+        let Planned { job, done, .. } = &mut planned[i];
+        let (rule, part) = (&job.rule.id, job.part);
+        let Places::Projects(projects) = &mut job.places else { continue };
+        projects.retain(|p| owners.get(&(rule.clone(), part, p.dir())) == Some(&i));
+        if projects.is_empty() {
+            *done = Some(Done::of(RuleRun::NotDue));
+        }
     }
 }
 

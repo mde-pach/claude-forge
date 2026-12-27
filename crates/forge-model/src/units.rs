@@ -205,22 +205,46 @@ fn unit_dirs(eco: &EcosystemIndex, files: &RepoFiles) -> Result<Vec<(String, Opt
 /// shallow first so a directory's project root is known before it is judged. A manifest's directory may be a
 /// project of its own, and a directory a declaration names is a member whether or not it holds a manifest (03.19).
 fn candidates<'f>(eco: &EcosystemIndex, files: &'f RepoFiles) -> (BTreeSet<&'f str>, Vec<&'f str>) {
-    let skipped = |dir: &str| {
-        !is_safe(dir)
-            || ancestors(dir).filter(|d| !d.is_empty()).any(|d| {
-                let seg = name_of(d);
-                eco.workspace_skip.iter().any(|s| s == seg) || seg.starts_with('.') || files.vendored().holds(d)
-            })
-    };
     let packages: Vec<PathPattern> = eco.workspace_packages.iter().filter_map(|p| PathPattern::named(p)).collect();
     let manifests: BTreeSet<&str> =
         files.matching(&packages).into_iter().map(dir_of).filter(|d| !d.is_empty()).collect();
     // the directories a declaration names are asked with it ([`declared`])
     let candidates = dirs_of(files.paths().iter().map(String::as_str));
-    let mut ordered: Vec<&str> = candidates.into_iter().filter(|d| !skipped(d)).collect();
+    let mut ordered: Vec<&str> = candidates.into_iter().filter(|d| !skipped(eco, files, d)).collect();
     ordered.sort_by_key(|d| (d.matches('/').count(), *d));
     (manifests, ordered)
 }
+
+/// 03.21: whether nothing looks for packages in `dir`, nor in what it holds.
+fn skipped(eco: &EcosystemIndex, files: &RepoFiles, dir: &str) -> bool {
+    !is_safe(dir)
+        || ancestors(dir).filter(|d| !d.is_empty()).any(|d| {
+            let seg = name_of(d);
+            eco.workspace_skip.iter().any(|s| s == seg) || seg.starts_with('.') || files.vendored().holds(d)
+        })
+}
+
+/// 03.76: the directories of the projects of a kind of package, sorted: each one holding `manifest` that is no
+/// member of the workspace of such a project above it. Units are not asked: a directory a workspace excludes, or does
+/// not name, is a project here and no unit.
+pub(crate) fn projects(eco: &EcosystemIndex, files: &RepoFiles, manifest: &str) -> Result<Vec<String>, FactsError> {
+    let members: Vec<Members> =
+        eco.workspace_members.iter().filter(|m| m.of.iter().any(|of| of == manifest)).cloned().collect();
+    let named: Vec<PathPattern> = PathPattern::named(manifest).into_iter().collect();
+    let mut dirs: Vec<&str> = files.matching(&named).into_iter().map(dir_of).collect();
+    dirs.retain(|d| d.is_empty() || !skipped(eco, files, d));
+    dirs.sort_by_key(|d| (d.split('/').count(), !d.is_empty(), *d));
+    let mut found: BTreeMap<String, Option<Globs>> = BTreeMap::new();
+    for dir in dirs {
+        let above = ancestors(dir_of(dir)).find(|a| !dir.is_empty() && found.contains_key(*a));
+        let named = |root: &str| found[root].as_ref().is_some_and(|d| d.is_match(within(root, dir).unwrap_or(dir)));
+        if !above.is_some_and(named) {
+            found.insert(dir.to_owned(), declared(&members, files, dir)?);
+        }
+    }
+    Ok(found.into_keys().collect())
+}
+
 /// Characters a unit's path may hold (03.21).
 fn is_safe(dir: &str) -> bool {
     !dir.is_empty()

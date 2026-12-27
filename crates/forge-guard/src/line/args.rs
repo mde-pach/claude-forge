@@ -5,7 +5,8 @@
 //! to a `--`, after which every word is a positional. `--x=v` (or `-x=v`) is `--x` with the value `v`. An option of a kind
 //! that takes a word takes the next word. A single-dash word that is not listed is a two-letter option with its
 //! value attached (`-Cdir`) when that option takes one; else, where options combine, several one-letter options
-//! (`-rf`), the first that takes a value taking the rest of the word, or the next word (`-lc 'cmd'`).
+//! (`-rf`), the first that takes a value taking the rest of the word, or the next word (`-lc 'cmd'`); what follows them
+//! and is no letter is the text of the last (`-pi.bak`).
 
 use super::{Word, is_option};
 use crate::model::{Command, OptionKind, Options};
@@ -17,7 +18,7 @@ enum Written {
     Named,
     /// One-letter options after one sign (`-rf`).
     Letters,
-    /// A one-letter option, then text no letter reads (`-i.bak`).
+    /// A one-letter option, then its text: options do not combine there, or it is a word (`-auto-approve`).
     Letter,
 }
 
@@ -41,7 +42,11 @@ impl Opt<'_> {
             || flag.len() == 2
                 && match self.written {
                     Written::Named => false,
-                    Written::Letters => flag.starts_with(&self.name[..1]) && self.name[1..].contains(&flag[1..]),
+                    // text no letter reads belongs to the last (`-pi.bak`)
+                    Written::Letters => {
+                        let mut letters = self.name[1..].chars().take_while(char::is_ascii_alphanumeric);
+                        flag.starts_with(&self.name[..1]) && letters.any(|c| flag.ends_with(c))
+                    }
                     Written::Letter => self.name.starts_with(flag),
                 }
     }
@@ -141,11 +146,12 @@ fn option<'a, V: Vocabulary + ?Sized>(
     if let Some((name, value)) = text.split_once('=') {
         return (name, Some(value), false, Written::Named);
     }
-    if !vocab.clusters() || !text.bytes().skip(1).all(|b| b.is_ascii_alphanumeric()) {
+    let letters = 1 + text.bytes().skip(1).take_while(u8::is_ascii_alphanumeric).count();
+    if !vocab.clusters() || letters == 1 || text[letters..].starts_with('-') {
         return (text, None, false, Written::Letter);
     }
     // the first letter that takes a value takes the rest of the word, or the next word
-    match (2..text.len()).find(|&k| vocab.takes_value(&format!("{}{}", &text[..1], &text[k..=k]))) {
+    match (2..letters).find(|&k| vocab.takes_value(&format!("{}{}", &text[..1], &text[k..=k]))) {
         Some(k) if k + 1 < text.len() => (&text[..=k], Some(&text[k + 1..]), false, Written::Letters),
         Some(_) => (text, next, true, Written::Letters),
         None => (text, None, false, Written::Letters),

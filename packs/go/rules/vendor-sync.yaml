@@ -11,6 +11,15 @@ tests:
         shop.go: "package shop\n"
         vendor/modules.txt: "# github.com/google/uuid v1.6.0\n## explicit\ngithub.com/google/uuid\n"
       files: {go.mod: "module example.com/shop\n\ngo 1.23\n\nrequire github.com/google/uuid v1.5.0\n"}
+    # a module below another one
+    - head:
+        go.mod: "module example.com/shop\n\ngo 1.23\n"
+        shop.go: "package shop\n"
+        vendor/modules.txt: ""
+        svc/go.mod: "module example.com/svc\n\ngo 1.23\n"
+        svc/svc.go: "package svc\n"
+        svc/vendor/modules.txt: "# github.com/google/uuid v1.6.0\n## explicit\ngithub.com/google/uuid\n"
+      files: {svc/go.mod: "module example.com/svc\n\ngo 1.23\n\nrequire github.com/google/uuid v1.5.0\n"}
   no_match:
     - head:
         go.mod: "module example.com/shop\n\ngo 1.23\n"

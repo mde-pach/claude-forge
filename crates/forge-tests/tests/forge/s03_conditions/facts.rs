@@ -315,7 +315,7 @@ fn s03_28_a_manifest_that_makes_a_package_and_does_not_parse_stops_planning() {
     assert!(active_at_root(&p, "acme"));
 }
 
-/// 03.76: the version each lock format resolves is the one that decides, not the declared `>=1`.
+/// 03.77: the version each lock format resolves is the one that decides, not the declared `>=1`.
 #[rstest::rstest]
 #[case::uv(
     "uv.lock",
@@ -348,7 +348,7 @@ fn s03_28_a_manifest_that_makes_a_package_and_does_not_parse_stops_planning() {
     "bun.lock",
     "{\n  \"packages\": {\n    \"left-pad\": [\"left-pad@2.4.0\", \"https://registry.example/left-pad.tgz\", {}, \"sha512-x\"],\n    \"x/left-pad\": [\"left-pad@1.0.0\", \"\", {}, \"sha512-y\"],\n  },\n}\n"
 )]
-fn s03_76_a_lock_gives_the_version_it_resolves(#[case] lock: &str, #[case] text: &str) {
+fn s03_77_a_lock_gives_the_version_it_resolves(#[case] lock: &str, #[case] text: &str) {
     let python = lock.ends_with(".lock") && !["yarn.lock", "bun.lock"].contains(&lock);
     let ecosystem = if python { "pypi" } else { "npm" };
     let p = Project::new();
@@ -419,7 +419,7 @@ fn s03_24_f_a_member_without_a_version_has_the_one_its_project_root_declares() {
 #[case::cargo("cargo:left", ("Cargo.toml", "[package]\nname = \"app\"\n\n[dependencies]\nleft = \"1.2\"\n"), Some(("Cargo.lock", "version = 4\n\n[[package]]\nname = \"left\"\nversion = \"0.9.0\"\n\n[[package]]\nname = \"left\"\nversion = \"1.2.3\"\n")))]
 #[case::ruby("rubygems:left", ("Gemfile", "source \"https://rubygems.org\"\n\ngem \"left\", \"~> 1.2\"\n"), Some(("Gemfile.lock", "GEM\n  remote: https://rubygems.org/\n  specs:\n    left (1.2.3-arm64-darwin)\n      right (>= 1.0)\n\nDEPENDENCIES\n  left (~> 1.2)\n")))]
 #[case::php("composer:acme/left", ("composer.json", "{\"require\": {\"php\": \">=8.2\", \"acme/left\": \"^1.2\"}}\n"), Some(("composer.lock", "{\"packages\": [{\"name\": \"acme/left\", \"version\": \"v1.2.3\"}], \"packages-dev\": []}\n")))]
-fn s03_76_c_a_dependency_is_its_range_then_its_locked_version(
+fn s03_77_c_a_dependency_is_its_range_then_its_locked_version(
     #[case] package: &str,
     #[case] (manifest, text): (&str, &str),
     #[case] lock: Option<(&str, &str)>,
@@ -441,10 +441,10 @@ fn s03_76_c_a_dependency_is_its_range_then_its_locked_version(
     assert!(!active_at_root(&p, "later"));
 }
 
-/// 03.76: a manifest that is no document is read by its lines, in its blocks only; a line names a package by itself,
+/// 03.77: a manifest that is no document is read by its lines, in its blocks only; a line names a package by itself,
 /// by the key it is under, or not at all.
 #[test]
-fn s03_76_b_packages_are_read_by_lines_blocks_and_keys() {
+fn s03_77_b_packages_are_read_by_lines_blocks_and_keys() {
     let p = Project::new();
     let source =
         |rank: u32, files: &str, read: Value| json!({"rank": rank, "ecosystem": "acme", "files": files, "read": read});

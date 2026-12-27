@@ -11,6 +11,12 @@ tests:
   match:
     - files:
         prisma/schema.prisma: "datasource db {\n  provider = \"sqlite\"\n  url = \"file:dev.db\"\n}\n\nmodel User {\n  id    Int    @id\n  posts Post[]\n}\n"
+    # a package's own schema, below another
+    - head:
+        prisma/schema.prisma: "datasource db {\n  provider = \"sqlite\"\n  url = \"file:dev.db\"\n}\n"
+        api/package.json: "{\"name\": \"api\", \"version\": \"1.0.0\"}\n"
+      files:
+        api/prisma/schema.prisma: "datasource db {\n  provider = \"sqlite\"\n  url = \"file:dev.db\"\n}\n\nmodel User {\n  id    Int    @id\n  posts Post[]\n}\n"
   no_match:
     - files:
         prisma/schema.prisma: "datasource db {\n  provider = \"sqlite\"\n  url = \"file:dev.db\"\n}\n\nmodel User {\n  id Int @id\n}\n"

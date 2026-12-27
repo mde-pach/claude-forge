@@ -14,7 +14,7 @@ use forge_core::pattern::{self, Pattern};
 use forge_core::shell::expand_braces;
 use forge_core::template::{Hole, Template, one_of};
 use forge_core::version::{DepVersion, PinError, Version, VersionRange, lock_pin};
-use forge_core::{duration, failure, file_uri, jsonc, lines, toml_doc, yaml, yaml_edit};
+use forge_core::{duration, failure, file_uri, jsonc, lines, properties, toml_doc, yaml, yaml_edit};
 use proptest::prelude::*;
 use rstest::rstest;
 use serde_json::{Value, json};
@@ -1200,5 +1200,31 @@ mod state {
         let lines: Vec<&str> = text.lines().collect();
         assert_eq!(lines.len(), 400);
         assert!(lines.iter().all(|l| l.ends_with(&"x".repeat(2000)) && l.split('-').count() == 3), "a line was cut");
+    }
+}
+
+// ----- .properties -----
+
+#[rstest]
+#[case::absent(
+    "server.port=80",
+    "spring.jpa.open-in-view",
+    "false",
+    Some("server.port=80\nspring.jpa.open-in-view=false\n")
+)]
+#[case::there("spring.jpa.open-in-view : true\n", "spring.jpa.open-in-view", "false", None)]
+#[case::levels_below("a.b.c=1\n", "a.b", "2", None)]
+#[case::escaped("", "a.\"b c\"", "x\\y", Some("a.b\\ c=x\\\\y\n"))]
+fn s05_81_a_properties_file_gets_the_entry_it_lacks(
+    #[case] text: &str,
+    #[case] path: &str,
+    #[case] value: &str,
+    #[case] written: Option<&str>,
+) {
+    let with = properties::add(text, &keys(path), value);
+
+    assert_eq!(with.as_deref(), written);
+    if let Some(with) = with {
+        assert_eq!(keys(path).get(&properties::parse(&with)), Some(&json!(value)));
     }
 }

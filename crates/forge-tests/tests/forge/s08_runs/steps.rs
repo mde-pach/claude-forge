@@ -148,6 +148,46 @@ fn s08_22_g_in_the_full_report_a_pattern_with_no_file_to_read_passed_nothing() {
     p.check_all().ran("t/lint").ran(RULE);
 }
 
+/// The rule `t/no-todo`, due for text files and `gg.cfg`, whose operation reads the text files alone.
+fn reads_the_texts() -> Project {
+    let mut tool = gg_out("printf 'app.txt:1:found\\n'", Some(out_findings()));
+    tool["operations"]["out"]["reads"] = json!(["*.txt"]);
+    tool["operations"]["out"]["in_each_directory"] = json!(true);
+    let mut rule = run_rule("gg", "out");
+    rule["enforce"][0]["when_changed"] = json!(["**/*.txt", "gg.cfg"]);
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", rule));
+    p.file("README.md", "r\n").commit("init");
+    p
+}
+
+#[test]
+fn s08_22_h_an_operation_with_nothing_to_read_has_not_run_and_a_change_that_wanted_it_says_so() {
+    let p = reads_the_texts();
+
+    // nothing here is the rule's
+    let all = p.check_all();
+    p.file("gg.cfg", "x\n").stage(&["gg.cfg"]);
+    let changed = p.check_changed();
+
+    all.success().not_ran(RULE);
+    assert_eq!(note_texts(&all, "not-enforced"), Vec::<String>::new(), "{all:?}");
+    changed.success().not_ran(RULE);
+    assert_note_starts(&changed, "not-enforced", "not checked: gg/out reads *.txt, and the change holds none");
+}
+
+#[test]
+fn s08_22_i_a_deleted_file_leaves_nothing_to_check() {
+    let p = reads_the_texts();
+    p.file("a/one.txt", "x\n").commit("a text file");
+    p.remove("a/one.txt").stage(&["a/one.txt"]);
+
+    let run = p.check_changed();
+
+    run.success().not_ran(RULE);
+    assert_eq!(note_texts(&run, "not-enforced"), Vec::<String>::new(), "{run:?}");
+}
+
 #[test]
 fn s08_23_a_files_action_gets_the_changed_files_in_scope() {
     let p = one_rule(files_rule("lint", r#"for f in {files}; do echo "$f:1 judged"; done; exit 1"#));
@@ -327,6 +367,65 @@ fn s08_67_d_an_extensions_tool_runs_once_for_the_units_that_would_run_it_the_sam
     let condor = log.take_runs(&["condor"]);
     assert_eq!(condor.len(), 2, "{condor:#?}");
     assert_eq!(run.finding_paths("python/no-dead-code"), ["pkgs/a/app.py", "pkgs/b/app.py"], "{run:?}");
+}
+
+/// Packages with a `mod.toml`, and the rule `t/no-todo` whose whole action, gg's `out`, runs in each project: it writes
+/// the directory it runs from to `runs.log` and greps TODO there. `a` is a member of the root's workspace; `tools`,
+/// which it does not name, and `old`, which it excludes, are projects of their own.
+fn projects_project() -> (Project, std::path::PathBuf) {
+    let p = Project::new();
+    let log = p.sandbox().join("runs.log");
+    let script = format!("cd \"./$GIT_PREFIX\" && pwd >> {} && grep -rn --include=*.txt TODO \"$PWD\"", log.display());
+    let mut tool = gg_out(&script, Some(grep_findings()));
+    tool["operations"]["out"]["in_each_project"] = json!("mod.toml");
+    let members = json!([
+        {"file": "mod.toml", "key": "members"},
+        {"file": "mod.toml", "key": "exclude", "exclude": true},
+    ]);
+    p.pack(
+        &Pack::new("t")
+            .ecosystem(json!({"workspaces": {"packages": ["mod.toml"], "members": members}}))
+            .tool("gg", tool)
+            .rule(
+                "no-todo",
+                json!({
+                    "description": SAYS,
+                    "scope": {"files": ["**/*.cfg"]},
+                    "enforce": [{"run": "gg/out", "phase": "codegen", "when_changed": ["**/*.txt"]}],
+                    "tests": {"match": [file_case("a.txt", "TODO\n")]}
+                }),
+            ),
+    );
+    p.file("mod.toml", "members = [\"a\"]\nexclude = [\"old\"]\n");
+    for dir in ["a", "tools", "old"] {
+        p.file(&format!("{dir}/mod.toml"), "").file(&format!("{dir}/note.txt"), "x\n");
+    }
+    p.commit("init");
+    (p, log)
+}
+
+#[test]
+fn s08_72_a_an_operation_in_each_project_runs_once_in_each_and_a_member_is_its_workspaces() {
+    let (p, log) = projects_project();
+
+    let run = p.check_all();
+
+    run.success().ran(RULE);
+    assert_eq!(runs_from(&p, &log), ["", "old", "tools"], "{run:?}");
+}
+
+#[rstest::rstest]
+#[case::a_nested_project("tools/note.txt", "tools")]
+#[case::one_the_workspace_excludes("old/note.txt", "old")]
+#[case::a_member("a/note.txt", "")]
+fn s08_72_b_on_a_change_it_runs_in_the_projects_of_the_changed_files(#[case] path: &str, #[case] ran_in: &str) {
+    let (p, log) = projects_project();
+    p.file(path, "y\n").stage(&[path]);
+
+    let run = p.check_changed();
+
+    run.success().ran(RULE);
+    assert_eq!(runs_from(&p, &log), [ran_in], "{run:?}");
 }
 
 // ----- rule runs -----
@@ -905,6 +1004,19 @@ fn s08_50_a_candidate_out_of_its_rules_scope_is_dropped() {
     let run = p.check_all();
 
     assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 1, "in scope".to_string())], "{run:?}");
+}
+
+#[test]
+fn s08_50_d_what_a_run_finds_twice_at_a_place_is_said_once() {
+    let script = "printf 'app.txt:1:found\\napp.txt:1:found\\napp.txt:1:another\\napp.txt:2:found\\n'";
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", gg_out(script, Some(out_findings()))).rule("no-todo", run_rule("gg", "out")));
+    p.file("app.txt", "x\ny\n");
+
+    let run = p.check_all();
+
+    let at = |line, message: &str| ("app.txt".to_string(), line, message.to_string());
+    assert_eq!(finding_tuples(&run, RULE), [at(1, "found"), at(1, "another"), at(2, "found")], "{run:?}");
 }
 
 #[test]

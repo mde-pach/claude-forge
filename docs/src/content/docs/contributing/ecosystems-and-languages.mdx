@@ -25,7 +25,7 @@ workspaces:
 ```
 
 A file is read in the format of its name, here as everywhere in `ecosystem.yaml`: the `config-formats` data maps
-`*.toml` or `Pipfile` to one. A pack whose tool has a file of another name adds it to its `data/config-formats.yaml`.
+`*.toml` or `Pipfile` to one (`dotted-yaml` and `properties` read `a.b` as `b` in `a`). A pack whose tool has a file of another name adds it to its `data/config-formats.yaml`.
 
 Conditions, facts and dependencies are judged per unit; a pack active in the root unit is active in every unit.
 
@@ -291,6 +291,16 @@ A rule's `scope.language` judges the language's files; an `ast-grep` enforcement
 by the extensions in `parses`: the usual one first, which a rule test's file gets when the test names none.
 `comments` are what starts a line that is only a comment, for the enforcements that leave such lines out.
 `types` names the tool whose type service serves the language.
+
+A language whose tools write a build directory (`target/`, `build/`, `obj/`) needs a role that says so. A check that
+compares with the base runs on a copy of the project; with the build output in it, a compiler answers from there with
+what it found in the project, and nothing is new.
+
+```yaml
+# packs/rust/roles/rust-target.yaml (excerpt)
+files: ["target", "target/**"]
+part_of: [tool-caches]
+```
 
 ## File roles
 

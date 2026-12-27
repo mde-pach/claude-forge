@@ -17,7 +17,7 @@ use forge_packs::model::items::Action;
 use forge_sdk::action::Attribution;
 use forge_tools::config::says::LayerSays;
 
-use super::{Exec, Job, Keyed, shell};
+use super::{Exec, Job, Keyed, Places, shell};
 use crate::outcome::Skip;
 
 pub(crate) use self::check::{attribute_by_key, excerpt, run_check};
@@ -28,7 +28,7 @@ pub(crate) use self::fix::fix;
 pub(crate) enum Ended {
     /// It ran: findings read from its output (or answered), and its exit status.
     Read(Readout),
-    /// It had no file to read: nothing applies, so it passes (06.71).
+    /// It had no file to read, so it did not run (06.71).
     NothingToRead,
     /// It did not judge.
     Skipped(Skip),
@@ -132,6 +132,13 @@ impl Performed {
     fn ended(ended: Ended) -> Performed {
         Performed { ended, command: String::new(), notes: Vec::new() }
     }
+
+    /// This run, then the next project's.
+    fn then(mut self, next: Performed) -> Performed {
+        self.notes.extend(next.notes);
+        let command = if self.command.is_empty() { next.command } else { self.command };
+        Performed { ended: self.ended.then(next.ended), command, notes: self.notes }
+    }
 }
 
 /// Runs `action` for `job`, given `files` (repository-relative) when it takes some.
@@ -142,6 +149,13 @@ pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[
     };
     if let Some(shared) = &job.shared {
         return shared_run(exec, job, shared, action, own);
+    }
+    if let Places::Projects(projects) = &job.places {
+        let runs = projects.iter().map(|p| {
+            let one = Job { unit: p.unit.clone(), places: Places::At(p.sub.clone()), ..job.clone() };
+            perform(exec, &one, action, files, own)
+        });
+        return runs.reduce(Performed::then).unwrap_or_else(|| Performed::ended(Ended::NothingToRead));
     }
     let budget = Budget { files, timeout, own };
     let performed = match action {

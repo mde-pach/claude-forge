@@ -455,14 +455,14 @@ fn s03_59_a_dependency_source_reads_files_of_one_format(#[case] files: Value, #[
 #[case::a_group_of_another_thing(json!({"lines": "^(?P<name>.+) (?P<extra>.+)$"}), "/lines", "the group extra")]
 #[case::no_name(json!({"lines": "^x (?P<version>.+)$"}), "/lines", "nothing names the package")]
 #[case::blocks_of_no_lines(json!({"key": "deps.*", "within": {"from": "a", "until": "b"}}), "/within", "there are none")]
-fn s03_76_the_words_of_a_read_go_together(#[case] read: Value, #[case] at: &str, #[case] says: &str) {
+fn s03_77_the_words_of_a_read_go_together(#[case] read: Value, #[case] at: &str, #[case] says: &str) {
     let p = Load::new();
     p.pack(&deps_ecosystem(source(&json!("deps.toml"), &read)));
     let issue = p.assert_refused_at("acmedeps/ecosystem.yaml", &format!("/dependencies/0/read{at}"));
     assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{issue}");
 }
 #[test]
-fn s03_77_an_ecosystem_reads_its_ranges_by_steps_or_by_code() {
+fn s03_78_an_ecosystem_reads_its_ranges_by_steps_or_by_code() {
     let ranges = json!([{"replace": ["^v", ""]}]);
     in_file("acmedeps/ecosystem.yaml", "/ecosystems/acmedeps/ranges")
         .refuses(&deps_ecosystem(json!({"ecosystems": {"acmedeps": {"code": "python", "ranges": ranges}}})));
@@ -751,6 +751,8 @@ fn s04_133_a_name_is_lowercase() {
 #[rstest]
 #[case::unclosed(json!({"tool": "Grep(docs/**"}), "/deny/tool", "is no permission rule: write Tool or Tool(specifier) (04.96)")]
 #[case::a_glob_that_does_not_compile(json!({"read": ["a", "docs/[a"]}), "/deny/read/1", "docs/[a")]
+#[case::no_role(json!({"edit": ["a", "@no-such-role"]}), "/deny/edit/1", "no role no-such-role")]
+#[case::a_role_of_forge_in_the_settings(json!({"edit": "@lockfiles", "via": "settings"}), "/deny/edit", "Claude Code knows no role")]
 fn s04_96_a_malformed_tool_or_path_is_refused(#[case] entry: Value, #[case] pointer: &str, #[case] says: &str) {
     let p = Load::new();
     p.pack(&Pack::new("acme").policy(
@@ -1686,6 +1688,20 @@ fn s04_57_a_block(#[case] block: Value, #[case] says: &str) {
     refused(json!({"files": immutable}), "files/immutable/compare", says);
 }
 
+#[rstest]
+#[case::no_manifest(json!({"in_each_project": "mod.toml"}), "mod.toml is no package manifest")]
+#[case::given_files(json!({"in_each_project": "go.mod", "args": ["x", "{files}"]}), "is given no files")]
+#[case::beside_a_directory(json!({"in_each_project": "go.mod", "in_each_directory": true}), "is given no files")]
+#[case::beside_reads(json!({"in_each_project": "go.mod", "reads": ["*.go"]}), "is given no files")]
+fn s06_168_an_operation_in_each_project(#[case] operation: Value, #[case] says: &str) {
+    let mut tool = gg();
+    tool["operations"]["out"] = merge(json!({"args": ["x"]}), operation);
+    let p = Load::new();
+    p.pack(&Pack::new("t").tool("gg", tool));
+    let issue = p.assert_refused_at("tools/gg.yaml", "/operations/out/in_each_project");
+    assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{says:?} is not said: {issue:#}");
+}
+
 /// Code data and engine data hold patterns and structural rules too: each is compiled with its file.
 #[rstest]
 #[case::code_pattern("docker", json!({"nonroot_images": "("}), "/nonroot_images")]
@@ -1700,6 +1716,8 @@ fn s02_38_a_data_file(#[case] name: &str, #[case] data: Value, #[case] pointer: 
 #[case::what("what", json!("in {file}"), "/actions/0/what", "{file}")]
 #[case::failed("failed", json!("{why}"), "/actions/0/failed", "{why}")]
 #[case::lines("lines", json!({"file": "{dir}.gitignore", "add": "x"}), "/actions/0/lines/file", "`each`")]
+#[case::added("lines", json!({"file": ".gitignore", "add": ["*.{js,ts}", "{dir}x"]}), "/actions/0/lines/add", "{dir}")]
+#[case::header("lines", json!({"file": ".gitignore", "add": "x", "header": "# {what}"}), "/actions/0/lines/header", "{what}")]
 fn s05_67_a_setups_text(#[case] field: &str, #[case] value: Value, #[case] pointer: &str, #[case] says: &str) {
     let mut action = json!({"lines": {"file": ".gitignore", "add": "x"}, "what": "ignore x"});
     action[field] = value;

@@ -6,12 +6,8 @@ when:
       content: '^[^#]*\bschema_format\s*=\s*:sql\b'
     - files: ["**/config/database.yml"]
       content: '^\s*schema_format:\s*:?["'']?sql\b'
-let:
-  structure: '(^|/)db/(\w+_)?structure\.sql$'
 deny:
-  - edit: ['**/db/structure.sql', '**/db/*_structure.sql']
-  - {command: '{sed,perl} {-i,--in-place}', word: '{structure}'}
-  - '{tee,truncate} ** re:{structure}'
+  edit: '@rails-structure-sql'
 tests:
-  match: ["Edit(db/structure.sql)", "Edit(db/animals_structure.sql)", "sed -i 's/a/b/' db/structure.sql"]
+  match: ["Edit(db/structure.sql)", "Edit(db/animals_structure.sql)", "sed -i 's/a/b/' db/structure.sql", "echo x | tee db/structure.sql"]
   no_match: ["Read(db/structure.sql)", "bin/rails db:migrate", "Edit(sql/structure.sql)"]

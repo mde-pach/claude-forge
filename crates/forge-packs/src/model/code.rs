@@ -93,7 +93,7 @@ code_kinds! {
     SandboxValue,
 }
 
-/// A package as a manifest or a lock writes it (03.76).
+/// A package as a manifest or a lock writes it (03.77).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Written {
     /// Its name; the project facts normalise it with the ecosystem's `names`.

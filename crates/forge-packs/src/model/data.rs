@@ -17,6 +17,7 @@ use serde_json::{Map, Value};
 use crate::fields::{adding, refusal, schema_of};
 use crate::ids::DataName;
 use crate::model::ast::AstRule;
+use crate::model::guard::Wild;
 use crate::model::holes::holes;
 use crate::model::values::DataFormat;
 
@@ -169,7 +170,7 @@ macro_rules! engine_data {
 }
 
 engine_data! {
-    /// `config-formats` (03.59): a file name, or `*.<extension>`, to its format.
+    /// `config-formats` (03.59): a file name, `*` standing for any text, to its format.
     config_formats: "config-formats" => DataFormat,
     /// `hook-managers` (10.44), by manager.
     hook_managers: "hook-managers" => HookManager,
@@ -188,15 +189,19 @@ fn entries<T: for<'de> Deserialize<'de>>(
 }
 
 impl EngineData {
-    /// The format of the file at `path`: the `config-formats` entry of its name, else of `*.<extension>` (03.59).
+    /// The format of the file at `path`: the `config-formats` entry of its name, else the longest that matches it
+    /// (03.59).
     ///
     /// # Errors
     ///
     /// Why the file has none.
     pub fn format_of(&self, path: &str) -> Result<DataFormat, String> {
         let name = name_of(path);
-        let by_extension = || self.config_formats.get(&format!("*.{}", name.rsplit_once('.')?.1));
-        self.config_formats.get(name).or_else(by_extension).copied().ok_or_else(|| {
+        let matching = || {
+            let entries = self.config_formats.iter().filter(|(pattern, _)| Wild::new(pattern).matches(name));
+            entries.max_by_key(|(pattern, _)| pattern.len()).map(|(_, format)| format)
+        };
+        self.config_formats.get(name).or_else(matching).copied().ok_or_else(|| {
             format!("{path} has no format: a config-formats entry for its name or extension gives it (03.59)")
         })
     }

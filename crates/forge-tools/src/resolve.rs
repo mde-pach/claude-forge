@@ -635,13 +635,16 @@ impl<'w> ToolTable<'w> {
             let real = fs::canonicalize(&found.exe).unwrap_or_else(|_| found.exe.clone());
             return unit.manifest_version(spec, &real);
         }
-        // A launcher's or a per-run version is asked once per run and never kept (06.13, 06.14).
+        // A launcher's or a per-run version is what runs in the unit's directory: asked there, once per run, and never
+        // kept (06.13, 06.14).
         if found.provenance == Provenance::Launcher || !read.cached {
-            let key = format!("{}|{}", found.argv.join(" "), read.args.join(" "));
+            let dir = unit.root().join(unit.dir());
+            let ask = || self.ask(spec, &found.argv, &read.args, Some(&dir));
+            let key = format!("{}|{}|{}", unit.dir(), found.argv.join(" "), read.args.join(" "));
             if let Ok(mut m) = self.per_run.lock() {
-                return m.entry(key).or_insert_with(|| self.ask(spec, &found.argv, &read.args)).clone();
+                return m.entry(key).or_insert_with(ask).clone();
             }
-            return self.ask(spec, &found.argv, &read.args);
+            return ask();
         }
         self.ask_cached(spec, &found.exe, &found.argv)
     }
@@ -654,18 +657,19 @@ impl<'w> ToolTable<'w> {
         {
             return Some(v);
         }
-        let v = self.ask(spec, argv, &args)?;
+        let v = self.ask(spec, argv, &args, None)?;
         if let Some(id) = &identity {
             self.versions.put(id, &args, &v);
         }
         Some(v)
     }
 
-    /// Runs the executable with the version words, through the runner (06.43).
-    fn ask(&self, spec: &Tool, argv: &[String], args: &[String]) -> Option<Version> {
+    /// Runs the executable with the version words, through the runner (06.43), in `dir` when the answer depends on it.
+    fn ask(&self, spec: &Tool, argv: &[String], args: &[String], dir: Option<&Path>) -> Option<Version> {
         let words: Vec<String> = argv.iter().chain(args).cloned().collect();
         let runner = self.runner();
         let inv = runner.invocation(spec, &words).timeout(VERSION_TIMEOUT);
+        let inv = dir.into_iter().fold(inv, |inv, dir| inv.cwd(dir));
         let out = runner.run(&spec.id, &inv).ok()?;
         Version::first_in(&out.stdout).or_else(|| Version::first_in(&out.stderr))
     }

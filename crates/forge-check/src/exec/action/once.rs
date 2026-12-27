@@ -35,7 +35,7 @@ pub(super) struct One<'b> {
     pub(super) timeout: Duration,
     pub(super) own: Duration,
     /// The directory it runs from, unit-relative (`""`: the unit's; `in_each_directory`: each directory, its files
-    /// named from there, 06 Formats, "Runs").
+    /// named from there, 06 Formats, "Runs"; `in_each_project`: the project's).
     pub(super) sub: &'b str,
 }
 
@@ -45,7 +45,7 @@ impl One<'_> {
         let (exec, job) = (self.exec, self.job);
         let sub = self.sub;
         let in_sub = |f: String| forge_core::relpath::within(sub, &f).map_or_else(|| f.clone(), str::to_owned);
-        // the run's directory, repository-relative: the unit's, or the one of its files (`in_each_directory`)
+        // the run's directory, repository-relative: the unit's, or the one of its files or of its project
         let run_dir = job.unit.repo_path(sub);
         let given: Vec<String> = files.iter().map(|f| in_sub(job.unit.relative(f))).collect();
         let cwd = exec.unit_dir(&run_dir);

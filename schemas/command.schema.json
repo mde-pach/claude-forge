@@ -278,7 +278,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Makes a reading command write (`sed -i`)."
+          "description": "Makes it change the files its operands name (`sed -i`)."
         },
         "locked": {
           "type": "array",

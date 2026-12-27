@@ -1,4 +1,4 @@
-//! A unit's dependencies (spec 03.22–03.28, 03.72, 03.76, 03.77): read from its dependency sources in rank order,
+//! A unit's dependencies (spec 03.22–03.28, 03.72, 03.77, 03.78): read from its dependency sources in rank order,
 //! versions resolved from its project root's locks, both by the words of their `read`.
 
 use std::collections::BTreeMap;
@@ -286,7 +286,7 @@ fn normalised(notation: Option<&Notation>, code: &dyn EcosystemCode, name: &str)
     names.map_or_else(|| name.to_owned(), |names| code.normalise(names, name))
 }
 
-/// What a declared version or range allows (03.25, 03.77): as the ecosystem's `versions` code reads it, else as npm
+/// What a declared version or range allows (03.25, 03.78): as the ecosystem's `versions` code reads it, else as npm
 /// reads it once the ecosystem's `ranges` rewrote it.
 fn allowed(notation: &Notation, code: &dyn EcosystemCode, text: &str) -> Allowed {
     if let Some(versions) = &notation.versions {
@@ -305,7 +305,7 @@ fn locked_version(notation: Option<&Notation>, code: &dyn EcosystemCode, text: &
     }
 }
 
-/// The packages `doc`, a file parsed by its format, holds, by each entry of its `read` in turn (03.76).
+/// The packages `doc`, a file parsed by its format, holds, by each entry of its `read` in turn (03.77).
 fn packages(code: &dyn EcosystemCode, read: &[PackageRead<CodeRef<kind::Form>>], doc: &Value) -> Vec<ReadPackage> {
     read.iter().flat_map(|r| r.packages(doc, |form, value| code.read_form(form, value))).collect()
 }
