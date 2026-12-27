@@ -107,6 +107,11 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: ${{ steps.verified.outputs.bun }}
+      # The pack cases' other programs of a project (go, php, cargo) come with the Linux runner; RuboCop does not.
+      - if: runner.os == 'Linux'
+        run: |
+          version=$(sed -n 's/^  tested: \(.*\)$/\1/p' packs/ruby/rubocop/tools/rubocop.yaml)
+          sudo gem install --no-document rubocop -v "$version"
       # `cargo t`: builds forge-cli, then nextest runs every test of the workspace. The pack cases (the `packs`
       # binary) need Docker for the docker packs, which the macOS runners lack: they run on Linux, the rest on both.
       - if: runner.os == 'Linux'
