@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use forge_core::ids::RuleId;
 use forge_core::relpath::join;
@@ -11,7 +11,7 @@ use forge_packs::model::items::{Action, Enforcement, Phase};
 use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
 
 use super::base::{BaseTreeCell, mapped_are_the_changes, only_the_runs};
-use super::{Check, Planned, Seat};
+use super::{Check, Planned, Seat, Steps};
 use crate::change::{Change, Coverage};
 use crate::error::CheckError;
 use crate::exec::{self, ActionMode, Done, Exec, Job, Places, SharedRun, Work};
@@ -22,16 +22,16 @@ use crate::settle::{Dispositions, RunCandidates, Settlement};
 impl<'c> Check<'_, '_, 'c> {
     /// Runs the steps in order: a step the policy does not run in order, after a step that stopped the run, or once
     /// the run is interrupted, is not due; what a step's jobs rewrote is the change's from then on (08.34). Where
-    /// each step spent its time.
+    /// each step spent its time, and the steps with something due that the run ended before (08.20).
     pub(super) fn steps(
         &self,
         seat: &Seat<'_>,
         coverage: &mut Coverage,
         branch: Option<&Result<Coverage, String>>,
-        planned: &mut [Planned<'c>],
-    ) -> Result<Vec<(Step, Duration)>, CheckError> {
+        mut planned: Vec<Planned<'c>>,
+    ) -> Result<Steps<'c>, CheckError> {
         let (base_tree, branch_tree) = (BaseTreeCell::new(), BaseTreeCell::new());
-        let mut timings = Vec::new();
+        let (mut timings, mut unreached) = (Vec::new(), Vec::new());
         let mut stopped = false;
         for step in Step::ORDER {
             let indices: Vec<usize> =
@@ -43,18 +43,21 @@ impl<'c> Check<'_, '_, 'c> {
                 for i in indices {
                     planned[i].done = Some(Done::of(RuleRun::NotDue));
                 }
+                if stopped {
+                    unreached.push(step);
+                }
                 continue;
             }
             let started = Instant::now();
-            self.run_step_groups(seat, (coverage, branch, (&base_tree, &branch_tree)), planned, &indices);
+            self.run_step_groups(seat, (coverage, branch, (&base_tree, &branch_tree)), &mut planned, &indices);
             timings.push((step, Instant::now().saturating_duration_since(started)));
             if let Coverage::Change(change) = coverage {
-                take_rewrites(change, seat.root, planned, &indices)?;
+                take_rewrites(change, seat.root, &planned, &indices)?;
             }
             stopped =
-                seat.policy.after_failure == AfterFailure::Stop && self.step_blocks(seat.policy, planned, &indices);
+                seat.policy.after_failure == AfterFailure::Stop && self.step_blocks(seat.policy, &planned, &indices);
         }
-        Ok(timings)
+        Ok(Steps { planned, timings, unreached })
     }
     /// Runs a step's jobs (08.15): those judging the run's change against it, those judging the branch's against
     /// the branch's (the run's own where the branch's could not be had); each result maps its findings to the

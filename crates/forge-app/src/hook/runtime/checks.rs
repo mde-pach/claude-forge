@@ -2,11 +2,11 @@
 
 use std::collections::BTreeMap;
 
-use forge_check::{Area, CheckError, Edited, Request, RuleRun, RunResult, RunStatus, Skip};
+use forge_check::{Area, Edited, Request, RuleRun, RunResult, RunStatus, Skip};
 use forge_core::output::NoteKind;
 
 use super::Live;
-use crate::check::ready;
+use crate::check::{not_checked, ready};
 use crate::hook::decide::Outside;
 use crate::hook::error::HookError;
 use crate::hook::store::Mirrored;
@@ -48,17 +48,14 @@ pub(crate) fn run(live: &Live<'_>, asked: Asked<'_>, turn: &Turn) -> Result<RunS
         },
         Asked::TurnEnd => Request::TurnEnd { turn: base },
     };
-    let summary = ready(&live.ctx, live.stages, &project.root, |c| {
-        let result = c.run_in(&request, None, &turn.approved(), &turn.advice())?;
-        let unreached = c.unreached(&request, &result);
-        Ok::<_, CheckError>(summary(result, unreached))
-    })??;
-    Ok(summary)
+    let result =
+        ready(&live.ctx, live.stages, &project.root, |c| c.run_in(&request, None, &turn.approved(), &turn.advice()))??;
+    Ok(summary(result))
 }
 
 /// A run result as the session reads it, errors first.
-fn summary(r: RunResult, unreached: Option<String>) -> RunSummary {
-    let enforced = enforced(&r);
+fn summary(r: RunResult) -> RunSummary {
+    let (enforced, unreached) = (enforced(&r), not_checked(&r));
     let mut findings = r.output.findings;
     findings.sort_by_key(|f| f.severity);
     RunSummary {

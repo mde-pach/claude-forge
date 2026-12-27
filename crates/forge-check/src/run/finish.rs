@@ -17,7 +17,7 @@ use crate::settle::{Disposition, RunCandidates};
 impl<'c> Check<'_, '_, 'c> {
     /// Attribution of what only unchanged files hold (08.43, 08.44), the disposition, and the run result.
     pub(super) fn finish(&self, policy: &RunPolicy, coverage: &Coverage, steps: Steps<'c>) -> RunResult {
-        let Steps { planned, timings } = steps;
+        let Steps { planned, timings, unreached } = steps;
         let mut output = Output::default();
         let mut records = Vec::new();
         let mut runs = Vec::new();
@@ -83,7 +83,17 @@ impl<'c> Check<'_, '_, 'c> {
         let status = policy.ends(settlement.status());
         formatted.sort();
         formatted.dedup();
-        RunResult { status, output, settlement, rule_runs: records, not_applicable, formatted, hints, timings }
+        RunResult {
+            status,
+            output,
+            settlement,
+            rule_runs: records,
+            not_applicable,
+            formatted,
+            hints,
+            timings,
+            unreached,
+        }
     }
 
     /// Each rule with a shown finding that has a hint, and its hint, in the order the rules' findings are shown

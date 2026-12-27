@@ -94,6 +94,8 @@ pub struct RunResult {
     pub hints: Vec<(RuleId, String)>,
     /// Where each step spent its time.
     pub timings: Vec<(Step, Duration)>,
+    /// The steps with something due that the run, ended at a failing step, did not reach (08.20), in run order.
+    pub unreached: Vec<Step>,
 }
 
 impl RunResult {
@@ -115,6 +117,7 @@ impl RunResult {
             formatted: Vec::new(),
             hints: Vec::new(),
             timings: Vec::new(),
+            unreached: Vec::new(),
         }
     }
 }
@@ -134,6 +137,7 @@ struct Seat<'e> {
 struct Steps<'c> {
     planned: Vec<Planned<'c>>,
     timings: Vec<(Step, Duration)>,
+    unreached: Vec<Step>,
 }
 
 /// A planned job and where it belongs.
@@ -218,8 +222,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let mut coverage = ground.coverage(request)?;
         let branch = self.branch_coverage(policy, &ground, &coverage)?;
         let scratch_checks = self.scratch_checks(policy);
-        let mut planned =
-            self.prepare(policy, &scratch_checks, &coverage, branch.as_ref().and_then(|b| b.as_ref().ok()));
+        let planned = self.prepare(policy, &scratch_checks, &coverage, branch.as_ref().and_then(|b| b.as_ref().ok()));
         let deadline = std::time::Instant::now() + policy.budget;
         let shared = SharedRuns::default();
         let seat = Seat {
@@ -236,11 +239,11 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             let formatted = self.formatted_added(&self.exec(&seat, &whole), change);
             change.added.extend(formatted);
         }
-        let timings = self.steps(&seat, &mut coverage, branch.as_ref(), &mut planned)?;
+        let mut steps = self.steps(&seat, &mut coverage, branch.as_ref(), planned)?;
         if let (Some(Err(why)), Some(run)) = (&branch, coverage.change()) {
             let text = format!("compared with {} instead of the branch's start: {why}", run.base.label());
-            branch_stood_in(&mut planned, &text);
+            branch_stood_in(&mut steps.planned, &text);
         }
-        Ok(self.finish(policy, &coverage, Steps { planned, timings }))
+        Ok(self.finish(policy, &coverage, steps))
     }
 }

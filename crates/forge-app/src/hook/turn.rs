@@ -427,7 +427,7 @@ fn shown_once(unreached: Option<&str>) -> String {
 
 fn gave_up(n: u32) -> String {
     format!(
-        "The Stop check failed {n} times in one turn, so Claude was let stop with the failures left; run {PROGRAM} check to see them."
+        "The Stop check failed {n} times in one turn, so Claude was let stop; the tree as it is now was not checked: run {PROGRAM} check to see what is left."
     )
 }
 

@@ -348,11 +348,11 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.72** A tree that already failed, and whose findings the agent was shown, is let through with the
   `findings-left` note `Claude stopped with the Stop check's findings left after being shown them once; run forge
   check to see them.`, which ends with `; not checked: <steps> (the check ends at the first step that fails).` when
-  that check did not reach every step (08.20). The agent is not told: its next stop checks them once the findings are
+  that check left due steps unreached (08.20). The agent is not told: its next stop checks them once the findings are
   fixed.
 - **09.73** With the block count at the stop-blocks budget, the stop is let through with the `findings-left` note `The
-  Stop check failed <n> times in one turn, so Claude was let stop with the failures left; run forge check to see
-  them.`
+  Stop check failed <n> times in one turn, so Claude was let stop; the tree as it is now was not checked: run forge
+  check to see what is left.`
 - **09.74** Otherwise the turn's change is run (chapter 08): error findings block with the findings (errors
   first, then advice, within the stop text budget) and record the tree as failed; advice only blocks once and
   records the tree as advised, after which the same tree is let through; anything else is let through and records

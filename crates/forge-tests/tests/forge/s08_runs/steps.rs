@@ -64,6 +64,25 @@ fn s08_20_c_a_tool_enforcement_s_step_is_the_one_its_tool_would_run_in() {
 }
 
 #[test]
+fn s08_20_d_a_step_the_change_gave_nothing_to_do_is_not_named() {
+    let on_code = json!({
+        "description": "The code passes.",
+        "scope": {"files": ["**/*.py"]},
+        "enforce": [{"shell": "! grep -rqs BROKEN --include='*.py' .", "phase": "test"}],
+        "tests": {"match": [file_case("a.py", "BROKEN\n")]}
+    });
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule("lint", shell_rule("lint", "echo bad; exit 1")).rule("tests", on_code));
+    p.file("README.txt", "x\n").file("a.py", "x = 1\n").commit("init");
+
+    p.file("README.txt", "y\n").stage_all();
+    p.forge(["check", "--changed"]).exit(1).stdout_lacks("not checked");
+
+    p.file("a.py", "x = 2\n").stage_all();
+    p.forge(["check", "--changed"]).exit(1).stdout_has("not checked: test (");
+}
+
+#[test]
 fn s08_21_the_rules_of_a_phase_run_at_once_and_report_in_rule_id_order() {
     // `a-waits` goes on only once `b-ends`, the later rule, has run beside it
     let waits = "n=0; until [ -e .git/b-ended ] || [ $n -ge 200 ]; do sleep 0.05; n=$((n+1)); done; \

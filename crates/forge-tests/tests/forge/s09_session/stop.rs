@@ -89,7 +89,7 @@ fn s09_73_the_stop_blocks_budget_lets_the_stop_through() {
     }
     p.file("a.txt", "TODO 4\n");
     s.stop_again().no_opinion();
-    let want = "The Stop check failed 3 times in one turn, so Claude was let stop with the failures left; run claude-forge check to see them.";
+    let want = "The Stop check failed 3 times in one turn, so Claude was let stop; the tree as it is now was not checked: run claude-forge check to see what is left.";
     assert!(p.take_note_texts().iter().any(|t| t == want), "no note: {want}");
 }
 
