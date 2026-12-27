@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use forge_core::ids::{AgentNames, RuleId, ToolId};
 use forge_core::state::{StateError, StateFile};
-use forge_model::{Answers, Audience, FactValue, PathRules, Places, Plan, RepoFiles, SavedScope, UnitId, Where};
+use forge_model::{Answers, FactValue, PathRules, Places, Plan, RepoFiles, SavedScope, UnitId, Where};
 use forge_packs::hook::KnownServer;
 use forge_packs::ids::RoleName;
 use forge_packs::model::code::Builtin;
@@ -299,17 +299,15 @@ impl Stages<'_, '_> {
         let plan = self.plan()?;
         let catalog = self.catalog()?;
         let facts = plan.facts();
-        let binds = |b: &forge_model::Binding| b.audience() != Audience::Nobody;
-        let in_effect: Vec<&forge_model::PlannedPolicy<'_>> =
-            plan.policies().filter(|p| binds(&p.binding) && p.is_active()).collect();
+        let in_effect: Vec<_> = plan.policies().filter(|p| p.is_in_effect()).collect();
         let dirs = |at: &Where| (*at != Where::Everywhere).then(|| at.dirs(facts.units()));
         let policies: BTreeMap<RuleId, Option<Vec<String>>> =
-            in_effect.iter().filter_map(|p| Some((p.policy.id.clone(), dirs(p.placement.at()?)))).collect();
+            in_effect.iter().filter_map(|p| Some((p.item.id.clone(), dirs(p.placement.at()?)))).collect();
         let capabilities: Vec<_> = plan.capabilities_in_effect().map(|c| &c.offer.id).collect();
         // the roles the counted calls' file patterns name (04.123)
         let named: BTreeSet<&RoleName> = in_effect
             .iter()
-            .filter_map(|p| p.policy.judges.repeated.as_ref())
+            .filter_map(|p| p.item.judges.repeated.as_ref())
             .flat_map(|r| r.files().flat_map(FilePatterns::roles))
             .collect();
         // a rule's units are where it is in effect for someone (`PlannedRule::units`)

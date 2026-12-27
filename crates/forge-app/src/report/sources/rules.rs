@@ -2,13 +2,13 @@
 
 use forge_core::ids::{RuleId, ToolId};
 use forge_project::model::{
-    Audience, Binding, Effect, EnforcementHere, Gate, Inactivity, NotInEffect, PersonSays, Placement, PlannedPolicy,
+    Audience, Binding, Effect, EnforcementHere, Gate, Inactivity, NotInEffect, PersonSays, Placement, PlannedItem,
     PlannedRule, ProjectSays, Reason,
 };
 use forge_project::packs::Origin;
 use forge_project::packs::model::Provenance;
 use forge_project::packs::model::condition::Atom;
-use forge_project::packs::model::items::Enforcement;
+use forge_project::packs::model::items::{Enforcement, Policy};
 use forge_tools::UnitView as _;
 use forge_tools::audit::AuditStatus;
 
@@ -151,18 +151,18 @@ impl<'c> Sources<'_, 'c> {
     }
 
     /// An active or replaced policy's line.
-    fn policy_line(&self, p: &PlannedPolicy<'_>) -> Option<RuleLine> {
+    fn policy_line(&self, p: &PlannedItem<'_, Policy>) -> Option<RuleLine> {
         let replaced = replaced_by(&p.placement);
         (p.is_active() || !replaced.is_empty()).then(|| RuleLine {
-            id: p.policy.id.to_string(),
+            id: p.item.id.to_string(),
             kind: "policy",
-            origin: p.policy.provenance.file.origin().into(),
+            origin: p.item.provenance.file.origin().into(),
             decision: decision(&p.binding),
             units: Vec::new(),
             enforcements: Vec::new(),
-            replaces: p.policy.replaces.iter().map(ToString::to_string).collect(),
+            replaces: p.item.replaces.iter().map(ToString::to_string).collect(),
             replaced_by: replaced,
-            overridden_by: overridden(&p.policy.provenance),
+            overridden_by: overridden(&p.item.provenance),
             deferred: None,
         })
     }
@@ -232,8 +232,8 @@ impl<'c> Sources<'_, 'c> {
         let project_policies = self
             .plan()
             .policies()
-            .filter(|p| p.policy.provenance.file.origin() == Origin::Project)
-            .map(|p| (p.policy.id.to_string(), &p.placement));
+            .filter(|p| p.item.provenance.file.origin() == Origin::Project)
+            .map(|p| (p.item.id.to_string(), &p.placement));
         let inactive = project_rules.chain(project_policies).filter_map(|(id, placement)| {
             let why = match placement {
                 Placement::Inactive(Inactivity::Replaced(_)) | Placement::Active { .. } => return None,

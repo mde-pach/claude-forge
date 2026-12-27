@@ -35,7 +35,7 @@ pub(crate) struct Here<'f, 'c> {
 impl<'f, 'c> Here<'f, 'c> {
     /// The units where `catalogue` is active in `plan`.
     pub(crate) fn active_in(plan: &'f Plan<'_, 'c>, catalogue: &'c Catalogue) -> impl Fn(UnitId) -> bool + 'f {
-        let at = plan.catalogues().find(|p| p.catalogue.id == catalogue.id).and_then(|p| p.placement.at());
+        let at = plan.catalogues().find(|p| p.item.id == catalogue.id).and_then(|p| p.placement.at());
         move |unit| at.is_some_and(|w| w.contains(unit))
     }
 

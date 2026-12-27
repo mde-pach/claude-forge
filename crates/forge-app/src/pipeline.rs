@@ -15,11 +15,11 @@ use forge_core::platform::Os as PlatformOs;
 use forge_core::relpath::relative_to;
 use forge_core::version::Version;
 use forge_core::world::World;
-use forge_project::model::{Decisions, Plan, PlannedPolicy, ProjectSays};
+use forge_project::model::{Decisions, Plan, PlannedItem, ProjectSays};
 use forge_project::packs::CodeRef;
 use forge_project::packs::ids::{Decidable, EcosystemId};
 use forge_project::packs::model::code::kind;
-use forge_project::packs::model::items::{Os, Setup};
+use forge_project::packs::model::items::{Os, Policy, Setup};
 use forge_project::{ProjectServer, SetupGround};
 use forge_sdk::setup::{DevPackage, SetupResponse};
 use forge_tools::UnitView;
@@ -48,8 +48,9 @@ fn this_os() -> Option<Os> {
 /// 04.93: the notes of the active policies for this machine's OS, said by apply and status.
 pub(crate) fn os_notes(plan: &Plan<'_, '_>) -> Vec<Note> {
     let Some(os) = this_os() else { return Vec::new() };
-    let said =
-        |p: &PlannedPolicy<'_>| p.policy.note.on(os).map(|says| Note::new(NoteKind::Machine, says).about(&p.policy.id));
+    let said = |p: &PlannedItem<'_, Policy>| {
+        p.item.note.on(os).map(|says| Note::new(NoteKind::Machine, says).about(&p.item.id))
+    };
     plan.policies().filter(|p| p.is_active()).filter_map(said).collect()
 }
 

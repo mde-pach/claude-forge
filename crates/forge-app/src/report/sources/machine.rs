@@ -46,12 +46,12 @@ impl Sources<'_, '_> {
         self.plan()
             .capabilities()
             .filter_map(|c| {
-                let (from, to) = c.capability.moves.clone()?;
+                let (from, to) = c.item.moves.clone()?;
                 let state = match &c.binding.project {
                     ProjectSays::Off { reason, .. } => MoveState::Declined { why: reason.clone() },
-                    _ => MoveState::Open { name: caps.get(&c.capability.offer.id)?.name.clone() },
+                    _ => MoveState::Open { name: caps.get(&c.item.offer.id)?.name.clone() },
                 };
-                Some(MoveLine { id: c.capability.offer.id.to_string(), from, to, state })
+                Some(MoveLine { id: c.item.offer.id.to_string(), from, to, state })
             })
             .collect()
     }
@@ -83,7 +83,7 @@ impl Sources<'_, '_> {
         let inactive = self
             .plan()
             .capabilities()
-            .filter(|c| caps.get(&c.capability.offer.id).is_none())
+            .filter(|c| caps.get(&c.item.offer.id).is_none())
             .filter_map(|c| {
                 let why = match (&c.placement, &c.binding.project, &c.binding.person) {
                     (_, ProjectSays::Off { reason, .. }, PersonSays::Leaves(_) | PersonSays::Silent) => {
@@ -96,7 +96,7 @@ impl Sources<'_, '_> {
                     (Placement::Inactive(Inactivity::PackInactive(_)), ..) => return None,
                     (Placement::Inactive(why), ..) => super::inactivity(why),
                 };
-                Some(WhyLine { id: c.capability.offer.id.to_string(), why })
+                Some(WhyLine { id: c.item.offer.id.to_string(), why })
             })
             .collect();
         CapabilitiesSection { selector, active, inactive }

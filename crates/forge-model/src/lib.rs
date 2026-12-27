@@ -44,9 +44,8 @@ pub use files::{FactNote, RepoFiles, is_forges_own};
 pub use memory::LineAnswer;
 pub use patterns::{By, PathPattern, PathRules, Places, Vendored};
 pub use plan::{
-    Effect, EnforcementHere, Gate, Held, Inactivity, NotInEffect, Placement, Plan, PlannedCapability, PlannedCatalogue,
-    PlannedNorm, PlannedPolicy, PlannedRule, PlannedSetup, Replacement, RuleInUnit, SavedScope, ScopePath, SwitchedOff,
-    UnitScope,
+    Effect, EnforcementHere, Gate, Held, Inactivity, NotInEffect, Placement, Plan, PlannedItem, PlannedNorm,
+    PlannedRule, Replacement, RuleInUnit, SavedScope, ScopePath, SwitchedOff, UnitScope,
 };
 pub use ports::{EcosystemCode, EveryToolConfigured, Machine, ReadFile, ToolConfigs};
 pub use questions::Answers;
