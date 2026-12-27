@@ -23,6 +23,7 @@ use forge_sdk::action::{ActionResponse, Attribution, Candidate, Change, NewDepen
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
+use time::{Date, Month, OffsetDateTime};
 
 use crate::support::{Answer, Call, ExtError, regex};
 
@@ -199,7 +200,9 @@ fn parse_iso8601(s: &str) -> Option<u64> {
         regex!(r"^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$")
             .captures(s.trim())?;
     let n = |i: usize| c.get(i).map_or(0, |m| m.as_str().parse::<i64>().unwrap_or(0));
-    let mut secs = days_from_civil(n(1), n(2), n(3)) * 86_400 + n(4) * 3600 + n(5) * 60 + n(6);
+    let month = Month::try_from(u8::try_from(n(2)).ok()?).ok()?;
+    let day = Date::from_calendar_date(i32::try_from(n(1)).ok()?, month, u8::try_from(n(3)).ok()?).ok()?;
+    let mut secs = day.midnight().assume_utc().unix_timestamp() + n(4) * 3600 + n(5) * 60 + n(6);
     if let Some(off) = c.get(8).map(|m| m.as_str()).filter(|o| *o != "Z") {
         let sign = if off.starts_with('-') { -1 } else { 1 };
         let digits: String = off.chars().filter(char::is_ascii_digit).collect();
@@ -212,29 +215,6 @@ fn parse_iso8601(s: &str) -> Option<u64> {
 
 /// The date (`YYYY-MM-DD`, UTC) of a time in seconds since the epoch.
 fn date_of(secs: u64) -> String {
-    let (y, m, d) = civil_from_days(i64::try_from(secs / DAY).unwrap_or(i64::MAX));
-    format!("{y:04}-{m:02}-{d:02}")
-}
-
-fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let mp = (m + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
-}
-
-fn civil_from_days(z: i64) -> (i64, i64, i64) {
-    let z = z + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
-    let y = yoe + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    (if m <= 2 { y + 1 } else { y }, m, d)
+    let at = OffsetDateTime::from_unix_timestamp(i64::try_from(secs).unwrap_or(i64::MAX));
+    at.map(|at| at.date().to_string()).unwrap_or_default()
 }

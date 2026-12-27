@@ -244,3 +244,53 @@ fn s08_65_a_new_dependency_poetry_takes_from_a_private_source_is_not_looked_up()
     run.no_finding("supply-chain/new-pypi-dep-exists");
     assert!(!registry.paths().iter().any(|path| path.contains("acme")), "{:?}", registry.paths());
 }
+
+#[test]
+fn s08_58_c_a_registry_s_time_is_read_in_every_form_and_said_as_its_utc_day() {
+    // each package, when the registry says it was uploaded, and the day reported
+    const UPLOADS: [(&str, &str, Option<&str>); 10] = [
+        ("fraction", "2024-05-01T12:00:00.123456Z", Some("2024-05-01")),
+        ("seconds", "2024-05-01T12:00:00Z", Some("2024-05-01")),
+        ("no-offset", "2024-05-01T23:59:59", Some("2024-05-01")),
+        ("a-space", "2024-12-31 23:59", Some("2024-12-31")),
+        ("day-alone", "2024-02-29", Some("2024-02-29")),
+        ("day-utc", "2000-03-01Z", Some("2000-03-01")),
+        ("west", "2024-02-28T23:30:00-02:00", Some("2024-02-29")),
+        ("east", "2025-01-01T01:00:00.5+0530", Some("2024-12-31")),
+        ("first-day", "1970-01-01T00:00:00+00:00", Some("1970-01-01")),
+        ("no-time", "yesterday", None),
+    ];
+    let registry = HttpServer::serve(|r| {
+        let named = |(name, _, _): &&(&str, &str, Option<&str>)| r.path.ends_with(&format!("/pypi/{name}/json"));
+        let Some((_, uploaded, _)) = UPLOADS.iter().find(named) else { return Reply::status(404) };
+        let releases = json!({"1.0": [{"upload_time_iso_8601": uploaded, "yanked": false}]});
+        Reply::ok(Some("application/json"), json!({"releases": releases}).to_string())
+    });
+    let p = Project::new();
+    write_mirror_config(&p.config_root(), &registry.url);
+    p.rule(
+        "young",
+        json!({
+            "description": "A new dependency is a century old.",
+            "scope": {"files": ["**/pyproject.toml"]},
+            "enforce": [{"run": "forge/new-deps", "with": {"ecosystem": "pypi", "cooldown": "36500d"}, "phase": "lint"}],
+            "tests": {"match": [file_case("pyproject.toml", "")]},
+        }),
+    );
+    let manifest = |deps: &str| format!("[project]\nname = \"shop\"\nversion = \"0\"\ndependencies = [{deps}]\n");
+    p.file("pyproject.toml", &manifest("")).commit("init");
+    let names: Vec<String> = UPLOADS.iter().map(|(name, ..)| format!("\"{name}\"")).collect();
+    p.file("pyproject.toml", &manifest(&names.join(", ")));
+    p.stage_all();
+
+    let run = p.check_changed();
+
+    let mut said = run.finding_messages("young");
+    said.sort();
+    let day = |(name, _, day): &(&str, &str, Option<&str>)| {
+        day.map(|d| format!("{name} was first uploaded {d}, less than 36500 days ago; a new package needs the user's review before it is used"))
+    };
+    let mut want: Vec<String> = UPLOADS.iter().filter_map(day).collect();
+    want.sort();
+    assert_eq!(said, want);
+}
