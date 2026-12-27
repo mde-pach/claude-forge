@@ -3,10 +3,8 @@ when:
   any:
     - dep: [npm:@modelcontextprotocol/sdk, npm:@modelcontextprotocol/server]
     - dep: pypi:mcp
-    - files: [composer.json]
-      content: '"(mcp/sdk|php-mcp/server|logiscape/mcp-sdk-php)"\s*:'
-    - files: [Cargo.toml, "**/Cargo.toml"]
-      content: '^[ \t]*(rmcp[ \t]*=|\[(workspace\.)?dependencies\.rmcp\])'
+    - dep: [composer:mcp/sdk, composer:php-mcp/server, composer:logiscape/mcp-sdk-php]
+    - dep: cargo:rmcp
     - files: [Package.swift, "**/Package.swift"]
       content: modelcontextprotocol/swift-sdk
     - files: ["**/build.gradle.kts", "**/build.gradle", "**/libs.versions.toml"]

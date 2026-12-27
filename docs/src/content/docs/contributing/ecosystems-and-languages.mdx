@@ -54,15 +54,16 @@ ecosystems:
 | Kind | What it does | Without it |
 |---|---|---|
 | `names` | Normalises package names for comparison. | Names compare as they are written. |
+| `versions` | Reads what a version or a range allows (PEP 440). | They are npm's, once `ranges` rewrote them. |
 | `modules` | Says which packages and local projects an environment holds. | An environment found is taken whatever it holds. |
 | `probe` | Asks an environment its root, package folders and version. | The folder found is the root. |
 | `prepare` | Readies an environment linked into a copy of the project. | The copy gets a folder of links to the packages. |
-| `write-deps` | Writes the manifest of a rule test's project. | `tests.deps` cannot name its packages. |
 
 `manager` is the fact that names a unit's package manager. `environment` is where the project's installed tools are
 (`<venv>/bin`), which a tool's `project` source looks in; its `folder` is the one that installing a project fills
 (`.venv`, `node_modules`), and its `package_manifest` the file each installed package carries (`package.json`).
-`test_install` installs a rule test case's packages into that `folder`. `create` names the package a project initializer
+`test_manifest` says how a rule test case declares the packages of its `tests.deps`, and `test_install` installs them into
+that `folder`. `create` names the package a project initializer
 is (`npm create vite` runs `create-vite`).
 
 ### Package managers
@@ -82,7 +83,7 @@ managers:
     sync: uv sync
     manifest: pyproject.toml
     locks:
-      - {file: uv.lock, made_by: uv lock, read_by: toml-packages}
+      - {file: uv.lock, made_by: uv lock, read: {key: "package.*"}}
 ```
 
 `made_by` is the command that creates and updates the lock, told to Claude when the lock is stale; `exec` (`npx`), how the
@@ -93,11 +94,108 @@ refused. A project pack's entry replaces the bundled one of its name whole, its 
 
 ## Dependencies and locks
 
-`dependencies` lists the manifest keys that declare packages, each read by a `form` extension (`read_by`). Where two
-sources declare a package, the one with the lowest `rank` gives its version. A manager's `locks` are the lock files it
-writes from its `manifest`, the one read first at the top; `read_by` is the `lock-reader` that reads resolved versions
-from one, and `creates` marks the one the manager writes where there is none. A dependency's version comes from the
-lock, else the lowest the declaration allows. The `dep` atom of a condition reads them:
+`dependencies` lists the manifests that declare packages; a manager's `locks`, the files it writes from its `manifest`,
+the one read first at the top. In both, `read` says where the packages are, in words: no code.
+
+### Write a manifest reader
+
+Go's `go.mod` is a good first one, for it is no JSON, TOML or YAML:
+
+```text
+module example.com/shop
+
+go 1.24
+
+require example.com/uuid v1.6.0
+
+require (
+	example.com/grpc v1.70.0
+	example.com/sys v0.30.0 // indirect
+)
+```
+
+**1. Declare the source.** `files` is the manifest's name, `ecosystem` the package world it belongs to, and `rank` the order of
+reading among all sources: where two declare a package, the lowest gives its version.
+
+**2. Say what a package looks like.** Without a `key`, a file is read as lines. Each regex of `lines` is one form of a line,
+and its groups `name` and `version` are what is read; `within` keeps only the lines of some blocks.
+
+```yaml
+# packs/go/ecosystem.yaml (excerpt)
+dependencies:
+  - rank: 10
+    ecosystem: go
+    files: go.mod
+    read:
+      # `require example.com/a v1.2.3`
+      - lines: '^require\s+(?P<name>[^\s(]\S*)\s+(?P<version>v\S+)\s*(?://(?!\s*indirect\b).*)?$'
+      # the same, one a line, in `require (`
+      - within: {from: '^require\s*\(', until: '^\)'}
+        lines: '^\s+(?P<name>[^\s/]\S*)\s+(?P<version>v\S+)\s*(?://(?!\s*indirect\b).*)?$'
+```
+
+What no form matches is no package: here `replace`, `exclude` and the `// indirect` lines.
+
+**3. Or, in a file of keys, say which values are packages.** `key` is a key path, or a list of them: each value it reaches is
+one package. `fields` says where the value holds the name and the version: a path in it, `.` for the value itself, `{key}` for the
+key it is under, or a list, the first that gives one winning. Left out, they are the value's own `name` and `version`, which
+is all most locks need.
+
+```yaml
+# packs/rust/ecosystem.yaml: left = "1.2", or left = {version = "1.2"}
+key: "{dependencies,dev-dependencies,build-dependencies}.*"
+fields: {name: [package, "{key}"], version: [version, .]}
+
+# packs/python/uv/ecosystem.yaml: the [[package]] tables of uv.lock
+locks:
+  - {file: uv.lock, made_by: uv lock, read: {key: "package.*"}}
+```
+
+The format of a file with keys is the one `config-formats` gives its name; a name that does not say it (`uv.lock`, a TOML
+file) is a line of the pack's `data/config-formats.yaml`.
+
+| Word | What it says |
+|---|---|
+| `key` | The values that are packages. Absent: the file is a text. |
+| `fields` | Where a value holds its `name` and its `version`. |
+| `lines` | The forms of a line, or of a value that is a text (`"django>=5"`). A `\n` in one reads the next line too. |
+| `within` | The blocks whose lines count (`{from, until}`, `{from, through}`, `{from, balance}`). |
+| `package` | The package meant, where the file does not name it (`requires-python` is `python`). |
+| `toolchain: true` | It is the language or the package manager: no registry has it and no lock holds it. |
+| `read_by` | A `form` of the pack's code, only for what these words cannot say so that a person understands it. |
+
+**4. Say how the ecosystem writes ranges.** Forge compares npm's ranges. `ranges` rewrites a declared one into them, step by step;
+one that is still none counts as unreadable, which satisfies every condition, so a range is never read as another. Go writes
+plain versions and needs none. Bundler's `~> 1.2` lets the minor grow, and its `1.2` is exactly `1.2.0`, where npm's is any
+`1.2.x`:
+
+```yaml
+ranges:
+  - replace: ['~>(\d+)\.(\d+)(?=\s|$)', '>=$1.$2.0 $1.x']
+  - replace: ['(^|[\s<>=])(\d+\.\d+)(?=\s|$)', '$1$2.0']
+```
+
+**5. Say how a test declares a package**, so that a rule test can ask for one (`tests: {deps: [go:example.com/uuid 1.6.0]}`):
+
+```yaml
+test_manifest:
+  file: go.mod
+  start: |
+    module example.com/forge-test
+
+    go 1.24
+  add: "require {name} v{version}"
+```
+
+`add` is a line, or keys to set: `{dependencies: {"{name}": "{version}"}}`, and `{project: {dependencies: ["{name}=={version}"]}}` to
+add to a list.
+
+**6. Try it** in a rule of the pack whose `when` is `dep: go:example.com/uuid >=1.2`, with that package in its `tests.deps`, and
+`claude-forge pack test <pack>`. From there an edit that adds a package to the manifest is asked about, the version a lock holds
+is the one conditions compare, and the rules on stale locks know the file.
+
+Where two sources declare a package, the one with the lowest `rank` gives its version. A dependency's version comes from
+the lock, else it is the range the declaration allows. The `dep` atom of a condition reads them:
 
 ```yaml
 when:

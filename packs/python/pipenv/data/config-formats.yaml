@@ -1,2 +1,3 @@
 # Pipenv's manifest, a TOML file its name does not say (pipenv.pypa.io/en/latest/pipfile.html).
 Pipfile: toml
+Pipfile.lock: json

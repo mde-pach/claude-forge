@@ -6,9 +6,8 @@
 //! |---|---|---|
 //! | `check` (and the engine functions) | a run, through forge-check's [`PackCode`] | those its code entry declares |
 //! | `setup-action` | apply's setups ([`PackHost::setup`]) | those its code entry declares |
-//! | `form`, `lock-reader`, `names` | the project facts, through forge-model's [`EcosystemCode`] | no ports |
+//! | `form`, `names`, `versions` | the project facts, through forge-model's [`EcosystemCode`] | no ports |
 //! | `modules` | the environments' lookup ([`PackHost::holding`]) | no ports |
-//! | `write-deps` | the pack tests ([`PackHost::write_deps`]) | no ports |
 //! | `prepare` | a base tree's copy, through [`PackCode`] | refused (02.45) |
 //! | `probe` | the environments' lookup ([`PackHost::probe`]) | refused (02.45) |
 //! | `sandbox-value` | apply's settings ([`PackHost::sandbox_value`]) | refused (02.45) |
@@ -26,17 +25,17 @@ use std::time::Duration;
 use forge_check::{CheckCall, Function, Held, PackCode, Scratch, Tools};
 use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind};
+use forge_core::version::DepVersion;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
-use forge_model::ports::CodeFailure;
 use forge_model::{EcosystemCode, Machine, Plan, UnitId};
 use forge_packs::ids::PackId;
-use forge_packs::model::code::{CodeEntry, CodeRef, Declared, Locked, RunsAt, kind};
+use forge_packs::model::code::{Allowed, CodeEntry, CodeRef, RunsAt, Written, kind};
 use forge_packs::model::items::Setup;
 use forge_packs::{Catalog, CodeKind};
 use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, ResolvedTool, ToolSlot, Trigger, UnitRequest};
 use forge_sdk::data::DataSet;
-use forge_sdk::ecosystem::{EnvVar, Holding, PrepareInput, ProbeInput, Probed, WriteDepsInput, WrittenFile};
+use forge_sdk::ecosystem::{EnvVar, Holding, PrepareInput, ProbeInput, Probed};
 use forge_sdk::files::FileView;
 use forge_sdk::registry::Contract;
 use forge_sdk::sandbox::{SandboxRequest, SandboxValue};
@@ -208,15 +207,6 @@ impl<'w> PackHost<'w> {
         self.answer(code, |f| f(dirs)).unwrap_or_default()
     }
 
-    /// The manifest files declaring a rule test's packages (04.83).
-    pub fn write_deps(
-        &self,
-        code: &CodeRef<kind::WriteDeps>,
-        input: &WriteDepsInput<'_>,
-    ) -> Result<Vec<WrittenFile>, String> {
-        self.enter(code, |f| f(input)).map_err(|e| e.to_string())?.map_err(|e| e.to_string())
-    }
-
     /// The paths a sandbox value stands for on this machine, or why it has none (04.117).
     pub fn sandbox_value(&self, catalog: &Catalog, code: &CodeRef<kind::SandboxValue>) -> Result<Vec<String>, String> {
         let entry = catalog.code_entry(code.kind(), code.name());
@@ -365,14 +355,13 @@ impl PackCode for PackHost<'_> {
 }
 
 impl EcosystemCode for PackHost<'_> {
-    fn read_form(&self, form: &CodeRef<kind::Form>, entry: &Value) -> Result<Vec<Declared>, CodeFailure> {
-        Ok(self.answer(form, |f| f(entry)).unwrap_or_default())
+    fn read_form(&self, form: &CodeRef<kind::Form>, value: &Value) -> Vec<Written> {
+        self.answer(form, |f| f(value)).unwrap_or_default()
     }
 
-    fn read_lock(&self, reader: &CodeRef<kind::LockReader>, text: &str) -> Result<Vec<Locked>, CodeFailure> {
-        self.answer(reader, |f| f(text))
-            .unwrap_or_else(|| Ok(Vec::new()))
-            .map_err(|e| CodeFailure { message: e.to_string() })
+    fn read_version(&self, versions: &CodeRef<kind::Versions>, text: &str) -> Allowed {
+        let unread = Allowed { version: DepVersion::Unreadable, range: None };
+        self.answer(versions, |f| f(text)).unwrap_or(unread)
     }
 
     fn normalise(&self, names: &CodeRef<kind::Names>, name: &str) -> String {

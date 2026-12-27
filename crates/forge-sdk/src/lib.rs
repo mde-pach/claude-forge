@@ -6,16 +6,15 @@
 //! | Kind | Contract |
 //! |---|---|
 //! | `check` | [`action::CheckFn`]: an [`action::ActionRequest`] → an [`action::ActionResponse`] (spec 08 Formats) |
-//! | `form` | [`ecosystem::FormFn`]: one manifest entry → its [`ecosystem::Declared`] dependencies |
-//! | `lock-reader` | [`ecosystem::LockReaderFn`]: a lock's text → [`ecosystem::Locked`] packages |
+//! | `form` | [`ecosystem::FormFn`]: a value of a manifest or a lock → its packages, as [`ecosystem::Written`] |
 //! | `names` | [`ecosystem::NamesFn`]: a package's name as its ecosystem compares it |
+//! | `versions` | [`ecosystem::VersionsFn`]: a version or a range → what it allows, [`ecosystem::Allowed`] |
 //! | `modules` | [`ecosystem::ModulesFn`]: the distributions an environment holds |
 //! | `prepare` | [`ecosystem::PrepareFn`]: a base-tree copy's environment variables |
 //! | `probe` | [`ecosystem::ProbeFn`]: an environment's root and values (03.69) |
 //! | `type-service` | [`types::TypeServiceCode`]: starts (through [`types::LanguageClients`]) a [`types::TypeServer`] answering code questions |
 //! | `setup-action` | [`setup::SetupActionFn`]: a [`setup::SetupRequest`] → a [`setup::SetupResponse`] |
 //! | `sandbox-value` | [`sandbox::SandboxValueFn`]: declared data → a [`sandbox::SandboxValue`] |
-//! | `write-deps` | [`ecosystem::WriteDepsFn`]: a rule test's packages → the manifest files declaring them |
 //!
 //! The composition root builds one [`Registry`] (each pack-code crate's `register`) and hands the loader an
 //! [`Inventory`](forge_packs::Inventory) made from it ([`registry::Built`]). The pack host (forge-project) is the one

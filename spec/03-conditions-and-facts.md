@@ -77,8 +77,8 @@
 
 ### Dependencies
 
-- **03.24** A unit's dependencies are read from its dependency sources in rank order; within a file the last declaration of a name wins; across sources the first, so a source whose declarations win over another's has the lower rank (uv's `tool.uv.dev-dependencies` before `project.dependencies`).
-- **03.25** A version is resolved from the project root's locks (those git does not ignore, 03.14) in their order (03.55), the first lock holding the package winning. Without one, a dependency is the range its declaration allows, in every ecosystem and for the language too (`requires-python`, Python classifiers from the lowest to the highest named): a `dep` condition's version range holds only where every version the declaration allows is in it (`mypy>=1.10` is not in `<2.0.0`; `mypy>=1.10,<2` is), and an exact declaration is its version. A dependency declared under an alias (`"left": "npm:other@^6.0.2"`) has the range written after the package it names, and the version the lock or the installed copy gives of that package. Where a version is shown, it is the lock's, the exact one, or the declared range. A version a manifest or a lock writes is read leniently: an optional leading `v`, a missing number as 0 (`22` is `22.0.0`), its pre-release kept, what follows dropped (`1.2.3+build` is `1.2.3`). A Python manifest's or lock's version is read as PEP 440 writes it: its first three release numbers, a pre-release `aN`, `bN`, `rcN` (and the spellings PEP 440 normalises to them) as `alpha.N`, `beta.N`, `rc.N`, a development release `.devN` as `0.dev.N` (which semver orders below `alpha`, as PEP 440 does), a post-release or local version as its release (`2.0.0rc1` is `2.0.0-rc.1`, `0.6.0.post1` is `0.6.0`); a version with an epoch cannot be read. Versions order as semver orders them: a pre-release sorts below its release (`2.0.0-rc.1` is not in `>=2.0.0`, and is in `>=1.9`). A declaration's lowest version is its specifier's (`*` and `<5` allow `0.0.0`).
+- **03.24** A unit's dependencies are read from its dependency sources in rank order; within a file the last declaration of a name whose version is read wins, else the last; across sources the first, so a source whose declarations win over another's has the lower rank (uv's `tool.uv.dev-dependencies` before `project.dependencies`). A declaration of a workspace package whose version is not read (`{workspace = true}`) has the version or the range its project root declares for the package, if it does.
+- **03.25** A version is resolved from the project root's locks (those git does not ignore, 03.14) in their order (03.55), the first lock holding the package winning; of several versions it holds, the first the declaration allows, else the first. Without one, a dependency is the range its declaration allows, in every ecosystem and for the language too (`requires-python`, Python classifiers from the lowest to the highest named): a `dep` condition's version range holds only where every version the declaration allows is in it (`mypy>=1.10` is not in `<2.0.0`; `mypy>=1.10,<2` is), and an exact declaration is its version. A dependency declared under an alias (`"left": "npm:other@^6.0.2"`) has the range written after the package it names, and the version the lock or the installed copy gives of that package. Where a version is shown, it is the lock's, the exact one, or the declared range. What an ecosystem writes is read as 03.78 says. A version a manifest or a lock writes is read leniently: an optional leading `v`, a missing number as 0 (`22` is `22.0.0`), its pre-release kept, what follows dropped (`1.2.3+build` is `1.2.3`). A Python manifest's or lock's version is read as PEP 440 writes it: its first three release numbers, a pre-release `aN`, `bN`, `rcN` (and the spellings PEP 440 normalises to them) as `alpha.N`, `beta.N`, `rc.N`, a development release `.devN` as `0.dev.N` (which semver orders below `alpha`, as PEP 440 does), a post-release or local version as its release (`2.0.0rc1` is `2.0.0-rc.1`, `0.6.0.post1` is `0.6.0`); a version with an epoch cannot be read. Versions order as semver orders them: a pre-release sorts below its release (`2.0.0-rc.1` is not in `>=2.0.0`, and is in `>=1.9`). A declaration's lowest version is its specifier's (`*` and `<5` allow `0.0.0`).
 - **03.26** A version that cannot be read (`workspace:*`, a URL), declared or locked, satisfies every range; where it
   is shown it is `an unreadable version`.
 - **03.27** Package names are compared as the ecosystem's `names` code (03.54) normalises them, else as they are written.
@@ -86,8 +86,7 @@
   error for every command that plans when it does not parse at the root unit: without it Forge would judge another
   project than the one there is.
 - **03.72** Any other manifest that does not parse, a file a condition's `key`, a role's source or a workspace
-  declaration reads that does not, a lock its reader refuses and a dependency entry that cannot be read
-  declare nothing, and each file gives one `config` note, `<file>: <error>`, which `forge status` shows.
+  declaration reads that does not and a lock that does not parse declare nothing, and each file gives one `config` note, `<file>: <error>`, which `forge status` shows.
 
 ### Facts
 
@@ -110,7 +109,8 @@
 - **03.38** `content` and `on_disk` stand beside `files`; `file`, `is`, `equals` and `matches` beside `key`; `in`
   beside exactly one of `files`, `key`, `dep`, `installed` and `facts`. One written without what it speaks of is refused at load, and
   so is a condition's `files` entry starting with `/`: `in: repository` says it. `key` with `is`, `equals` and
-  `matches` is a *key test*; a rule's enforcement writes one, without `file`, about a file it already names (04.49,
+  `matches` is a *key test*: it holds where one value the path reaches passes them all, and never where it reaches none.
+  A rule's enforcement writes one, without `file`, about a file it already names (04.49,
   04.58, 04.128).
 - **03.73** A package is written in one notation, `<ecosystem>:<name> <versions>` (chapter 02 Formats): each package of
   a `dep` has its own versions. A dependency source's name stands for the ecosystem where only what that source
@@ -122,6 +122,24 @@
   project pack's entry replaces the bundled one of its name whole, its locks and its environment with it; two of one
   origin are refused. `declare` stands
   without `add`, `requirements` and `sync`: packages are declared by hand only where no command adds them.
+- **03.77** `read` says where a file writes its packages, in a dependency source and in a manager's lock alike; each of
+  its entries is read in turn. `key` gives the values that are packages, one each (chapter 04 Formats, "Key path");
+  without `key` the file is read as a text, whatever its name. `fields` says where a value holds the package's `name` and
+  `version`, by default its own keys of these names: a path or a list of paths, the first that gives a text or a number
+  being read; `.` is the value itself and `{key}` the key it was found under, as in 06.76. `lines` are the forms of a line that
+  names a package by its groups `name` and `version`, read in the file's text or in each value of `key` that is a text (another
+  value names none): of each line, every match of the first form that matches; a form with a `\n` reads the line after
+  too. `within` keeps only the lines of some blocks (chapter 04 Formats, "Block"). `package` names the one meant where the file does
+  not. An entry that is named nowhere is no package; one without a version, in a manifest, cannot be read (03.26), and
+  in a lock resolves nothing. `toolchain` marks what names the language or the package manager: no registry has it and
+  no lock holds it, so the rules on new dependencies and on stale locks (04.72) leave it out. Where these words cannot say
+  a format clearly, `read_by` names the pack's code reading each value of `key` (pnpm's lock, `key: .`), and nothing
+  else of `key` stands beside it.
+- **03.78** An ecosystem writes versions and ranges its own way. `ranges` are steps (chapter 04 Formats, "Step") that make a
+  declared one a range of npm's, which chapter 06 reads (Versions and ranges): an alias's `npm:other@^6.0.2` becomes
+  `^6.0.2`. What is no such range once they are done cannot be read (03.26): a range Forge does not understand is
+  never read as another. Steps cannot say every notation (PEP 440's `~=` and pre-releases): the ecosystem's `versions` code
+  (03.54) reads it then, in manifests and in locks, and `ranges` is refused beside it.
 
 ### Languages
 
@@ -197,13 +215,13 @@
 ### `ecosystem.yaml`
 
 - **03.53** An ecosystem id is declared once; a reference to an undeclared ecosystem is rejected.
-- **03.54** An ecosystem's `code` names its own code, one name for every kind it has: `names`, `modules`, `probe`,
-  `prepare` and `write-deps` (chapter 02 code kinds). It, a form and a lock's reader resolve to code entries of the
+- **03.54** An ecosystem's `code` names its own code, one name for every kind it has: `names`, `versions`, `modules`,
+  `probe` and `prepare` (chapter 02 code kinds). It and a `form` resolve to code entries of the
   declaring pack or a pack it composes; a project pack's ecosystem (which declares no code, 02.42) may name any bundled
   code entry of the right kind, whether or not the project pack composes the pack that declares it (02.44). A `code`
   no entry of these kinds has is rejected.
-- **03.55** A dependency source's `read_by` is a `form` code entry; a lock's `read_by` is a `lock-reader` code entry. Both
-  resolve like every code reference (02.44). A manager's `locks` derive from its `manifest`, and are rejected
+- **03.55** A `read_by`, in a dependency source's `read` or a lock's, is a `form` code entry, which resolves like every
+  code reference (02.44). A manager's `locks` derive from its `manifest`, and are rejected
   without it. The locks of an ecosystem are read manager by manager, in the order the signals of its manager fact give
   the managers (the ones no signal gives last, by name), and within a manager in the order they are written; so are
   they looked in for a manifest's lock (`lock-updated`, 04.72).
@@ -304,9 +322,11 @@ Ecosystem:
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `code` | code name | no | The ecosystem's own code, of every kind it has (03.54): `names` (how package names compare), `modules` (what an environment's package directories hold, 03.67), `probe` (what an environment says of itself, 03.69), `prepare` (readies an environment linked into a copy of the project, 08.44) and `write-deps` (writes the manifest declaring a rule test's `tests.deps`, 04.83). |
+| `code` | code name | no | The ecosystem's own code, of every kind it has (03.54): `names` (how package names compare), `versions` (what a version or a range allows, 03.78), `modules` (what an environment's package directories hold, 03.67), `probe` (what an environment says of itself, 03.69) and `prepare` (readies an environment linked into a copy of the project, 08.44). |
+| `ranges` | list of Step | no | What makes a declared range one of npm's (03.78); absent: it is one. |
 | `manager` | fact name | no | The fact naming a unit's package manager of this ecosystem. |
 | `environment` | Environment | no | The project's installed environment (chapter 06). |
+| `test_manifest` | `{file, start, add}` | no | How a rule test's project declares a package of `tests.deps` (04.83): the manifest `file`, its text `start` where the case writes none, and `add`, a line at its end or keys to set, a list of one item adding it to a list there; `{name}` and `{version}` are the package's, in keys and values. |
 | `test_install` | [string] | no | The command that installs a rule test's project into `environment.folder` (04.83), its first word a tool Forge pins; it needs that folder. |
 | `create` | map form → package | no | The package a project initializer is, by the form of the name given: `{name}`, `@{scope}` and `@{scope}/{name}`, all three (`npm create vite` runs `create-vite`: 04.112). |
 | `import_names` | map distribution → [module] | no | The modules of a distribution whose module is not its name (08.45). |
@@ -337,7 +357,7 @@ Manager:
 | `exec` | string | no | How it runs a package's command (`npx`), said to the agent (03.57). |
 | `declare` | string | no | How packages are declared where no command adds them: `{packages}`, each in backquotes, `{names}`, as words of a command. |
 | `manifest` | file name | with `locks` | The manifest its locks derive from. |
-| `locks` | list of `{file, made_by?, read_by?}` | no | Its lock files, at the project root, the one read first at the top (03.55): `made_by`, the command that creates and updates it, on the one it creates where there is none (03.57); `read_by`, the `lock-reader` code that reads its versions (03.25), absent: none is read from it (`bun.lockb`). |
+| `locks` | list of `{file, made_by?, read?}` | no | Its lock files, at the project root, the one read first at the top (03.55): `made_by`, the command that creates and updates it, on the one it creates where there is none (03.57); `read`, a Read or a list, where it writes the versions it resolves (03.25), absent: none is read from it (`bun.lockb`). |
 | `environment` | `{when?, find?, launch?, runs_on?}` | no | Where it puts a project's environment and how it runs the tools there (03.66): `when`, a Condition; `find`, a list of Way; `launch`, a list of string with `{program}`, how the unit's project tools run (06.18); `runs_on`, the tool `launch` runs them on (a tool that `runs_on` others only is never launched with it, 06.21), rejected without `launch`. |
 
 Signal:
@@ -358,7 +378,19 @@ Dependency source:
 | `name` | string | no | The name `dep` atoms and signals use. |
 | `ecosystem` | ecosystem id | yes | The ecosystem of what it declares. |
 | `files` | glob \| [glob] | yes | The unit's manifests, each parsed as `config-formats` says of its name (03.59); a name without wildcards is read from disk. |
-| `read` | list of `{key?, read_by, skip?: [name]}` | yes | Keys (`*` any entry; absent: the whole text) and the `form` code reading each; `skip` names left out. |
+| `read` | Read \| [Read] | yes | Where they write their packages. |
+
+Read (03.77), of a dependency source and of a lock:
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `key` | key path \| [key path] | the file's text | The packages, one value each. |
+| `fields` | `{name?, version?}`, each a path or a list | `{name: name, version: version}` | Where a value holds them: `.` itself, `{key}` its key. |
+| `lines` | regex \| [regex] | none | The forms of a line naming a package: groups `name`, `version`. |
+| `within` | Block | every line | The blocks whose lines `lines` reads. |
+| `package` | string | none | The package meant, where the file does not name it. |
+| `toolchain` | `true` | no | It is the language or the package manager. |
+| `read_by` | `form` code name | none | The code reading each value instead. |
 
 Workspaces:
 

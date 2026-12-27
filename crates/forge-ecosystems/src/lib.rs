@@ -2,16 +2,14 @@
 //!
 //! One module per pack that binds the code in its `pack.yaml` `code:` list, each registering its own functions:
 //!
-//! - [`python`] (`packs/python`): forms `requirements`, `requirements-file`, `constraints`; lock readers
-//!   `toml-packages`, `pipfile-lock`; type service `ty`; and `python`, the ecosystem `pypi`'s own code: names,
-//!   modules, probe, prepare, write-deps.
-//! - [`typescript`] (`packs/typescript`): forms `ranges`, `pin`; lock readers `npm-lock`, `pnpm-lock`, `yarn-lock`,
-//!   `bun-lock`; type services `typescript` (the native compiler's language server) and `tsserver`; and `npm`, the
-//!   ecosystem `npm`'s own code: write-deps.
+//! - [`python`] (`packs/python`): form `python-classifiers`; type service `ty`; and `python`, the ecosystem
+//!   `pypi`'s own code: names, versions, modules, probe, prepare.
+//! - [`typescript`] (`packs/typescript`): form `pnpm-lock`; type services `typescript` (the native compiler's
+//!   language server) and `tsserver`.
 //! - [`docker`] (`packs/docker`): sandbox value `docker-socket`.
 //!
 //! Which files, which keys, which order, and which ecosystem uses which code are the packs' data; this code only
-//! reads the formats.
+//! reads what their words cannot say.
 
 #![warn(missing_docs)]
 

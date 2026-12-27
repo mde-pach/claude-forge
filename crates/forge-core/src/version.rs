@@ -114,9 +114,16 @@ pub struct VersionRange {
 }
 
 impl VersionRange {
-    /// Parses a range.
+    /// Parses a range. One with a word that is none (`>=1.0 !=1.5`) is refused, never read without it.
     pub fn parse(s: &str) -> Result<VersionRange, VersionError> {
-        let range = nodejs_semver::Range::parse(s).map_err(|_| VersionError::Range(s.to_owned()))?;
+        let refused = || VersionError::Range(s.to_owned());
+        let range = nodejs_semver::Range::parse(s).map_err(|_| refused())?;
+        // the parser drops an unknown word that stands beside a known one
+        let mut words = s.split_whitespace().filter(|w| !matches!(*w, "-" | "||"));
+        let operator = |w: &str| w.chars().all(|c| "<>=~^".contains(c));
+        if !words.all(|w| operator(w) || nodejs_semver::Range::parse(w).is_ok()) {
+            return Err(refused());
+        }
         Ok(VersionRange { text: s.to_owned(), range })
     }
 

@@ -14,18 +14,6 @@ use crate::wire;
 /// A code entry's file, pointer and raw `data`, `roles` and `tools`, checked once every name is known (02.45).
 pub(super) type PendingCode = (FileRef, String, Vec<String>, Vec<String>, Vec<String>);
 
-/// 02.42: a form entry gives its shape, and only a form entry has one; only a check entry has `runs`.
-fn shape_error(e: &wire::pack::CodeEntry) -> Option<&'static str> {
-    if e.runs.is_some() && e.kind != CodeKind::Check {
-        return Some("only a check entry has runs");
-    }
-    match (e.kind, e.shape) {
-        (CodeKind::Form, None) => Some("a form entry gives its shape"),
-        (CodeKind::Form, Some(_)) | (_, None) => None,
-        (_, Some(_)) => Some("only a form entry has a shape"),
-    }
-}
-
 /// Code entries: 02.40–02.42 and 02.47 (02.45 once every name is known).
 pub(super) fn code_entries(layout: &Layout, packs: &BTreeMap<PackId, wire::pack::PackFile>, ctx: &mut Ctx<'_>) {
     for (id, w) in packs {
@@ -44,10 +32,10 @@ pub(super) fn code_entries(layout: &Layout, packs: &BTreeMap<PackId, wire::pack:
     check_compiled(ctx);
 }
 
-/// One code entry of `pack`, at `pointer`: well shaped (02.42), its name its own (02.41).
+/// One code entry of `pack`, at `pointer`: `runs` a check's alone (02.42), its name its own (02.41).
 fn declare(pack: &PackId, file: &FileRef, pointer: String, e: &wire::pack::CodeEntry, ctx: &mut Ctx<'_>) {
-    if let Some(m) = shape_error(e) {
-        return ctx.issues.error(file, pointer, m);
+    if e.runs.is_some() && e.kind != CodeKind::Check {
+        return ctx.issues.error(file, pointer, "only a check entry has runs");
     }
     let Ok(name) = CodeName::parse(&e.name) else { return };
     let key = (e.kind, name.clone());
@@ -62,18 +50,9 @@ fn declare(pack: &PackId, file: &FileRef, pointer: String, e: &wire::pack::CodeE
     let (data, roles, tools) = (e.data.clone(), e.roles.clone(), e.tools.clone());
     let raw = (file.clone(), pointer, data.unwrap_or_default(), roles.unwrap_or_default(), tools.unwrap_or_default());
     ctx.pending_code.insert(key.clone(), raw);
-    let (kind, shape, runs, description) = (e.kind, e.shape, e.runs.clone(), e.description.clone());
-    let entry = CodeEntry {
-        pack: pack.clone(),
-        name,
-        kind,
-        shape,
-        runs,
-        description,
-        data: vec![],
-        roles: vec![],
-        tools: vec![],
-    };
+    let (kind, runs, description) = (e.kind, e.runs.clone(), e.description.clone());
+    let entry =
+        CodeEntry { pack: pack.clone(), name, kind, runs, description, data: vec![], roles: vec![], tools: vec![] };
     ctx.code.insert(key, entry);
 }
 

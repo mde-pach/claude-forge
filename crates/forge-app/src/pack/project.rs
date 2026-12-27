@@ -8,13 +8,12 @@ use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::condition::Atom;
 use forge_project::packs::model::items::{Enforcement, Rule, type_tools};
 use forge_project::packs::model::support::Source;
-use forge_sdk::ecosystem::TestPackage;
 use serde_json::{Value, json};
 
 use forge_project::PROJECT_FILE;
 
 use super::RuleCases;
-use super::install::tested;
+use super::install::{TestPackage, tested};
 use crate::forge_yaml::Entry;
 use crate::port::Decision;
 

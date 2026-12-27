@@ -4,8 +4,8 @@
 //!   file per command ([`crate::RepoFiles`] keeps what it read).
 //! - [`Machine`]: what run atoms read from this machine (environment variables, files git ignores). Only run-time
 //!   evaluation is given one; plan-time evaluation has none to read.
-//! - [`EcosystemCode`]: the pack extensions that read manifests, locks and package names (`form`, `lock-reader`,
-//!   `names`). They live above this layer; the pack host calls the function each [`CodeRef`] names.
+//! - [`EcosystemCode`]: the pack extensions that read manifests, locks, package names and versions (`form`,
+//!   `names`, `versions`). They live above this layer; the pack host calls the function each [`CodeRef`] names.
 //! - [`ToolConfigs`]: the tool table's answer to whether a tool is configured for a unit. The tool table
 //!   (forge-tools) lives above this layer; the plan asks it when it decides which `tool` enforcements are in effect.
 //!
@@ -17,7 +17,7 @@ use forge_core::version::Version;
 use forge_core::world::env::Env;
 use forge_core::world::git::GitRepo;
 use forge_packs::CodeRef;
-use forge_packs::model::code::{Declared, Locked, kind};
+use forge_packs::model::code::{Allowed, Written, kind};
 use serde_json::Value;
 
 /// Reads repository files (spec 03: the files git lists, plus untracked files it does not ignore).
@@ -162,22 +162,13 @@ impl Machine for ThisMachine<'_> {
     }
 }
 
-/// Pack code that failed on its input: the manifest or lock is not what it reads.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("{message}")]
-pub struct CodeFailure {
-    /// Why.
-    pub message: String,
-}
-
-/// The ecosystem code (spec 02 code kinds `form`, `lock-reader`, `names`), implemented by the pack host
-/// (forge-project).
+/// The ecosystem code (spec 02 code kinds `form`, `names`, `versions`), implemented by the pack host (forge-project).
 pub trait EcosystemCode: Sync {
-    /// Reads with a `form` the value at one key of a parsed manifest (a text manifest: its text, whole).
-    fn read_form(&self, form: &CodeRef<kind::Form>, entry: &Value) -> Result<Vec<Declared>, CodeFailure>;
+    /// Reads with a `form` the packages of a value of a manifest or a lock (a file read whole: its text).
+    fn read_form(&self, form: &CodeRef<kind::Form>, value: &Value) -> Vec<Written>;
 
-    /// Reads a lock file's resolved versions with a `lock-reader`.
-    fn read_lock(&self, reader: &CodeRef<kind::LockReader>, text: &str) -> Result<Vec<Locked>, CodeFailure>;
+    /// Reads what a version or a range allows with an ecosystem's `versions` code.
+    fn read_version(&self, versions: &CodeRef<kind::Versions>, text: &str) -> Allowed;
 
     /// Normalises a package name with an ecosystem's `names` code, for comparison (03.27).
     fn normalise(&self, names: &CodeRef<kind::Names>, name: &str) -> String;

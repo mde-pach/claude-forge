@@ -4,8 +4,7 @@ when:
     - dep: [pypi:ddtrace, pypi:datadog]
     - dep: [npm:dd-trace, npm:@datadog/browser-rum]
     - files: ["**/datadog.yaml", "**/datadog.yml"]
-    - files: ["**/go.mod"]
-      content: github\.com/DataDog/dd-trace-go|gopkg\.in/DataDog/dd-trace-go
+    - dep: [go:github.com/DataDog/dd-trace-go/v2, go:gopkg.in/DataDog/dd-trace-go.v1]
     - files: ["**/pom.xml", "**/build.gradle", "**/build.gradle.kts"]
       content: com\.datadoghq
     - files: ["**/*.tf"]

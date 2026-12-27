@@ -16,7 +16,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::action::CheckFn;
-use crate::ecosystem::{FormFn, LockReaderFn, ModulesFn, NamesFn, PrepareFn, ProbeFn, WriteDepsFn};
+use crate::ecosystem::{FormFn, ModulesFn, NamesFn, PrepareFn, ProbeFn, VersionsFn};
 use crate::sandbox::SandboxValueFn;
 use crate::setup::SetupActionFn;
 use crate::types::TypeServiceCode;
@@ -72,15 +72,14 @@ macro_rules! contracts {
 contracts!(
     Check => CheckFn,
     Form => FormFn,
-    LockReader => LockReaderFn,
     Names => NamesFn,
+    Versions => VersionsFn,
     Modules => ModulesFn,
     Prepare => PrepareFn,
     Probe => ProbeFn,
     TypeService => TypeServiceCode,
     SetupAction => SetupActionFn,
     SandboxValue => SandboxValueFn,
-    WriteDeps => WriteDepsFn,
 );
 
 impl fmt::Debug for Code {

@@ -6,7 +6,11 @@ managers:
     exec: yarn
     manifest: package.json
     locks:
-      - {file: yarn.lock, made_by: yarn install, read_by: yarn-lock}
+      - file: yarn.lock
+        made_by: yarn install
+        # an entry's first line names each range it resolves (`"a@^1", "b@npm:a@^1":`), the next line its version, of
+        # version 1 (`version "1.2.3"`) or of Berry (`version: 1.2.3`)
+        read: {lines: '(?:^|, )"?(?P<name>@?[^@\s"]+)@(?=.*:\n\s+version:? "?(?P<version>[^"\s]+))'}
     environment:
       # Yarn 2 and later link with Plug'n'Play unless .yarnrc.yml says otherwise: no node_modules/.bin
       # ("the PnP installs don't generate [it] at all", yarnpkg.com/migration/pnp); the project's

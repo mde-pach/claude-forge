@@ -10,10 +10,12 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{EcosystemId, FactName, LanguageId, SourceName, ToolId};
-use crate::model::code::{CodeRef, FormShape, kind};
+use crate::model::code::{CodeRef, kind};
 use crate::model::condition::{Condition, EvalTime, Run};
 use crate::model::environment::{Environment, LaunchHole, PackageManifest, Way};
 use crate::model::holes::holes;
+use crate::model::reading::PackageRead;
+use crate::model::role_config::Step;
 use crate::model::values::{DataFormat, Globs};
 
 /// An ecosystem (spec 03).
@@ -21,8 +23,8 @@ use crate::model::values::{DataFormat, Globs};
 pub struct Ecosystem {
     /// Its id.
     pub id: EcosystemId,
-    /// Its code normalising its package names.
-    pub names: Option<CodeRef<kind::Names>>,
+    /// How it writes names and versions.
+    pub notation: Notation,
     /// Its code saying what an environment holds; its own lookup takes only one holding the unit's project (03.67).
     pub modules: Option<CodeRef<kind::Modules>>,
     /// Import names per package where they differ from the package's name.
@@ -42,11 +44,78 @@ pub struct Ecosystem {
     pub prepare: Option<CodeRef<kind::Prepare>>,
     /// Its code turning the path a way found into the environment's root and values (03.69).
     pub probe: Option<CodeRef<kind::Probe>>,
-    /// Its code writing the manifest that declares a rule test project's packages (`tests.deps`, 04.83).
-    pub write_deps: Option<CodeRef<kind::WriteDeps>>,
+    /// How a rule test's project declares its packages (`tests.deps`, 04.83).
+    pub test_manifest: Option<TestManifest>,
+}
+
+/// How an ecosystem writes package names, versions and ranges.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Notation {
+    /// The code normalising its package names; without it, they compare as written.
+    pub names: Option<CodeRef<kind::Names>>,
+    /// The code reading its versions and ranges; without it, they are npm's once `ranges` rewrote them.
+    pub versions: Option<CodeRef<kind::Versions>>,
+    /// The steps that make a declared range one of npm's.
+    pub ranges: Vec<Step>,
+}
+
+/// How a rule test's project declares its packages (`tests.deps`, 04.83).
+#[derive(Debug, Clone)]
+pub struct TestManifest {
+    /// The manifest, at the project's root.
+    pub file: String,
+    /// How it parses, by its name (03.59); a text where a line is added.
+    pub format: DataFormat,
+    /// Its text where the case writes none.
+    pub start: String,
+    /// What declares one package: a line at the file's end, or keys.
+    pub add: TestDeclaration,
+}
+
+/// What declares a package in a rule test's manifest, with its `{name}` and its `{version}`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(untagged, expecting = "a line, or keys with what each takes: a text, or a list of one item to add to it")]
+pub enum TestDeclaration {
+    /// A line, at the end of the text.
+    Line(Template<PackageHole>),
+    /// Keys to set.
+    Keys(AddedKeys),
+}
+
+/// Keys, whose names may hold `{name}`, and what each takes.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(try_from = "BTreeMap<String, Added>")]
+pub struct AddedKeys(#[schemars(with = "BTreeMap<String, Added>")] pub Vec<(Template<PackageHole>, Added)>);
+
+/// What a key takes.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Added {
+    /// The value it is set to.
+    Value(Template<PackageHole>),
+    /// An item added to its list.
+    Item([Template<PackageHole>; 1]),
+    /// Keys in it.
+    Keys(AddedKeys),
+}
+
+impl TryFrom<BTreeMap<String, Added>> for AddedKeys {
+    type Error = serde_json::Error;
+
+    fn try_from(keys: BTreeMap<String, Added>) -> Result<AddedKeys, serde_json::Error> {
+        let key = |(name, added)| Ok((serde_json::from_value(serde_json::Value::String(name))?, added));
+        keys.into_iter().map(key).collect::<Result<_, _>>().map(AddedKeys)
+    }
 }
 
 holes! {
+    /// What declares a package in a rule test's manifest names.
+    PackageHole {
+        /// Its name.
+        Name,
+        /// Its version, exact.
+        Version,
+    }
     /// What the initializer package of a bare name names.
     NameHole {
         /// The name.
@@ -197,19 +266,6 @@ pub struct Signal {
     pub places: crate::model::values::Places,
 }
 
-/// One key of a dependency source and the form reading it.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct DepRead {
-    /// The key path; `None`: the file as a whole (a text form).
-    pub key: Option<forge_core::keypath::KeyPath>,
-    /// The form.
-    pub form: CodeRef<kind::Form>,
-    /// The shape of what the form reads.
-    pub shape: FormShape,
-    /// Names skipped.
-    pub skip: Vec<String>,
-}
-
 /// A dependency source (spec 03).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DepSource {
@@ -217,14 +273,14 @@ pub struct DepSource {
     pub name: Option<SourceName>,
     /// The ecosystem.
     pub ecosystem: EcosystemId,
-    /// The code normalising the names it reads: its ecosystem's `names`.
-    pub names: Option<CodeRef<kind::Names>>,
+    /// How it writes names and versions: its ecosystem's.
+    pub notation: Notation,
     /// The manifest files: a literal path is read where it is, a glob matched against the unit's files.
     pub files: Vec<Glob>,
     /// How they parse: the format of their names (03.59); as a text without a key to read.
     pub format: DataFormat,
     /// What it reads.
-    pub read: Vec<DepRead>,
+    pub read: Vec<PackageRead<CodeRef<kind::Form>>>,
 }
 
 /// A lock file (spec 03).
@@ -240,8 +296,10 @@ pub struct Lock {
     pub made_by: Option<String>,
     /// The manifest it derives from, a file name.
     pub manifest: String,
-    /// Its reader; without one no version is read from it.
-    pub reader: Option<CodeRef<kind::LockReader>>,
+    /// How it parses: the format of its name (03.59); as a text without a key to read.
+    pub format: DataFormat,
+    /// What reads its versions; nothing: none is read from it.
+    pub read: Vec<PackageRead<CodeRef<kind::Form>>>,
 }
 
 /// How one package manager's environment is found and its tools run (spec 03 `managers.<m>.environment`, 03.66).

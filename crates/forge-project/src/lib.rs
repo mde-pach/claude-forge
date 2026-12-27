@@ -62,7 +62,7 @@ pub mod packs {
 
         /// Ecosystems.
         pub mod ecosystem {
-            pub use forge_packs::model::ecosystem::{Ecosystem, EnvEntry};
+            pub use forge_packs::model::ecosystem::{Ecosystem, EnvEntry, TestManifest};
         }
 
         /// Environments.
@@ -123,7 +123,7 @@ pub mod model {
         AcceptBy, Audience, Binding, By, Cause, Decisions, Effect, EnforcementHere, FactValue, Gate, Inactive,
         Inactivity, Judge, NotInEffect, PackState, PerUnit, PersonSays, Placement, Places, Plan, PlannedItem,
         PlannedRule, ProjectFacts, ProjectSays, Reason, RuleInUnit, ScopePath, Truth, UnitId, UnitScope, Units,
-        Verdict, Where, is_forges_own,
+        Verdict, Where, declarations_in, is_forges_own, normalise,
     };
 
     /// What run atoms read from this machine.

@@ -3,8 +3,7 @@ when:
   any:
     - files: [Anchor.toml, "**/Anchor.toml"]
     - dep: [npm:@solana/web3.js, npm:@solana/kit, npm:@coral-xyz/anchor]
-    - files: [Cargo.toml, "**/Cargo.toml"]
-      content: '^[ \t]*(anchor-lang|solana-program|pinocchio)[ \t]*='
+    - dep: [cargo:anchor-lang, cargo:solana-program, cargo:pinocchio]
 migrations:
   - name: solana-web3js-1
     from: "@solana/web3.js 1"

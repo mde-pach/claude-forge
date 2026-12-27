@@ -13,8 +13,9 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
-use crate::fields::{OneOrMany, True, marker, part};
+use crate::fields::{OneOrMany, True, marker, one_or_many, part};
 use crate::model::holes::{holes, names};
+use crate::model::reading::FieldPath;
 use crate::model::values::Pattern;
 
 holes! {
@@ -150,23 +151,6 @@ pub struct Exits {
     pub found: Vec<i32>,
 }
 
-/// A field's path: a key path in the item, or with `^` in the value that holds the item.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FieldPath {
-    /// Read in the value that holds the item (`^<path>`).
-    pub in_holder: bool,
-    /// The key path.
-    pub path: KeyPath,
-}
-
-impl<'de> Deserialize<'de> for FieldPath {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<FieldPath, D::Error> {
-        let text = String::deserialize(d)?;
-        let (in_holder, path) = text.strip_prefix('^').map_or((false, text.as_str()), |p| (true, p));
-        Ok(FieldPath { in_holder, path: KeyPath::parse(path).map_err(serde::de::Error::custom)? })
-    }
-}
-
 /// Something said for each value of a field: the value itself, or a glob whose `*` stands for any text. The closest
 /// entry holds: the value itself, else the glob with the most text of its own.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
@@ -268,20 +252,29 @@ pub(crate) enum Weight {
 #[serde(deny_unknown_fields)]
 pub struct Findings {
     /// Forms of a line that is a finding, tried in order; its named groups are the finding's fields. A form with `\n`
-    /// is a finding over that many lines more. With `json`, the lines printed beside the document.
+    /// is a finding over that many lines more. With `json` or `json_lines`, the lines printed beside the documents.
     #[serde(default)]
     pub lines: Vec<Pattern>,
     /// Whether a line `path:line[:column]: message` no form matches is a finding too.
     #[serde(default, deserialize_with = "marker")]
     #[schemars(with = "Option<True>")]
     pub gnu: bool,
-    /// The findings in the output's JSON document.
+    /// The findings in the output's JSON document: the values these paths reach.
+    #[serde(default, deserialize_with = "one_or_many")]
+    #[schemars(with = "Option<OneOrMany<String>>")]
+    pub json: Vec<KeyPath>,
+    /// The findings in an output of one JSON document per line: a path in the list of these documents, so it starts with
+    /// `*` (`*[reason=compiler-message].message`).
     #[schemars(with = "Option<String>")]
-    pub json: Option<KeyPath>,
-    /// Where each field is in such a finding: the first path that gives a value; `^` starts at what holds the finding.
+    pub json_lines: Option<KeyPath>,
+    /// Where each field is in such a finding: the first path that gives a value; `^` starts at what holds the finding,
+    /// `{key}` is the key it was found under. `path`, `line` and `column` are the first value of several.
     #[serde(default, deserialize_with = "each_many")]
     #[schemars(with = "Option<IndexMap<String, OneOrMany<String>>>")]
     pub fields: IndexMap<String, Vec<FieldPath>>,
+    /// It is a finding only when one of these fields was read non-empty.
+    #[serde(default)]
+    pub needs: Vec<String>,
     /// Its text (the field `message`, else the line).
     pub message: Option<Message>,
     /// The findings that say the tool could not read the file, whatever codes a rule takes: the values of their fields
@@ -327,8 +320,16 @@ fn each_many<'de, D: Deserializer<'de>, T: DeserializeOwned>(d: D) -> Result<Ind
 const FIELDS: &[&str] = &["path", "line", "column", "code", "message", "level"];
 
 impl Findings {
+    /// Whether its findings are values of JSON documents.
+    pub fn in_json(&self) -> bool {
+        !self.json.is_empty() || self.json_lines.is_some()
+    }
+
     /// What a finding read with these `fields` weighs, on a run that ended with `status`; `None`: it is none (06.79).
     pub fn severity(&self, fields: &BTreeMap<String, String>, status: i32) -> Option<Severity> {
+        if !self.needs.is_empty() && !self.needs.iter().any(|n| fields.get(n).is_some_and(|v| !v.is_empty())) {
+            return None;
+        }
         if self.levels.0.is_empty() {
             return Some(Severity::Error);
         }
@@ -364,12 +365,16 @@ impl Findings {
     /// What is wrong in it, each with where it is written.
     pub(crate) fn wrong(&self) -> Vec<(String, String)> {
         let mut out = Vec::new();
-        if self.json.is_some() == self.fields.is_empty() {
-            out.push(("/fields".to_owned(), "`json` says where the findings are, `fields` what they hold".to_owned()));
+        if self.in_json() == self.fields.is_empty() {
+            let says = "`json` or `json_lines` says where the findings are, `fields` what they hold";
+            out.push(("/fields".to_owned(), says.to_owned()));
         }
-        let read = if self.json.is_some() { !self.gnu } else { self.gnu || !self.lines.is_empty() };
+        if !self.json.is_empty() && self.json_lines.is_some() {
+            out.push(("/json_lines".to_owned(), "an output is one JSON document, or one per line".to_owned()));
+        }
+        let read = if self.in_json() { !self.gnu } else { self.gnu || !self.lines.is_empty() };
         if !read {
-            let says = "findings are read from `lines` (or `gnu`), or from `json` (and the `lines` beside it)";
+            let says = "findings are read from `lines` (or `gnu`), or from `json` or `json_lines` (and the `lines` beside them)";
             out.push((String::new(), says.to_owned()));
         }
         let groups = self.lines.iter().flat_map(Pattern::groups);
@@ -381,6 +386,7 @@ impl Findings {
             Message::Text(_) => None,
         });
         let named: Vec<(&str, &str)> = (texts.chain(by).map(|n| ("/message", n)))
+            .chain(self.needs.iter().map(|n| ("/needs", n.as_str())))
             .chain(self.same_as.iter().map(|n| ("/same_as", n.as_str())))
             .chain(self.unreadable.keys().map(|n| ("/unreadable", n.as_str())))
             .collect();

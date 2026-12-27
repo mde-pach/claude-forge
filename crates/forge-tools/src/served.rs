@@ -8,6 +8,7 @@ use std::path::Path;
 
 use forge_core::output::Severity;
 use forge_packs::ids::OpName;
+use forge_packs::model::reading::Fields;
 use forge_packs::model::support::ServedAsk;
 use forge_packs::model::tool_findings::Findings;
 use forge_sdk::lsp::diagnostic;
@@ -15,7 +16,6 @@ use forge_sdk::types::{Asked, DiagSeverity, Diagnostic, Match, Overlaid, ServedF
 
 use crate::ops::{BoundOp, OpInputs};
 use crate::output::ToolOutput;
-use crate::read::Fields;
 use crate::runner::ToolRunner;
 
 /// Why the running servers gave no answer to a code question, for the person (`the type service is not running: …`).

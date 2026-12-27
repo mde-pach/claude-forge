@@ -1,6 +1,6 @@
 //! 03.24–03.38: dependencies, facts and signals, libraries.
 
-use forge_tests::{LoadIssues, Pack, Project, json};
+use forge_tests::{LoadIssues, Pack, Project, Value, json};
 
 use super::fixtures::*;
 use forge_tests::fixtures::*;
@@ -103,7 +103,7 @@ fn s03_55_c_the_locks_of_the_manager_detected_first_are_read_first() {
     let p = Project::new();
     let manager = |lock: &str| {
         json!({"ecosystem": "acmedeps", "says": "Use it.", "manifest": "deps.toml",
-               "locks": [{"file": lock, "read_by": "toml-packages"}]})
+               "locks": [{"file": lock, "read": {"key": "package.*"}}]})
     };
     p.pack(&deps_ecosystem(json!({
         "facts": {"acmedeps.pm": "none"},
@@ -130,12 +130,16 @@ fn s03_75_b_a_projects_manager_replaces_the_bundled_one_with_its_locks() {
     p.file("uv.lock", &lock(&[("left-pad", "1.0.0")])).file("acme.lock", &lock(&[("left-pad", "2.0.0")]));
     assert!(!active_at_root(&p, "acme"), "uv's lock is uv.lock");
 
-    p.pack(&Pack::new("own").ecosystem(json!({"managers": {"uv": {
-        "ecosystem": "pypi",
-        "says": "This project uses a uv of its own.",
-        "manifest": "pyproject.toml",
-        "locks": [{"file": "acme.lock", "read_by": "toml-packages"}],
-    }}})));
+    p.pack(
+        &Pack::new("own")
+            .ecosystem(json!({"managers": {"uv": {
+                "ecosystem": "pypi",
+                "says": "This project uses a uv of its own.",
+                "manifest": "pyproject.toml",
+                "locks": [{"file": "acme.lock", "read": {"key": "package.*"}}],
+            }}}))
+            .data("config-formats", json!({"acme.lock": "toml"})),
+    );
 
     assert!(active_at_root(&p, "acme"), "the project's uv locks in acme.lock, and uv.lock is read no more");
 }
@@ -280,6 +284,22 @@ fn s03_14_a_key_is_not_read_from_an_ignored_file() {
     assert!(!active_at_root(&p, "keyed"), "what git ignores differs from a machine to the next (01.7)");
 }
 
+/// 03.38: a path with a wildcard holds where one value it reaches passes, not where it reaches none.
+#[test]
+fn s03_38_b_a_key_with_a_wildcard_holds_where_a_value_it_reaches_passes() {
+    let p = Project::new();
+    p.pack(&marked_when("there", json!({"key": "tools.\"re:^acme-\"", "file": "acme.toml"})));
+    p.pack(&marked_when("on", json!({"key": "tools.*", "file": "acme.toml", "equals": "on"})));
+    p.file("a.txt", "MARK\n").file("acme.toml", "[tools]\nother = \"off\"\n");
+    assert!(!active_at_root(&p, "there"));
+    assert!(!active_at_root(&p, "on"));
+
+    p.file("acme.toml", "[tools]\nother = \"off\"\nacme-lint = \"on\"\n");
+
+    assert!(active_at_root(&p, "there"));
+    assert!(active_at_root(&p, "on"));
+}
+
 #[test]
 fn s03_28_a_manifest_that_makes_a_package_and_does_not_parse_stops_planning() {
     let p = Project::new();
@@ -293,6 +313,185 @@ fn s03_28_a_manifest_that_makes_a_package_and_does_not_parse_stops_planning() {
     p.file("deps.toml", &deps_toml(&["left-pad>=2"])).file("extra.toml", "deps = [\n").file("a.txt", "MARK\n");
     p.pack(&needs_dep("acme", "left-pad", ">=2"));
     assert!(active_at_root(&p, "acme"));
+}
+
+/// 03.77: the version each lock format resolves is the one that decides, not the declared `>=1`.
+#[rstest::rstest]
+#[case::uv(
+    "uv.lock",
+    "version = 1\n\n[[package]]\nname = \"left-pad\"\nversion = \"2.4.0\"\nsource = {registry = \"https://pypi.org/simple\"}\n"
+)]
+#[case::poetry("poetry.lock", "[[package]]\nname = \"left-pad\"\nversion = \"2.4.0\"\nfiles = []\n")]
+#[case::pdm(
+    "pdm.lock",
+    "[metadata]\nlock_version = \"4.5\"\n\n[[package]]\nname = \"left_pad\"\nversion = \"2.4.0\"\n"
+)]
+#[case::pipenv(
+    "Pipfile.lock",
+    r#"{"_meta": {}, "default": {"left-pad": {"hashes": [], "version": "==2.4.0"}}, "develop": {}}"#
+)]
+#[case::npm("package-lock.json", r#"{"lockfileVersion": 3, "packages": {"": {"version": "9.0.0"}, "node_modules/left-pad": {"version": "2.4.0"}, "node_modules/x/node_modules/left-pad": {"version": "1.0.0"}}}"#)]
+#[case::npm_6("package-lock.json", r#"{"lockfileVersion": 1, "dependencies": {"left-pad": {"version": "2.4.0"}}}"#)]
+#[case::pnpm(
+    "pnpm-lock.yaml",
+    "lockfileVersion: '9.0'\nimporters:\n  .:\n    devDependencies:\n      left-pad: {specifier: '>=1', version: 2.4.0(peer@1.0.0)}\n"
+)]
+#[case::yarn_1(
+    "yarn.lock",
+    "# yarn lockfile v1\n\n\nleft-pad@>=1, left-pad@^2.0.0:\n  version \"2.4.0\"\n  dependencies:\n    other \"^1.0.0\"\n"
+)]
+#[case::yarn_berry(
+    "yarn.lock",
+    "__metadata:\n  version: 8\n\n\"left-pad@npm:>=1, left-pad@npm:^2.0.0\":\n  version: 2.4.0\n  resolution: \"left-pad@npm:2.4.0\"\n"
+)]
+#[case::bun(
+    "bun.lock",
+    "{\n  \"packages\": {\n    \"left-pad\": [\"left-pad@2.4.0\", \"https://registry.example/left-pad.tgz\", {}, \"sha512-x\"],\n    \"x/left-pad\": [\"left-pad@1.0.0\", \"\", {}, \"sha512-y\"],\n  },\n}\n"
+)]
+fn s03_77_a_lock_gives_the_version_it_resolves(#[case] lock: &str, #[case] text: &str) {
+    let python = lock.ends_with(".lock") && !["yarn.lock", "bun.lock"].contains(&lock);
+    let ecosystem = if python { "pypi" } else { "npm" };
+    let p = Project::new();
+    p.pack(&marked_when("locked", json!({"dep": format!("{ecosystem}:left-pad 2.4.0")})));
+    p.pack(&marked_when("older", json!({"dep": format!("{ecosystem}:left-pad <2.4.0")})));
+    p.file("a.txt", "MARK\n").file(lock, text);
+    if lock == "Pipfile.lock" {
+        p.file("Pipfile", "[packages]\nleft-pad = \">=1\"\n");
+    } else if python {
+        p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"left-pad>=1\"]\n");
+    } else {
+        p.file("package.json", r#"{"name": "app", "dependencies": {"left-pad": ">=1"}}"#);
+    }
+
+    assert!(active_at_root(&p, "locked"));
+    assert!(!active_at_root(&p, "older"));
+}
+
+/// 03.25: of the versions a lock holds of one package, the one the project declares.
+#[test]
+fn s03_25_g_of_several_locked_versions_the_declared_one_is_resolved() {
+    let p = Project::new();
+    p.pack(&deps_ecosystem(json!({})));
+    p.pack(&needs_dep("ranged", "syn", "2.x")).pack(&needs_dep("exact", "quote", "1.0.0"));
+    p.pack(&needs_dep("none-allowed", "left-pad", "1.1.0"));
+    p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["syn>=2,<3", "quote==1.0.0", "left-pad>=9"]));
+    p.file(
+        "deps.lock",
+        &lock(&[
+            ("syn", "1.0.109"),
+            ("syn", "2.0.90"),
+            ("quote", "0.6.13"),
+            ("quote", "1.0.0"),
+            ("left-pad", "1.1.0"),
+            ("left-pad", "1.3.0"),
+        ]),
+    );
+
+    for id in ["ranged", "exact", "none-allowed"] {
+        assert!(active_at_root(&p, id), "{id}");
+    }
+}
+
+/// 03.24: a member that leaves a version to its workspace has the one its project root declares.
+#[test]
+fn s03_24_f_a_member_without_a_version_has_the_one_its_project_root_declares() {
+    let p = Project::new();
+    p.pack(&deps_ecosystem(json!({"workspaces": {"members": [{"file": "deps.toml", "key": "members"}]}})));
+    // one that names no kind of unit would hold in every unit once it holds in the root (03.3)
+    let when = |range: &str| json!({"unit": "member", "dep": format!("acmedeps:left-pad {range}")});
+    let rule = |id: &str, range: &str| marked_with(id, json!({"when": when(range)}));
+    p.pack(&rule("shared", ">=2")).pack(&rule("other", "<2"));
+    let root = format!("members = [\"pkg\", \"own\"]\n{}", deps_toml(&["left-pad>=2,<3"]));
+    p.file("deps.toml", &root);
+    p.file("pkg/deps.toml", &deps_toml(&["left-pad @ https://example.com/left-pad"])).file("pkg/a.txt", "MARK\n");
+    p.file("own/deps.toml", &deps_toml(&["left-pad==1.0.0"])).file("own/a.txt", "MARK\n");
+
+    let run = p.check();
+
+    let at = |id: &str| run.findings_of(&format!("{id}/marker")).iter().map(|f| f["path"].clone()).collect::<Vec<_>>();
+    assert_eq!(at("shared"), ["pkg/a.txt"]);
+    assert_eq!(at("other"), ["own/a.txt"]);
+}
+
+/// 03.25: a dependency of each ecosystem read from words alone: the range declared, then the version locked.
+#[rstest::rstest]
+#[case::go("go:example.com/left", ("go.mod", "module example.com/app\n\ngo 1.24\n\nrequire example.com/left v1.2.3\n"), None)]
+#[case::cargo("cargo:left", ("Cargo.toml", "[package]\nname = \"app\"\n\n[dependencies]\nleft = \"1.2\"\n"), Some(("Cargo.lock", "version = 4\n\n[[package]]\nname = \"left\"\nversion = \"0.9.0\"\n\n[[package]]\nname = \"left\"\nversion = \"1.2.3\"\n")))]
+#[case::ruby("rubygems:left", ("Gemfile", "source \"https://rubygems.org\"\n\ngem \"left\", \"~> 1.2\"\n"), Some(("Gemfile.lock", "GEM\n  remote: https://rubygems.org/\n  specs:\n    left (1.2.3-arm64-darwin)\n      right (>= 1.0)\n\nDEPENDENCIES\n  left (~> 1.2)\n")))]
+#[case::php("composer:acme/left", ("composer.json", "{\"require\": {\"php\": \">=8.2\", \"acme/left\": \"^1.2\"}}\n"), Some(("composer.lock", "{\"packages\": [{\"name\": \"acme/left\", \"version\": \"v1.2.3\"}], \"packages-dev\": []}\n")))]
+fn s03_77_c_a_dependency_is_its_range_then_its_locked_version(
+    #[case] package: &str,
+    #[case] (manifest, text): (&str, &str),
+    #[case] lock: Option<(&str, &str)>,
+) {
+    let p = Project::new();
+    p.pack(&marked_when("first", json!({"dep": format!("{package} >=1.2.0 <2")})));
+    p.pack(&marked_when("exact", json!({"dep": format!("{package} 1.2.3")})));
+    p.pack(&marked_when("later", json!({"dep": format!("{package} >=1.3.0")})));
+    p.file("a.txt", "MARK\n").file(manifest, text);
+
+    assert!(active_at_root(&p, "first"));
+    // without a lock to say so, only go.mod names one version
+    assert_eq!(active_at_root(&p, "exact"), lock.is_none());
+
+    if let Some((lock, text)) = lock {
+        p.file(lock, text);
+        assert!(active_at_root(&p, "exact"));
+    }
+    assert!(!active_at_root(&p, "later"));
+}
+
+/// 03.77: a manifest that is no document is read by its lines, in its blocks only; a line names a package by itself,
+/// by the key it is under, or not at all.
+#[test]
+fn s03_77_b_packages_are_read_by_lines_blocks_and_keys() {
+    let p = Project::new();
+    let source =
+        |rank: u32, files: &str, read: Value| json!({"rank": rank, "ecosystem": "acme", "files": files, "read": read});
+    p.pack(&Pack::new("acme-deps").when(json!({"files": ["never.flag"]})).ecosystem(json!({
+        "ecosystems": {"acme": {}},
+        "dependencies": [
+            source(1, "acme.mod", json!([
+                {"lines": r"^need (?P<name>\S+) (?P<version>\S+)$"},
+                {"within": {"from": r"^need \(", "until": r"^\)"}, "lines": r"^\s+(?P<name>\S+) (?P<version>\S+)$"},
+                {"lines": r"^acme (?P<version>\S+)$", "package": "acme-itself", "toolchain": true},
+            ])),
+            source(2, "acme.json", json!([
+                {"key": "on.*", "fields": {"name": ["called", "{key}"], "version": ["v", "."]}},
+                {"key": "also.*", "lines": r"^(?P<name>[a-z]+)=(?P<version>.+)$"},
+            ])),
+        ],
+    })));
+    let declared = [
+        "alone 1.0.0",
+        "inside 2.0.0",
+        "acme-itself 3.0.0",
+        "keyed 4.0.0",
+        "tabled 5.0.0",
+        "renamed 6.0.0",
+        "listed 7.0.0",
+    ];
+    let not = ["outside *", "third *", "original *"];
+    for package in declared.iter().chain(&not) {
+        let name = package.split(' ').next().expect("a name");
+        p.pack(&marked_when(name, json!({"dep": format!("acme:{package}")})));
+    }
+    p.file("a.txt", "MARK\n");
+    p.file("acme.mod", "acme 3.0.0\nneed alone 1.0.0\nneed (\n\tinside 2.0.0\n)\nskip (\n\toutside 1.0.0\n)\n");
+    let doc = json!({
+        "on": {"keyed": "4.0.0", "tabled": {"v": "5.0.0"}, "original": {"called": "renamed", "v": "6.0.0"}},
+        "also": ["listed=7.0.0", {"third": "1"}],
+    });
+    p.file("acme.json", &doc.to_string());
+
+    for package in declared {
+        let name = package.split(' ').next().expect("a name");
+        assert!(active_at_root(&p, name), "{package}");
+    }
+    for package in not {
+        let name = package.split(' ').next().expect("a name");
+        assert!(!active_at_root(&p, name), "{package}");
+    }
 }
 
 // ----- Facts -----
@@ -403,11 +602,10 @@ fn s03_35_ranks_are_unique_but_a_project_pack_replaces_a_bundled_rank() {
 #[test]
 fn s03_36_a_source_signal_gives_a_package_the_source_declares() {
     let p = Project::new();
-    // a project pack may name typescript's `pin` form (02.44)
     p.pack(&Pack::new("acmepin").when(json!({"files": ["never.flag"]})).ecosystem(json!({
         "ecosystems": {"acmepin": {"manager": "acme.pm"}},
         "dependencies": [{"rank": 10, "name": "acme-pm", "ecosystem": "acmepin", "files": "tool.json",
-                          "read": [{"key": "packageManager", "read_by": "pin"}]}],
+                          "read": {"key": "packageManager", "lines": "^(?P<name>[^@]+)@(?P<version>.+)$"}}],
         "facts": {"acme.pm": "none"},
         "signals": {"acme.pm": [
             {"rank": 10, "source": "acme-pm"},

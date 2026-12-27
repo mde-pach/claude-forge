@@ -236,7 +236,22 @@ operations:
 - `lines` are the forms of a line that is a finding; the named groups are its fields (`path`, `line`, `column`,
   `code`, `message`, `level`). `gnu: true` also takes `path:line[:column]: message`. A tool that prints JSON has `json`
   (where each finding is) and `fields` (where each field is in it) instead; `lines` are then the lines it prints beside
-  the document.
+  the document. A path of `fields` starts at the finding, `^` at what holds it, and `{key}` is the key it was found under.
+- A tool that prints one JSON document per line has `json_lines`: a path in the list of those documents. `needs` names the
+  fields a finding cannot do without. Clippy, whose diagnostics are among other messages and may have several places (the
+  first is taken) or none (a summary):
+
+  ```yaml
+  # packs/rust/tools/cargo.yaml (excerpt)
+  findings:
+    json_lines: "*[reason=compiler-message].message"
+    fields:
+      path: "spans.*[is_primary=true].file_name"
+      line: "spans.*[is_primary=true].line_start"
+      code: code.code
+      message: message
+    needs: [path]
+  ```
 - `message` writes the finding's text from its fields when the tool's own is not enough.
 - `unreadable` says which findings mean that the tool could not read the file, by the values of their fields (a glob, a
   list, `""` for a field that was not read). Without it, those without a code.

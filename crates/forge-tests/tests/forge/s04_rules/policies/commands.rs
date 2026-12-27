@@ -281,6 +281,24 @@ fn s04_113_c_a_servers_edit_adding_a_package_to_a_manifest_asks_too() {
     s.pre_tool(&s.call("mcp__serena__replace_content", adds)).asks("Adding a package needs a yes.").asks("httpx");
 }
 
+#[rstest::rstest]
+#[case::go("go.mod", "module example.com/app\n\ngo 1.24\n\nrequire example.com/left v1.2.3\n", ("require example.com/left v1.2.3", "require example.com/left v1.2.3\nrequire example.com/right v1.0.0"), "example.com/right")]
+#[case::cargo("Cargo.toml", "[package]\nname = \"app\"\n\n[dependencies]\nleft = \"1.2\"\n", ("left = \"1.2\"", "left = \"1.2\"\nright = \"1\""), "right")]
+#[case::ruby("Gemfile", "source \"https://rubygems.org\"\n\ngem \"left\", \"~> 1.2\"\n", ("gem \"left\", \"~> 1.2\"", "gem \"left\", \"~> 1.2\"\ngem \"right\""), "right")]
+#[case::php("composer.json", "{\"require\": {\"php\": \">=8.2\", \"acme/left\": \"^1.2\"}}\n", ("\"acme/left\": \"^1.2\"", "\"acme/left\": \"^1.2\", \"acme/right\": \"^1.0\""), "acme/right")]
+fn s04_113_d_an_edit_of_any_ecosystem_s_manifest_that_adds_a_package_asks(
+    #[case] manifest: &str,
+    #[case] text: &str,
+    #[case] (old, new): (&str, &str),
+    #[case] added: &str,
+) {
+    let p = package_add_project();
+    p.file(manifest, text).commit("a manifest");
+    let s = p.session();
+    s.pre_tool(&s.edit(manifest, old, new)).asks("Adding a package needs a yes.").asks(added);
+    s.pre_tool(&s.edit(manifest, "1.2", "1.4")).not_refused();
+}
+
 #[test]
 fn s04_114_package_manager_finds_packages_put_in_around_the_manager() {
     let p = uv_manager_project();

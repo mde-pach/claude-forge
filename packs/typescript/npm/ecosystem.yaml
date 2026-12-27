@@ -7,8 +7,16 @@ managers:
     manifest: package.json
     locks:
       # npm reads npm-shrinkwrap.json, the same format, before package-lock.json
-      - {file: npm-shrinkwrap.json, read_by: npm-lock}
-      - {file: package-lock.json, made_by: npm install, read_by: npm-lock}
+      # (`packages` since npm 7, `dependencies` before: what is installed at the top)
+      - file: npm-shrinkwrap.json
+        read:
+          key: 'packages."re:^node_modules/((?:@[^/]+/)?[^/]+)$"|dependencies.*'
+          fields: {name: "{key}"}
+      - file: package-lock.json
+        made_by: npm install
+        read:
+          key: 'packages."re:^node_modules/((?:@[^/]+/)?[^/]+)$"|dependencies.*'
+          fields: {name: "{key}"}
     environment:
       # bin-links=false in .npmrc: npm links no node_modules/.bin (docs.npmjs.com/cli/v11/using-npm/config);
       # the project's tools then run through npm, which never installs with --no

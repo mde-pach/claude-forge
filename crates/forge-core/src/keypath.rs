@@ -96,6 +96,9 @@ pub struct Match {
     pub caps: Vec<String>,
     /// The keys it went through.
     pub keys: Vec<String>,
+    /// The last key of a map a `*`, a regex (its first group, when it has one) or a set of names matched: what the
+    /// value is found under, where the document says it by a key.
+    pub key: Option<String>,
     /// Where it is in the document: the keys and list indices from its root.
     pub place: Segments,
     /// The value.
@@ -103,6 +106,11 @@ pub struct Match {
 }
 
 impl Match {
+    /// The whole of `doc`.
+    fn whole(doc: &Value) -> Match {
+        Match { caps: Vec::new(), keys: Vec::new(), key: None, place: Segments::default(), value: doc.clone() }
+    }
+
     /// The keys it went through, written as a key path.
     pub fn path(&self) -> String {
         Segments::new(&self.keys).to_string()
@@ -458,7 +466,7 @@ fn unquote(quoted: &str) -> Option<String> {
 }
 
 fn walk(doc: &Value, segs: &[Seg]) -> Vec<Match> {
-    let mut cur = vec![Match { caps: Vec::new(), keys: Vec::new(), place: Segments::default(), value: doc.clone() }];
+    let mut cur = vec![Match::whole(doc)];
     for s in segs {
         cur = cur.iter().flat_map(|m| step(m, s)).flat_map(|x| filter(x, s.filter.as_ref())).collect();
     }
@@ -472,7 +480,12 @@ fn with(m: &Match, key: &str, cap: Option<&str>, v: &Value) -> Match {
     }
     let mut keys = m.keys.clone();
     keys.push(key.to_owned());
-    Match { caps, keys, place: m.place.child(key), value: v.clone() }
+    Match { caps, keys, key: m.key.clone(), place: m.place.child(key), value: v.clone() }
+}
+
+/// `m` at the key `key` of its map, which a wildcard matched as `cap`.
+fn found_under(m: &Match, key: &str, cap: &str, v: &Value) -> Match {
+    Match { key: Some(cap.to_owned()), ..with(m, key, Some(cap), v) }
 }
 
 /// `m` at the item `i` of its list.
@@ -487,7 +500,7 @@ fn step(m: &Match, s: &Seg) -> Vec<Match> {
             let named = |(i, x): (usize, &Value)| Some(with(&item(m.clone(), i), n, None, x.get(n)?));
             a.iter().enumerate().filter_map(named).collect()
         }
-        (Sel::Any, Value::Object(o)) => o.iter().map(|(k, v)| with(m, k, Some(k), v)).collect(),
+        (Sel::Any, Value::Object(o)) => o.iter().map(|(k, v)| found_under(m, k, k, v)).collect(),
         (Sel::Any, Value::Array(a)) => a
             .iter()
             .enumerate()
@@ -500,11 +513,11 @@ fn step(m: &Match, s: &Seg) -> Vec<Match> {
             .iter()
             .filter_map(|(k, v)| {
                 let c = re.captures(k)?;
-                Some(with(m, k, Some(c.get(1).map_or(k.as_str(), |g| g.as_str())), v))
+                Some(found_under(m, k, c.get(1).map_or(k.as_str(), |g| g.as_str()), v))
             })
             .collect(),
         (Sel::Set(names), Value::Object(o)) => {
-            names.iter().filter_map(|n| Some(with(m, n, Some(n), o.get(n)?))).collect()
+            names.iter().filter_map(|n| Some(found_under(m, n, n, o.get(n)?))).collect()
         }
         _ => Vec::new(),
     }
@@ -547,7 +560,7 @@ impl Filter {
                     }
                     let mut caps = m.caps.clone();
                     caps.push(v);
-                    Match { caps, keys, place: m.place.clone(), value: item.clone() }
+                    Match { caps, keys, value: item.clone(), ..m.clone() }
                 };
                 values.into_iter().map(indexed).collect()
             }

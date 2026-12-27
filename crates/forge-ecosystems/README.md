@@ -5,8 +5,8 @@ forge-core's parsers). `register(&mut Registry)` registers everything; each modu
 
 | Module | Pack | Code |
 |---|---|---|
-| `python` | `packs/python` | forms `requirements`, `requirements-file`, `constraints`; lock readers `toml-packages`, `pipfile-lock`; type service `ty`; the ecosystem `pypi`'s code `python`: names, modules, probe, prepare, write-deps (`python::pyproject_deps`) |
-| `typescript` | `packs/typescript` | forms `ranges`, `pin`; lock readers `npm-lock`, `pnpm-lock`, `yarn-lock`, `bun-lock`; type service `typescript` (tsserver and TypeScript 7's language server); the ecosystem `npm`'s code `npm`: write-deps (`typescript::package_json_deps`) |
+| `python` | `packs/python` | form `python-classifiers`; type service `ty`; the ecosystem `pypi`'s code `python`: names, versions, modules, probe, prepare |
+| `typescript` | `packs/typescript` | form `pnpm-lock`; type service `typescript` (tsserver and TypeScript 7's language server) |
 | `docker` | `packs/docker` | sandbox value `docker-socket` (data `sandbox-values`, schema registered) |
 
 The type services drive their servers through forge-sdk's `LanguageClients` port. Both run on one
@@ -20,7 +20,7 @@ preloads one source of each tsconfig project among the unit's files (`ServerLaun
 
 ## Invariants
 
-- Formats only: which files, keys, order, and which ecosystem uses which code are the packs' data.
+- Only what a pack's words cannot say clearly: which files, keys, order, how a manifest or a lock is read, and which
+  ecosystem uses which code are the packs' data.
 - One module per pack; no module looks at another's.
-- A lock that does not parse is `Unreadable`, never an empty success.
 - The machine is reached through `Ports` (environment, processes); the Docker socket lookup is the docker pack's `docker/socket.rs`, the one place pack code opens a Unix socket.

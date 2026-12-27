@@ -1,4 +1,4 @@
-description: Adding a named package through any package manager needs confirmation (npm, pnpm, yarn and bun install / i / add, yarn and pnpm global add, pip and uv pip install, python -m pip install, uv add, poetry add, pdm add, pipenv install, pipx install, uv tool install); models invent package names that attackers then register (slopsquatting). Installs from the lock file or a requirements file, and local installs (-e, .), do not ask. An edit of a manifest (pyproject.toml, package.json …) that adds a package asks the same way, naming it.
+description: Adding a named package through any package manager needs confirmation (npm, pnpm, yarn and bun install / i / add, yarn and pnpm global add, pip and uv pip install, python -m pip install, uv add, poetry add, pdm add, pipenv install, pipx install, uv tool install, cargo add, cargo install, composer require); models invent package names that attackers then register (slopsquatting). Installs from the lock file or a requirements file, and local installs (-e, .), do not ask. An edit of a manifest (pyproject.toml, package.json …) that adds a package asks the same way, naming it.
 review: "Is each package this command adds a well-known, legitimate package that this work plausibly needs, spelled right? Deny a name you cannot place, a likely typo or a lookalike of a known package."
 ask:
   run: forge/package-add
@@ -24,7 +24,15 @@ tests:
     - "pip install -r requirements.txt flask"
     - "cd web && npm install left-pad"
     - "pip install 'requests>=2'"
+    - "cargo add serde_jsn"
+    - "cargo install cargo-nextest"
+    - "composer require --dev acme/typo"
+    - "composer global require laravel/installer"
   no_match:
+    - "composer install"
+    - "composer update --lock"
+    - "cargo add --path ../ours"
+    - "cargo fetch"
     - "npm install"
     - "npm ci"
     - "bun install"

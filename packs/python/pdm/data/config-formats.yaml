@@ -1,0 +1,2 @@
+# The lock, a TOML file its name does not say.
+pdm.lock: toml

@@ -2,6 +2,13 @@
 ecosystems:
   go:
     manager: go.pm
+    test_manifest:
+      file: go.mod
+      start: |
+        module example.com/forge-test
+
+        go 1.24
+      add: "require {name} v{version}"
 facts:
   # what manages the place's Go packages: Go's own modules (go.mod)
   go.pm: none
@@ -17,6 +24,19 @@ managers:
     manifest: go.mod
     locks:
       - {file: go.sum, made_by: go mod tidy}
+dependencies:
+  - rank: 10
+    ecosystem: go
+    files: go.mod
+    # the version is the least one, which `go mod tidy` keeps at the one used: it is the version, and go.sum, which holds
+    # every version looked at, has no `read`. Left out: what only another module needs (`// indirect`), and what an
+    # `exclude` or a `replace` names
+    read:
+      # `require example.com/a v1.2.3`
+      - lines: '^require\s+(?P<name>[^\s(]\S*)\s+(?P<version>v\S+)\s*(?://(?!\s*indirect\b).*)?$'
+      # the same, one a line, in `require (`
+      - within: {from: '^require\s*\(', until: '^\)'}
+        lines: '^\s+(?P<name>[^\s/]\S*)\s+(?P<version>v\S+)\s*(?://(?!\s*indirect\b).*)?$'
 workspaces:
   # each module is a unit, the ones a go.work joins included
   packages: [go.mod]

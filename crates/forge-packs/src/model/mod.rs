@@ -18,6 +18,7 @@ pub mod norms_file;
 pub mod package;
 pub mod permission;
 pub mod project;
+pub mod reading;
 pub mod role_config;
 pub mod settings;
 pub mod setup;

@@ -2,8 +2,7 @@
 
 use forge_core::pattern::{self, Fixed};
 use forge_core::world::proc::{ExitStatus, ProcOutput};
-
-use crate::read::Fields;
+use forge_packs::model::reading::Fields;
 
 /// Removes terminal escape sequences: CSI (colours, cursor moves) and OSC (hyperlinks, titles), 06.46.
 pub fn strip_ansi(text: &str) -> String {

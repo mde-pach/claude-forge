@@ -1,0 +1,33 @@
+# `cargo <command> --help`, Cargo 1.93.1
+ecosystem: cargo
+options: {<value>: [--color, --config, -Z], <dir>: [-C]}
+subcommands:
+  - names: [add]
+    does: add
+    options:
+      <value>:
+        [-F, --features, --rename, --color, --config, -Z, --manifest-path, --lockfile-path, -p, --package, --base,
+         --branch, --tag, --rev, --registry, --target]
+      <editable>: [--path]
+      <package>: [--git]
+      no-op: [-n, --dry-run]
+  - names: [install]
+    does: tool-install
+    options:
+      <value>:
+        [--version, --index, --registry, --branch, --tag, --rev, --root, --message-format, --color, --config, -Z,
+         --lockfile-path, --bin, --example, -F, --features, -j, --jobs, --profile, --target, --target-dir]
+      <editable>: [--path]
+      <package>: [--git]
+      no-op: [--list, -n, --dry-run]
+  - names: [fetch]
+    does: sync
+    options:
+      <value>: [--color, --config, -Z, --target, --manifest-path, --lockfile-path]
+      locked: [--locked, --frozen]
+  - names: [update, generate-lockfile, remove, rm]
+    does: change
+    options:
+      <value>:
+        [--precise, --color, --config, -Z, --manifest-path, --lockfile-path, --target, -p, --package]
+      no-op: [-n, --dry-run]

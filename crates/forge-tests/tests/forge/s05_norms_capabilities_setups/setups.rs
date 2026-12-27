@@ -442,7 +442,7 @@ fn s05_75_b_the_failure_says_what_the_action_that_failed_says() {
         {"run": "gg/fail", "what": "run gg", "failed": "run gg by hand"},
     ]});
     let tool = forge_tests::gg::gg_op("fail", "printf 'half' > lock.bin; exit 3", None);
-    let locks = json!({"managers": {"npm": {"ecosystem": "npm", "says": "Use npm.", "manifest": "package.json", "locks": [{"file": "lock.bin", "read_by": "npm-lock"}]}}});
+    let locks = json!({"managers": {"npm": {"ecosystem": "npm", "says": "Use npm.", "manifest": "package.json", "locks": [{"file": "lock.bin", "read": {"lines": "^(?P<name>[^ ]+) (?P<version>[^ ]+)$"}}]}}});
     p.pack(
         &Pack::new("acme")
             .tool("gg", tool)

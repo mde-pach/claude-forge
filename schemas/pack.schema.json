@@ -476,17 +476,6 @@
             "type": "string"
           }
         },
-        "shape": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/FormShape"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "`form` only."
-        },
         "runs": {
           "type": [
             "array",
@@ -511,28 +500,16 @@
       "enum": [
         "check",
         "form",
-        "lock-reader",
         "names",
+        "versions",
         "modules",
         "prepare",
         "probe",
         "type-service",
         "setup-action",
-        "sandbox-value",
-        "write-deps"
+        "sandbox-value"
       ],
       "description": "The roles pack extensions play (spec 02 Formats, \"Code kinds\"), as written in `code:`."
-    },
-    "FormShape": {
-      "type": "string",
-      "enum": [
-        "list",
-        "table",
-        "text",
-        "value",
-        "pin"
-      ],
-      "description": "What a manifest entry read by a `form` looks like."
     },
     "RunsAt": {
       "type": "string",

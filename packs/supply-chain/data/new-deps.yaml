@@ -1,5 +1,4 @@
 # What the code new-deps reads: each ecosystem's registry, by its base URL.
 registries:
-  # poetry declares the language as a dependency
-  pypi: {url: "https://pypi.org", not_packages: [python]}
+  pypi: {url: "https://pypi.org"}
   npm: {url: "https://registry.npmjs.org"}

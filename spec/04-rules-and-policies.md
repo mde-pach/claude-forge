@@ -391,8 +391,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   `files` names each path. A plain-text case (a string) is allowed only when the rule's scope is
   one literal path (a single glob without `*`, `?`, `[` or `{`): it is that file's text. A text case of any other
   rule is refused at load. `tests.deps` lists the packages (chapter 02), each at one version (`pypi:django 6.1.2`), that the case's project
-  declares, every package its rule's and packs' conditions need: the ecosystem's `write-deps` code (02 Code kinds)
-  declares them in the case's manifest (never the engine). `forge pack test` installs only those its tools or type
+  declares, every package its rule's and packs' conditions need: they are declared
+  in the case's manifest as the ecosystem's `test_manifest` says (03 Formats), but those it declares already, which keep
+  the case's version. `forge pack test` installs only those its tools or type
   service read (every declared ecosystem when a tool the project's environment can give runs, a `project` source, since it is looked for in every environment; and the type service's), with the
   ecosystem's `test_install` (its first word a tool, run as Forge's pin of it) once per set of manifests, under the cache
   root's `test-projects/` (chapter 12), linking the installed environment into the case's repository; the rest are

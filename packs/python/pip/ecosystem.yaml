@@ -30,4 +30,6 @@ dependencies:
     ecosystem: pypi
     files: ["requirements*.txt", "requirements/*.txt"]
     read:
-      - {read_by: requirements-file}
+      # a requirement alone on its line, or before options, a comment or `\`; not a path, a URL or an option.
+      # What follows the name: a specifier (kept without its end), `@` and a URL, or a marker
+      - lines: '^\s*(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(?:(?P<version>[=<>!~(][^;#\\]*?)\s*)?(?:$|[;@\\]|\s#|(?<=\s)-)'

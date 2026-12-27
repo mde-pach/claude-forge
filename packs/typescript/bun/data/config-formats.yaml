@@ -1,0 +1,2 @@
+# Bun's lock, JSON with trailing commas and comments (bun.com/docs/pm/lockfile).
+bun.lock: jsonc

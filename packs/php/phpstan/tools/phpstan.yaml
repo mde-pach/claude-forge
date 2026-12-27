@@ -1,9 +1,9 @@
 # PHPStan, the project's own, else Forge's pin (PHPStan's own phar, run by the machine's php).
 #
-# - `--error-format=gitlab` is read, not `json`: `json` gives each file's errors under the file's path, as the key of an
-#   object, and no field of an error says the path. gitlab is a list whose items hold path, line and identifier.
+# - `json` gives each file's errors under the file's path, and those of no file (an ignored error that is not reported) as
+#   a list of texts beside them.
 # - Without arguments it analyses the `paths` of the config at its `level`: the whole project, from its result cache.
-# - Exit 1 is errors, a config it refuses, and no path to analyse alike: only errors print a list on stdout
+# - Exit 1 is errors, a config it refuses, and no path to analyse alike: only errors print a document on stdout
 #   (verified 2.4.1), the rest a text on stderr.
 # - Code it cannot parse is the identifier `phpstan.parse`, and then nothing else is reported.
 
@@ -17,10 +17,10 @@ releases:
     2.0.0: "github.com/phpstan/phpstan/releases/tag/2.0.0; phpstan.org/user-guide/output-format"
 operations:
   analyse:
-    args: [analyse, --error-format=gitlab, --no-progress, --memory-limit=1G, "{args}"]
+    args: [analyse, --error-format=json, --no-progress, --memory-limit=1G, "{args}"]
     findings:
-      json: "*"
-      fields: {path: location.path, line: location.lines.begin, code: check_name, message: description}
+      json: ["files.*.messages.*", "errors.*"]
+      fields: {path: "{key}", line: line, code: identifier, message: [message, .]}
       message:
         by: code
         cases: {"": "{message}", "*": "{message} ({code})"}

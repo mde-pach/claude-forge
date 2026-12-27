@@ -1,2 +1,5 @@
 # npm's config: `key=value` lines, a key set twice (or `key[]`) a list (04.49).
 .npmrc: kv-lines
+# npm's locks are strict JSON, and long: not read as `*.json` is, with comments.
+package-lock.json: json
+npm-shrinkwrap.json: json

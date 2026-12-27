@@ -2,8 +2,8 @@ description: RuboCop, the project's Ruby linter and formatter.
 when:
   any:
     - files: [.rubocop.yml, .config/.rubocop.yml, .config/rubocop/config.yml]
-    - files: [Gemfile.lock]
-      content: '^    rubocop \('
+    # in the bundle by itself, or by a gem that brings its configuration
+    - dep: [rubygems:rubocop, rubygems:rubocop-rails-omakase, rubygems:standard]
 norms:
   - tools: [rubocop]
     text: |

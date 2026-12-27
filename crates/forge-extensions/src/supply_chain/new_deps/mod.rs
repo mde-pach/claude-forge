@@ -49,9 +49,6 @@ pub(crate) struct Data {
 struct RegistryData {
     /// The base URL.
     url: String,
-    /// Names a manifest declares that are no package (`python`, Poetry's constraint on the language), normalised.
-    #[serde(default)]
-    not_packages: Vec<String>,
 }
 
 /// The ecosystem whose registry this action asks.
@@ -168,7 +165,7 @@ pub(crate) fn check(call: &Call<'_>, _: &Change) -> Answer {
         unreachable: None,
         found: Vec::new(),
     };
-    let packages = |d: &&NewDependency| d.ecosystem == eco && !reg.not_packages.contains(&d.name);
+    let packages = |d: &&NewDependency| d.ecosystem == eco;
     // each manifest's declarations of one package are looked up once, together
     let mut declared: Vec<Declared<'_>> = Vec::new();
     for dep in call.req.new_dependencies.iter().filter(packages) {

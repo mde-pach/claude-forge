@@ -4,14 +4,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use forge_apply::setup::with_package;
 use forge_core::fs::{Lock, Mode, private_dir, write_atomic};
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::{PathComponent, ToolId};
 use forge_core::release;
+use forge_project::model::{declarations_in, normalise};
 use forge_project::packs::ids::EcosystemId;
-use forge_project::packs::model::ecosystem::Ecosystem;
+use forge_project::packs::model::ecosystem::{Ecosystem, TestManifest};
 use forge_project::packs::model::package::PackageOf;
-use forge_sdk::ecosystem::{TestPackage, WriteDepsInput, WrittenFile};
 use forge_tools::provision::{INSTALL_TIMEOUT, MARKER};
 
 use super::files::write_files;
@@ -42,6 +43,14 @@ pub(super) fn link_environments(dir: &Path, installed: &[Installed]) -> std::io:
     Ok(())
 }
 
+/// A package a rule test's project declares (a `tests.deps` entry, 04.83).
+pub(super) struct TestPackage {
+    /// Its name.
+    pub name: String,
+    /// Its version, exact.
+    pub version: String,
+}
+
 /// A package a test declares, with its ecosystem: at one version (checked at load).
 pub(super) fn tested(package: &PackageOf) -> Option<(EcosystemId, TestPackage)> {
     let version = package.version()?.to_string();
@@ -49,9 +58,9 @@ pub(super) fn tested(package: &PackageOf) -> Option<(EcosystemId, TestPackage)> 
 }
 
 impl RuleCases<'_> {
-    /// The case project's declared packages (`tests.deps`, 04.83): each ecosystem's `write-deps`
-    /// code declares them in the case's manifest (the head's, and the change's when the case changes it; a manifest
-    /// only the code writes goes in the head); those of the ecosystems in `reads` are installed.
+    /// The case project's declared packages (`tests.deps`, 04.83): declared in the case's manifest, the head's and the
+    /// change's when the case changes it, else in the head as the ecosystem's `test_manifest` starts it; those of the
+    /// ecosystems in `reads` are installed.
     pub(super) fn declare_deps(
         &self,
         packages: &[(EcosystemId, TestPackage)],
@@ -59,47 +68,65 @@ impl RuleCases<'_> {
         head: &mut BTreeMap<String, String>,
         files: &mut BTreeMap<String, String>,
     ) -> Result<Vec<Installed>, String> {
-        let mut by_ecosystem: Vec<(&EcosystemId, Vec<TestPackage>)> = Vec::new();
+        let mut by_ecosystem: Vec<(&EcosystemId, Vec<&TestPackage>)> = Vec::new();
         for (ecosystem, package) in packages {
             match by_ecosystem.iter_mut().find(|(e, _)| *e == ecosystem) {
-                Some((_, list)) => list.push(package.clone()),
-                None => by_ecosystem.push((ecosystem, vec![package.clone()])),
+                Some((_, list)) => list.push(package),
+                None => by_ecosystem.push((ecosystem, vec![package])),
             }
         }
         let mut out = Vec::new();
         for (id, deps) in by_ecosystem {
             let eco = self.catalog.ecosystems().ecosystems.get(id).ok_or_else(|| format!("no ecosystem {id}"))?;
-            let code = eco.write_deps.as_ref().ok_or_else(|| {
-                format!("the ecosystem {id} has no write_deps: the case's tests.deps cannot be declared (04.83)")
+            let manifest = eco.test_manifest.as_ref().ok_or_else(|| {
+                format!("the ecosystem {id} has no test_manifest: the case's tests.deps cannot be declared (04.83)")
             })?;
-            let call = |given: &BTreeMap<String, String>| {
-                self.host.write_deps(code, &WriteDepsInput { deps: &deps, files: given })
+            let with = |text: Option<&String>| {
+                let text = self.declaring(eco, manifest, text.unwrap_or(&manifest.start), &deps);
+                text.map_err(|e| format!("cannot declare the test's packages in {}: {e}", manifest.file))
             };
-            let mut merged = head.clone();
-            merged.extend(files.iter().map(|(k, v)| (k.clone(), v.clone())));
-            let of_head = call(head)?;
-            for w in call(&merged)? {
-                let Some(changed) = files.get_mut(&w.path) else {
-                    head.insert(w.path, w.text);
-                    continue;
-                };
-                if let Some(h) = of_head.iter().find(|h| h.path == w.path)
-                    && let Some(committed) = head.get_mut(&h.path)
-                {
-                    committed.clone_from(&h.text);
+            match files.get_mut(&manifest.file) {
+                Some(changed) => {
+                    *changed = with(Some(changed))?;
+                    if let Some(committed) = head.get_mut(&manifest.file) {
+                        *committed = with(Some(committed))?;
+                    }
                 }
-                *changed = w.text;
+                None => {
+                    let text = with(head.get(&manifest.file))?;
+                    head.insert(manifest.file.clone(), text);
+                }
             }
             if reads.contains(id) {
-                out.push(self.install(id, eco, &call(&BTreeMap::new())?)?);
+                out.push(self.install(id, eco, (&manifest.file, &with(None)?))?);
             }
         }
         Ok(out)
     }
 
-    /// Installs the packages `manifests` declare with the ecosystem's `test_install` (its first word a tool, run as
-    /// Forge's pin of it), once per set of manifests: `test-projects/<hash>/` under the cache root (spec 12).
-    fn install(&self, id: &EcosystemId, eco: &Ecosystem, manifests: &[WrittenFile]) -> Result<Installed, String> {
+    /// `text`, the manifest `to`, declaring `deps`; a package it declares already keeps the case's own version (the case
+    /// may test it).
+    fn declaring(
+        &self,
+        eco: &Ecosystem,
+        to: &TestManifest,
+        text: &str,
+        deps: &[&TestPackage],
+    ) -> Result<String, String> {
+        let ecosystems = self.catalog.ecosystems();
+        let read = declarations_in(&ecosystems.dependencies, self.host, &to.file, text).unwrap_or_default();
+        let of_it = read.into_iter().filter(|(source, _)| source.ecosystem == eco.id).flat_map(|(_, found)| found);
+        let declared: BTreeSet<String> = of_it.map(|d| d.name).collect();
+        let mut text = text.to_owned();
+        for package in deps.iter().filter(|p| !declared.contains(&normalise(ecosystems, self.host, &eco.id, &p.name))) {
+            text = with_package(to, &text, (&package.name, &package.version))?;
+        }
+        Ok(text)
+    }
+
+    /// Installs the packages `manifest`, a file and its text, declares with the ecosystem's `test_install` (its first word a tool, run as
+    /// Forge's pin of it), once per text: `test-projects/<hash>/` under the cache root (spec 12).
+    fn install(&self, id: &EcosystemId, eco: &Ecosystem, (file, text): (&str, &str)) -> Result<Installed, String> {
         let folder = eco.environment.as_ref().and_then(|env| env.folder.as_deref());
         let command = eco.test_install.as_ref().and_then(|words| Some((words, words.split_first()?)));
         let (Some(env_dir), Some((words, (tool, args)))) = (folder, command) else {
@@ -107,10 +134,7 @@ impl RuleCases<'_> {
                 "the ecosystem {id} gives no test_install, or no environment.folder it fills: the case's tests.deps cannot be installed"
             ));
         };
-        let mut key = format!("{id}\0{}\0", words.join(" "));
-        for m in manifests {
-            key.push_str(&format!("{}\0{}\0", m.path, m.text));
-        }
+        let key = format!("{id}\0{}\0{file}\0{text}\0", words.join(" "));
         let hash = Sha256Hex::of_bytes(key.as_bytes());
         let name = PathComponent::parse(&hash.as_str()[..TEST_PROJECT_HASH_LEN]).map_err(|e| e.to_string())?;
         let project = self.ctx.world.home.test_project_dir(&name);
@@ -122,8 +146,7 @@ impl RuleCases<'_> {
             let io = |e: std::io::Error| format!("{}: {e}", project.display());
             let _ = std::fs::remove_dir_all(&project);
             private_dir(&project).map_err(|e| e.to_string())?;
-            let files = manifests.iter().map(|m| (m.path.clone(), m.text.clone())).collect();
-            write_files(&project, &files).map_err(io)?;
+            write_files(&project, &BTreeMap::from([(file.to_owned(), text.to_owned())])).map_err(io)?;
             let tool = ToolId::parse(tool).map_err(|e| e.to_string())?;
             let spec = self.tools.specs().get(&tool).ok_or_else(|| format!("Forge has no tool {tool}"))?;
             let pin =

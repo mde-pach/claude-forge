@@ -303,6 +303,70 @@ fn s06_76_json_output_is_read_from_the_first_document_of_its_shape() {
 }
 
 #[test]
+fn s06_76_c_a_document_per_line_is_read_as_a_list_of_them() {
+    // three objects among lines that are none: only the first is of the kind asked and has a place, its first
+    let spans = |at: &str| json!([{"main": false, "f": "other.txt", "l": 1}, {"main": true, "f": "app.txt", "l": 2}, {"main": true, "f": "app.txt", "l": 3}, {"at": at}]);
+    let said = [
+        json!({"kind": "message", "said": {"m": "a \"bad\" one", "spans": spans("x")}}),
+        json!({"kind": "message", "said": {"m": "1 error", "spans": []}}),
+        json!({"kind": "built", "said": {"m": "ignored", "spans": spans("y")}}),
+    ];
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule("no-todo", run_rule("gg", "out")).tool(
+        "gg",
+        gg_out(
+            "echo building; cat out.jsonl; echo '{broken'",
+            Some(json!({
+                "json_lines": "*[kind=message].said",
+                "fields": {"path": "spans.*[main=true].f", "line": "spans.*[main=true].l", "message": "m"},
+                "needs": ["path"],
+                "exits": {"ok": [0]}
+            })),
+        ),
+    ));
+    p.file("app.txt", "x\ny\nz\n").file("out.jsonl", &said.map(|s| format!("{s}\n")).concat());
+
+    let run = p.check_all();
+
+    assert_eq!(finding_tuples(&run, RULE), [("app.txt".to_string(), 2, "a \"bad\" one".to_string())], "{run:?}");
+}
+
+#[test]
+fn s06_76_d_a_tool_that_prints_no_line_found_nothing() {
+    let read = json!({"json_lines": "*", "fields": {"message": "m"}, "exits": {"ok": [0], "found": [1]}});
+    let run = out_project("exit 0", Some(read.clone())).check_all();
+    run.success().no_finding(RULE);
+    assert!(!format!("{run:?}").contains("not checked"), "{run:?}");
+
+    out_project("exit 1", Some(read)).check_all().has_note_with("forge-failure", "could not run (exit 1");
+}
+
+#[test]
+fn s06_76_e_a_finding_takes_the_key_it_is_found_under() {
+    // the errors of each file under its path, those of no file beside them, as texts
+    let p = out_project(
+        "cat out.json",
+        Some(json!({
+            "json": ["files.*.messages.*", "errors.*"],
+            "fields": {"path": "{key}", "line": "l", "message": ["m", "."]},
+            "exits": {"ok": [0]}
+        })),
+    );
+    let of = |l: u32, m: &str| json!({"l": l, "m": m});
+    let files =
+        json!({"app.txt": {"messages": [of(1, "one"), of(2, "two")]}, "other.txt": {"messages": [of(1, "three")]}});
+    p.file("out.json", &json!({"files": files, "errors": ["a pattern matches nothing"]}).to_string());
+
+    let run = p.check_all();
+
+    let mut found = finding_tuples(&run, RULE);
+    found.sort();
+    let want =
+        [("", 0, "a pattern matches nothing"), ("app.txt", 1, "one"), ("app.txt", 2, "two"), ("other.txt", 1, "three")];
+    assert_eq!(found, want.map(|(f, l, m)| (f.to_string(), l, m.to_string())), "{run:?}");
+}
+
+#[test]
 fn s06_77_paths_are_made_relative_to_the_repository() {
     let p = out_project(r#"printf '%s/app.txt:1:absolute\n./other.txt:2:dotted\n' "$(pwd -P)""#, Some(out_findings()));
 

@@ -201,6 +201,32 @@ fn keypath_matches_carry_captures_and_keys() {
     assert_eq!(m[1].value, json!(2));
 }
 
+/// The key a value is found under: the last a wildcard matched, whatever list or name comes after it.
+#[rstest]
+#[case::star("deps.*", &["requests", "pytest"])]
+#[case::a_list_below_it("files.*.messages.*", &["a.py", "a.py", "b.py"])]
+#[case::a_regex_s_group(r#"packages."re:^node_modules/(.+)$".version"#, &["left"])]
+#[case::the_last_of_two("groups.{main,dev}.*.version", &["x", "y"])]
+fn keypath_matches_carry_the_key_a_wildcard_matched(#[case] path: &str, #[case] want: &[&str]) {
+    let doc = json!({
+        "deps": {"requests": "2", "pytest": "8"},
+        "files": {"a.py": {"messages": [1, {"m": 2}]}, "b.py": {"messages": [3]}},
+        "packages": {"": {"version": "0"}, "node_modules/left": {"version": "1"}},
+        "groups": {"main": {"x": {"version": "1"}}, "dev": {"y": {"version": "2"}}},
+    });
+    let found = KeyPath::parse(path).expect("a key path").matches(&doc);
+    assert_eq!(
+        found.iter().map(|m| m.key.as_deref()).collect::<Vec<_>>(),
+        want.iter().map(|k| Some(*k)).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn keypath_matches_without_a_wildcard_are_under_no_key() {
+    let found = KeyPath::parse("items.name|tool.ruff.select.*").expect("a key path").matches(&doc());
+    assert!(found.iter().all(|m| m.key.is_none()), "{found:?}");
+}
+
 #[rstest]
 #[case::wild_star("a.*", (true, true))]
 #[case::wild_regex(r#"a."re:x""#, (true, true))]
@@ -571,6 +597,22 @@ fn version_range_lowest(#[case] range: &str, #[case] want: &str) {
 #[case::empty("", None)]
 fn a_duration_has_its_unit(#[case] text: &str, #[case] ms: Option<u128>) {
     assert_eq!(duration::parse(text).map(|d| d.as_millis()), ms);
+}
+
+#[rstest]
+#[case(">=1.0.0 !=1.5.0")]
+#[case("dev-x as 1.0.x-dev")]
+#[case(">=1 garbage || 3")]
+fn version_range_refuses_a_word_it_does_not_know(#[case] range: &str) {
+    assert!(VersionRange::parse(range).is_err());
+}
+
+#[rstest]
+#[case(">= 1.2 < 2")]
+#[case("1.0 - 2.0 || ^3||4.x")]
+#[case("")]
+fn version_range_takes_every_way_npm_writes_one(#[case] range: &str) {
+    assert!(VersionRange::parse(range).is_ok());
 }
 
 #[test]

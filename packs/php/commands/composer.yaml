@@ -1,0 +1,28 @@
+# getcomposer.org/doc/03-cli.md, Composer 2.9
+ecosystem: composer
+options: {<dir>: [-d, --working-dir]}
+subcommands:
+  - names: [require, r]
+    does: add
+    options:
+      <value>: [--prefer-install, --audit-format, --ignore-platform-req, --apcu-autoloader-prefix]
+      <dir>: [-d, --working-dir]
+      no-op: [--dry-run]
+  - names: [global require]
+    does: tool-install
+    options:
+      <value>: [--prefer-install, --audit-format, --ignore-platform-req, --apcu-autoloader-prefix]
+      no-op: [--dry-run]
+  - names: [install, i]
+    does: sync
+    options:
+      <value>: [--prefer-install, --audit-format, --ignore-platform-req, --apcu-autoloader-prefix]
+      <dir>: [-d, --working-dir]
+      no-op: [--dry-run]
+  - names: [update, u, upgrade, remove, rm]
+    does: change
+    options:
+      <value>: [--prefer-install, --audit-format, --ignore-platform-req, --apcu-autoloader-prefix, --with]
+      <dir>: [-d, --working-dir]
+      no-op: [--dry-run]
+  - {names: [exec], does: run, options: {<dir>: [-d, --working-dir]}, operands: [<command>]}

@@ -868,7 +868,6 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
- "toml_edit",
 ]
 
 [[package]]
@@ -956,6 +955,7 @@ dependencies = [
  "forge-packs",
  "forge-sdk",
  "forge-services",
+ "forge-test-packs",
  "forge-tools",
  "rstest",
  "serde",
