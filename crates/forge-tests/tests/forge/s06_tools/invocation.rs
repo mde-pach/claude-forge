@@ -80,6 +80,35 @@ fn s06_47_a_usage_error_is_a_note_and_no_finding() {
 }
 
 #[test]
+fn s06_47_b_what_a_failing_playwright_test_prints_is_no_usage_error() {
+    let p = Project::new();
+    let rule = |args: Value| {
+        json!({
+            "description": "End-to-end tests pass.",
+            "enforce": [{"run": "playwright/test", "args": args, "phase": "test"}],
+            "tests": {"match": [{"files": {"a.txt": "x\n"}}]}
+        })
+    };
+    p.pack(&Pack::new("t").rule("e2e", rule(json!([]))).rule("bad-option", rule(json!(["--no-such-option"]))));
+    p.file("package.json", "{\"name\": \"app\", \"devDependencies\": {\"@playwright/test\": \"1.64.1\"}}\n");
+    p.file(".gitignore", "node_modules/\n").install_npm_tools();
+    p.file("playwright.config.ts", "export default { testDir: \"e2e\" };\n");
+    p.file(
+        "e2e/cli.spec.ts",
+        "import { expect, test } from \"@playwright/test\";\n\ntest(\"the program takes --json\", () => {\n  \
+         console.error(\"error: unknown option '--json'\");\n  expect(1).toBe(0);\n});\n",
+    );
+
+    let run = p.check_all();
+
+    run.has_finding("t/e2e").no_finding("t/bad-option");
+    let rejected: Vec<String> =
+        note_texts(&run, "not-enforced").into_iter().filter(|n| n.contains("rejected the command")).collect();
+    assert_eq!(rejected.len(), 1, "{run:?}");
+    assert!(rejected[0].ends_with("error: unknown option '--no-such-option'"), "{run:?}");
+}
+
+#[test]
 fn s06_48_a_stdin_operation_is_never_a_usage_error() {
     let p = Project::new();
     let mut tool = gg();
