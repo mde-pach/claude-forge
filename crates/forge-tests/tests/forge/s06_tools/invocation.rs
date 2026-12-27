@@ -89,13 +89,14 @@ fn s06_47_b_what_a_failing_playwright_test_prints_is_no_usage_error() {
             "tests": {"match": [{"files": {"a.txt": "x\n"}}]}
         })
     };
-    p.pack(&Pack::new("t").rule("e2e", rule(json!([]))).rule("bad-option", rule(json!(["--no-such-option"]))));
+    p.pack(&Pack::new("t").rule("e2e", rule(json!([]))).rule("bad-option", rule(json!(["--quie"]))));
     p.file("package.json", "{\"name\": \"app\", \"devDependencies\": {\"@playwright/test\": \"1.64.1\"}}\n");
     p.file(".gitignore", "node_modules/\n").install_npm_tools();
     p.file("playwright.config.ts", "export default { testDir: \"e2e\" };\n");
     p.file(
         "e2e/cli.spec.ts",
-        "import { expect, test } from \"@playwright/test\";\n\ntest(\"the program takes --json\", () => {\n  \
+        "import { expect, test } from \"@playwright/test\";\n\n\
+         console.log(\"error: unknown option '--\" + \"yaml'\");\n\ntest(\"the program takes --json\", () => {\n  \
          console.error(\"error: unknown option '--\" + \"json'\");\n  expect(1).toBe(0);\n});\n",
     );
 
@@ -105,7 +106,8 @@ fn s06_47_b_what_a_failing_playwright_test_prints_is_no_usage_error() {
     let rejected: Vec<String> =
         note_texts(&run, "not-enforced").into_iter().filter(|n| n.contains("rejected the command")).collect();
     assert_eq!(rejected.len(), 1, "{run:?}");
-    assert!(rejected[0].ends_with("error: unknown option '--no-such-option'"), "{run:?}");
+    // commander adds a line of its own to a near miss: `(Did you mean --quiet?)`
+    assert!(rejected[0].ends_with("error: unknown option '--quie'"), "{run:?}");
     // what the test printed is there to read (its source, which the report quotes, has it in two pieces)
     let said = run.finding_messages("t/e2e").join("\n");
     assert!(said.contains("error: unknown option '--json'"), "{run:?}");

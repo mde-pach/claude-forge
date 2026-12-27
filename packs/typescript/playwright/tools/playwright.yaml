@@ -10,9 +10,10 @@
 #   (1.12.0-1.30.0 `no tests found.` between `=` rules, 1.45.0+ `Error: No tests found`).
 #   1.45.0's `--fail-on-flaky-tests` is not used either.
 # - `playwright --version` prints `Version 1.64.1`.
-# - Usage errors are commander's: exit 1 (as failed tests) and `error: unknown option '--x'`, alone and
-#   first in the output. A tested program made with commander prints the same line, after what the reporter
-#   prints on stdout (`Running 1 test using 1 worker`, `Error: No tests found`; verified 1.64.1).
+# - Usage errors are commander's: exit 1 (as failed tests) and `error: unknown option '--x'`, with
+#   `(Did you mean --y?)` on the next line for a near miss, and nothing else in the output (verified 1.64.1).
+#   A test, or a program it runs, may print the same line: the reporter's own lines are then beside it. Taken for a
+#   usage error all the same: a configuration that prints exactly this and exits 1.
 #   An unknown `--reporter` value is not one: it fails loading a module (`Error: Cannot find
 #   module '<name>'`, exit 1), indistinguishable from a configuration error.
 
@@ -32,5 +33,5 @@ operations:
       lines:
         - '^ +[0-9]+\) .* › '
       gnu: true
-usage: {exit: [1], pattern: '\Aerror: unknown option '}
+usage: {exit: [1], pattern: '\Aerror: unknown option .*(?=(\n\(Did you mean .*)?\n?\z)'}
 errors: {stream: stderr}
