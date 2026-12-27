@@ -197,12 +197,14 @@ pub fn machine_path() -> String {
     non_empty("PATH").unwrap_or_default()
 }
 
-/// The machine's docker configuration directory (`DOCKER_CONFIG`, else `~/.docker` when it exists): where docker finds
-/// its CLI plugins, such as Compose, under the sandbox's HOME.
-pub fn machine_docker_config() -> Option<PathBuf> {
-    non_empty("DOCKER_CONFIG")
-        .map(PathBuf::from)
-        .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".docker")).filter(|d| d.is_dir()))
+/// The machine's directories that its programs read under a sandbox's HOME, by the variable that names each: where docker
+/// finds its CLI plugins, such as Compose, and rustup's `cargo` its toolchains. Each is the variable's own value, else
+/// the one in the person's HOME, when there is one.
+pub fn machine_dirs() -> impl Iterator<Item = (&'static str, PathBuf)> {
+    [("DOCKER_CONFIG", ".docker"), ("RUSTUP_HOME", ".rustup")].into_iter().filter_map(|(variable, dir)| {
+        let in_home = || env::var_os("HOME").map(|home| PathBuf::from(home).join(dir)).filter(|d| d.is_dir());
+        Some((variable, non_empty(variable).map(PathBuf::from).or_else(in_home)?))
+    })
 }
 
 /// The first executable file named `name` in the directories of `path` (a `PATH` value).

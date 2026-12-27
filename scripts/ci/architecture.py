@@ -145,9 +145,10 @@ def criteria(product, unused_deps, literals, schema_measures):
         ("names the packs define, as literals in engine crates", len(literals), 0),
     ]
     if schema_measures:
-        declared, unused, once = schema_measures
+        declared, unused, once, unexplained = schema_measures
         rows.append((f"schema fields used by no bundled pack nor kept (of {declared})", len(unused), 0))
         rows.append(("schema fields used by exactly one bundled pack", len(once), None))
+        rows.append(("those schema-once.md does not explain, or explains for nothing", len(unexplained), 0))
     rows.append(("product lines", product_lines(), None))
     return rows
 
@@ -172,7 +173,8 @@ def main():
         print("\nunused dependencies:", ", ".join(unused_deps) or "none")
         print("\nnames the packs define, in engine crates:\n  " + "\n  ".join(literals or ["none"]))
         if schema_measures:
-            print("\nschema fields used by no pack:\n  " + "\n  ".join(schema_measures[1]))
+            print("\nschema fields used by no pack:\n  " + "\n  ".join(schema_measures[1] or ["none"]))
+            print("\nschema-once.md against the packs:\n  " + "\n  ".join(schema_measures[3] or ["none"]))
     return 1 if "--strict" in args and failed else 0
 
 

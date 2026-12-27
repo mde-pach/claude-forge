@@ -12,6 +12,8 @@
 description: RuboCop, the project's own
 source: [project]
 package: rubygems:rubocop
+# `-v` alone reads the project's config, and fails on one it refuses
+version: {args: [--force-default-config, -v]}
 releases:
   covers: 1.53.0
   tested: 1.93.0
