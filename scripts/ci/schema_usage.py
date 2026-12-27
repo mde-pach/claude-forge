@@ -124,13 +124,10 @@ def yaml_loader(yaml):
     return Loader
 
 
-def kept_fields():
-    """The fields `schema-kept.md` keeps though no bundled pack uses them: the `<Type.field>` opening each item."""
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema-kept.md")
-    if not os.path.exists(path):
-        return set()
-    with open(path, encoding="utf-8") as f:
-        return {m.group(1) for m in re.finditer(r"^- ([A-Za-z_]+\.[A-Za-z_-]+):", f.read(), re.M)}
+def fields_listed(name):
+    """The fields a list beside this script gives a reason for: the `<Type.field>` opening each item."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), name), encoding="utf-8") as f:
+        return {m.group(1) for m in re.finditer(r"^- (\S+\.\S+): \S", f.read(), re.M)}
 
 
 def read_schemas(schemas_dir):
@@ -143,8 +140,8 @@ def read_schemas(schemas_dir):
 
 
 def schema_fields(schemas_dir):
-    """(declared, used by no bundled pack file and not kept by `schema-kept.md`, used by one) over the generated
-    schemas, condition fields counted once; None without PyYAML."""
+    """(declared, used by no bundled pack file and not kept by `schema-kept.md`, used by one, the differences between
+    those and `schema-once.md`) over the generated schemas, condition fields counted once; None without PyYAML."""
     try:
         import yaml  # noqa: PLC0415
     except ImportError:
@@ -167,7 +164,10 @@ def schema_fields(schemas_dir):
             continue  # a pack case's deliberately broken file
         for field in Schema(schemas[kind]).used(value, schemas[kind], kind):
             used[field].add(path)
-    kept = kept_fields()
+    kept = fields_listed("schema-kept.md")
     unused = sorted(p for p in declared if not used.get(p) and p not in kept)
     once = sorted(p for p in declared if len(used.get(p, ())) == 1)
-    return len(declared), unused, once
+    reasons = fields_listed("schema-once.md")
+    differences = [f"{p}: used by one file, without a reason" for p in once if p not in reasons]
+    differences += [f"{p}: has a reason, but is not used by exactly one file" for p in sorted(reasons - set(once))]
+    return len(declared), unused, once, differences
