@@ -169,25 +169,22 @@ impl<'c> Checker<'_, 'c> {
         self.stages.servers(self.machine)
     }
 
-    /// `servers` as apply sets them up (10.32): their `.mcp.json` entry, files and plugin conflicts. A server whose
-    /// name cannot name its state files (`forge serve mcp <server>`) has none.
+    /// `servers` as apply sets them up (10.32): their `.mcp.json` entry, files and plugin conflicts.
     pub(crate) fn desired_servers(&self, servers: &[ProjectServer<'_>]) -> Vec<Server> {
         // 10.33: a shared file holds nothing of this clone's: not the name of its directory
         let name = std::cell::LazyCell::new(|| {
             self.ctx.world.git.repo(self.root).name().unwrap_or_else(|| "project".to_owned())
         });
-        let server = |s: &ProjectServer<'_>| {
-            Some(Server {
-                tool: s.tool.id.clone(),
-                name: s.tool.id.to_string(),
-                entry: mcp::entry(&s.tool.id, s.serves, self.tools.specs()).ok()?,
-                files: project_files(s.serves, self.root, &|| name.clone(), &s.languages),
-                // 10.33 (176): the folders it writes while it runs (`state`).
-                runtime: s.serves.state.clone(),
-                conflicts: s.serves.conflicting_plugins.clone(),
-            })
+        let server = |s: &ProjectServer<'_>| Server {
+            tool: s.tool.id.clone(),
+            name: s.tool.id.to_string(),
+            entry: mcp::entry(&s.tool.id, s.serves, self.tools.specs()),
+            files: project_files(s.serves, self.root, &|| name.clone(), &s.languages),
+            // 10.33 (176): the folders it writes while it runs (`state`).
+            runtime: s.serves.state.clone(),
+            conflicts: s.serves.conflicting_plugins.clone(),
         };
-        servers.iter().filter_map(server).collect()
+        servers.iter().map(server).collect()
     }
 
     /// The files of the roles marked `type_environment` (03.51), as globs from the repository root: a change to one

@@ -31,6 +31,12 @@ pub enum ServeTarget {
     },
 }
 
+/// The words that start the type service detached as every starter does, registering `session` with it
+/// (`forge serve start types <session>`, 09.29).
+pub fn start_types_args(session: &str) -> [&str; 4] {
+    ["serve", "start", "types", session]
+}
+
 impl ServeTarget {
     /// The target the words after `serve` name.
     pub fn parse(words: &[String]) -> Result<ServeTarget, ServiceError> {

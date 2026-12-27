@@ -16,7 +16,7 @@ use forge_project::packs::model::items::Phase;
 use forge_sdk::types::{DiagFile, Diagnostic};
 use forge_services::CallError;
 use forge_services::policy::{WAITS, Waits};
-use forge_services::server::ServerName;
+use forge_services::serve::start_types_args;
 use forge_services::types::client::{TypesClient, TypesError, label};
 
 use super::Live;
@@ -75,7 +75,7 @@ fn launch(live: &Live<'_>, project: &Project, session: &str, units: &[String]) -
     if world.env.servers() == Switch::Off {
         return Ok(false);
     }
-    let inv = Invocation::new(live.ctx.exe).args(ServerName::start_types_args(session)).cwd(&project.root);
+    let inv = Invocation::new(live.ctx.exe).args(start_types_args(session)).cwd(&project.root);
     if let Err(e) = world.proc.spawn_detached(&inv) {
         return Err(Note::new(NoteKind::Machine, format!("{} could not be started: {e}", label_of())));
     }

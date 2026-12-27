@@ -15,7 +15,7 @@ use super::config::TypesConfig;
 use super::{Addressed, Failure, Request, Response, Status};
 use crate::child::Framing;
 use crate::error::{CallError, ServiceError};
-use crate::policy::Waits;
+use crate::policy::{WAITS, Waits};
 use crate::server::Fingerprint;
 use crate::socket;
 
@@ -265,9 +265,9 @@ pub fn start(
     let session = holder.map(|(Holder::Held(session) | Holder::Session(session))| session);
     let (label, fingerprint) = (label(), super::service::fingerprint(root));
     let wanted = crate::start::Wanted { label: &label, fingerprint: &fingerprint, session };
-    let running = starter.ensure(&crate::server::ServerName::Types, place, wanted)?;
+    let running = starter.ensure(place, wanted)?;
     let mut started = Started { notes: running.notes, held: None, socket: running.socket };
-    let service = TypesClient::new(&started.socket, "", *starter.waits());
+    let service = TypesClient::new(&started.socket, "", WAITS);
     match holder {
         Some(Holder::Held(session)) => started.held = service.hold(session).ok(),
         Some(Holder::Session(session)) => {
@@ -278,7 +278,7 @@ pub fn start(
         None => {}
     }
     for config in configs {
-        let client = TypesClient::new(&started.socket, &config.unit, *starter.waits());
+        let client = TypesClient::new(&started.socket, &config.unit, WAITS);
         if let Err(e) = client.load(config) {
             forge_core::output::record(&mut started.notes, e.note());
         }
@@ -289,9 +289,7 @@ pub fn start(
 /// Whether the type service the starters want answers on `place`'s socket (its fingerprint the wanted one, never a
 /// stale one about to be replaced) with each of `units` loaded, each asked within `waits`; it never starts one.
 pub fn answers(place: &crate::server::Place, units: &[String], waits: Waits) -> bool {
-    let Some(socket) = place.socket.as_deref() else {
-        return false;
-    };
+    let socket = &place.socket;
     let wanted = super::service::fingerprint(&place.root);
     crate::control::ping(socket, waits.ping).is_ok_and(|h| h.fingerprint == wanted)
         && units

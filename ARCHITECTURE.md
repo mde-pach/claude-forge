@@ -100,7 +100,7 @@ holds every allowed edge (each crate's allowed dependents) and `cargo deny check
 9. A Project's stages are assembled in `forge-project` alone: `Catalog::load`, `ProjectConfig::parse`,
    `PersonalConfig::parse`, `Decisions::new`/`none`, `ProjectFacts::gather`/`user_level`, `Plan::build`,
    `ToolSpecs::from_catalog` and `ToolTable::new` are called there once each (clippy `disallowed_methods`, `clippy.toml`), and every command, hook and pack tool opens a
-   `Project` (`deny.toml`: forge-app depends on neither forge-packs nor forge-model). Servers likewise: a server's
+   `Project` (`deny.toml`: forge-app depends on neither forge-packs nor forge-model). Servers likewise: the type service's
    place (`Place::of`: its socket path, log and supervision record), the one `Starter`, `Running` (the served port)
    and running the type service or an MCP server are reached only through the Project's `Runtime`; the MCP launch
    command is written by `forge_services::mcp::entry` alone. Pack code likewise: `Registry::get`, `Ports::of` and

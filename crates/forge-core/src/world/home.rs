@@ -12,6 +12,9 @@ use crate::ids::{PathComponent, ReleaseVersion, RuleId, SessionId, ToolId};
 use crate::relpath::normalize_lexically;
 use crate::world::env::Env;
 
+/// The type service's `<server>`: what its state files' names start with (06.122).
+pub const TYPES_STEM: &str = "types";
+
 /// No cache root can be found (spec 12): fatal for a command (exit 2), silent for a hook.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[error("cannot find a home directory: set HOME or FORGE_HOME to an absolute path")]
@@ -308,15 +311,15 @@ impl Home {
         self.repo_state_dir(repo).join("capabilities.log")
     }
 
-    /// `<repo-id>/<server>.log`: the log of one of the repository's servers.
-    pub fn server_log(&self, repo: &RepoId, server: &PathComponent) -> PathBuf {
-        self.repo_state_dir(repo).join(format!("{server}.log"))
+    /// `<repo-id>/types.log`: the log of the repository's type service.
+    pub fn types_log(&self, repo: &RepoId) -> PathBuf {
+        self.repo_state_dir(repo).join(format!("{TYPES_STEM}.log"))
     }
 
-    /// `<repo-id>/<server>.supervision.json`: one server's supervision record (06.114); its lock serialises the
-    /// server's starters (06.115).
-    pub fn supervision_record(&self, repo: &RepoId, server: &PathComponent) -> PathBuf {
-        self.repo_state_dir(repo).join(format!("{server}.supervision.json"))
+    /// `<repo-id>/types.supervision.json`: the type service's supervision record (06.114); its lock serialises its
+    /// starters (06.115).
+    pub fn types_supervision(&self, repo: &RepoId) -> PathBuf {
+        self.repo_state_dir(repo).join(format!("{TYPES_STEM}.supervision.json"))
     }
 
     /// `<repo-id>/tools/failures.json`: the repository's failure memory of pin installs (06.94).

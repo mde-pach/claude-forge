@@ -13,49 +13,45 @@ use forge_tools::served::{NoAnswer, Servers};
 use super::client::{TypesClient, TypesError};
 use crate::error::CallError;
 use crate::policy::WAITS;
-use crate::server::Fingerprint;
+use crate::server::{Fingerprint, Place};
 
 /// The running type service of one repository.
 #[derive(Debug)]
 pub struct Running {
     root: PathBuf,
-    /// Its socket, or why there is none.
-    socket: Result<PathBuf, TypesError>,
+    socket: PathBuf,
     /// Each unit, once looked up: whether the service has it loaded. Kept for the run, so that every rule of a run
     /// gets one answer for a unit.
-    units: Mutex<BTreeMap<String, Result<PathBuf, TypesError>>>,
+    units: Mutex<BTreeMap<String, Result<(), TypesError>>>,
 }
 
 impl Running {
-    /// The type service of the repository at `root` on `socket` (its place's, `None` when it has none), no unit
-    /// looked up yet.
-    pub fn new(root: &Path, socket: Option<PathBuf>) -> Running {
-        let socket = socket.ok_or_else(|| TypesError::from(CallError::NotRunning("no socket".to_owned())));
-        Running { root: root.to_path_buf(), socket, units: Mutex::new(BTreeMap::new()) }
+    /// The type service at `place`, no unit looked up yet.
+    pub fn new(place: Place) -> Running {
+        Running { root: place.root, socket: place.socket, units: Mutex::new(BTreeMap::new()) }
     }
 
-    /// The socket of the running service with the unit at `unit` loaded; looked up once.
-    fn socket(&self, unit: &str) -> Result<PathBuf, TypesError> {
+    /// Whether the service runs with the unit at `unit` loaded; looked up once.
+    fn loaded(&self, unit: &str) -> Result<(), TypesError> {
         let mut units = self.units.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         units.entry(unit.to_owned()).or_insert_with(|| self.look_up(unit)).clone()
     }
 
-    fn look_up(&self, unit: &str) -> Result<PathBuf, TypesError> {
-        let socket = self.socket.clone()?;
-        let status = TypesClient::new(&socket, unit, WAITS).ping()?;
+    fn look_up(&self, unit: &str) -> Result<(), TypesError> {
+        let status = TypesClient::new(&self.socket, unit, WAITS).ping()?;
         if status.fingerprint == Fingerprint::default() {
             return Err(CallError::NotRunning(format!("{unit} is not loaded")).into());
         }
-        Ok(socket)
+        Ok(())
     }
 
     /// The unit's client, its every wait at most `within`.
     fn client(&self, unit: &str, within: Duration) -> Result<TypesClient, TypesError> {
-        let socket = self.socket(unit)?;
+        self.loaded(unit)?;
         let mut waits = WAITS;
         waits.question = waits.question.min(within);
         waits.ping = waits.ping.min(within);
-        Ok(TypesClient::new(&socket, unit, waits))
+        Ok(TypesClient::new(&self.socket, unit, waits))
     }
 }
 

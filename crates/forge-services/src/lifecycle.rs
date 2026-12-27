@@ -10,7 +10,7 @@ use forge_core::output::{Note, NoteKind, record};
 use forge_core::world::clock::Clock;
 use serde::{Deserialize, Serialize};
 
-use crate::policy::Supervision;
+use crate::policy::SUPERVISION;
 use crate::server::Fingerprint;
 
 /// Where a server is in its lifecycle (spec 06, "Supervision").
@@ -129,9 +129,9 @@ impl Supervisor {
         }
     }
 
-    /// The one transition function (06.114): moves the state for `event` at `now` (since the epoch) under `policy`,
-    /// and says what to do.
-    pub fn step(&mut self, event: Event, now: Duration, policy: &Supervision) -> Vec<Effect> {
+    /// The one transition function (06.114): moves the state for `event` at `now` (since the epoch) and says
+    /// what to do.
+    pub fn step(&mut self, event: Event, now: Duration) -> Vec<Effect> {
         let now_ms = millis(now);
         let state = std::mem::replace(&mut self.state, State::Absent);
         let (next, effects) = match (state, event) {
@@ -148,7 +148,7 @@ impl Supervisor {
             (State::GaveUp { why }, _) => (State::GaveUp { why }, Vec::new()),
             (State::Absent, Event::StartRequested) => (State::Starting, vec![Effect::Spawn]),
             (State::Failed { why, at_ms }, Event::StartRequested) => {
-                if now_ms.saturating_sub(at_ms) < millis(policy.retry_after_failed) {
+                if now_ms.saturating_sub(at_ms) < millis(SUPERVISION.retry_after_failed) {
                     let refusal = Effect::Refuse(Refusal::Failed(why.clone()));
                     (State::Failed { why, at_ms }, vec![refusal])
                 } else {
@@ -163,7 +163,7 @@ impl Supervisor {
                 // stopped → starting
                 (State::Starting, vec![Effect::Stop, Effect::Spawn])
             }
-            (State::Ready { .. }, Event::Exited(why)) => self.restart(why, now_ms, policy),
+            (State::Ready { .. }, Event::Exited(why)) => self.restart(why, now_ms),
             (_, Event::Stopped) => (State::Absent, Vec::new()),
             // Everything else leaves the state as it is: a start asked of a running or starting server, a ready check
             // of a server not starting.
@@ -175,22 +175,16 @@ impl Supervisor {
                 record(&mut self.notes, n.clone());
             }
         }
-        let extra = self.notes.len().saturating_sub(policy.notes_kept);
+        let extra = self.notes.len().saturating_sub(SUPERVISION.notes_kept);
         self.notes.drain(..extra);
         effects
     }
 
     /// Steps `event` and has `runtime` perform the effects, stepping the events its starts end with, until none is
     /// left. `Err` when a start was refused.
-    pub fn drive(
-        &mut self,
-        event: Event,
-        clock: &Clock,
-        policy: &Supervision,
-        runtime: &mut dyn Runtime,
-    ) -> Result<(), Refusal> {
+    pub fn drive(&mut self, event: Event, clock: &Clock, runtime: &mut dyn Runtime) -> Result<(), Refusal> {
         let mut refused = Ok(());
-        let mut effects = VecDeque::from(self.step(event, clock.since_epoch(), policy));
+        let mut effects = VecDeque::from(self.step(event, clock.since_epoch()));
         while let Some(effect) = effects.pop_front() {
             match effect {
                 Effect::Note(n) => runtime.note(n),
@@ -198,7 +192,7 @@ impl Supervisor {
                 Effect::Stop => runtime.stop(),
                 Effect::Spawn => {
                     if let Some(event) = runtime.spawn() {
-                        effects.extend(self.step(event, clock.since_epoch(), policy));
+                        effects.extend(self.step(event, clock.since_epoch()));
                     }
                 }
             }
@@ -212,17 +206,17 @@ impl Supervisor {
     }
 
     /// A ready server exited: started again, unless it already restarted the limit within the window (06.114, 06.118).
-    fn restart(&mut self, why: String, now_ms: u64, policy: &Supervision) -> (State, Vec<Effect>) {
-        let window = millis(policy.restart_window);
+    fn restart(&mut self, why: String, now_ms: u64) -> (State, Vec<Effect>) {
+        let window = millis(SUPERVISION.restart_window);
         self.restarts.retain(|t| now_ms.saturating_sub(*t) < window);
-        if self.restarts.len() >= policy.restart_limit {
+        if self.restarts.len() >= SUPERVISION.restart_limit {
             let note = Note::new(
                 NoteKind::Machine,
                 format!(
                     "{} stopped {} times within {} minutes ({why}); it is not started again in this session",
                     self.label,
-                    policy.restart_limit + 1,
-                    policy.restart_window.as_secs() / 60
+                    SUPERVISION.restart_limit + 1,
+                    SUPERVISION.restart_window.as_secs() / 60
                 ),
             );
             self.gave_up_in.extend(self.session.clone());

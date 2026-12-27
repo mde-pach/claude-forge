@@ -2,7 +2,7 @@
 //! fingerprint answers, starting it detached through `forge serve …` when it does not (06.114–06.116).
 //!
 //! The socket is the truth: a starter first asks the socket, and a server answering with the wanted fingerprint is
-//! used as it is. Only a start takes the server's supervision record (`<state>/<repo-id>/<server>.supervision.json`),
+//! used as it is. Only a start takes the server's supervision record (`<state>/<repo-id>/types.supervision.json`),
 //! which keeps what starters need between processes: a recent failure (retried after the wait), the restarts within
 //! the window, a server that gave up. A starter changes it under its lock, held while it starts the server: that lock
 //! serialises the server's starters (06.115). Everything a holder does is bounded by one deadline, the start wait
@@ -23,10 +23,10 @@ use forge_core::world::proc::{Invocation, Proc};
 use crate::control;
 use crate::error::ServiceError;
 use crate::lifecycle::{Event, Refusal, Runtime, State, Supervisor};
-use crate::policy::{Supervision, Waits};
-use crate::server::{Fingerprint, Place, ServerName};
+use crate::policy::{SUPERVISION, WAITS};
+use crate::server::{Fingerprint, Place};
 
-/// The one starter of every server (06.115): what starting one needs from the World. Only forge-project's runtime
+/// The one starter of the type service (06.115): what starting it needs from the World. Only forge-project's runtime
 /// makes one ([`Starter::of`] is clippy-disallowed elsewhere), so every start goes through its record, its lock,
 /// its backoff and its one deadline.
 #[derive(Debug, Clone, Copy)]
@@ -41,10 +41,6 @@ pub struct Starter<'a> {
     servers: Switch,
     /// This Forge's executable: what runs `forge serve …`.
     forge: &'a Path,
-    /// The supervision table.
-    supervision: &'a Supervision,
-    /// The waits.
-    waits: &'a Waits,
 }
 
 /// What a starter asks of a server.
@@ -78,18 +74,18 @@ pub struct ServerStatus {
 
 /// A server's supervision record (absent: a server never started), its changes waiting as long as a starter may
 /// hold its lock (06.115).
-pub fn record(home: &Home, place: &Place, supervision: &Supervision) -> StateFile<Option<Supervisor>> {
-    StateFile::new(home, place.record.clone()).waiting(supervision.lock_wait())
+pub fn record(home: &Home, place: &Place) -> StateFile<Option<Supervisor>> {
+    StateFile::new(home, place.record.clone()).waiting(SUPERVISION.lock_wait())
 }
 
 /// Records that the server answering with `fingerprint` ended on its own (stopped, idle, orphaned): `absent`, its
 /// restarts and notes kept. A record another server's starter changed since is left as it is.
-pub fn save_ended(home: &Home, place: &Place, fingerprint: &Fingerprint, clock: &Clock, supervision: &Supervision) {
-    let _ = record(home, place, supervision).update(|rec| {
+pub fn save_ended(home: &Home, place: &Place, fingerprint: &Fingerprint, clock: &Clock) {
+    let _ = record(home, place).update(|rec| {
         if let Some(sup) = rec.as_mut()
             && sup.state == (State::Ready { fingerprint: fingerprint.clone() })
         {
-            sup.step(Event::Stopped, clock.since_epoch(), supervision);
+            sup.step(Event::Stopped, clock.since_epoch());
         }
     });
 }
@@ -97,9 +93,7 @@ pub fn save_ended(home: &Home, place: &Place, fingerprint: &Fingerprint, clock: 
 /// A starter performing a server's effects.
 struct Starting<'s, 'a> {
     starter: &'s Starter<'a>,
-    name: &'s ServerName,
     place: &'s Place,
-    socket: &'s Path,
     wanted: Wanted<'s>,
     /// The deadline of all it does under the record's lock: the start wait from when it took the lock.
     until: Instant,
@@ -118,11 +112,11 @@ impl Starting<'_, '_> {
         let starter = self.starter;
         let now = || starter.clock.since_epoch();
         if let Some(session) = self.wanted.session {
-            sup.step(Event::Session(session.to_owned()), now(), starter.supervision);
+            sup.step(Event::Session(session.to_owned()), now());
         }
-        let event = match control::ping(self.socket, self.within(starter.waits.ping)) {
+        let event = match control::ping(&self.place.socket, self.within(WAITS.ping)) {
             Ok(health) => {
-                sup.step(Event::Answering(health.fingerprint), now(), starter.supervision);
+                sup.step(Event::Answering(health.fingerprint), now());
                 Event::Wanted(self.wanted.fingerprint.clone())
             }
             Err(e) => match sup.state {
@@ -130,7 +124,7 @@ impl Starting<'_, '_> {
                 _ => Event::StartRequested,
             },
         };
-        sup.drive(event, starter.clock, starter.supervision, self)
+        sup.drive(event, starter.clock, self)
     }
 }
 
@@ -139,7 +133,7 @@ impl Runtime for Starting<'_, '_> {
     /// the event that ends `starting`.
     fn spawn(&mut self) -> Option<Event> {
         let starter = self.starter;
-        let inv = Invocation::new(starter.forge).args(self.name.serve_args()).cwd(&self.place.root);
+        let inv = Invocation::new(starter.forge).args(["serve", "types"]).cwd(&self.place.root);
         if let Err(e) = starter.proc.spawn_detached(&inv) {
             return Some(Event::StartFailed(e.to_string()));
         }
@@ -148,19 +142,19 @@ impl Runtime for Starting<'_, '_> {
             if left.is_zero() {
                 break;
             }
-            if let Ok(h) = control::ping(self.socket, starter.waits.ping.min(left))
+            if let Ok(h) = control::ping(&self.place.socket, WAITS.ping.min(left))
                 && h.fingerprint == *self.wanted.fingerprint
             {
                 return Some(Event::ReadyCheckPassed(h.fingerprint));
             }
-            std::thread::sleep(starter.waits.poll);
+            std::thread::sleep(WAITS.poll);
         }
-        Some(Event::StartFailed(crate::error::not_ready(starter.supervision.start_wait.as_secs(), &self.place.log)))
+        Some(Event::StartFailed(crate::error::not_ready(SUPERVISION.start_wait.as_secs(), &self.place.log)))
     }
 
     fn stop(&mut self) {
-        let w = self.starter.waits;
-        let _ = control::stop(self.socket, self.within(w.question), self.within(w.socket_gone), w.poll);
+        let (question, gone) = (self.within(WAITS.question), self.within(WAITS.socket_gone));
+        let _ = control::stop(&self.place.socket, question, gone, WAITS.poll);
     }
 
     fn note(&mut self, note: Note) {
@@ -169,38 +163,29 @@ impl Runtime for Starting<'_, '_> {
 }
 
 impl<'a> Starter<'a> {
-    /// The World's starter, with Forge's supervision and waits; `forge` is this Forge's executable. Made by
-    /// forge-project's runtime alone.
+    /// The World's starter; `forge` is this Forge's executable. Made by forge-project's runtime alone.
     pub fn of(world: &'a forge_core::world::World, forge: &'a Path) -> Starter<'a> {
-        Starter {
-            home: &world.home,
-            proc: &world.proc,
-            clock: &world.clock,
-            servers: world.env.servers(),
-            forge,
-            supervision: &crate::policy::SUPERVISION,
-            waits: &crate::policy::WAITS,
-        }
+        Starter { home: &world.home, proc: &world.proc, clock: &world.clock, servers: world.env.servers(), forge }
     }
 
-    /// Makes sure `name` answers on its socket with the wanted fingerprint, starting it (or replacing a stale one) when needed:
-    /// a server that answers with it is used without the record's lock; only a start takes it (06.115).
-    pub fn ensure(&self, name: &ServerName, place: &Place, wanted: Wanted<'_>) -> Result<Running, ServiceError> {
+    /// Makes sure the type service at `place` answers on its socket with the wanted fingerprint, starting it (or
+    /// replacing a stale one) when needed: one that answers with it is used without the record's lock; only a start
+    /// takes it (06.115).
+    pub fn ensure(&self, place: &Place, wanted: Wanted<'_>) -> Result<Running, ServiceError> {
         let label = wanted.label;
         // this process's own word: the server's record, which other processes read, says nothing of it
         if self.servers == Switch::Off {
             return Err(ServiceError::Disabled);
         }
-        let socket = place.socket.clone().ok_or_else(|| ServiceError::Unknown(name.to_string()))?;
-        if control::ping(&socket, self.waits.ping).is_ok_and(|h| h.fingerprint == *wanted.fingerprint) {
+        let socket = place.socket.clone();
+        if control::ping(&socket, WAITS.ping).is_ok_and(|h| h.fingerprint == *wanted.fingerprint) {
             return Ok(Running { socket, notes: Vec::new() });
         }
-        let (sup, result, notes) = record(self.home, place, self.supervision)
+        let (sup, result, notes) = record(self.home, place)
             .update(|rec| {
-                let until = Instant::now() + self.supervision.start_wait;
+                let until = Instant::now() + SUPERVISION.start_wait;
                 let mut sup = rec.take().unwrap_or_else(|| Supervisor::new(label));
-                let mut run =
-                    Starting { starter: self, name, place, socket: &socket, wanted, until, notes: Vec::new() };
+                let mut run = Starting { starter: self, place, wanted, until, notes: Vec::new() };
                 let result = run.drive(&mut sup);
                 *rec = Some(sup.clone());
                 (sup, result, run.notes)
@@ -215,18 +200,13 @@ impl<'a> Starter<'a> {
         }
     }
 
-    /// The waits its clients ask with.
-    pub fn waits(&self) -> &'a Waits {
-        self.waits
-    }
-
-    /// The state `forge status` reports for a server (06.119: none while servers are off).
+    /// The state `forge status` reports for the type service (06.119: none while servers are off).
     pub fn status(&self, place: &Place) -> ServerStatus {
         if self.servers == Switch::Off {
             return ServerStatus { state: None, notes: Vec::new() };
         }
-        let running = place.socket.as_deref().and_then(|s| control::ping(s, self.waits.ping).ok());
-        let record = record(self.home, place, self.supervision).read();
+        let running = control::ping(&place.socket, WAITS.ping).ok();
+        let record = record(self.home, place).read();
         let mut notes = record.as_ref().map(|r| r.notes().to_vec()).unwrap_or_default();
         let state = match running {
             Some(h) => {
