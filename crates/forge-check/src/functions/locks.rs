@@ -42,7 +42,7 @@ fn severity(request: &ActionRequest) -> Severity {
 /// What a failed operation says (06.73).
 fn failure(answer: &ToolAnswer) -> String {
     match answer {
-        ToolAnswer::Passed(p) => p.failure().to_owned(),
+        ToolAnswer::Passed(p) => p.reason.clone(),
         ToolAnswer::Read(f) => f.first().map_or_else(String::new, |f| f.message.clone()),
     }
 }

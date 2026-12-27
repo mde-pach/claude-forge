@@ -15,13 +15,6 @@ use crate::gates::ActiveCapability;
 /// The heading of the on-demand lines (05.50).
 pub const ON_DEMAND_HEADING: &str = "Available if the task turns out to need them:";
 
-/// The numbers of delivery (design rule 13, ARCHITECTURE.md): the session's budgets hold them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DeliveryBudget {
-    /// Characters the capabilities given at one trigger may total (05.55).
-    pub chars: usize,
-}
-
 /// An on-demand line (05.51).
 pub fn on_demand_line(cap: &ActiveCapability<'_>) -> String {
     format!("- {}: {} To use it, run: {}", cap.name, cap.offer.description.trim(), use_command(&cap.name))
@@ -66,12 +59,9 @@ impl Delivery {
     }
 }
 
-/// What `selected` (in pack-id order) gives, with `given_before` the capabilities given earlier in the session.
-pub fn deliver(
-    selected: &[&ActiveCapability<'_>],
-    given_before: &BTreeSet<CapabilityId>,
-    budget: DeliveryBudget,
-) -> Delivery {
+/// What `selected` (in pack-id order) gives, with `given_before` the capabilities given earlier in the session,
+/// in `budget` characters at most (05.55).
+pub fn deliver(selected: &[&ActiveCapability<'_>], given_before: &BTreeSet<CapabilityId>, budget: usize) -> Delivery {
     let mut out = Delivery::default();
     let selected_ids: BTreeSet<&CapabilityId> = selected.iter().map(|c| c.id()).collect();
     let yields = |c: &ActiveCapability<'_>| {
@@ -83,7 +73,7 @@ pub fn deliver(
     let mut lines: Vec<(&ActiveCapability<'_>, String)> = Vec::new();
     for c in on_demand {
         lines.push((c, on_demand_line(c)));
-        if section_len(&lines) > budget.chars {
+        if section_len(&lines) > budget {
             lines.pop();
             out.left_out.push(c.id().clone());
         }
@@ -91,14 +81,14 @@ pub fn deliver(
     let mut texts: Vec<(&ActiveCapability<'_>, String)> = Vec::new();
     for c in inject {
         texts.push((c, c.offer.text.trim_end().to_owned()));
-        if total_len(&texts, &lines) > budget.chars {
+        if total_len(&texts, &lines) > budget {
             texts.pop();
             out.as_lines.push(c.id().clone());
             lines.push((c, on_demand_line(c)));
         }
     }
     let mut dropped = Vec::new();
-    while total_len(&texts, &lines) > budget.chars {
+    while total_len(&texts, &lines) > budget {
         let Some((c, _)) = lines.pop() else { break };
         out.as_lines.retain(|a| a != c.id());
         dropped.push(c.id().clone());

@@ -362,13 +362,13 @@ fn proposals(by: &Proposer<'_, '_, '_>, actual: &Actual, only: Option<&SetupId>)
     let mut out = Vec::new();
     let mut notes = Vec::new();
     let mut setups: Vec<_> =
-        plan.setups().filter(|s| s.binding.proposes() && only.is_none_or(|id| *id == s.setup.id)).collect();
-    setups.sort_by(|a, b| (a.setup.order, &a.setup.id).cmp(&(b.setup.order, &b.setup.id)));
+        plan.setups().filter(|s| s.binding.proposes() && only.is_none_or(|id| *id == s.item.id)).collect();
+    setups.sort_by(|a, b| (a.item.order, &a.item.id).cmp(&(b.item.order, &b.item.id)));
     for planned in setups {
         let Some(at) = planned.placement.at() else {
             continue;
         };
-        let setup = planned.setup;
+        let setup = planned.item;
         let overlay = Overlay { actual, files: BTreeMap::new(), deleted: BTreeSet::new() };
         let mut proposing =
             Proposing { overlay, what: Vec::new(), whys: Vec::new(), runs: Vec::new(), waiting: Vec::new() };

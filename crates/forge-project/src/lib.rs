@@ -121,7 +121,7 @@ pub mod packs {
 pub mod model {
     pub use forge_model::{
         AcceptBy, Audience, Binding, By, Cause, Decisions, Effect, EnforcementHere, FactValue, Gate, Inactive,
-        Inactivity, Judge, NotInEffect, PackState, PerUnit, PersonSays, Placement, Places, Plan, PlannedPolicy,
+        Inactivity, Judge, NotInEffect, PackState, PerUnit, PersonSays, Placement, Places, Plan, PlannedItem,
         PlannedRule, ProjectFacts, ProjectSays, Reason, RuleInUnit, ScopePath, Truth, UnitId, UnitScope, Units,
         Verdict, Where, declarations_in, is_forges_own, normalise,
     };

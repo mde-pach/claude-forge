@@ -82,7 +82,7 @@ Claude Code tool.
 
 - `Context::launcher`: what the version launcher said when it ran this Forge instead of the pinned one (forge-launcher's
   `LauncherNote::to_note()`). SessionStart shows that note's text as its message (09.30).
-- `Settings::of(&world, launcher)`, `Budgets::SPEC`: chapter 09's environment rows and budget table.
+- `Settings::of(&world, launcher)`: chapter 09's environment rows; `hook::budgets`: its budget table, a constant each.
 - `NoteStore::of(home, repo)` (`None`: the user level's): the one reader and writer of the notes file hooks record
   (`<state>/<repo-id>/notes/hooks.json`, `<state>/user/notes/hooks.json`; 09 Formats "Notes file"). `forge status`
   and `forge apply` take them (`taken`: read and cleared, 11.9).

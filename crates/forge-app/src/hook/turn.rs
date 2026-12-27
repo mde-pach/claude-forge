@@ -12,7 +12,7 @@ use forge_core::world::git::Tracking;
 use forge_guard::TurnChanges;
 use serde::{Deserialize, Serialize};
 
-use crate::hook::budgets::Budgets;
+use crate::hook::budgets;
 use crate::hook::event::{Continuing, ToolUseId};
 
 /// The last outcome at Stop for one tree (spec 09 "Stop record").
@@ -255,7 +255,7 @@ impl Turn {
         match stops.outcomes.get(input.tree) {
             Some(StopOutcome::Passed | StopOutcome::Advised) => Some(None),
             Some(StopOutcome::Failed) => left(shown_once()),
-            None if stops.blocks >= input.budgets.stop_blocks => left(gave_up(stops.blocks)),
+            None if stops.blocks >= budgets::STOP_BLOCKS => left(gave_up(stops.blocks)),
             None => None,
         }
     }
@@ -296,7 +296,7 @@ impl Turn {
         run: Option<&mut RunSummary>,
     ) -> (Option<String>, Option<Note>) {
         if self.base() != judged.base() {
-            return (run.and_then(|r| r.blocks(input.budgets)), None);
+            return (run.and_then(|r| r.blocks()), None);
         }
         if let Some(note) = self.settled(input) {
             return (None, self.settle(note));
@@ -306,7 +306,7 @@ impl Turn {
             return (None, None);
         };
         self.claim_advice(run);
-        let block = run.blocks(input.budgets);
+        let block = run.blocks();
         let outcome = match &block {
             Some(_) if run.fails => StopOutcome::Failed,
             Some(_) => StopOutcome::Advised,
@@ -378,8 +378,8 @@ impl RunSummary {
     }
 
     /// The text a stop is blocked with (09.74): it fails, or it advises; `None` when it passes.
-    fn blocks(&self, budgets: &Budgets) -> Option<String> {
-        (self.fails || !self.advice().is_empty()).then(|| budgets.stop_text.apply(&self.text()))
+    fn blocks(&self) -> Option<String> {
+        (self.fails || !self.advice().is_empty()).then(|| budgets::STOP_TEXT.apply(&self.text()))
     }
 
     /// What the agent reads, each line group with the file it is about (the empty path for a finding about none).
@@ -432,6 +432,4 @@ pub(crate) struct StopInput<'a> {
     pub continuing: Continuing,
     /// The tree hash now.
     pub tree: &'a str,
-    /// The budgets.
-    pub budgets: &'a Budgets,
 }

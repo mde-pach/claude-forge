@@ -11,7 +11,7 @@ use forge_core::text::{first, paragraphs, shortened};
 use forge_guard::File;
 
 use super::{Ctx, Decision, Effect, EnvFile, RepoSummary, Terminal, TypesEffect, answered, capability_effects, failed};
-use crate::hook::budgets::Budgets;
+use crate::hook::budgets;
 use crate::hook::event::{Call, Prompt, StartSource, ToolUseId};
 use crate::hook::response::Response;
 use crate::hook::scope::{Applied, Level, Project};
@@ -32,7 +32,7 @@ pub(super) fn hook_call<'a>(ctx: &Ctx<'a>, call: Option<&'a Call>) -> HookCall<'
 }
 
 /// The repository facts SessionStart gives: the branch, the changed files and the last commits (09.24).
-fn git_facts(s: &RepoSummary, b: &Budgets) -> String {
+fn git_facts(s: &RepoSummary) -> String {
     let n = s.changed.len();
     let mut lines = vec![format!(
         "Git branch {}, {n} changed file{}{}",
@@ -40,12 +40,14 @@ fn git_facts(s: &RepoSummary, b: &Budgets) -> String {
         if n == 1 { "" } else { "s" },
         if n > 0 { ":" } else { "." }
     )];
-    lines.extend(shortened(&s.changed, b.start_paths, |n| format!("({n} more)")).iter().map(|l| format!("  {l}")));
+    lines.extend(
+        shortened(&s.changed, budgets::START_PATHS, |n| format!("({n} more)")).iter().map(|l| format!("  {l}")),
+    );
     if !s.commits.is_empty() {
         lines.push("Last commits:".to_owned());
         lines.extend(s.commits.iter().map(|c| format!("  {c}")));
     }
-    lines.truncate(b.start_lines);
+    lines.truncate(budgets::START_LINES);
     lines.join("\n")
 }
 
@@ -117,7 +119,7 @@ pub(super) fn session_start(ctx: &Ctx<'_>, source: StartSource) -> Decision {
     let message = paragraphs([launcher, session_line(ctx.ports.waiting_notes())].into_iter().flatten());
     let mut effects = vec![Effect::Sweep];
     let facts = match ctx.ports.summary() {
-        Ok(s) => Some(git_facts(&s, ctx.fixed.budgets)),
+        Ok(s) => Some(git_facts(&s)),
         Err(e) => {
             effects.push(failed(&e, "SessionStart could not read the repository"));
             None
@@ -147,7 +149,7 @@ pub(super) fn prompt(ctx: &Ctx<'_>, prompt: &Prompt) -> Decision {
         return Decision::none();
     }
     let mut effects = Vec::new();
-    let prompt = first(text, ctx.fixed.budgets.prompt_chars);
+    let prompt = first(text, budgets::PROMPT_CHARS);
     let store = &ctx.scope.store;
     if answered(store.turn(|t| t.continued(prompt)), &mut effects) == Some(false) {
         open_turn(ctx, prompt, &mut effects);
@@ -209,7 +211,7 @@ pub(super) fn batch_end(ctx: &Ctx<'_>, ids: &[ToolUseId]) -> Decision {
     let response = if text.is_empty() {
         Response::NoOpinion
     } else {
-        Response::Context(ctx.fixed.budgets.edit_lines.apply(&text.join("\n")))
+        Response::Context(budgets::EDIT_LINES.apply(&text.join("\n")))
     };
     Decision::of(response).with(effects)
 }
@@ -227,7 +229,7 @@ const ATTENTION: &str = "Claude Code needs your attention";
 
 /// Notification (09.101).
 pub(super) fn notification(ctx: &Ctx<'_>, message: &str) -> Decision {
-    let msg: String = message.chars().filter(|c| !c.is_control()).take(ctx.fixed.budgets.notification_chars).collect();
+    let msg: String = message.chars().filter(|c| !c.is_control()).take(budgets::NOTIFICATION_CHARS).collect();
     let msg = if msg.trim().is_empty() { ATTENTION.to_owned() } else { msg };
     let seq = match ctx.fixed.settings.terminal {
         Terminal::Osc9 => format!("\u{1b}]9;{msg}\u{7}"),

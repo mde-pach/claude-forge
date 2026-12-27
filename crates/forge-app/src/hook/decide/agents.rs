@@ -7,6 +7,7 @@ use forge_core::fs::PathError;
 use forge_guard::{Act, Deed};
 
 use super::{Ctx, Decision, Effect, STORE, answered, failed};
+use crate::hook::budgets;
 use crate::hook::error::HookError;
 use crate::hook::event::{Actor, AgentKind, Call, Tool};
 use crate::hook::response::{AllowDeny, Pre, Response, Verdict};
@@ -71,7 +72,7 @@ fn answer(ctx: &Ctx<'_>, agent: &str, text: &str, how: Reply) -> Decision {
             }
         }
         Err(wrong) => {
-            let now = store.reviewer(agent, ReviewerEvent::Refused(ctx.fixed.budgets.review_answers));
+            let now = store.reviewer(agent, ReviewerEvent::Refused(budgets::REVIEW_ANSWERS));
             match answered(now, &mut effects).flatten() {
                 Some(Reviewer::Running { .. }) => reply(how, &wrong),
                 Some(Reviewer::Closing | Reviewer::Ended) | None => Response::NoOpinion,
@@ -87,9 +88,7 @@ pub(super) fn reviewer_call(ctx: &Ctx<'_>, call: &Call, act: &Act<'_>) -> Option
     let caller = caller(ctx);
     match caller {
         Some((_, Reviewer::Closing)) => return Some(deny(texts::RECORDED)),
-        Some((_, r))
-            if r.over_budget(ctx.fixed.now, ctx.fixed.budgets) && !matches!(call.tool, Tool::Handback { .. }) =>
-        {
+        Some((_, r)) if r.over_budget(ctx.fixed.now) && !matches!(call.tool, Tool::Handback { .. }) => {
             return Some(deny(texts::TIME_UP));
         }
         _ => {}
@@ -122,7 +121,7 @@ fn call_reviewer(ctx: &Ctx<'_>, call: &Call) -> Decision {
         .and_then(|id| {
             let given = HandOut { id: id.clone(), call: call.id.clone() };
             let facts = ctx.scope.store.reviews(|all| review::hand_out(all, ctx.state.turn.request(), given))?;
-            Ok(facts.map(|facts| review::prompt(&id, &facts, ctx.fixed.budgets)))
+            Ok(facts.map(|facts| review::prompt(&id, &facts)))
         });
     match given {
         Ok(Some(prompt)) => Decision::of(Response::Pre(Pre::Rewrite(reviewer_input(&call.input, &prompt)))),

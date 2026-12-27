@@ -10,7 +10,7 @@ use forge_core::config::{self, ConfigError, Origin};
 use forge_core::duration;
 use serde::Deserialize;
 
-use crate::digest::DigestLimits;
+use crate::digest::{ACTIONS, ANSWER_CHARS, REQUEST_CHARS};
 
 /// The shipped configuration, embedded in Forge.
 const SHIPPED: &str = include_str!("../data/selector.yaml");
@@ -69,19 +69,17 @@ impl SelectorConfig {
     /// The disclosure the person consents to (spec 05 Formats, "The disclosure"): what each selector call sends,
     /// and where. A changed endpoint is a changed disclosure, so consent is asked again (05.38).
     pub fn disclosure(&self) -> String {
-        let l = DigestLimits::STANDARD;
         format!(
             "On each prompt, and when Claude leaves plan mode, starts a subagent or a task, or runs a command that \
              fails, Forge asks the capability selector ({endpoint}) which capabilities not given yet the task needs. \
              Each call sends the first {request} characters of the prompt (or of the plan, the subagent's task, the \
              task's title and description, or the failed command's description), Claude's last answer's first \
-             {answer}, the newest {actions} tool calls of the last turn (each as the tool and its file, or a \
+             {answer}, the newest {ACTIONS} tool calls of the last turn (each as the tool and its file, or a \
              command's program and subcommand) and the capabilities' relevance statements; never a file's content, \
              a command's arguments or a tool's output.",
             endpoint = self.endpoint,
-            request = thousands(l.request_chars),
-            answer = thousands(l.answer_chars),
-            actions = l.actions,
+            request = thousands(REQUEST_CHARS),
+            answer = thousands(ANSWER_CHARS),
         )
     }
 }

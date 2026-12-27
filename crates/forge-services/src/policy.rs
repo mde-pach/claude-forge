@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-/// The supervision table: one for the type service, the LSP hub and MCP servers alike (06.117).
+/// The supervision table: one for the type service and MCP servers alike (06.117).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Supervision {
     /// How long a starting server has to pass its ready check.
@@ -24,7 +24,7 @@ pub struct Supervision {
     pub notes_kept: usize,
 }
 
-/// How long the clients of a server wait (the callers of the type service, the hub's shim, the starters).
+/// How long the clients of a server wait (the callers of the type service, the starters).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Waits {
     /// A health check (`ping`) on a socket.

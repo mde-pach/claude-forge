@@ -1,75 +1,26 @@
-//! Which server: its kind and name, where it lives on disk (socket, log, start lock, supervision record), the
-//! `forge serve` words that start it, and its fingerprint (06.121).
+//! Where the type service lives on disk (socket, log, supervision record), a server's fingerprint (06.121) and its
+//! log.
 
 use std::fmt;
 use std::path::{Path, PathBuf};
 
 use forge_core::FORGE_VERSION;
 use forge_core::hash::Sha256Hex;
-use forge_core::ids::PathComponent;
 use forge_core::world::home::{Home, RepoId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::error::ServiceError;
 use crate::socket;
 
-/// One server of a repository.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum ServerName {
-    /// The repository's type service (06.124).
-    Types,
-    /// The MCP server a tool is, by the tool's id.
-    Mcp {
-        /// The server.
-        server: PathComponent,
-    },
-}
-
-/// The type service's `<server>` in its state files (06.122).
-pub const TYPES_STEM: &str = "types";
-
-impl ServerName {
-    /// The `<server>` of its state files (`<state>/<repo-id>/<server>.log`, 06.122).
-    pub fn stem(&self) -> String {
-        match self {
-            ServerName::Types => TYPES_STEM.to_owned(),
-            ServerName::Mcp { server } => format!("mcp-{server}"),
-        }
-    }
-
-    /// The words that start the type service detached as every starter does, registering `session` with it
-    /// (`forge serve start types <session>`, 09.29).
-    pub fn start_types_args(session: &str) -> Vec<String> {
-        ["serve", "start", "types", session].map(str::to_owned).to_vec()
-    }
-
-    /// The arguments of the Forge command that runs this server itself: `serve types`, `serve mcp <server>`.
-    pub fn serve_args(&self) -> Vec<String> {
-        match self {
-            ServerName::Types => vec!["serve".to_owned(), "types".to_owned()],
-            ServerName::Mcp { server } => {
-                vec!["serve".to_owned(), "mcp".to_owned(), server.to_string()]
-            }
-        }
-    }
-}
-
-impl fmt::Display for ServerName {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.stem())
-    }
-}
-
-/// Where a server lives on disk (spec 12's layout). Only forge-project's runtime places a server ([`Place::of`] is
-/// clippy-disallowed elsewhere).
+/// Where a repository's type service lives on disk (spec 12's layout). Only forge-project's runtime places it
+/// ([`Place::of`] is clippy-disallowed elsewhere).
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Place {
     /// The repository, absolute.
     pub root: PathBuf,
-    /// The address it binds and clients connect to; `None` for a stdio server (MCP).
-    pub socket: Option<PathBuf>,
+    /// The address it binds and clients connect to.
+    pub socket: PathBuf,
     /// Its log (06.122).
     pub log: PathBuf,
     /// Its supervision record, kept by starters under its lock (see [`crate::start`]).
@@ -77,25 +28,15 @@ pub struct Place {
 }
 
 impl Place {
-    /// The place of `name` in the repository at `root` with the id `repo`; `tmpdir` takes a socket path too long for
-    /// its own directory (06.124).
-    pub fn of(
-        home: &Home,
-        (root, repo): (&Path, &RepoId),
-        name: &ServerName,
-        tmpdir: &Path,
-    ) -> Result<Place, ServiceError> {
-        let stem = PathComponent::parse(&name.stem()).map_err(|e| ServiceError::Name(e.to_string()))?;
-        let socket = match name {
-            ServerName::Types => Some(home.types_socket(repo)),
-            ServerName::Mcp { .. } => None,
-        };
-        Ok(Place {
+    /// The place of the type service of the repository at `root` with the id `repo`; `tmpdir` takes a socket path too
+    /// long for its own directory (06.124).
+    pub fn of(home: &Home, (root, repo): (&Path, &RepoId), tmpdir: &Path) -> Place {
+        Place {
             root: root.to_path_buf(),
-            socket: socket.map(|s| socket::address(&s, tmpdir)),
-            log: home.server_log(repo, &stem),
-            record: home.supervision_record(repo, &stem),
-        })
+            socket: socket::address(&home.types_socket(repo), tmpdir),
+            log: home.types_log(repo),
+            record: home.types_supervision(repo),
+        }
     }
 }
 

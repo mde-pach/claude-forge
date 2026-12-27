@@ -22,7 +22,7 @@ pub(super) fn meta(plan: &Plan<'_, '_>, tools: &ToolSpecs) -> Meta {
     rules.extend(
         plan.policies()
             .filter(|p| p.is_active() && p.binding.binds_project())
-            .map(|p| (p.policy.id.to_string(), p.policy.provenance.hash.to_string())),
+            .map(|p| (p.item.id.to_string(), p.item.provenance.hash.to_string())),
     );
     let roles: BTreeMap<String, Vec<String>> = shared
         .iter()
@@ -36,7 +36,7 @@ pub(super) fn meta(plan: &Plan<'_, '_>, tools: &ToolSpecs) -> Meta {
     let capabilities: BTreeMap<String, String> = plan
         .capabilities()
         .filter(|c| c.is_active() && c.binding.binds_project())
-        .map(|c| (c.capability.offer.id.to_string(), c.capability.provenance.hash.to_string()))
+        .map(|c| (c.item.offer.id.to_string(), c.item.provenance.hash.to_string()))
         .collect();
     let tools: BTreeMap<String, String> = plan
         .tools_run(|binds| binds == Binds::Everyone)

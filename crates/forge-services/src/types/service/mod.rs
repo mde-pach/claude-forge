@@ -14,8 +14,6 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
 use forge_core::output::Note;
-use forge_core::world::clock::Clock;
-use forge_core::world::proc::Proc;
 use forge_packs::model::tool_serve::language_id;
 use forge_sdk::types::{LanguageClients, ServerError, ServerLaunch, TypeServer, verdicts};
 
@@ -23,8 +21,8 @@ use super::config::Instanced;
 use super::{Failure, Request, Response, added};
 use crate::error::ServiceError;
 use crate::lifecycle::{Event, Refusal, Runtime, State, Supervisor};
-use crate::policy::{Supervision, Waits};
-use crate::rpc::{ClientWorld, Clients};
+use crate::policy::SUPERVISION;
+use crate::rpc::Clients;
 use crate::server::Log;
 use connections::{InstanceState, Shared};
 use relay::{Out, Relays};
@@ -46,21 +44,6 @@ pub trait LanguageCode: std::fmt::Debug + Sync {
         launch: &ServerLaunch,
         clients: &dyn LanguageClients,
     ) -> Result<Box<dyn TypeServer>, ServerError>;
-}
-
-/// What an instance needs from the World.
-#[derive(Debug, Clone, Copy)]
-pub struct ServiceWorld<'a> {
-    /// The process runner, which starts the language servers.
-    pub proc: &'a Proc,
-    /// The languages' `type-service` code.
-    pub code: &'a dyn LanguageCode,
-    /// The clock.
-    pub clock: &'a Clock,
-    /// The supervision table.
-    pub supervision: &'a Supervision,
-    /// The waits (a language server's requests).
-    pub waits: &'a Waits,
 }
 
 /// What the host hands an instance.
@@ -88,7 +71,7 @@ struct Service<'w> {
     server: Option<Box<dyn TypeServer>>,
     shared: Arc<Shared>,
     state: Arc<InstanceState>,
-    world: ServiceWorld<'w>,
+    world: HostWorld<'w>,
     preload: VecDeque<PathBuf>,
     relays: Relays,
     log: Log,
@@ -97,7 +80,7 @@ struct Service<'w> {
 
 impl Service<'_> {
     fn now(&self) -> Duration {
-        self.world.clock.since_epoch()
+        self.world.world.clock.since_epoch()
     }
 
     /// Runs until the host stops it (its channel closes, or a `stop`).
@@ -105,7 +88,7 @@ impl Service<'_> {
         // It starts at once, so the first question finds it ready (06.125).
         self.start_wanted();
         loop {
-            let wait = if self.preload.is_empty() { self.world.supervision.orphan_check } else { Duration::ZERO };
+            let wait = if self.preload.is_empty() { SUPERVISION.orphan_check } else { Duration::ZERO };
             match rx.recv_timeout(wait) {
                 Ok(job) => {
                     if !self.on_job(job) {
@@ -146,8 +129,7 @@ impl Service<'_> {
                 true
             }
             Job::Session(session) => {
-                let (now, policy) = (self.now(), self.world.supervision);
-                self.supervisor.step(Event::Session(session), now, policy);
+                self.supervisor.step(Event::Session(session), self.now());
                 self.publish();
                 true
             }
@@ -210,7 +192,7 @@ impl Service<'_> {
         // the supervisor is out of the service while the service performs its effects
         let label = self.config.language.label.clone();
         let mut supervisor = std::mem::replace(&mut self.supervisor, Supervisor::new(label));
-        let result = supervisor.drive(event, self.world.clock, self.world.supervision, self);
+        let result = supervisor.drive(event, &self.world.world.clock, self);
         self.supervisor = supervisor;
         result
     }
@@ -235,11 +217,7 @@ impl Service<'_> {
             files: self.config.files.clone(),
         };
         let t = Instant::now();
-        let clients = Clients(ClientWorld {
-            proc: self.world.proc,
-            supervision: self.world.supervision,
-            waits: self.world.waits,
-        });
+        let clients = Clients(&self.world.world.proc);
         let started = match &launched.code {
             Some(name) => self.world.code.start(name, &launch, &clients),
             None => forge_sdk::lsp::Lsp::start(&launch, &clients).map(|s| Box::new(s) as Box<dyn TypeServer>),
@@ -261,7 +239,7 @@ impl Service<'_> {
     /// Stops the server on request.
     fn end(&mut self) {
         self.stop();
-        self.supervisor.step(Event::Stopped, self.now(), self.world.supervision);
+        self.supervisor.step(Event::Stopped, self.now());
         self.publish();
     }
 

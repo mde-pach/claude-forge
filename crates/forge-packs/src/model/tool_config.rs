@@ -122,6 +122,22 @@ pub struct Location {
     pub always: bool,
 }
 
+impl Location {
+    /// The settings `text`, this place's file, holds here: the table's value read in the file's format, the section's
+    /// keys, the whole file's text as a string; `Ok(None)` when the part is not there, `Err` when the file does not
+    /// parse.
+    pub fn read(&self, text: &str) -> Result<Option<Value>, String> {
+        match &self.within {
+            Within::File => Ok(Some(Value::String(text.to_owned()))),
+            Within::Table(table) => {
+                let format = self.format.ok_or_else(|| format!("{} has no format", self.file))?;
+                Ok(format.settings(text, Some(table))?.filter(Value::is_object))
+            }
+            Within::Section(section) => DataFormat::Ini.settings(text, Some(&Segments::new([section]))),
+        }
+    }
+}
+
 // a name is a file of the tool's own, a mapping a part of a shared one, each read with its own error
 impl<'de> Deserialize<'de> for Location {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Location, D::Error> {

@@ -5,8 +5,8 @@
 //!
 //! - [`lifecycle`]: the states and the one transition function ([`lifecycle::Supervisor::step`]), returning effects.
 //! - [`policy`]: the one supervision table (start wait, restart limit and window, retry, idle stop) and the waits.
-//! - [`server`]: which server ([`server::ServerName`]), where it lives ([`server::Place`]: socket, log, supervision
-//!   record) and its [`server::Fingerprint`].
+//! - [`server`]: where the type service lives ([`server::Place`]: socket, log, supervision record), and a server's
+//!   [`server::Fingerprint`].
 //! - [`start`]: the one starter: ping, stale replacement, the supervision record's lock held while starting, a
 //!   detached `forge serve …` through core's `Proc`, the ready check; `FORGE_SERVERS=off` refuses (06.119). Only
 //!   forge-project's runtime makes one (clippy `disallowed_methods`).

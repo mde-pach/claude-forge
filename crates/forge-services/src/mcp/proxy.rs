@@ -15,7 +15,7 @@ use super::{McpConfig, write_settings};
 use crate::child::{Child, Framing, Spawn, Stderr};
 use crate::error::ServiceError;
 use crate::lifecycle::{Event as Life, Runtime, State, Supervisor};
-use crate::policy::{Supervision, Waits};
+use crate::policy::{SUPERVISION, WAITS};
 
 /// The id of a replayed `initialize`, whose answer Claude Code must not see.
 const REPLAY_ID: &str = "forge-replay";
@@ -29,10 +29,6 @@ pub struct McpWorld<'a> {
     pub clock: &'a Clock,
     /// `FORGE_SERVERS` (06.119), read once at the root.
     pub servers: Switch,
-    /// The supervision table.
-    pub supervision: &'a Supervision,
-    /// The waits.
-    pub waits: &'a Waits,
     /// Where notes for the person go (the composition root records them).
     pub notes: &'a dyn Fn(Note),
 }
@@ -96,7 +92,7 @@ impl Runtime for Proxy<'_, '_> {
 
     fn stop(&mut self) {
         if let Some(s) = self.server.take() {
-            s.end(self.world.supervision.stop_grace, self.world.waits.poll);
+            s.end(SUPERVISION.stop_grace, WAITS.poll);
         }
     }
 
@@ -191,7 +187,7 @@ fn restart(
         State::Starting => Life::StartFailed("it exited while starting".to_owned()),
         _ => Life::Exited("it exited during the session".to_owned()),
     };
-    let driven = sup.drive(event, proxy.world.clock, proxy.world.supervision, proxy);
+    let driven = sup.drive(event, proxy.world.clock, proxy);
     let Some(server) = &proxy.server else {
         return Err(ServiceError::ended(driven, &sup.state, &proxy.config.label));
     };
@@ -213,10 +209,9 @@ pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> 
     let mut out = std::io::stdout();
     let mut sup = Supervisor::new(config.label.clone());
     let mut proxy = Proxy { config, world: &world, tx, server: None, generation: 0 };
-    let (clock, policy) = (world.clock, world.supervision);
     // An MCP server has no socket: its configuration is fingerprinted only to mark it ready.
     let fingerprint = crate::server::Fingerprint::of(&json!({"command": config.command}));
-    let driven = sup.drive(Life::StartRequested, clock, policy, &mut proxy);
+    let driven = sup.drive(Life::StartRequested, world.clock, &mut proxy);
     if proxy.server.is_none() {
         return Err(ServiceError::ended(driven, &sup.state, &config.label));
     }
@@ -233,7 +228,7 @@ pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> 
             Event::Server(g, line) if g == proxy.generation => {
                 let answered = answer_id(&line);
                 if answered.is_some() && matches!(sup.state, State::Starting) {
-                    let _ = sup.drive(Life::ReadyCheckPassed(fingerprint.clone()), clock, policy, &mut proxy);
+                    let _ = sup.drive(Life::ReadyCheckPassed(fingerprint.clone()), world.clock, &mut proxy);
                 }
                 if session.passes(answered.as_ref()) {
                     let _ = Framing::Line.write(&mut out, &line);

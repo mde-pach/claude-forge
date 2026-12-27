@@ -17,8 +17,7 @@ use std::time::Duration;
 use forge_apply::desired::norms::Written;
 use forge_apply::place::{SHARED_RECORD, USER_RECORD};
 use forge_capabilities::{
-    Capabilities, DeliveryBudget, DigestLimits, HookCall, LogEntry, Places, SelectorHere, TriggerOutcome, TriggerScope,
-    Triggers, at_trigger,
+    Capabilities, HookCall, LogEntry, Places, SelectorHere, TriggerOutcome, TriggerScope, Triggers, at_trigger,
 };
 use forge_check::{Area, Before, OTHER_WORKTREES, TestBlocks, TreeState, TurnFiles, TurnStart};
 use forge_core::fs::HeldDir;
@@ -40,7 +39,7 @@ use forge_project::{Exposed, PersonalLayer, ProjectError, Session, Snapshot, Sta
 
 use self::checks::Asked;
 use crate::activate::Activations;
-use crate::hook::budgets::Budgets;
+use crate::hook::budgets;
 use crate::hook::decide::{CatalogueAnswer, Fresh, Internal, Outside, Ports, RepoSummary, TestEdits, TypeAnswer};
 use crate::hook::error::{HookError, failure};
 use crate::hook::event::{EditChange, Envelope, ToolUseId, unix_lines};
@@ -99,7 +98,6 @@ pub(crate) struct Live<'a> {
     pub(crate) stages: Stages<'a, 'a>,
     pub(crate) env: &'a Envelope,
     pub(crate) state: &'a SessionState,
-    pub(crate) budgets: &'a Budgets,
     pub(crate) home_dir: Option<PathBuf>,
     pub(crate) now: Duration,
     kept: &'a Kept,
@@ -144,7 +142,7 @@ impl<'a> Live<'a> {
         scope: &'a Scope,
         stages: Stages<'a, 'a>,
         kept: &'a Kept,
-        (env, state, budgets): (&'a Envelope, &'a SessionState, &'a Budgets),
+        (env, state): (&'a Envelope, &'a SessionState),
     ) -> Live<'a> {
         let world = ctx.world;
         Live {
@@ -154,7 +152,6 @@ impl<'a> Live<'a> {
             stages,
             env,
             state,
-            budgets,
             home_dir: world.env.home_dir(),
             now: world.clock.since_epoch(),
             kept,
@@ -249,8 +246,7 @@ impl<'a> Live<'a> {
             triggers,
             capabilities,
             places: Places { root, home: self.home_dir.as_deref(), models },
-            limits: DigestLimits::STANDARD,
-            budget: DeliveryBudget { chars: self.budgets.capability_chars },
+            budget: budgets::CAPABILITY_CHARS,
             session: &self.env.session,
             now: self.now,
         };
@@ -337,11 +333,11 @@ impl Ports for Live<'_> {
         let commits = match &status.head {
             None => Vec::new(),
             Some(_) => {
-                let log = git.run(&["log", &format!("-{}", self.budgets.start_commits), "--format=%h %s"])?;
+                let log = git.run(&["log", &format!("-{}", budgets::START_COMMITS), "--format=%h %s"])?;
                 String::from_utf8_lossy(&log)
                     .lines()
                     .filter(|l| !l.is_empty())
-                    .map(|l| first(l, self.budgets.commit_chars).to_owned())
+                    .map(|l| first(l, budgets::COMMIT_CHARS).to_owned())
                     .collect()
             }
         };
@@ -353,7 +349,7 @@ impl Ports for Live<'_> {
     }
 
     fn snapshot(&self) -> Result<(TurnStart, HeldDir), HookError> {
-        Ok(TurnStart::take(&self.project()?.git, &self.scope.store.bases_dir(), self.budgets.copy_bytes)?)
+        Ok(TurnStart::take(&self.project()?.git, &self.scope.store.bases_dir(), budgets::COPY_BYTES)?)
     }
 
     fn turn_files(&self, base: Option<&TurnStart>) -> Result<TurnFiles, HookError> {
@@ -362,7 +358,7 @@ impl Ports for Live<'_> {
     }
 
     fn bash_tree(&self, id: &ToolUseId, fresh: Fresh) -> Result<WrittenTree, HookError> {
-        let limit = self.budgets.bash_snapshot;
+        let limit = budgets::BASH_SNAPSHOT;
         self.bash_trees()?.write(id.as_str(), fresh == Fresh::Before, OTHER_WORKTREES, limit).map_err(|e| match e {
             GitError::Failed { status: ExitStatus::TimedOut, .. } => HookError::SnapshotBudget(limit),
             e => e.into(),
@@ -431,7 +427,7 @@ impl Ports for Live<'_> {
 
     fn collected(&self, id: &ToolUseId) -> Option<Vec<String>> {
         let store = &self.scope.store;
-        let until = std::time::Instant::now() + self.budgets.post_tool_wait;
+        let until = std::time::Instant::now() + budgets::POST_TOOL_WAIT;
         loop {
             match store.bash(id) {
                 Some(BashSnap::Changed { files }) => return Some(files),

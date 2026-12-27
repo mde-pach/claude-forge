@@ -19,7 +19,7 @@ pub(super) fn stop(ctx: &Ctx<'_>, continuing: Continuing) -> Decision {
             return Decision::none().with([failed(&e, "The Stop check could not read the working tree")]);
         }
     };
-    let input = StopInput { continuing, tree: &tree, budgets: ctx.fixed.budgets };
+    let input = StopInput { continuing, tree: &tree };
     let store = &ctx.scope.store;
     let mut effects = Vec::new();
     // held in the transition: a turn opened from then on leaves the copies to this run (09.36)

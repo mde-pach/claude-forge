@@ -95,10 +95,8 @@ pub(super) fn review_new_rules(
         return;
     };
     let rules = plan.rules().filter(|r| r.is_active()).map(|r| (&r.rule.id, &r.binding.project, &r.rule.description));
-    let policies = plan
-        .policies()
-        .filter(|p| p.is_active())
-        .map(|p| (&p.policy.id, &p.binding.project, &p.policy.judges.description));
+    let policies =
+        plan.policies().filter(|p| p.is_active()).map(|p| (&p.item.id, &p.binding.project, &p.item.judges.description));
     let new: Vec<(&RuleId, &PackId, &String)> = rules
         .chain(policies)
         .filter_map(|(id, says, description)| Some((id, new_by(recorded, id, says)?, description)))

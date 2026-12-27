@@ -6,7 +6,7 @@ use std::ops::ControlFlow;
 
 use forge_core::ini;
 use forge_core::keypath::{Segments, is_on, scalar};
-use forge_sdk::action::ConfigPlace;
+use forge_sdk::action::{ConfigPlace, Within};
 
 use super::{Forms, Layout, PluginHole, Setting, Want};
 use crate::support::{ExtError, Setup};
@@ -98,7 +98,7 @@ pub(super) fn read_settings(setup: &Setup<'_>, tool: &str, layout: &Layout) -> R
         }
     }
     for p in places {
-        if let Some(table) = &p.table
+        if let Within::Table(table) = &p.within
             && setup.read(&p.file)?.is_some()
         {
             let file = SettingsFile::NewToml { file: p.file.clone(), table: table.clone() };
@@ -114,18 +114,18 @@ fn place_settings(p: &ConfigPlace, text: &str, layout: &Layout) -> ControlFlow<O
     let read = match p.read(text) {
         Ok(read) => read,
         // a file that does not parse holds settings nobody can read: nothing is added elsewhere
-        Err(_) if p.table.is_some() || p.always => return ControlFlow::Break(None),
+        Err(_) if matches!(p.within, Within::Table(_)) || p.always => return ControlFlow::Break(None),
         Err(_) => return ControlFlow::Continue(()),
     };
     let opts = read.as_ref().and_then(serde_json::Value::as_object);
-    if let Some(section) = &p.section {
+    if let Within::Section(section) = &p.within {
         if read.is_none() && !p.always {
             return ControlFlow::Continue(());
         }
         let file = SettingsFile::Ini { file: p.file.clone(), section: section.clone() };
         return ControlFlow::Break(Some(settings(opts.unwrap_or(&serde_json::Map::new()), file, layout)));
     }
-    let Some(table) = &p.table else {
+    let Within::Table(table) = &p.within else {
         return ControlFlow::Continue(());
     };
     let Some(tool) = opts else {

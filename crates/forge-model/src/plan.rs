@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::{AgentNames, ToolId};
 use forge_core::version::{Version, VersionRange};
-use forge_packs::ids::{CapabilityId, CatalogueId, Decidable, PackId, RoleName, RuleId, SetupId};
+use forge_packs::ids::{Decidable, PackId, RoleName, RuleId};
 use forge_packs::model::condition::{Condition, Plan as PlanTime, Run, Time};
 use forge_packs::model::items::{
     Action, Capability, Catalogue, Enforcement, Level, Norm, Pack, Phase, Policy, Rule, Setup,
@@ -286,21 +286,28 @@ impl<'c> PlannedRule<'c> {
     }
 }
 
-/// A policy in the plan.
+/// A policy, capability, catalogue or setup in the plan.
 #[derive(Debug, Clone)]
-pub struct PlannedPolicy<'c> {
-    /// The policy.
-    pub policy: &'c Policy,
-    /// Whom it binds.
+pub struct PlannedItem<'c, T> {
+    /// The item.
+    pub item: &'c T,
+    /// Whom it binds (05.15, 05.94); a setup: whether it is proposed (07.19).
     pub binding: Binding,
-    /// Where it is active.
+    /// Where it is active; a setup: where it may be open (05.67), whether an action has something to do being apply's
+    /// to judge.
     pub placement: Placement<'c>,
 }
 
-impl PlannedPolicy<'_> {
+impl<T> PlannedItem<'_, T> {
     /// Whether it is active somewhere (its placement holds in a unit), whomever it binds.
     pub fn is_active(&self) -> bool {
         self.placement.at().is_some()
+    }
+
+    /// Whether it is active somewhere and binds someone in this session (decided `off`, or `personal` and not taken,
+    /// it does not).
+    pub fn is_in_effect(&self) -> bool {
+        self.is_active() && self.binding.audience() != Audience::Nobody
     }
 }
 
@@ -315,60 +322,6 @@ pub struct PlannedNorm<'c> {
     pub placement: Placement<'c>,
 }
 
-/// A capability in the plan.
-#[derive(Debug, Clone)]
-pub struct PlannedCapability<'c> {
-    /// The capability.
-    pub capability: &'c Capability,
-    /// Whom it binds (05.15).
-    pub binding: Binding,
-    /// Where it is active.
-    pub placement: Placement<'c>,
-}
-
-impl PlannedCapability<'_> {
-    /// Whether it is active somewhere (its placement holds in a unit), whomever it binds.
-    pub fn is_active(&self) -> bool {
-        self.placement.at().is_some()
-    }
-}
-
-/// A catalogue in the plan.
-#[derive(Debug, Clone)]
-pub struct PlannedCatalogue<'c> {
-    /// The catalogue.
-    pub catalogue: &'c Catalogue,
-    /// Whom it binds (05.94).
-    pub binding: Binding,
-    /// Where it is active.
-    pub placement: Placement<'c>,
-}
-
-impl PlannedCatalogue<'_> {
-    /// Whether it is active somewhere (its placement holds in a unit), whomever it binds.
-    pub fn is_active(&self) -> bool {
-        self.placement.at().is_some()
-    }
-}
-
-/// A setup in the plan: where it may be open (05.67); whether an action has something to do is apply's to judge.
-#[derive(Debug, Clone)]
-pub struct PlannedSetup<'c> {
-    /// The setup.
-    pub setup: &'c Setup,
-    /// Whether it is proposed (07.19).
-    pub binding: Binding,
-    /// Where its pack is active and its `when` holds.
-    pub placement: Placement<'c>,
-}
-
-impl PlannedSetup<'_> {
-    /// Whether it is active somewhere (its placement holds in a unit), whomever it binds.
-    pub fn is_active(&self) -> bool {
-        self.placement.at().is_some()
-    }
-}
-
 /// The compiled plan of one level.
 #[derive(Debug)]
 pub struct Plan<'f, 'c> {
@@ -377,11 +330,12 @@ pub struct Plan<'f, 'c> {
     activation: Activation<'c>,
     state: PlanState,
     rules: BTreeMap<RuleId, PlannedRule<'c>>,
-    policies: BTreeMap<RuleId, PlannedPolicy<'c>>,
+    // each by id, as the catalog gives them
+    policies: Vec<PlannedItem<'c, Policy>>,
     norms: Vec<PlannedNorm<'c>>,
-    capabilities: BTreeMap<CapabilityId, PlannedCapability<'c>>,
-    catalogues: BTreeMap<CatalogueId, PlannedCatalogue<'c>>,
-    setups: BTreeMap<SetupId, PlannedSetup<'c>>,
+    capabilities: Vec<PlannedItem<'c, Capability>>,
+    catalogues: Vec<PlannedItem<'c, Catalogue>>,
+    setups: Vec<PlannedItem<'c, Setup>>,
 }
 
 impl<'f, 'c> Plan<'f, 'c> {
@@ -418,11 +372,7 @@ impl<'f, 'c> Plan<'f, 'c> {
             within_codes(facts, &mut placement, rule);
             rules.insert(rule.id.clone(), PlannedRule { rule, binding, placement, units: Vec::new() });
         }
-        let policies: BTreeMap<RuleId, PlannedPolicy<'c>> = catalog
-            .policies()
-            .zip(placed)
-            .map(|(policy, (binding, placement))| (policy.id.clone(), PlannedPolicy { policy, binding, placement }))
-            .collect();
+        let policies = planned(catalog.policies(), placed);
         for r in rules.values_mut() {
             if r.binding.audience() != Audience::Nobody {
                 r.units = placer.rule_units(r);
@@ -448,41 +398,23 @@ impl<'f, 'c> Plan<'f, 'c> {
                 norms.push(PlannedNorm { pack, norm, placement });
             }
         }
-        let items: Vec<Item<'c>> = catalog
+        let place = |items: Vec<Item<'c>>| placer.placements(decisions, &judge, &items).into_iter();
+        let items = catalog
             .capabilities()
-            .map(|c| Item::new(Decidable::Capability, &c.offer.id, &c.provenance, When::Plan(&c.when), &c.replaces))
-            .collect();
-        let capabilities = catalog
-            .capabilities()
-            .zip(placer.placements(decisions, &judge, &items))
-            .map(|(capability, (binding, placement))| {
-                (capability.offer.id.clone(), PlannedCapability { capability, binding, placement })
-            })
-            .collect();
-        let items: Vec<Item<'c>> = catalog
+            .map(|c| Item::new(Decidable::Capability, &c.offer.id, &c.provenance, When::Plan(&c.when), &c.replaces));
+        let capabilities = planned(catalog.capabilities(), place(items.collect()));
+        let items = catalog
             .catalogues()
-            .map(|c| Item::new(Decidable::Catalogue, &c.id, &c.provenance, When::Plan(&c.when), &c.replaces))
-            .collect();
-        let catalogues = catalog
-            .catalogues()
-            .zip(placer.placements(decisions, &judge, &items))
-            .map(|(catalogue, (binding, placement))| {
-                (catalogue.id.clone(), PlannedCatalogue { catalogue, binding, placement })
-            })
-            .collect();
-        let items: Vec<Item<'c>> = catalog
+            .map(|c| Item::new(Decidable::Catalogue, &c.id, &c.provenance, When::Plan(&c.when), &c.replaces));
+        let catalogues = planned(catalog.catalogues(), place(items.collect()));
+        let items = catalog
             .setups()
-            .map(|s| Item::new(Decidable::Setup, &s.id, &s.provenance, When::Run(&s.when), &s.replaces))
-            .collect();
-        let setups = catalog
-            .setups()
-            .zip(placer.placements(decisions, &judge, &items))
-            .map(|(setup, (binding, mut placement))| {
-                // 06.158: not where a tool it adds or runs is outside its span
-                within_spans(facts, &mut placement, &setup.tools());
-                (setup.id.clone(), PlannedSetup { setup, binding, placement })
-            })
-            .collect();
+            .map(|s| Item::new(Decidable::Setup, &s.id, &s.provenance, When::Run(&s.when), &s.replaces));
+        let mut setups = planned(catalog.setups(), place(items.collect()));
+        for setup in &mut setups {
+            // 06.158: not where a tool it adds or runs is outside its span
+            within_spans(facts, &mut setup.placement, &setup.item.tools());
+        }
         drop(judge);
 
         Plan { facts, level, activation, state, rules, policies, norms, capabilities, catalogues, setups }
@@ -531,8 +463,8 @@ impl<'f, 'c> Plan<'f, 'c> {
     }
 
     /// Every policy, by id, active or not.
-    pub fn policies(&self) -> impl Iterator<Item = &PlannedPolicy<'c>> {
-        self.policies.values()
+    pub fn policies(&self) -> impl Iterator<Item = &PlannedItem<'c, Policy>> {
+        self.policies.iter()
     }
 
     /// The norms that hold, as the norms files give them (05.3–05.9): each with its trimmed text, an empty text left
@@ -548,14 +480,13 @@ impl<'f, 'c> Plan<'f, 'c> {
     }
 
     /// Every capability, by id, active or not.
-    pub fn capabilities(&self) -> impl Iterator<Item = &PlannedCapability<'c>> {
-        self.capabilities.values()
+    pub fn capabilities(&self) -> impl Iterator<Item = &PlannedItem<'c, Capability>> {
+        self.capabilities.iter()
     }
 
-    /// The capabilities in effect (05.15): active somewhere and binding someone in this session (decided `off`, or
-    /// `personal` and not taken, is not), in id order.
+    /// The capabilities in effect (05.15), in id order.
     pub fn capabilities_in_effect(&self) -> impl Iterator<Item = &'c Capability> + '_ {
-        self.capabilities().filter(|p| p.is_active() && p.binding.audience() != Audience::Nobody).map(|p| p.capability)
+        self.capabilities().filter(|p| p.is_in_effect()).map(|p| p.item)
     }
 
     /// The names the agent uses for what is in effect: the capabilities and the catalogues, together (05.57, 05.100).
@@ -565,13 +496,13 @@ impl<'f, 'c> Plan<'f, 'c> {
     }
 
     /// Every catalogue, by id, active or not.
-    pub fn catalogues(&self) -> impl Iterator<Item = &PlannedCatalogue<'c>> {
-        self.catalogues.values()
+    pub fn catalogues(&self) -> impl Iterator<Item = &PlannedItem<'c, Catalogue>> {
+        self.catalogues.iter()
     }
 
-    /// The catalogues in effect (05.94): active somewhere and binding someone in this session, in id order.
+    /// The catalogues in effect (05.94), in id order.
     pub fn catalogues_in_effect(&self) -> impl Iterator<Item = &'c Catalogue> + '_ {
-        self.catalogues().filter(|p| p.is_active() && p.binding.audience() != Audience::Nobody).map(|p| p.catalogue)
+        self.catalogues().filter(|p| p.is_in_effect()).map(|p| p.item)
     }
 
     /// The tools the project needs for the people `binds` holds for (06.99): those its rules in effect run (an active
@@ -582,8 +513,8 @@ impl<'f, 'c> Plan<'f, 'c> {
     }
 
     /// Every setup, by id, placed or not.
-    pub fn setups(&self) -> impl Iterator<Item = &PlannedSetup<'c>> {
-        self.setups.values()
+    pub fn setups(&self) -> impl Iterator<Item = &PlannedItem<'c, Setup>> {
+        self.setups.iter()
     }
 
     /// A plan-time judge with this plan's state: for setup actions' `when` (05), `on_path_when` (06),
@@ -613,6 +544,14 @@ impl<'f, 'c> Plan<'f, 'c> {
     pub fn judge_at_run<'a>(&'a self, machine: &'a dyn Machine) -> Judge<'a, 'c> {
         self.facts.judge(Moment::Run(machine), &self.state)
     }
+}
+
+/// `items` in the plan, each with its binding and placement in `placed`, the same order.
+fn planned<'c, T>(
+    items: impl Iterator<Item = &'c T>,
+    placed: impl Iterator<Item = (Binding, Placement<'c>)>,
+) -> Vec<PlannedItem<'c, T>> {
+    items.zip(placed).map(|(item, (binding, placement))| PlannedItem { item, binding, placement }).collect()
 }
 
 /// One decidable item, as planning places it: its id, owner, condition and the items it replaces.

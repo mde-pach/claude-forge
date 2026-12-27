@@ -8,7 +8,6 @@ use std::io::BufRead;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use forge_core::world::proc::{Invocation, Proc};
 use forge_sdk::types::{
@@ -17,7 +16,7 @@ use forge_sdk::types::{
 use serde_json::Value;
 
 use crate::child::{Child, Framing, Spawn, Stderr};
-use crate::policy::{Supervision, Waits};
+use crate::policy::{SUPERVISION, WAITS};
 
 /// Reads one `Content-Length` framed body; `None` at the end of the stream.
 pub fn read_body(r: &mut impl BufRead) -> std::io::Result<Option<Vec<u8>>> {
@@ -56,17 +55,6 @@ type Waiting = Arc<Mutex<HashMap<i64, Sender<Result<Value, String>>>>>;
 /// Who else hears the server's notifications (relayed clients, 06.133).
 type Listeners = Arc<Mutex<Vec<Listener>>>;
 
-/// What starting a connection needs beyond the launch.
-#[derive(Clone, Copy)]
-pub struct ClientWorld<'a> {
-    /// The process runner children start through.
-    pub proc: &'a Proc,
-    /// The supervision table (the stop grace).
-    pub supervision: &'a Supervision,
-    /// The waits.
-    pub waits: &'a Waits,
-}
-
 /// A language server process and its messages.
 pub struct Connection {
     child: Child,
@@ -75,17 +63,11 @@ pub struct Connection {
     listeners: Listeners,
     next: AtomicI64,
     alive: Arc<AtomicBool>,
-    waits: Waits,
-    grace: Duration,
 }
 
 impl Connection {
-    /// Starts the server `launch` resolved, speaking `wire`.
-    pub fn start(
-        launch: &ServerLaunch,
-        wire: Box<dyn Wire>,
-        world: ClientWorld<'_>,
-    ) -> Result<Connection, ServerError> {
+    /// Starts the server `launch` resolved, speaking `wire`, through `proc`.
+    pub fn start(launch: &ServerLaunch, wire: Box<dyn Wire>, proc: &Proc) -> Result<Connection, ServerError> {
         let (program, args) =
             launch.command.split_first().ok_or_else(|| ServerError::Failed("the server has no command".to_owned()))?;
         let invocation = Invocation::new(program).args(args).cwd(&launch.root);
@@ -95,7 +77,7 @@ impl Connection {
         let listeners: Listeners = Arc::default();
         let alive = Arc::new(AtomicBool::new(true));
         let spawn = Spawn {
-            proc: world.proc,
+            proc,
             invocation: &invocation,
             stderr: Stderr::Log(launch.log.clone()),
             writes: if wire.lines() { Framing::Line } else { Framing::Frame },
@@ -133,16 +115,7 @@ impl Connection {
             }
         };
         let child = Child::start(spawn, on_message, on_end).map_err(|e| ServerError::Failed(e.to_string()))?;
-        Ok(Connection {
-            child,
-            wire,
-            waiting,
-            listeners,
-            next: AtomicI64::new(0),
-            alive,
-            waits: *world.waits,
-            grace: world.supervision.stop_grace,
-        })
+        Ok(Connection { child, wire, waiting, listeners, next: AtomicI64::new(0), alive })
     }
 
     /// Sends `method`: the receiver of its answer when one is `awaited`.
@@ -166,13 +139,13 @@ impl LanguageConnection for Connection {
     }
 
     fn stop(&mut self) {
-        self.child.end(self.grace, self.waits.poll);
+        self.child.end(SUPERVISION.stop_grace, WAITS.poll);
     }
 
     fn request(&self, method: &str, params: Value) -> sdk::Pending {
         let rx = self.send(method, params, true);
-        let (wait, method) = (self.waits.language_request, method.to_owned());
-        sdk::Pending::new(move || match rx.recv_timeout(wait) {
+        let method = method.to_owned();
+        sdk::Pending::new(move || match rx.recv_timeout(WAITS.language_request) {
             Ok(Ok(v)) => Ok(v),
             Ok(Err(why)) => Err(ServerError::Failed(format!("{method}: {why}"))),
             Err(RecvTimeoutError::Timeout) => Err(ServerError::Failed(format!("{method} got no answer in time"))),
@@ -193,7 +166,7 @@ impl LanguageConnection for Connection {
 
 /// The [`LanguageClients`] port over [`Connection`]: what the type service hands its languages' code.
 #[derive(Clone, Copy)]
-pub struct Clients<'a>(pub ClientWorld<'a>);
+pub struct Clients<'a>(pub &'a Proc);
 
 impl LanguageClients for Clients<'_> {
     fn start(&self, launch: &ServerLaunch, wire: Box<dyn Wire>) -> Result<Box<dyn LanguageConnection>, ServerError> {

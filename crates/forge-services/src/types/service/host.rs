@@ -15,27 +15,23 @@ use serde_json::json;
 
 use super::connections::{HostJob, InstanceState, Shared, UnitView, accept};
 use super::relay::Relays;
-use super::{Job, LanguageCode, Service, ServiceWorld};
+use super::{Job, LanguageCode, Service};
 use crate::error::ServiceError;
 use crate::lifecycle::Supervisor;
-use crate::policy::{Supervision, Waits};
+use crate::policy::SUPERVISION;
 use crate::server::{Fingerprint, Log, Place};
 use crate::socket::Bound;
 use crate::start::save_ended;
 use crate::types::config::{Instanced, TypesConfig};
 use crate::types::{Failure, Request, Response};
 
-/// What the host needs from the World.
+/// What the host and its instances need from the World.
 #[derive(Clone, Copy)]
 pub struct HostWorld<'a> {
     /// The World.
     pub world: &'a World,
     /// The languages' `type-service` code.
     pub code: &'a dyn LanguageCode,
-    /// The supervision table.
-    pub supervision: &'a Supervision,
-    /// The waits.
-    pub waits: &'a Waits,
 }
 
 /// The type service's own fingerprint (06.121): Forge's version and the repository.
@@ -43,16 +39,16 @@ pub fn fingerprint(root: &Path) -> Fingerprint {
     Fingerprint::of(&json!({"types": root}))
 }
 
-/// Serves the repository at `root` on `place`'s socket until it stops, each unit run with the configuration its
+/// Serves the repository of `place` on its socket until it stops, each unit run with the configuration its
 /// starter hands it (06.124). Fails when another service answers on the socket (06.116).
-pub fn serve(root: &Path, place: &Place, world: HostWorld<'_>) -> Result<(), ServiceError> {
-    let addr = place.socket.clone().ok_or_else(|| ServiceError::Unknown("the type service's socket".to_owned()))?;
-    let (listener, bound) = Bound::bind(&addr)?;
+pub fn serve(place: &Place, world: HostWorld<'_>) -> Result<(), ServiceError> {
+    let (root, addr) = (&place.root, &place.socket);
+    let (listener, bound) = Bound::bind(addr)?;
     let mut log = Log::open(&place.log);
     log.line(&format!("serving {} on {}", root.display(), addr.display()));
     let shared = Arc::new(Shared {
         pid: std::process::id(),
-        root: root.to_path_buf(),
+        root: root.clone(),
         fingerprint: fingerprint(root),
         units: Mutex::default(),
         instances: Mutex::default(),
@@ -84,7 +80,7 @@ pub fn serve(root: &Path, place: &Place, world: HostWorld<'_>) -> Result<(), Ser
         host.log.line("stopped");
     });
     bound.release();
-    save_ended(&world.world.home, place, &shared.fingerprint, &world.world.clock, world.supervision);
+    save_ended(&world.world.home, place, &shared.fingerprint, &world.world.clock);
     Ok(())
 }
 
@@ -116,7 +112,7 @@ impl<'scope, 'env> Host<'scope, 'env> {
     fn run(&mut self, rx: &Receiver<HostJob>, bound: &Bound) {
         let mut checked = Instant::now();
         loop {
-            let go_on = match rx.recv_timeout(self.world.supervision.orphan_check) {
+            let go_on = match rx.recv_timeout(SUPERVISION.orphan_check) {
                 Ok(job) => self.on_job(job),
                 Err(RecvTimeoutError::Timeout) => true,
                 Err(RecvTimeoutError::Disconnected) => false,
@@ -130,14 +126,13 @@ impl<'scope, 'env> Host<'scope, 'env> {
     /// What is checked after each job and each wait: the idle time, the repository and the socket (every
     /// `orphan_check`, from `checked`); `false` when the service ends.
     fn check(&mut self, checked: &mut Instant, bound: &Bound) -> bool {
-        let supervision = self.world.supervision;
         let idle = self.shared.clients.load(Ordering::SeqCst) == 0
-            && self.shared.last.lock().is_ok_and(|l| l.elapsed() >= supervision.idle_stop);
+            && self.shared.last.lock().is_ok_and(|l| l.elapsed() >= SUPERVISION.idle_stop);
         if idle {
             self.log.line("idle: stopping");
             return false;
         }
-        let kept = bound.kept(&self.shared.root, checked, supervision.orphan_check);
+        let kept = bound.kept(&self.shared.root, checked, SUPERVISION.orphan_check);
         if !kept {
             self.log.line("the repository or the socket is gone: stopping");
         }
@@ -348,13 +343,6 @@ impl<'scope, 'env> Host<'scope, 'env> {
         let state = Arc::new(InstanceState { slot, folder, ..InstanceState::default() });
         let (world, shared, st, log_path) = (self.world, self.shared.clone(), state.clone(), self.log_path.clone());
         self.scope.spawn(move || {
-            let world = ServiceWorld {
-                proc: &world.world.proc,
-                code: world.code,
-                clock: &world.world.clock,
-                supervision: world.supervision,
-                waits: world.waits,
-            };
             let mut service = Service {
                 supervisor: Supervisor::new(config.language.label.clone()),
                 server: None,

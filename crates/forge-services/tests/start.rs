@@ -20,7 +20,7 @@ use forge_sdk::types::{
 };
 use forge_services::lifecycle::State;
 use forge_services::policy::{SUPERVISION, WAITS};
-use forge_services::server::{Fingerprint, Place, ServerName};
+use forge_services::server::{Fingerprint, Place};
 use forge_services::start::{Starter, Wanted};
 use forge_services::types::client::{self, Holder, TypesClient};
 use forge_services::types::config::{Language, Launched, TypesConfig};
@@ -43,7 +43,7 @@ fn world(dir: &Path) -> (World, PathBuf) {
 #[expect(clippy::disallowed_methods, reason = "the services' own test places them, as forge-project does")]
 fn place(world: &World, root: &Path) -> Place {
     let repo = RepoId::of_root(root).expect("a repository id");
-    Place::of(&world.home, (root, &repo), &ServerName::Types, &world.env.tmpdir()).expect("a place")
+    Place::of(&world.home, (root, &repo), &world.env.tmpdir())
 }
 
 /// The type service's fingerprint as it says it.
@@ -92,7 +92,7 @@ fn s09_29_b_a_start_slower_than_the_callers_wait_is_not_failed_and_is_used_once_
     let dir = tempfile::tempdir().expect("tempdir");
     let (world, root) = world(dir.path());
     let place = place(&world, &root);
-    let socket = place.socket.clone().expect("a socket");
+    let socket = place.socket.clone();
     let forge = dir.path().join("forge");
     slow_server(&forge, &socket, &wanted(&root), 2.0);
     let fingerprint = fingerprint(&root);
@@ -101,7 +101,7 @@ fn s09_29_b_a_start_slower_than_the_callers_wait_is_not_failed_and_is_used_once_
 
     std::thread::scope(|s| {
         // the one starter, launched as the hook launches it, with the service's own start wait
-        let start = s.spawn(|| starter.ensure(&ServerName::Types, &place, wanted));
+        let start = s.spawn(|| starter.ensure(&place, wanted));
 
         // the caller waits less than the server takes: nothing answers, and nothing is recorded as failed
         let until = Instant::now() + Duration::from_millis(500);
@@ -117,7 +117,7 @@ fn s09_29_b_a_start_slower_than_the_callers_wait_is_not_failed_and_is_used_once_
     });
 
     // a second start right after is not refused, and uses the server that answers
-    let again = starter.ensure(&ServerName::Types, &place, wanted).expect("not refused");
+    let again = starter.ensure(&place, wanted).expect("not refused");
     assert_eq!(again.socket, socket);
     assert!(matches!(starter.status(&place).state, Some(State::Ready { .. })));
     control::stop(&socket, Duration::from_secs(2), Duration::from_secs(2), Duration::from_millis(50)).expect("stopped");
@@ -157,7 +157,7 @@ fn s06_118_a_a_type_service_that_gave_up_in_a_session_is_started_again_in_anothe
     let (world, root) = world(dir.path());
     let place = place(&world, &root);
     let (forge, starts) = (dir.path().join("forge"), dir.path().join("starts"));
-    crashing_server(&forge, place.socket.as_deref().expect("a socket"), &wanted(&root), &starts);
+    crashing_server(&forge, &place.socket, &wanted(&root), &starts);
     let starter = Starter::of(&world, &forge);
     let start = |session: &str| client::start(&starter, &place, &[], Some(Holder::Session(session)));
     let started = || std::fs::read_to_string(&starts).expect("the starts").lines().count();
@@ -259,15 +259,12 @@ fn s06_118_b_a_language_s_server_that_gave_up_in_a_session_is_started_again_in_a
     let dir = tempfile::tempdir().expect("tempdir");
     let (world, root) = world(dir.path());
     let place = place(&world, &root);
-    let socket = place.socket.clone().expect("a socket");
+    let socket = place.socket.clone();
     let code = Crashing::default();
     let started = || code.0.load(Ordering::SeqCst);
 
     std::thread::scope(|s| {
-        let service = s.spawn(|| {
-            let host = HostWorld { world: &world, code: &code, supervision: &SUPERVISION, waits: &WAITS };
-            serve(&root, &place, host)
-        });
+        let service = s.spawn(|| serve(&place, HostWorld { world: &world, code: &code }));
         let up = Instant::now() + Duration::from_secs(10);
         while control::ping(&socket, WAITS.ping).is_err() {
             assert!(Instant::now() < up, "the service did not come up");

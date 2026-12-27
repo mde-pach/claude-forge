@@ -11,18 +11,12 @@ use super::{Check, Planned, RunResult, Steps};
 use crate::change::Coverage;
 use crate::exec::{Done, Job, Work};
 use crate::outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip};
-use crate::policy::{BaseComparison, Elsewhere, RunPolicy, Trigger, traits};
+use crate::policy::{BaseComparison, Elsewhere, RunPolicy, traits};
 use crate::settle::{Disposition, RunCandidates};
 
 impl<'c> Check<'_, '_, 'c> {
     /// Attribution of what only unchanged files hold (08.43, 08.44), the disposition, and the run result.
-    pub(super) fn finish(
-        &self,
-        policy: &RunPolicy,
-        trigger: Trigger,
-        coverage: &Coverage,
-        steps: Steps<'c>,
-    ) -> RunResult {
+    pub(super) fn finish(&self, policy: &RunPolicy, coverage: &Coverage, steps: Steps<'c>) -> RunResult {
         let Steps { planned, timings } = steps;
         let mut output = Output::default();
         let mut records = Vec::new();
@@ -89,7 +83,7 @@ impl<'c> Check<'_, '_, 'c> {
         let status = policy.ends(settlement.status());
         formatted.sort();
         formatted.dedup();
-        RunResult { trigger, status, output, settlement, rule_runs: records, not_applicable, formatted, hints, timings }
+        RunResult { status, output, settlement, rule_runs: records, not_applicable, formatted, hints, timings }
     }
 
     /// Each rule with a shown finding that has a hint, and its hint, in the order the rules' findings are shown

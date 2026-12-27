@@ -9,6 +9,7 @@ use forge_core::relpath::dir_of;
 
 use super::Live;
 use crate::catalogue::{Here, active, given_text};
+use crate::hook::budgets;
 use crate::hook::decide::CatalogueAnswer;
 use crate::hook::error::HookError;
 
@@ -41,7 +42,7 @@ impl Live<'_> {
                         return Ok(None);
                     }
                     let listing = here.listing(cat.catalogue, dir_of(file), std::slice::from_ref(file), &read)?;
-                    Ok(given_text(cat, file, &added, &listing, self.budgets.catalogue_lines))
+                    Ok(given_text(cat, file, &added, &listing, budgets::CATALOGUE_LINES))
                 };
                 match give() {
                     Ok(Some(text)) => {

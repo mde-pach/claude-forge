@@ -5,7 +5,7 @@ use forge_core::ids::CapabilityId;
 use forge_packs::model::items::Offer;
 
 use crate::digest::Digest;
-use crate::selector::{SelectorAnswer, SelectorCall};
+use crate::selector::SelectorCall;
 
 /// The threshold of a capability whose file sets none (05 "Threshold").
 pub const DEFAULT_THRESHOLD: f64 = 0.7;
@@ -56,8 +56,8 @@ impl Decision {
 
 /// One decision per candidate, in candidate order (05.19, 05.20), from the answer to [`call_for`] the same candidates:
 /// a capability is selected when a value of its statements, between 0 and 1, reaches its threshold.
-pub fn decide(candidates: &[&Offer], answer: &SelectorAnswer) -> Vec<Decision> {
-    let mut values = answer.values.iter().map(|v| v.filter(|v| (0.0..=1.0).contains(v)));
+pub fn decide(candidates: &[&Offer], answer: &[Option<f64>]) -> Vec<Decision> {
+    let mut values = answer.iter().map(|v| v.filter(|v| (0.0..=1.0).contains(v)));
     let mut decision = |c: &&Offer| {
         let values: Vec<Option<f64>> = values.by_ref().take(c.relevant.len()).collect();
         let selected = values.iter().flatten().any(|v| *v >= threshold(c));

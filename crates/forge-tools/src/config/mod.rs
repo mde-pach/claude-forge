@@ -18,7 +18,6 @@ pub use dialect::{Dialect, DialectError, IncludeAt, IncludeEdit, ListForm, Remov
 use forge_packs::model::items::ToolCheck;
 use forge_packs::model::support::Tool;
 use forge_packs::model::values::DataFormat;
-use forge_sdk::action::ConfigPlace;
 
 /// Forge's layers directory (06.59 "Forge's layer").
 pub const FORGE_LAYERS: &str = ".forge/tools";
@@ -82,7 +81,7 @@ pub fn location<F: ProjectFiles + ?Sized>(spec: &Tool, files: &F, dir: &str) -> 
             }
             let holds = l.within == Within::File
                 || l.always
-                || files.text(&rel).is_some_and(|s| matches!(ConfigPlace::of(l).read(&s), Ok(Some(_))));
+                || files.text(&rel).is_some_and(|s| matches!(l.read(&s), Ok(Some(_))));
             if holds {
                 let (dir, within) = (at.to_owned(), l.within.clone());
                 return Some(FoundConfig { file: rel, dir, format: l.format, within, before });
@@ -94,8 +93,8 @@ pub fn location<F: ProjectFiles + ?Sized>(spec: &Tool, files: &F, dir: &str) -> 
 }
 
 /// The tool's config places as pack code reads them (an action or setup request's `config`), in its search order.
-pub fn places(spec: &Tool) -> Vec<ConfigPlace> {
-    spec.config.iter().flat_map(|c| &c.files).map(ConfigPlace::of).collect()
+pub fn places(spec: &Tool) -> Vec<Location> {
+    spec.config.iter().flat_map(|c| &c.files).cloned().collect()
 }
 
 /// Whether the tool counts as configured for `dir`: the tool has no `config` (06.58), a location is found, or

@@ -133,7 +133,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
     };
     // its status is 0 whatever the violations
     if !out.exited_with(&[0]) {
-        return Err(could_not(out.failure()));
+        return Err(could_not(&out.reason));
     }
     let report: Report = serde_json::from_str(&out.stdout).map_err(|e| could_not(&format!("its report: {e}")))?;
     let RuleSet { forbidden, required } = &report.summary.rule_set_used;

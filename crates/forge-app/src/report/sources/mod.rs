@@ -170,25 +170,22 @@ impl<'c> Sources<'_, 'c> {
             self.plan().rules().filter(|r| r.is_active()).map(|r| (Decidable::Rule(r.rule.id.clone()), &r.binding)),
         );
         items.extend(
-            self.plan()
-                .policies()
-                .filter(|p| p.is_active())
-                .map(|p| (Decidable::Rule(p.policy.id.clone()), &p.binding)),
+            self.plan().policies().filter(|p| p.is_active()).map(|p| (Decidable::Rule(p.item.id.clone()), &p.binding)),
         );
         items.extend(
             self.plan()
                 .capabilities()
                 .filter(|c| c.is_active())
-                .map(|c| (Decidable::Capability(c.capability.offer.id.clone()), &c.binding)),
+                .map(|c| (Decidable::Capability(c.item.offer.id.clone()), &c.binding)),
         );
         items.extend(
             self.plan()
                 .catalogues()
                 .filter(|c| c.is_active())
-                .map(|c| (Decidable::Catalogue(c.catalogue.id.clone()), &c.binding)),
+                .map(|c| (Decidable::Catalogue(c.item.id.clone()), &c.binding)),
         );
         items.extend(
-            self.plan().setups().filter(|s| s.is_active()).map(|s| (Decidable::Setup(s.setup.id.clone()), &s.binding)),
+            self.plan().setups().filter(|s| s.is_active()).map(|s| (Decidable::Setup(s.item.id.clone()), &s.binding)),
         );
         items
     }

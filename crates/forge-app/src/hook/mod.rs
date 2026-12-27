@@ -33,7 +33,6 @@ pub use crate::hook::scope::Level;
 pub use crate::hook::statusline::statusline;
 pub use crate::host::wire::Emitted;
 
-use crate::hook::budgets::Budgets;
 use crate::hook::decide::{Ctx, EnvFile, Fixed, Rewake, STORE, Settings, Terminal, decide, failed};
 use crate::hook::event::{Actor, AgentKind, Envelope, HookEvent};
 use crate::hook::response::Response;
@@ -84,15 +83,14 @@ pub fn run(ctx: Context<'_>, level: Level, event: &str, stdin: &[u8]) -> Emitted
     };
     let envelope = crate::host::wire::parse(name, stdin);
     let scope = scope::resolve(world, envelope.cwd.clone(), &envelope.session, level);
-    let budgets = Budgets::SPEC;
     let settings = Settings::of(world, ctx.launcher);
-    let fixed = Fixed { settings: &settings, budgets: &budgets, now: world.clock.since_epoch().as_secs() };
+    let fixed = Fixed { settings: &settings, now: world.clock.since_epoch().as_secs() };
     let answered = std::panic::catch_unwind(AssertUnwindSafe(|| answer(ctx, &scope, &envelope, &fixed)));
     let (response, notes) = answered.unwrap_or_else(|_| {
         (Response::NoOpinion, vec![Note::new(NoteKind::ForgeFailure, format!("The {name} hook failed inside Forge."))])
     });
     if !notes.is_empty() {
-        let _ = scope.notes.record(&notes, fixed.now, budgets.notes);
+        let _ = scope.notes.record(&notes, fixed.now, budgets::NOTES);
     }
     crate::host::wire::render(&response, &envelope.claude_event)
 }
@@ -119,7 +117,7 @@ fn answer(ctx: Context<'_>, scope: &Scope, envelope: &Envelope, fixed: &Fixed<'_
         forge_project::Project::hook(ctx.world, ctx.inventory(), (scope.level, envelope.name.trigger()), repository);
     let kept = Kept::default();
     project.with(|stages| {
-        let live = Live::new(ctx, scope, *stages, &kept, (envelope, &state, fixed.budgets));
+        let live = Live::new(ctx, scope, *stages, &kept, (envelope, &state));
         let reviewer = match &envelope.actor {
             Actor::Subagent { id, kind: AgentKind::Reviewer } => state.reviewers.contains_key(id),
             Actor::Subagent { kind: AgentKind::Other, .. } | Actor::Main => false,

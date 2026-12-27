@@ -6,15 +6,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_core::ids::RuleId;
-use forge_core::keypath::Segments;
 pub use forge_core::output::{NextBy, Note, NoteKind, NoteSubject, Severity};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use forge_packs::model::code::Reads;
 use forge_packs::model::package::PackageOf;
-use forge_packs::model::tool_config::{Location as ConfigLocation, Within};
-use forge_packs::model::values::DataFormat;
+pub use forge_packs::model::tool_config::{Location as ConfigPlace, Within};
 
 use crate::data::DataSet;
 use crate::error::{SdkError, Slot};
@@ -264,47 +262,6 @@ pub struct ResolvedTool {
     pub args: Vec<String>,
     /// The resolved version: none for a tool Forge only finds (a tool file without `releases`).
     pub version: Option<String>,
-}
-
-/// A place a tool reads its settings from: one of its tool file's `config.files` (06.56).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ConfigPlace {
-    /// The file name, relative to the directory searched.
-    pub file: String,
-    /// The file's format; `None` for a module.
-    pub format: Option<DataFormat>,
-    /// The table of a shared file (a key path), read in its format.
-    pub table: Option<Segments>,
-    /// The INI section of a shared file.
-    pub section: Option<String>,
-    /// Whether the file is the tool's even without its table or section.
-    pub always: bool,
-}
-
-impl ConfigPlace {
-    /// The place a tool file's location names.
-    pub fn of(location: &ConfigLocation) -> ConfigPlace {
-        let (table, section) = match &location.within {
-            Within::File => (None, None),
-            Within::Table(t) => (Some(t.clone()), None),
-            Within::Section(s) => (None, Some(s.clone())),
-        };
-        ConfigPlace { file: location.file.clone(), format: location.format, table, section, always: location.always }
-    }
-
-    /// The settings `text`, this place's file, holds here: the table's value read in the file's format, the section's
-    /// keys, the whole file's text as a string; `Ok(None)` when the part is not there, `Err` when the file does not
-    /// parse.
-    pub fn read(&self, text: &str) -> Result<Option<Value>, String> {
-        if let Some(section) = &self.section {
-            DataFormat::Ini.settings(text, Some(&Segments::new([section])))
-        } else if let Some(table) = &self.table {
-            let format = self.format.ok_or_else(|| format!("{} has no format", self.file))?;
-            Ok(format.settings(text, Some(table))?.filter(Value::is_object))
-        } else {
-            Ok(Some(Value::String(text.to_owned())))
-        }
-    }
 }
 
 /// Whether the call may download.

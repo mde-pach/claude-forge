@@ -9,6 +9,7 @@ use forge_guard::File;
 
 use super::events::{applied_project, hook_call, machine, outside_path, repo_path};
 use super::{Ctx, Decision, Effect, Fresh, Outside, Rewake, answered, capability_effects, failed};
+use crate::hook::budgets;
 use crate::hook::event::{AgentKind, Call, Ended, Reading, Tool, ToolUseId};
 use crate::hook::response::Response;
 use crate::hook::review::{self, texts};
@@ -75,7 +76,7 @@ fn judged(ctx: &Ctx<'_>, files: Vec<String>, effects: &mut Vec<Effect>) -> Vec<S
         effects.push(failed(&e, "Which of the edited files are judged could not be told"));
         Vec::new()
     });
-    files.truncate(ctx.fixed.budgets.edit_files);
+    files.truncate(budgets::EDIT_FILES);
     files
 }
 
@@ -109,7 +110,7 @@ fn give(
         }
         None => {
             let text = run.text();
-            let findings = (!text.is_empty()).then(|| ctx.fixed.budgets.edit_lines.apply(&text));
+            let findings = (!text.is_empty()).then(|| budgets::EDIT_LINES.apply(&text));
             (Response::context(paragraphs([findings, caps].into_iter().flatten())), effects)
         }
     }
@@ -279,6 +280,6 @@ pub(super) fn post_tool_types(ctx: &Ctx<'_>, calls: &[Call]) -> Decision {
     if answer.lines.is_empty() {
         return Decision::none().with(effects);
     }
-    let lines = ctx.fixed.budgets.edit_lines.apply(&answer.lines.join("\n"));
+    let lines = budgets::EDIT_LINES.apply(&answer.lines.join("\n"));
     Decision::of(Response::Wake(format!("{TYPE_ERRORS}\n{lines}"))).with(effects)
 }

@@ -4,7 +4,7 @@
 //! A file's roles depend only on its path, the roles' effective patterns, the units and the vendored directories.
 //! Those make the index's key: while it holds, the kept memberships stand and only files listed since are matched.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use forge_core::hash::Sha256Hex;
@@ -17,32 +17,7 @@ use crate::memory::KeptRoles;
 use crate::units::Units;
 
 /// A set of roles, by their position in the index.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-struct RoleSet(Vec<u64>);
-
-impl RoleSet {
-    fn insert(&mut self, i: usize) {
-        if self.0.len() <= i / 64 {
-            self.0.resize(i / 64 + 1, 0);
-        }
-        self.0[i / 64] |= 1 << (i % 64);
-    }
-
-    fn contains(&self, i: usize) -> bool {
-        self.0.get(i / 64).is_some_and(|w| w & (1 << (i % 64)) != 0)
-    }
-
-    fn meets(&self, other: &RoleSet) -> bool {
-        self.0.iter().zip(&other.0).any(|(a, b)| a & b != 0)
-    }
-
-    fn ones(&self) -> impl Iterator<Item = usize> + '_ {
-        self.0
-            .iter()
-            .enumerate()
-            .flat_map(|(w, bits)| (0..64).filter(move |b| bits & (1 << b) != 0).map(move |b| w * 64 + b))
-    }
-}
+type RoleSet = BTreeSet<usize>;
 
 /// The roles of every repository file.
 #[derive(Debug, Clone, Default)]
@@ -75,20 +50,15 @@ impl RoleIndex {
         for path in files.paths() {
             let set = kept.as_ref().and_then(|k| k.get(path.as_str())).cloned().unwrap_or_else(|| {
                 matched += 1;
-                let mut set = RoleSet::default();
                 let unit = units.get(units.of_path(path)).dir();
-                for (i, role) in all.iter().enumerate() {
-                    if role.matches(files.vendored(), unit, path) {
-                        set.insert(i);
-                    }
-                }
-                set
+                let held = all.iter().enumerate().filter(|(_, role)| role.matches(files.vendored(), unit, path));
+                held.map(|(i, _)| i).collect()
             });
             of_file.push(set);
         }
         let mut members = vec![Vec::new(); all.len()];
         for (f, set) in of_file.iter().enumerate() {
-            for r in set.ones() {
+            for &r in set {
                 members[r].push(f);
             }
         }
@@ -104,12 +74,12 @@ impl RoleIndex {
     /// the catalog does not define.
     pub(crate) fn has(&self, at: usize, role: &RoleName) -> Option<bool> {
         let r = *self.position.get(role)?;
-        Some(self.of_file.get(at).is_some_and(|s| s.contains(r)))
+        Some(self.of_file.get(at).is_some_and(|s| s.contains(&r)))
     }
 
     /// Whether the repository file at `at` has a role carrying `marker`.
     pub(crate) fn is_marked(&self, at: usize, marker: RoleMarker) -> bool {
-        self.marked.get(&marker).is_some_and(|m| self.of_file.get(at).is_some_and(|s| s.meets(m)))
+        self.marked.get(&marker).is_some_and(|m| self.of_file.get(at).is_some_and(|s| !s.is_disjoint(m)))
     }
 
     /// The role's files, as positions in [`RepoFiles::paths`] (sorted); empty for a role the catalog does not
@@ -122,7 +92,7 @@ impl RoleIndex {
     fn kept(&self, key: String, files: &RepoFiles) -> KeptRoles {
         let mut names: Vec<(&RoleName, usize)> = self.position.iter().map(|(n, i)| (n, *i)).collect();
         names.sort_by_key(|(_, i)| *i);
-        let position = |r: usize| u16::try_from(r).unwrap_or(u16::MAX);
+        let position = |r: &usize| u16::try_from(*r).unwrap_or(u16::MAX);
         KeptRoles {
             key,
             names: names.iter().map(|(n, _)| n.as_str().to_owned()).collect(),
@@ -130,7 +100,7 @@ impl RoleIndex {
                 .paths()
                 .iter()
                 .zip(&self.of_file)
-                .map(|(p, s)| (p.clone(), s.ones().map(position).collect()))
+                .map(|(p, s)| (p.clone(), s.iter().map(position).collect()))
                 .collect(),
         }
     }
@@ -143,11 +113,7 @@ fn recalled(kept: KeptRoles, position: &BTreeMap<RoleName, usize>) -> BTreeMap<S
     kept.files
         .into_iter()
         .map(|(path, roles)| {
-            let mut set = RoleSet::default();
-            for r in roles.into_iter().filter_map(|r| names.get(usize::from(r)).copied().flatten()) {
-                set.insert(r);
-            }
-            (path, set)
+            (path, roles.into_iter().filter_map(|r| names.get(usize::from(r)).copied().flatten()).collect())
         })
         .collect()
 }

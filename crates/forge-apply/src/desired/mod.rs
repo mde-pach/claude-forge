@@ -275,13 +275,13 @@ impl Builder<'_, '_, '_, '_> {
     fn policies(&mut self) {
         let mut sandbox: Vec<SandboxHere<'_>> = Vec::new();
         let mut policies: Vec<_> = self.plan.policies().filter(|p| p.is_active()).collect();
-        policies.sort_by_key(|p| std::cmp::Reverse(p.policy.provenance.owner.depth()));
+        policies.sort_by_key(|p| std::cmp::Reverse(p.item.provenance.owner.depth()));
         for p in policies {
             let Some(target) = self.target_of(p.binding.audience()) else {
                 continue;
             };
             for decision in [Decision::Deny, Decision::Ask] {
-                for entry in p.policy.judges.entries(decision) {
+                for entry in p.item.judges.entries(decision) {
                     let guard::Entry::Calls(guard::Calls { rules, settings: true, .. }) = entry else { continue };
                     for rule in rules {
                         let list = Segments::new(["permissions", <&str>::from(decision)]);
@@ -289,8 +289,8 @@ impl Builder<'_, '_, '_, '_> {
                     }
                 }
             }
-            for s in p.policy.sandbox.iter().filter(|s| s.os.is_none_or(|os| Some(os) == self.inputs.os)) {
-                let (policy, key) = (&p.policy.id, Segments::new(["sandbox"]).join(&s.key));
+            for s in p.item.sandbox.iter().filter(|s| s.os.is_none_or(|os| Some(os) == self.inputs.os)) {
+                let (policy, key) = (&p.item.id, Segments::new(["sandbox"]).join(&s.key));
                 let value = match &s.value {
                     SandboxValue::Literal(v) => v.clone(),
                     SandboxValue::Found(code) => match self.inputs.sandbox.find(code) {
@@ -301,7 +301,7 @@ impl Builder<'_, '_, '_, '_> {
                         }
                     },
                 };
-                sandbox.push(SandboxHere { policy, depth: p.policy.provenance.owner.depth(), key, value });
+                sandbox.push(SandboxHere { policy, depth: p.item.provenance.owner.depth(), key, value });
             }
         }
         while let Some(first) = sandbox.first() {

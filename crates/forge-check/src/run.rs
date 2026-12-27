@@ -77,8 +77,6 @@ impl std::fmt::Debug for Check<'_, '_, '_> {
 /// What a run gives (08 Definitions: the run result).
 #[derive(Debug, Clone)]
 pub struct RunResult {
-    /// Its trigger.
-    pub trigger: Trigger,
     /// Its status, after the policy's last row.
     pub status: RunStatus,
     /// The findings the agent or person reads, and the notes.
@@ -105,11 +103,10 @@ impl RunResult {
     }
 
     /// The result of a run that could not run: `not-run`, the reason as its note.
-    pub fn not_run(trigger: Trigger, why: &CheckError) -> RunResult {
+    pub fn not_run(why: &CheckError) -> RunResult {
         let mut output = Output::default();
         output.note(Note::new(NoteKind::ForgeFailure, why.to_string()));
         RunResult {
-            trigger,
             status: RunStatus::NotRun,
             output,
             settlement: Settlement::default(),
@@ -244,6 +241,6 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             let text = format!("compared with {} instead of the branch's start: {why}", run.base.label());
             branch_stood_in(&mut planned, &text);
         }
-        Ok(self.finish(policy, request.trigger(), &coverage, Steps { planned, timings }))
+        Ok(self.finish(policy, &coverage, Steps { planned, timings }))
     }
 }

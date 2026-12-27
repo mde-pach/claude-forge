@@ -126,7 +126,7 @@ pub struct Passed {
     pub stdout: String,
     /// Its standard error.
     pub stderr: String,
-    /// Why it failed, as its output says (06.73), when it did.
+    /// What its failure says, when it failed: the tool's declared error lines, or its error output's last lines (06.73).
     pub reason: String,
 }
 
@@ -134,11 +134,6 @@ impl Passed {
     /// Whether it exited with one of `codes`.
     pub fn exited_with(&self, codes: &[i32]) -> bool {
         self.exit.is_some_and(|c| codes.contains(&c))
-    }
-
-    /// What a failure says: the tool's declared error lines, or its error output's last lines (06.73).
-    pub fn failure(&self) -> &str {
-        &self.reason
     }
 }
 

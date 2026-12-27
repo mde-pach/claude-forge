@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use std::io::Stderr;
 
 use forge_app::port::{Decision, FileStep, Progress, RulesStage, StepAnswer, StepKind, Tour, off};
+use forge_core::relpath::name_of;
 use ratatui::backend::CrosstermBackend;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::crossterm::execute;
@@ -438,7 +439,7 @@ impl Screen {
                 let name = if p.id.is_empty() {
                     "This project".to_owned()
                 } else if p.parent.is_some() {
-                    p.id.rsplit('/').next().unwrap_or(&p.id).to_owned()
+                    name_of(&p.id).to_owned()
                 } else {
                     p.id.clone()
                 };
@@ -459,7 +460,7 @@ impl Screen {
                 let indent = "  ".repeat(self.depth(i) + 2);
                 spans.push(Span::styled(format!(" {indent}"), base));
                 spans.push(Span::styled("•", base.fg(colour(b)).bold()));
-                let name = r.id.rsplit('/').next().unwrap_or(&r.id).to_owned();
+                let name = name_of(&r.id).to_owned();
                 let tag = if r.new { " new" } else { "" };
                 spans.push(Span::styled(
                     format!(" {}", fit(&name, w.saturating_sub(indent.len() + 3 + tag.len()))),

@@ -92,7 +92,10 @@ impl RuleCases<'_> {
         for entry in
             // the type service's files, its record's lock file (`.types…lock`) among them
             entries.filter(|e| {
-                !e.file_name().to_string_lossy().trim_start_matches('.').starts_with(forge_services::server::TYPES_STEM)
+                !e.file_name()
+                    .to_string_lossy()
+                    .trim_start_matches('.')
+                    .starts_with(forge_core::world::home::TYPES_STEM)
             })
         {
             let p = entry.path();

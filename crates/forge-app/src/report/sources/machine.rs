@@ -5,9 +5,12 @@ use std::collections::BTreeSet;
 use forge_apply::record::Recorded;
 use forge_capabilities::{Capabilities, CapabilityLog, SelectorHere};
 use forge_core::output::{Note, NoteKind};
+use forge_core::world::env::Switch;
+use forge_core::world::home::TYPES_STEM;
 use forge_project::model::{Inactivity, PersonSays, Placement, ProjectSays};
 use forge_project::packs::model::values::Polarity;
-use forge_services::server::ServerName;
+use forge_services::lifecycle::State;
+use forge_services::start::ServerStatus;
 
 use super::Sources;
 use crate::catalogue::{Here, active};
@@ -43,12 +46,12 @@ impl Sources<'_, '_> {
         self.plan()
             .capabilities()
             .filter_map(|c| {
-                let (from, to) = c.capability.moves.clone()?;
+                let (from, to) = c.item.moves.clone()?;
                 let state = match &c.binding.project {
                     ProjectSays::Off { reason, .. } => MoveState::Declined { why: reason.clone() },
-                    _ => MoveState::Open { name: caps.get(&c.capability.offer.id)?.name.clone() },
+                    _ => MoveState::Open { name: caps.get(&c.item.offer.id)?.name.clone() },
                 };
-                Some(MoveLine { id: c.capability.offer.id.to_string(), from, to, state })
+                Some(MoveLine { id: c.item.offer.id.to_string(), from, to, state })
             })
             .collect()
     }
@@ -80,7 +83,7 @@ impl Sources<'_, '_> {
         let inactive = self
             .plan()
             .capabilities()
-            .filter(|c| caps.get(&c.capability.offer.id).is_none())
+            .filter(|c| caps.get(&c.item.offer.id).is_none())
             .filter_map(|c| {
                 let why = match (&c.placement, &c.binding.project, &c.binding.person) {
                     (_, ProjectSays::Off { reason, .. }, PersonSays::Leaves(_) | PersonSays::Silent) => {
@@ -93,7 +96,7 @@ impl Sources<'_, '_> {
                     (Placement::Inactive(Inactivity::PackInactive(_)), ..) => return None,
                     (Placement::Inactive(why), ..) => super::inactivity(why),
                 };
-                Some(WhyLine { id: c.capability.offer.id.to_string(), why })
+                Some(WhyLine { id: c.item.offer.id.to_string(), why })
             })
             .collect();
         CapabilitiesSection { selector, active, inactive }
@@ -161,39 +164,30 @@ impl Sources<'_, '_> {
         if self.a.opened.root().is_none() {
             return Vec::new();
         }
-        let runtime = self.a.opened.stages.project().runtime(self.a.level.ctx.exe);
+        let ctx = &self.a.level.ctx;
         // The type service a check or a session starts (06.126).
-        let mut names: Vec<ServerName> = Vec::new();
-        if !self.plan().type_units(|_| true).is_empty() {
-            names.push(ServerName::Types);
-        }
-        // The MCP servers the project has (06.119).
-        for server in &self.a.servers {
-            if let Ok(name) = forge_core::ids::PathComponent::parse(server.tool.id.as_str()) {
-                names.push(ServerName::Mcp { server: name });
-            }
-        }
-        let mut out = Vec::new();
-        for name in names {
-            let Some(status) = runtime.status(&name) else {
-                continue;
-            };
-            let state = status.state;
-            let why = match &state {
-                Some(
-                    forge_services::lifecycle::State::Failed { why, .. }
-                    | forge_services::lifecycle::State::GaveUp { why },
-                ) => Some(why.clone()),
-                _ => None,
-            };
-            out.push(ServerLine {
-                name: name.to_string(),
-                state: state.as_ref().map_or("disabled", Into::into),
-                why,
+        let used = !self.plan().type_units(|_| true).is_empty();
+        let types = used.then(|| self.a.opened.stages.project().runtime(ctx.exe).types_status()).flatten();
+        // The MCP servers the project has (06.119): each runs with its session, and leaves no record.
+        let idle = || ServerStatus {
+            state: (ctx.world.env.servers() == Switch::On).then_some(State::Absent),
+            notes: Vec::new(),
+        };
+        let mcp = self.a.servers.iter().map(|s| (format!("mcp-{}", s.tool.id), idle()));
+        types
+            .map(|status| (TYPES_STEM.to_owned(), status))
+            .into_iter()
+            .chain(mcp)
+            .map(|(name, status)| ServerLine {
+                name,
+                state: status.state.as_ref().map_or("disabled", Into::into),
+                why: match status.state {
+                    Some(State::Failed { why, .. } | State::GaveUp { why }) => Some(why),
+                    _ => None,
+                },
                 notes: status.notes,
-            });
-        }
-        out
+            })
+            .collect()
     }
 
     pub(super) fn commit_check(&self) -> CommitCheck {

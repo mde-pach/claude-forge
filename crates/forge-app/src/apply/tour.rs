@@ -30,10 +30,8 @@ pub(super) fn rules_stage(
     let decided = |id: Decidable| decisions.project().decisions.get(&id).cloned();
     let recorded = recorded.filter(|r| !r.is_empty());
     let rules = plan.rules().filter(|r| r.is_active()).map(|r| (&r.rule.id, &r.rule.description, &r.binding.project));
-    let policies = plan
-        .policies()
-        .filter(|p| p.is_active())
-        .map(|p| (&p.policy.id, &p.policy.judges.description, &p.binding.project));
+    let policies =
+        plan.policies().filter(|p| p.is_active()).map(|p| (&p.item.id, &p.item.judges.description, &p.binding.project));
     let items: Vec<_> = rules.chain(policies).collect();
     let is_new = |id: &RuleId, says: &ProjectSays| recorded.is_some_and(|r| new_by(r, id, says).is_some());
     if items.is_empty() {
@@ -137,7 +135,7 @@ fn proposal_step(p: &Proposal, files: &[ArtifactPath], title: Option<&str>) -> F
             format!("Your own commits are checked too, with {PROGRAM} {CHECK_CHANGED}, in {}.", body.join(", ")),
         ),
         Proposal::Include(setup) => {
-            let tool = setup.as_str().rsplit('/').next().unwrap_or(setup.as_str());
+            let tool = setup.last();
             (
                 title.map_or_else(|| format!("{tool} settings"), str::to_owned),
                 format!("Forge's {tool} settings reach {tool}: its include is added to {}.", body.join(", ")),
