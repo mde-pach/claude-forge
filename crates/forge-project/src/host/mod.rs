@@ -268,12 +268,8 @@ impl UnitCall<'_> {
         for tool in &declares.tools {
             let slot = match self.tools.resolve(&held.dir, tool) {
                 Ok(r) => {
-                    let mut argv = r.argv.iter().cloned();
-                    let slot = ResolvedTool {
-                        program: argv.next().unwrap_or_default().into(),
-                        args: argv.collect(),
-                        version: r.version.as_ref().map(ToString::to_string),
-                    };
+                    let program = r.argv.first().cloned().unwrap_or_default().into();
+                    let slot = ResolvedTool { program, version: r.version.as_ref().map(ToString::to_string) };
                     resolved.push(r);
                     Ok(slot)
                 }

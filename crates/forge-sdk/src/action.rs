@@ -241,13 +241,11 @@ pub enum Coverage {
     Change(Change),
 }
 
-/// A resolved tool: the command line that runs it, and its version.
+/// A resolved tool: the program that runs it, and its version.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResolvedTool {
     /// The program.
     pub program: PathBuf,
-    /// The arguments before the operation's own.
-    pub args: Vec<String>,
     /// The resolved version: none for a tool Forge only finds (a tool file without `releases`).
     pub version: Option<String>,
 }
