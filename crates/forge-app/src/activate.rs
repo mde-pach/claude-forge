@@ -41,7 +41,7 @@ impl Activated {
 
 /// The root unit's environments that can be activated (03.71), and the ecosystems it uses that can be, with none
 /// found (09.114).
-pub(crate) fn of(catalog: &Catalog, root: &Path, units: &FactsUnits) -> (Vec<Activated>, Vec<String>) {
+pub(crate) fn of(catalog: &Catalog, root: &Path, units: &FactsUnits<'_>) -> (Vec<Activated>, Vec<String>) {
     let ecosystem = |id: &str| catalog.ecosystems().ecosystems.values().find(|e| e.id.as_str() == id);
     let activate = |id: &str| ecosystem(id)?.environment.as_ref()?.activate.clone();
     let (found, missing) = units.at_root();

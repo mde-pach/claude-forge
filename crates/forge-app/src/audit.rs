@@ -79,7 +79,7 @@ struct Auditor<'a, 'c> {
     facts: &'a ProjectFacts<'c>,
     root: &'a Path,
     tools: &'a ToolTable<'a>,
-    units: &'a FactsUnits,
+    units: &'a FactsUnits<'a>,
     /// This machine, which names the files audits write (audits run at once, in the same directories).
     world: &'a World,
     /// The files written for the tests: they go with the auditor, as a tool that walks the project while another

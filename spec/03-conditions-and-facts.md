@@ -116,7 +116,9 @@
   a `dep` has its own versions. A dependency source's name stands for the ecosystem where only what that source
   declares counts, at its declared version. One that does not parse, or names no loaded ecosystem or source, is refused.
 - **03.74** `installed` asks this machine, not the project's files: a package is installed where the unit's environment
-  has it (03.70, 06.15), at the version it is installed at, whatever a manifest or a lock says. Not installed, or at a
+  has it (03.70), at the version it is installed at, whatever a manifest or a lock says. Where the ecosystem's code
+  says what an environment holds (`modules`, 03.54), it alone answers, by the package's normalised name (03.27);
+  without such code, the manifest in the package's folder does (06.15). Not installed, or at a
   version that cannot be read, it does not hold.
 - **03.75** `managers` says how packages are put into a project, by the value of its ecosystem's manager fact (03.8). A
   project pack's entry replaces the bundled one of its name whole, its locks and its environment with it; two of one

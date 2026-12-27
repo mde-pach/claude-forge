@@ -128,6 +128,6 @@ pub mod model {
 
     /// What run atoms read from this machine.
     pub mod ports {
-        pub use forge_model::ports::{InstalledHere, Machine, ThisMachine};
+        pub use forge_model::ports::{EcosystemCode, InstalledHere, Machine, ThisMachine};
     }
 }

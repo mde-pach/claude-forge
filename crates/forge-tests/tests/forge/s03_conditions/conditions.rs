@@ -272,6 +272,28 @@ fn s03_74_an_installed_package_is_what_the_units_environment_has_whatever_is_dec
 }
 
 #[test]
+fn s03_74_c_an_installed_python_package_is_there_by_its_normal_name_at_its_own_version() {
+    let p = Project::new();
+    p.pack(&Pack::new("any").rule("marker", marker_when(json!({"installed": "pypi:Typing.Extensions"}))));
+    p.pack(
+        &Pack::new("in").rule("marker", marker_when(json!({"installed": "pypi:typing-extensions >=4.12.0 <4.13.0"}))),
+    );
+    p.pack(&Pack::new("out").rule("marker", marker_when(json!({"installed": "pypi:typing-extensions >=4.13.0"}))));
+    p.pack(&Pack::new("six").rule("marker", marker_when(json!({"installed": "pypi:six"}))));
+    p.file(".gitignore", ".venv/\n").file("a.txt", "MARK\n");
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"typing-extensions\", \"six\"]\n",
+    );
+    p.venv(".venv").uv(["pip", "install", "--quiet", "--python", ".venv", "typing-extensions==4.12.2"]).run().success();
+
+    let run = p.check_all();
+
+    run.no_finding("out/marker").no_finding("six/marker");
+    run.has_finding("any/marker").has_finding("in/marker");
+}
+
+#[test]
 fn s03_74_b_a_package_installed_under_an_alias_is_there_at_its_own_version() {
     let p = Project::new();
     p.pack(&Pack::new("six").rule("marker", marker_when(json!({"installed": "npm:left >=6.0.0 <7.0.0"}))));

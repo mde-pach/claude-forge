@@ -120,7 +120,7 @@ pub(crate) fn coverings<'a, 'c>(
     plan: &'a Plan<'_, '_>,
     actives: &'a [ActiveFormatter<'a, 'c>],
     resolved: &mut Resolutions<'_>,
-    units: &FactsUnits,
+    units: &FactsUnits<'_>,
 ) -> Vec<Covering<'a>> {
     let facts = plan.facts();
     actives
@@ -142,7 +142,7 @@ pub(crate) fn coverings<'a, 'c>(
 
 /// The resolution of every tool an active rule's enforcement runs, in its unit, and of every tool an active
 /// capability needs, at the root.
-pub(crate) fn plan_tools<'t>(plan: &Plan<'_, '_>, tools: &'t ToolTable<'t>, units: &FactsUnits) -> Resolutions<'t> {
+pub(crate) fn plan_tools<'t>(plan: &Plan<'_, '_>, tools: &'t ToolTable<'t>, units: &FactsUnits<'_>) -> Resolutions<'t> {
     let mut table = Resolutions::new(tools);
     let facts = plan.facts();
     for rule in plan.rules() {

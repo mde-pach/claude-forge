@@ -11,6 +11,7 @@ use forge_core::version::Version;
 use forge_packs::model::condition::{Condition, Run};
 use forge_packs::model::ecosystem::Ecosystem;
 use forge_packs::model::environment::LaunchHole;
+use forge_sdk::ecosystem::Installed;
 use serde::{Deserialize, Serialize};
 
 use forge_packs::model::package::PackageOf;
@@ -68,6 +69,10 @@ pub trait UnitView {
     /// Whether the package an enforcement needs (`needs`, 04.27) is not installed in the unit's environment.
     fn lacks(&self, need: &PackageOf) -> bool;
 
+    /// The package `name`, however written, in what the ecosystem's `modules` code says the unit's environment holds
+    /// (03.67); `None` when it is not there.
+    fn held(&self, ecosystem: &Ecosystem, name: &str) -> Option<Installed>;
+
     /// Whether a run-time condition holds in the unit (a substitute's `when`).
     fn holds(&self, when: &Condition<Run>) -> bool;
 
@@ -100,9 +105,12 @@ pub fn package_dir(unit: &dyn UnitView, ecosystem: &Ecosystem, name: &str) -> Op
     own.into_iter().chain(above.into_iter().flatten()).map(|d| d.join(name)).find(|p| p.join(&manifest.file).is_file())
 }
 
-/// The installed version of a package: that of the manifest in its folder (06.15), which has another name where an
-/// alias installed another package there; `None` when it is not installed or its version cannot be read.
+/// The installed version of a package: what the ecosystem's `modules` code says (03.74); without such code, that of the
+/// manifest in its folder (06.15), which has another name where an alias installed another package there; `None` when it is not installed or its version cannot be read.
 pub fn installed_version(unit: &dyn UnitView, ecosystem: &Ecosystem, name: &str) -> Option<Version> {
+    if ecosystem.modules.is_some() {
+        return unit.held(ecosystem, name)?.version;
+    }
     let manifest = ecosystem.package_manifest.as_ref()?;
     let text = std::fs::read_to_string(package_dir(unit, ecosystem, name)?.join(&manifest.file)).ok()?;
     manifest.version(&text)

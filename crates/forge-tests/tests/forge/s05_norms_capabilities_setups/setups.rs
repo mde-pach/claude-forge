@@ -1283,6 +1283,39 @@ fn refuses_the_network(
     p.forge(["check", "--changed", "--rules", guards]).exit(1).stdout_has("typescript/no-network-setup");
 }
 
+#[test]
+fn s05_67_j_a_setup_is_given_the_version_installed_whatever_the_ecosystem() {
+    let p = Project::new();
+    let package = |range: &str| format!("pypi:typing-extensions {range}");
+    let action = json!({"run": "forge/test-runners", "what": "set {files}", "with": {
+        "network": {"package": "pypi:typing-extensions", "why": "asks"},
+        "shuffle_why": "order",
+        "runners": [{
+            "rule": "acme/none",
+            "edit": {"setup": "load", "shuffle": "shuffle"},
+            "configs": ["runner.json"],
+            "otherwise": "runner.json",
+            "setup": {"file": "load.py", "template": "load.py", "as": "load.py"},
+            "since": {"setup": package(">=4.12.0 <4.13.0"), "shuffle": package(">=4.13.0")},
+        }],
+    }});
+    p.pack(
+        &Pack::new("acme")
+            .setup("runner", json!({"title": "Runner", "actions": [action]}))
+            .file("setups/runner/load.py", "x = 1\n"),
+    );
+    p.file(".gitignore", ".venv/\n").file("runner.json", "{}\n").file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"typing-extensions>=4.13\"]\n",
+    );
+    p.venv(".venv").uv(["pip", "install", "--quiet", "--python", ".venv", "typing-extensions==4.12.2"]).run().success();
+    p.commit("init").apply();
+
+    // 4.12.2 is installed; the declaration alone says 4.13
+    let written: Value = serde_json::from_str(&p.read("runner.json")).expect("JSON");
+    assert_eq!(written, json!({"load": ["load.py"]}));
+}
+
 /// A test asking another host, its `it` a global.
 const ASKS: &str = "it(\"asks\", async () => {\n  await fetch(\"http://forge-test.invalid/\");\n});\n";
 

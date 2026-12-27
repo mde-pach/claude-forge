@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use forge_core::version::Version;
 use forge_core::world::World;
@@ -16,11 +17,11 @@ use forge_project::packs::model::environment::ManifestSays;
 use forge_project::packs::model::items::Enforcement;
 use forge_project::packs::model::package::PackageOf;
 use forge_project::packs::model::support::Tool;
-use forge_sdk::files::FileView;
+use forge_sdk::ecosystem::Installed;
 use forge_tools::unit::{EnvironmentRecord, installed_version, package_dir};
 use forge_tools::{ToolTable, UnitView};
 
-use crate::environments::Finder;
+use crate::environments::{Finder, Holdings};
 
 // ---------------------------------------------------------------------------------------------------------------
 // Units, as forge-tools resolves in them
@@ -28,7 +29,7 @@ use crate::environments::Finder;
 /// One unit, with what resolution asks of it worked out from the plan beforehand: forge-tools resolves from
 /// several threads, and the project facts are read on one.
 #[derive(Debug, Clone)]
-pub struct FactsUnit {
+pub struct FactsUnit<'a> {
     root: PathBuf,
     dir: String,
     /// Its environments, one per ecosystem (03.66): its own, else the nearest unit's above it.
@@ -39,11 +40,13 @@ pub struct FactsUnit {
     holds: BTreeMap<String, bool>,
     /// The packages its active rules `need` that its environment does not hold (04.27).
     lacking: Vec<PackageOf>,
-    /// The ecosystems whose installed packages carry a manifest (06.15).
-    packaged: BTreeMap<EcosystemId, Ecosystem>,
+    /// The ecosystems, which say where a package is and what reads its version.
+    ecosystems: &'a BTreeMap<EcosystemId, Ecosystem>,
+    /// What the environments hold.
+    holdings: Arc<Holdings<'a>>,
 }
 
-impl UnitView for FactsUnit {
+impl UnitView for FactsUnit<'_> {
     fn root(&self) -> &Path {
         &self.root
     }
@@ -64,6 +67,11 @@ impl UnitView for FactsUnit {
         self.lacking.contains(need)
     }
 
+    fn held(&self, ecosystem: &Ecosystem, name: &str) -> Option<Installed> {
+        let at = self.environments.iter().find(|e| e.ecosystem == ecosystem.id.as_str())?;
+        self.holdings.package(ecosystem, at, name)
+    }
+
     fn holds(&self, when: &Condition<Run>) -> bool {
         self.holds.get(&format!("{when:?}")).copied().unwrap_or(false)
     }
@@ -73,7 +81,8 @@ impl UnitView for FactsUnit {
     /// manifest whose name is the tool's package decides: its version, or none when it cannot be read.
     fn manifest_version(&self, tool: &Tool, real_exe: &Path) -> Option<Version> {
         let package = tool.package.as_ref()?;
-        let ecosystem = self.packaged.get(&package.ecosystem)?;
+        // 06.15: where the ecosystem's code says what is installed, no manifest does
+        let ecosystem = self.ecosystems.get(&package.ecosystem).filter(|e| e.modules.is_none())?;
         let manifest = ecosystem.package_manifest.as_ref()?;
         let installed = package_dir(self, ecosystem, &package.name).and_then(|dir| dir.canonicalize().ok());
         if installed.is_some_and(|dir| real_exe.starts_with(dir)) {
@@ -95,32 +104,30 @@ impl UnitView for FactsUnit {
 
 /// Every unit of a repository, as forge-tools and forge-check see them.
 #[derive(Debug, Clone)]
-pub struct FactsUnits {
-    units: Vec<FactsUnit>,
+pub struct FactsUnits<'a> {
+    units: Vec<FactsUnit<'a>>,
     /// The units (by directory) where an ecosystem they use has no environment (03.70).
     missing: Vec<(String, String)>,
     /// What finding their environments read (09.115).
     read: crate::environments::Read,
 }
 
-impl FactsUnits {
+impl<'a> FactsUnits<'a> {
     /// The units of `plan` in the checkout at `root`, the tools' substitutes and the environment entries judged on
     /// `machine`, their environments found with `world` and the pack host through `tools` (03.66–03.69).
     pub(crate) fn of(
-        plan: &Plan<'_, '_>,
+        plan: &Plan<'_, 'a>,
         root: &Path,
         machine: &dyn Machine,
-        (world, host): (&World, &PackHost<'_>),
+        (world, host): (&World, &'a PackHost<'a>),
         tools: &ToolTable<'_>,
-    ) -> FactsUnits {
+    ) -> FactsUnits<'a> {
         let facts = plan.facts();
         let judge = plan.judge_at_run(machine);
-        let finder = Finder { facts, judge: &judge, world, host, tools, root, read: Default::default() };
+        let holdings = Arc::new(Holdings::new(host));
+        let finder =
+            Finder { facts, judge: &judge, world, host, holdings: &holdings, tools, root, read: Default::default() };
         let (mut environments, missing) = finder.all();
-        let packaged: BTreeMap<EcosystemId, Ecosystem> = (facts.catalog().ecosystems().ecosystems.iter())
-            .filter(|(_, e)| e.package_manifest.is_some())
-            .map(|(id, e)| (id.clone(), e.clone()))
-            .collect();
         let mut units = Vec::new();
         for unit in facts.units().all() {
             let mut made = FactsUnit {
@@ -130,9 +137,10 @@ impl FactsUnits {
                 declared: declared(facts, unit.id()),
                 holds: substitutes_hold(facts, &judge, unit.id()),
                 lacking: Vec::new(),
-                packaged: packaged.clone(),
+                ecosystems: &facts.catalog().ecosystems().ecosystems,
+                holdings: holdings.clone(),
             };
-            made.lacking = lacking(plan, unit.id(), &made, host);
+            made.lacking = lacking(plan, unit.id(), &made);
             units.push(made);
         }
         let dir = |unit| facts.units().get(unit).dir().to_owned();
@@ -177,13 +185,13 @@ impl FactsUnits {
     }
 
     /// The unit holding `path` (a unit's directory is that unit): the deepest whose directory is at or above it.
-    pub fn at(&self, path: &str) -> &FactsUnit {
+    pub fn at(&self, path: &str) -> &FactsUnit<'a> {
         let dir = forge_core::relpath::deepest(self.units.iter().map(|u| u.dir.as_str()), path).unwrap_or_default();
         self.units.iter().find(|u| u.dir == dir).unwrap_or(&self.units[0])
     }
 }
 
-impl forge_check::UnitViews for FactsUnits {
+impl forge_check::UnitViews for FactsUnits<'_> {
     fn unit(&self, dir: &str) -> &(dyn UnitView + Sync) {
         self.at(dir)
     }
@@ -205,10 +213,9 @@ fn substitutes_hold<'c>(facts: &ProjectFacts<'c>, judge: &Judge<'_, 'c>, unit: U
     conditions.map(|c| (format!("{c:?}"), judge.eval(c, unit).truth == Truth::True)).collect()
 }
 
-/// The packages the unit's rules `need` (04.27) that its environment of their ecosystem does not hold: by the names its
-/// package directories hold where the ecosystem's `modules` code reads them (03.67), else by their own manifests
-/// (06.15).
-fn lacking(plan: &Plan<'_, '_>, unit: UnitId, at: &FactsUnit, host: &PackHost<'_>) -> Vec<PackageOf> {
+/// The packages the unit's rules `need` (04.27) that its environment of their ecosystem does not hold: as the ecosystem's
+/// `modules` code says (03.67), without such code by their own manifests (06.15).
+fn lacking(plan: &Plan<'_, '_>, unit: UnitId, at: &FactsUnit<'_>) -> Vec<PackageOf> {
     let here = plan.rules().filter(|r| r.units.iter().any(|u| u.unit == unit)).flat_map(|r| &r.rule.enforce);
     let mut needs: Vec<&PackageOf> = Vec::new();
     for need in here.filter_map(Enforcement::ast_grep).flat_map(|a| &a.needs) {
@@ -216,22 +223,11 @@ fn lacking(plan: &Plan<'_, '_>, unit: UnitId, at: &FactsUnit, host: &PackHost<'_
             needs.push(need);
         }
     }
-    let facts = plan.facts();
-    let mut held: BTreeMap<&EcosystemId, BTreeSet<String>> = BTreeMap::new();
-    let mut lacks = |need: &PackageOf| {
-        let Some(eco) = facts.catalog().ecosystems().ecosystems.get(&need.ecosystem) else {
-            return true;
-        };
-        let Some(code) = &eco.modules else {
-            return package_dir(at, eco, &need.name).is_none();
-        };
-        let names = held.entry(&eco.id).or_insert_with(|| {
-            let environment = at.environments.iter().find(|e| e.ecosystem == eco.id.as_str());
-            let dirs = environment.and_then(|e| e.values.get("packages")).into_iter().flatten();
-            let dirs: Vec<FileView> = dirs.map(FileView::new).collect();
-            host.holding(code, &dirs).names.iter().map(|n| facts.normalise(&eco.id, n)).collect()
-        });
-        !names.contains(&facts.normalise(&eco.id, &need.name))
+    let lacks = |need: &PackageOf| {
+        at.ecosystems.get(&need.ecosystem).is_none_or(|eco| match eco.modules {
+            Some(_) => at.held(eco, &need.name).is_none(),
+            None => package_dir(at, eco, &need.name).is_none(),
+        })
     };
     needs.into_iter().filter(|n| lacks(n)).cloned().collect()
 }
@@ -250,7 +246,7 @@ pub(crate) fn machine<'a>(world: &'a World, root: &'a Path) -> ThisMachine<'a> {
 /// This machine once the units' environments are found: it also answers the `environment` atom (03.66) and `installed`.
 pub(crate) struct WithEnvironments<'a> {
     pub(crate) here: ThisMachine<'a>,
-    pub(crate) units: &'a FactsUnits,
+    pub(crate) units: &'a FactsUnits<'a>,
     /// The ecosystems, which say where a package is.
     pub(crate) ecosystems: &'a BTreeMap<EcosystemId, Ecosystem>,
 }

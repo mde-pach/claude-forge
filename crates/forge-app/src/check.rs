@@ -169,7 +169,7 @@ pub(crate) struct Checker<'a, 'c> {
     /// The Project's tool table.
     pub(crate) tools: &'a ToolTable<'a>,
     /// The units, as forge-tools resolves in them.
-    pub(crate) units: &'a FactsUnits,
+    pub(crate) units: &'a FactsUnits<'a>,
     /// This machine, its units' environments found.
     pub(crate) machine: &'a WithEnvironments<'a>,
     /// The level's base: the repository root, or the user level's directory.
