@@ -102,6 +102,17 @@ pub(crate) struct Manager {
     pub(crate) environment: Option<ManagerEnvironment>,
 }
 
+/// What a `read` is in the schema: one, or a list that is not empty (03.77).
+#[derive(JsonSchema)]
+#[schemars(untagged)]
+#[expect(dead_code, reason = "the schema's shape")]
+enum Reads {
+    #[schemars(description = "")]
+    One(PackageRead<String>),
+    #[schemars(description = "")]
+    Many(#[schemars(length(min = 1))] Vec<PackageRead<String>>),
+}
+
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Lock {
@@ -110,6 +121,7 @@ pub(crate) struct Lock {
     /// The command that creates and updates it, said to the agent: on the one the manager writes where a project has none.
     pub(crate) made_by: Option<String>,
     /// What it holds, each package with its version; without it, none is read from it.
+    #[schemars(with = "Option<Reads>")]
     pub(crate) read: Option<OneOrMany<PackageRead<String>>>,
 }
 
@@ -158,6 +170,7 @@ pub(crate) struct DepSource {
     #[schemars(with = "OneOrMany<String>")]
     pub(crate) files: OneOrMany<Glob>,
     /// The packages they declare.
+    #[schemars(with = "Reads")]
     pub(crate) read: OneOrMany<PackageRead<String>>,
 }
 

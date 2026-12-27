@@ -19,6 +19,7 @@ use crate::model::ecosystem::{
 };
 use crate::model::environment::{PackageManifest, Way};
 use crate::model::reading::PackageRead;
+use crate::model::role_config;
 use crate::model::values::DataFormat;
 use crate::wire::Kind;
 use crate::wire::ecosystem as w;
@@ -358,6 +359,12 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
         };
         Some(TestManifest { file: m.file.clone(), format, start: m.start.clone(), add: m.add.clone() })
     });
+    for (i, _) in
+        e.ranges.iter().flatten().enumerate().filter(|(_, step)| matches!(step, role_config::Step::Capture(_)))
+    {
+        let why = "a range is one text, and `capture` makes a list of it: rewrite it with `replace` (03.78)";
+        ctx.issues.error(file, ptr(&ptr(&p, "ranges"), i), why);
+    }
     let read = Ecosystem {
         id,
         notation: Notation {
@@ -465,7 +472,11 @@ fn package_reads(
             Some(name) => Some(ctx.code_ref::<kind::Form>(name, owner, file, ptr(&at, "read_by"))?),
             None => None,
         };
-        Some(r.clone().with_code(code))
+        let mut read = r.clone().with_code(code);
+        for refers in &mut read.refers {
+            refers.format = ctx.format(&refers.file, file, ptr(&at, "refers"));
+        }
+        Some(read)
     };
     read.map_or(&[][..], OneOrMany::as_slice).iter().enumerate().filter_map(one).collect()
 }
@@ -529,6 +540,10 @@ fn manager(name: &str, m: &w::Manager, f: &EcoFile, at: &str, ctx: &mut Ctx<'_>)
         ctx.issues.error(&f.file, ptr(at, "locks"), "a lock derives from a manifest: name it, `manifest` (03.55)");
     }
     let locks = each(m.locks.as_ref(), &ptr(at, "locks"), |l, p| {
+        if l.read.iter().flat_map(OneOrMany::as_slice).any(|r| !r.refers.is_empty()) {
+            let why = "a lock says each version itself: only a manifest refers to its project root (03.77)";
+            ctx.issues.error(&f.file, ptr(&p, "read"), why);
+        }
         Some(Lock {
             ecosystem: ecosystem.clone(),
             manager: name.to_owned(),

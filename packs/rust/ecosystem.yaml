@@ -2,11 +2,11 @@
 ecosystems:
   cargo:
     manager: rust.pm
-    # `1.2, <1.5`: npm's, but for the comma and a version alone, which is `^`
+    # `1.2, <1.5`: npm's, but for the comma and a version alone, which is `^` unless it holds a `*`
     ranges:
       - replace: ['\s*,\s*', ' ']
       - replace: ['([<>=~^])\s+', '$1']
-      - replace: ['(^|\s)(\d)', '$1^$2']
+      - replace: ['(^|\s)(?=\d[^\s*]*(?:\s|$))', '$1^']
     test_manifest:
       file: Cargo.toml
       start: |
@@ -38,13 +38,15 @@ dependencies:
     ecosystem: cargo
     files: Cargo.toml
     read:
-      # name = "1.2", or a table: `version`, and `package` when the crate has another name; `workspace = true` gives none,
-      # and the workspace's own table, first, does
+      # name = "1.2", or a table: `version`, and `package` when the crate has another name. The workspace's own table is
+      # first: what a crate at the root asks of a package is later in the file, and wins
       key:
         - workspace.dependencies.*
         - "{dependencies,dev-dependencies,build-dependencies}.*"
         - "target.*.{dependencies,dev-dependencies,build-dependencies}.*"
       fields: {name: [package, "{key}"], version: [version, .]}
+      # `name.workspace = true`: the workspace's
+      refers: {by: workspace, file: Cargo.toml, to: "workspace.dependencies.{key}"}
 workspaces:
   packages: [Cargo.toml]
   # build output, and test data (the crates a crate's tests build)

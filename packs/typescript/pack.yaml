@@ -93,4 +93,3 @@ code:
   - kind: type-service
     name: typescript
     description: "TypeScript 7's language server and both servers' questions: the declaration scanner (names, heritage, bindings), a declaration's package from node_modules, @types or TypeScript's lib files, deprecated uses, a change's importers"
-  # `code: npm` of the ecosystem npm (ecosystem.yaml)

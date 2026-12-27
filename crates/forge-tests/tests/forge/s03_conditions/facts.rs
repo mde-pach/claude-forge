@@ -392,25 +392,116 @@ fn s03_25_g_of_several_locked_versions_the_declared_one_is_resolved() {
     }
 }
 
-/// 03.24: a member that leaves a version to its workspace has the one its project root declares.
+/// The units of `p` where `dep` holds, its root aside, by a rule of a pack always active.
+fn members_with(p: &Project, dep: &str) -> Vec<String> {
+    // one that names no kind of unit would hold in every unit once it holds in the root (03.3)
+    p.pack(&marked_with("asked", json!({"when": {"unit": "member", "dep": dep}})));
+    let run = p.check();
+    let at = run.findings_of("asked/marker").iter().filter_map(|f| f["path"].as_str().map(str::to_owned)).collect();
+    std::fs::remove_dir_all(p.path(".forge/packs/asked")).expect("the pack");
+    at
+}
+
+/// 03.24, 03.26: a member's version nobody can read is that, whatever its project root declares of the package.
 #[test]
-fn s03_24_f_a_member_without_a_version_has_the_one_its_project_root_declares() {
+fn s03_24_f_a_member_does_not_borrow_the_range_of_its_project_root() {
     let p = Project::new();
     p.pack(&deps_ecosystem(json!({"workspaces": {"members": [{"file": "deps.toml", "key": "members"}]}})));
-    // one that names no kind of unit would hold in every unit once it holds in the root (03.3)
-    let when = |range: &str| json!({"unit": "member", "dep": format!("acmedeps:left-pad {range}")});
-    let rule = |id: &str, range: &str| marked_with(id, json!({"when": when(range)}));
-    p.pack(&rule("shared", ">=2")).pack(&rule("other", "<2"));
-    let root = format!("members = [\"pkg\", \"own\"]\n{}", deps_toml(&["left-pad>=2,<3"]));
+    let root = format!("members = [\"url\", \"bare\", \"own\"]\n{}", deps_toml(&["left-pad>=2,<3"]));
     p.file("deps.toml", &root);
-    p.file("pkg/deps.toml", &deps_toml(&["left-pad @ https://example.com/left-pad"])).file("pkg/a.txt", "MARK\n");
-    p.file("own/deps.toml", &deps_toml(&["left-pad==1.0.0"])).file("own/a.txt", "MARK\n");
+    for (dir, requirement) in
+        [("url", "left-pad @ https://example.com/left-pad"), ("bare", "left-pad"), ("own", "left-pad==1.0.0")]
+    {
+        p.file(&format!("{dir}/deps.toml"), &deps_toml(&[requirement])).file(&format!("{dir}/a.txt"), "MARK\n");
+    }
 
-    let run = p.check();
+    assert_eq!(members_with(&p, "acmedeps:left-pad <2"), ["bare/a.txt", "own/a.txt", "url/a.txt"]);
+    assert_eq!(members_with(&p, "acmedeps:left-pad >=2"), ["bare/a.txt", "url/a.txt"]);
+}
 
-    let at = |id: &str| run.findings_of(&format!("{id}/marker")).iter().map(|f| f["path"].clone()).collect::<Vec<_>>();
-    assert_eq!(at("shared"), ["pkg/a.txt"]);
-    assert_eq!(at("other"), ["own/a.txt"]);
+/// 03.77: a declaration that refers to one of its project root is that one, by its name and its version.
+#[test]
+fn s03_77_d_a_crate_of_the_workspace_is_the_one_the_workspace_declares() {
+    let p = Project::new();
+    p.file(
+        "Cargo.toml",
+        "[workspace]\nmembers = [\"a\", \"b\"]\n\n[workspace.dependencies]\nleft = \"1.2\"\n\
+         other = {package = \"real-other\", version = \"3\"}\n\n[package]\nname = \"root\"\n\n\
+         [dependencies]\nleft = \"2\"\n",
+    );
+    p.file(
+        "a/Cargo.toml",
+        "[package]\nname = \"a\"\n\n[dependencies]\nleft.workspace = true\nother = {workspace = true}\n",
+    );
+    p.file("b/Cargo.toml", "[package]\nname = \"b\"\n\n[dependencies]\nleft = {git = \"https://example.com/left\"}\n");
+    p.file("a/a.txt", "MARK\n").file("b/a.txt", "MARK\n");
+
+    assert_eq!(members_with(&p, "cargo:left >=1.2 <2"), ["a/a.txt", "b/a.txt"]);
+    assert_eq!(members_with(&p, "cargo:left >=2"), ["b/a.txt"]);
+    assert_eq!(members_with(&p, "cargo:real-other >=3 <4"), ["a/a.txt"]);
+    assert!(members_with(&p, "cargo:other").is_empty());
+}
+
+/// 03.77: the catalogs of a JavaScript workspace, where each package manager writes them.
+#[rstest::rstest]
+#[case::pnpm("{}", ("pnpm-workspace.yaml", "packages: [a]\ncatalog: {left.pad: ^1.2.0}\ncatalogs: {old: {left.pad: ^0.9.0}}\n"))]
+#[case::bun(
+    r#"{"workspaces": {"packages": ["a"], "catalog": {"left.pad": "^1.2.0"}, "catalogs": {"old": {"left.pad": "^0.9.0"}}}}"#,
+    ("bunfig.toml", "")
+)]
+#[case::yarn(
+    r#"{"workspaces": ["a"]}"#,
+    (".yarnrc.yml", "catalog: {left.pad: ^1.2.0}\ncatalogs: {old: {left.pad: ^0.9.0}}\n")
+)]
+fn s03_77_e_a_package_of_a_catalog_has_its_range(#[case] root: &str, #[case] (file, text): (&str, &str)) {
+    let p = Project::new();
+    p.file("package.json", root).file(file, text).file("a/a.txt", "MARK\n");
+    let declares = |what: &str| p.file("a/package.json", &format!(r#"{{"dependencies": {{"left.pad": "{what}"}}}}"#));
+
+    // Bun documents no other name for its default catalog
+    let default = if file == "bunfig.toml" { "catalog:" } else { "catalog:default" };
+    for (what, range, other) in [("catalog:", "1", "0"), (default, "1", "0"), ("catalog:old", "0", "1")] {
+        declares(what);
+        assert_eq!(members_with(&p, &format!("npm:left.pad {range}.x")), ["a/a.txt"], "{what}");
+        assert!(members_with(&p, &format!("npm:left.pad {other}.x")).is_empty(), "{what}");
+    }
+    // a name no catalog holds
+    declares("catalog:none");
+    assert_eq!(members_with(&p, "npm:left.pad 7.x"), ["a/a.txt"]);
+}
+
+/// 03.78: a lock's version is read as the ecosystem writes one, by the steps its ranges take.
+#[rstest::rstest]
+#[case::a_gems_pre_release("rubygems:left", "Gemfile", "gem \"left\"\n", ("Gemfile.lock", "GEM\n  specs:\n    left (7.1.0.rc1)\n"), "<7.1.0")]
+#[case::a_gems_fourth_number("rubygems:left", "Gemfile", "gem \"left\"\n", ("Gemfile.lock", "GEM\n  specs:\n    left (7.0.8.1)\n"), "7.0.8")]
+#[case::gems_rb("rubygems:left", "gems.rb", "gem \"left\"\n", ("gems.locked", "GEM\n  specs:\n    left (1.2.3)\n"), "1.2.3")]
+#[case::a_crates_build("cargo:left", "Cargo.toml", "[package]\nname = \"a\"\n[dependencies]\nleft = \"1\"\n", ("Cargo.lock", "[[package]]\nname = \"left\"\nversion = \"1.2.3+wasi-1\"\n"), "1.2.3")]
+#[case::composers_fourth_number("composer:acme/left", "composer.json", r#"{"require": {"acme/left": "^1.0"}}"#, ("composer.lock", r#"{"packages": [{"name": "acme/left", "version": "v1.2.3.4"}]}"#), "1.2.3")]
+fn s03_78_b_a_locked_version_is_in_its_ecosystems_notation(
+    #[case] package: &str,
+    #[case] manifest: &str,
+    #[case] text: &str,
+    #[case] (lock, locked): (&str, &str),
+    #[case] range: &str,
+) {
+    let p = Project::new();
+    p.pack(&marked_when("held", json!({"dep": format!("{package} {range}")})));
+    p.pack(&marked_when("other", json!({"dep": format!("{package} >=7.1.0 || <1")})));
+    p.file("a.txt", "MARK\n").file(manifest, text).file(lock, locked);
+
+    assert!(active_at_root(&p, "held"));
+    assert!(!active_at_root(&p, "other"));
+}
+
+/// 03.26, 03.78: a branch in a lock (`2.x-dev`) is no version.
+#[test]
+fn s03_78_c_a_branch_in_a_lock_cannot_be_read() {
+    let p = Project::new();
+    p.pack(&marked_when("three", json!({"dep": "composer:acme/left >=3"})));
+    p.file("a.txt", "MARK\n").file("composer.json", r#"{"require": {"acme/left": "2.x-dev"}}"#);
+    p.file("composer.lock", r#"{"packages": [{"name": "acme/left", "version": "2.x-dev"}]}"#);
+
+    assert!(active_at_root(&p, "three"));
 }
 
 /// 03.25: a dependency of each ecosystem read from words alone: the range declared, then the version locked.

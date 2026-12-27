@@ -1,6 +1,6 @@
 description: "A lock file is never rewritten through Bash: sed -i / perl -i (perl -0pi included), a redirect or tee into one, truncate, or a Python, Node, Bun, Deno or Ruby command that names one and writes. Reading one is fine, unless such a script also writes something. Change the manifest and run the package manager (bun install, pnpm install, uv lock, cargo update -p …) instead."
 let:
-  lock: 'pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?|uv\.lock|poetry\.lock|Cargo\.lock|deno\.lock|pdm\.lock|pixi\.lock|Pipfile\.lock|\.terraform\.lock\.hcl|flake\.lock|mise\.lock|go\.sum|Gemfile\.lock|composer\.lock|packages\.lock\.json'
+  lock: 'pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?|uv\.lock|poetry\.lock|Cargo\.lock|deno\.lock|pdm\.lock|pixi\.lock|Pipfile\.lock|\.terraform\.lock\.hcl|flake\.lock|mise\.lock|go\.sum|Gemfile\.lock|gems\.locked|composer\.lock|packages\.lock\.json'
   writes: '\.write\(|write_text|writeFile|Bun\.write|[(,]\s*["'']w[+b]?["'']'
 deny:
   - {command: '{sed,perl} {-i,--in-place}', word: '(^|/)({lock})$'}

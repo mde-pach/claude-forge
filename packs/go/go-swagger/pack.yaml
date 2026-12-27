@@ -1,6 +1,7 @@
 description: Go servers and clients generated from a Swagger 2.0 spec with go-swagger.
 when:
   any:
-    - dep: go:github.com/go-swagger/go-swagger
+    # the module, or its command as a tool
+    - dep: [go:github.com/go-swagger/go-swagger, go:github.com/go-swagger/go-swagger/cmd/swagger]
     - files: ["**/*.go"]
       content: ^//go:generate\s+.*swagger\s+generate\s

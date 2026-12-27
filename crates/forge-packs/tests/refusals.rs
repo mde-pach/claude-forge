@@ -202,11 +202,11 @@ fn s02_43_a_code_reference_resolves_to_a_declared_entry_of_its_kind() {
     p.pack(&Pack::new("acme").when(json!({"packs": ["docker"]})).rule("checked", rule));
     p.assert_refused_at(".forge/packs/acme/rules/checked.yaml", "/enforce/0");
 
-    // `toml-packages` is a lock reader, not a check
+    // `pnpm-lock` is there, and reads a lock: it is no check
     let q = Load::new();
     let mut rule = nonroot_rule();
-    rule["enforce"][0]["run"] = json!("forge/toml-packages");
-    q.pack(&Pack::new("acme").when(json!({"packs": ["python"]})).rule("checked", rule));
+    rule["enforce"][0]["run"] = json!("forge/pnpm-lock");
+    q.pack(&Pack::new("acme").when(json!({"packs": ["typescript"]})).rule("checked", rule));
     q.assert_refused_at(".forge/packs/acme/rules/checked.yaml", "/enforce/0");
 }
 
@@ -454,6 +454,26 @@ fn s03_59_a_dependency_source_reads_files_of_one_format(#[case] files: Value, #[
 #[case::code_and_words(json!({"key": "deps", "read_by": "pnpm-lock", "lines": "^(?P<name>.+)$"}), "/lines", "beside it")]
 #[case::a_group_of_another_thing(json!({"lines": "^(?P<name>.+) (?P<extra>.+)$"}), "/lines", "the group extra")]
 #[case::no_name(json!({"lines": "^x (?P<version>.+)$"}), "/lines", "nothing names the package")]
+#[case::nothing_in_a_list(json!([]), "", "none of the accepted forms")]
+#[case::a_key_no_wildcard_gives(
+    json!({"key": "deps.left", "fields": {"name": "{key}", "version": "."}}), "/fields", "no wildcard"
+)]
+#[case::a_key_of_one_path_only(
+    json!({"key": ["deps.*", "deps.left"], "fields": {"name": "{key}", "version": "."}}), "/fields", "no wildcard"
+)]
+#[case::a_key_of_a_line(
+    json!({"lines": "^(?P<version>.+)$", "fields": {"name": "{key}"}}), "/fields", "no wildcard"
+)]
+#[case::another_entry_of_no_key(
+    json!({"lines": "^(?P<name>.+)$", "refers": {"file": "deps.toml", "to": "shared.{key}"}}), "/refers", "no wildcard"
+)]
+#[case::another_entry_by_a_name_nothing_gives(
+    json!({"key": "deps.*", "refers": {"matches": "^at:(?P<at>.+)$", "file": "deps.toml", "to": "{of}.{key}"}}),
+    "/refers", "{of} is neither"
+)]
+#[case::another_entry_of_a_file_of_no_format(
+    json!({"key": "deps.*", "refers": {"file": "deps.acme", "to": "shared.{key}"}}), "/refers", "deps.acme"
+)]
 #[case::blocks_of_no_lines(json!({"key": "deps.*", "within": {"from": "a", "until": "b"}}), "/within", "there are none")]
 fn s03_77_the_words_of_a_read_go_together(#[case] read: Value, #[case] at: &str, #[case] says: &str) {
     let p = Load::new();
@@ -462,10 +482,27 @@ fn s03_77_the_words_of_a_read_go_together(#[case] read: Value, #[case] at: &str,
     assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{issue}");
 }
 #[test]
+fn s03_77_b_a_lock_refers_to_nothing() {
+    let read = json!({"key": "package.*", "refers": {"file": "deps.toml", "to": "shared.{key}"}});
+    in_file("acmedeps/ecosystem.yaml", "/managers/acmepm/locks/0/read").refuses(&deps_ecosystem(json!({
+        "managers": {"acmepm": {
+            "ecosystem": "acmedeps", "says": "Use acmepm.", "manifest": "deps.toml",
+            "locks": [{"file": "deps.lock", "read": read}],
+        }}
+    })));
+}
+#[test]
 fn s03_78_an_ecosystem_reads_its_ranges_by_steps_or_by_code() {
     let ranges = json!([{"replace": ["^v", ""]}]);
     in_file("acmedeps/ecosystem.yaml", "/ecosystems/acmedeps/ranges")
         .refuses(&deps_ecosystem(json!({"ecosystems": {"acmedeps": {"code": "python", "ranges": ranges}}})));
+
+    // one range is one text: what cuts it in several, of which one would be read, is refused
+    in_file(".forge/packs/acme/ecosystem.yaml", "/ecosystems/acmeeco/ranges/1").refuses(
+        &Pack::new("acme").ecosystem(
+            json!({"ecosystems": {"acmeeco": {"ranges": [{"replace": ["^v", ""]}, {"capture": "[0-9.]+"}]}}}),
+        ),
+    );
 }
 #[test]
 fn s03_59_b_a_manifest_or_a_declaration_of_no_known_format_is_refused() {

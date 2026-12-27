@@ -127,6 +127,7 @@ dependencies:
     ecosystem: go
     files: go.mod
     read:
+      # …the `tool` lines, which name a package without its version
       # `require example.com/a v1.2.3`
       - lines: '^require\s+(?P<name>[^\s(]\S*)\s+(?P<version>v\S+)\s*(?://(?!\s*indirect\b).*)?$'
       # the same, one a line, in `require (`
@@ -151,6 +152,16 @@ locks:
   - {file: uv.lock, made_by: uv lock, read: {key: "package.*"}}
 ```
 
+Where a manifest leaves a package to its workspace, `refers` says how the entry looks and where the root has it. That entry is
+read by the same `fields`, so its real name and its version come from there:
+
+```yaml
+# packs/rust/ecosystem.yaml: left.workspace = true
+refers: {by: workspace, file: Cargo.toml, to: "workspace.dependencies.{key}"}
+# packs/typescript/ecosystem.yaml: "left": "catalog:old"
+refers: {matches: '^catalog:(?P<name>.+)$', file: pnpm-workspace.yaml, to: "catalogs.{name}.{key}"}
+```
+
 The format of a file with keys is the one `config-formats` gives its name; a name that does not say it (`uv.lock`, a TOML
 file) is a line of the pack's `data/config-formats.yaml`.
 
@@ -159,12 +170,13 @@ file) is a line of the pack's `data/config-formats.yaml`.
 | `key` | The values that are packages. Absent: the file is a text. |
 | `fields` | Where a value holds its `name` and its `version`. |
 | `lines` | The forms of a line, or of a value that is a text (`"django>=5"`). A `\n` in one reads the next line too. |
+| `refers` | Where the project root declares a package this entry leaves to it. |
 | `within` | The blocks whose lines count (`{from, until}`, `{from, through}`, `{from, balance}`). |
 | `package` | The package meant, where the file does not name it (`requires-python` is `python`). |
 | `toolchain: true` | It is the language or the package manager: no registry has it and no lock holds it. |
 | `read_by` | A `form` of the pack's code, only for what these words cannot say so that a person understands it. |
 
-**4. Say how the ecosystem writes ranges.** Forge compares npm's ranges. `ranges` rewrites a declared one into them, step by step;
+**4. Say how the ecosystem writes ranges.** Forge compares npm's ranges. `ranges` rewrites into them what a manifest declares and what a lock holds, step by step;
 one that is still none counts as unreadable, which satisfies every condition, so a range is never read as another. Go writes
 plain versions and needs none. Bundler's `~> 1.2` lets the minor grow, and its `1.2` is exactly `1.2.0`, where npm's is any
 `1.2.x`:
