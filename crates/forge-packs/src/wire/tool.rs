@@ -5,11 +5,11 @@ use std::collections::BTreeMap;
 use forge_core::version::Version;
 use indexmap::IndexMap;
 use schemars::JsonSchema;
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
 
 use super::OneOrMany;
 use super::condition::Condition;
-use crate::fields::{part, some_of_text};
+use crate::fields::{some_of_text, told_apart};
 use crate::ids::{OpName, ToolId};
 use crate::model::package::Package;
 use crate::model::support::{Asked, Operation, Source, Usage};
@@ -106,16 +106,7 @@ pub(crate) enum Audit {
     With(Box<AuditWith>),
 }
 
-// a name is the one, a mapping the other, each read with its own error
-impl<'de> Deserialize<'de> for Audit {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Audit, D::Error> {
-        let read = match serde_json::Value::deserialize(d)? {
-            op @ serde_json::Value::String(_) => part(&op, "").map(Audit::Op),
-            with => part(&with, "").map(|w| Audit::With(Box::new(w))),
-        };
-        read.map_err(serde::de::Error::custom)
-    }
-}
+told_apart!(Audit { serde_json::Value::is_string => Audit::Op; Audit::With });
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

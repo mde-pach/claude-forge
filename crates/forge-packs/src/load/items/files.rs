@@ -240,10 +240,11 @@ impl Compile<'_, '_> {
             return self.refused(p, "a need names its files: `files`");
         }
         let mut files = self.set(w, &MADE, grouped, p)?;
-        if files.change.is_empty() {
+        let value = files.holds.key.take();
+        // another value is change enough, one taken away too
+        if files.change.is_empty() && (value.is_none() || !files.ignore.is_empty()) {
             files.change = MADE.to_vec();
         }
-        let value = files.holds.key.take();
         Some(Need { files, value })
     }
 

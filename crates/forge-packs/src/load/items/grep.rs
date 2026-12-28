@@ -179,10 +179,11 @@ impl Entry<'_> {
         row: Option<Row>,
     ) -> Result<GrepPattern, Refused> {
         let pattern = compiled(source).map_err(|why| ("grep", why))?;
-        let groups = pattern.group_count();
+        // counted where asked: it compiles the pattern, which else waits for its first match
+        let groups = || pattern.group_count();
         for hole in says.iter().flat_map(Template::holes) {
             let why = match hole {
-                SaysHole::Group(n) if *n > groups => format!("{{{n}}}: the pattern has no group {n} (04.35)"),
+                SaysHole::Group(n) if *n > groups() => format!("{{{n}}}: the pattern has no group {n} (04.35)"),
                 SaysHole::Key if row.is_none() => "{key}: the pattern names no field of a row (04.37)".to_owned(),
                 SaysHole::Field(f) if row.is_none() => format!("{{{f}}}: the pattern names no field of a row (04.37)"),
                 SaysHole::Key | SaysHole::Group(_) | SaysHole::Field(_) => continue,
@@ -192,7 +193,7 @@ impl Entry<'_> {
         let unless_key = match (self.w.unless_key, self.table) {
             (Some(group), Some(table)) => {
                 let group = usize::try_from(group).unwrap_or(usize::MAX);
-                if group > groups {
+                if group > groups() {
                     return Err(("unless_key", format!("the pattern has no group {group} (04.36)")));
                 }
                 Some(UnlessKey { group, keys: table.keys().cloned().collect() })

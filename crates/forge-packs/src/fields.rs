@@ -42,6 +42,26 @@ impl<'de, T: DeserializeOwned> Deserialize<'de> for OneOrMany<T> {
     }
 }
 
+/// Reads an enum whose forms are told apart by how each is written, the first that fits, with the error of that one alone (an
+/// untagged enum would lose it).
+macro_rules! told_apart {
+    ($of:ident { $($is:expr => $form:path),+; $other:path }) => {
+        impl<'de> serde::Deserialize<'de> for $of {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<$of, D::Error> {
+                let written = serde_json::Value::deserialize(d)?;
+                $(
+                    let is: fn(&serde_json::Value) -> bool = $is;
+                    if is(&written) {
+                        return $crate::fields::part(&written, "").map($form).map_err(serde::de::Error::custom);
+                    }
+                )+
+                $crate::fields::part(&written, "").map($other).map_err(serde::de::Error::custom)
+            }
+        }
+    };
+}
+pub(crate) use told_apart;
+
 /// What opens and closes the pointer an error starts with ([`refused_at`]): no pack's text holds it.
 const AT: char = '\u{1}';
 

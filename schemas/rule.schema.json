@@ -557,157 +557,147 @@
     },
     "Enforcement": {
       "if": {
-        "anyOf": [
+        "oneOf": [
           {
             "required": [
               "ast-grep"
+            ]
+          },
+          {
+            "required": [
+              "grep"
+            ]
+          },
+          {
+            "required": [
+              "installs"
+            ]
+          },
+          {
+            "required": [
+              "tool"
+            ]
+          },
+          {
+            "required": [
+              "check"
+            ]
+          },
+          {
+            "required": [
+              "forbidden"
+            ]
+          },
+          {
+            "required": [
+              "needs"
+            ]
+          },
+          {
+            "required": [
+              "beside"
+            ]
+          },
+          {
+            "required": [
+              "run"
+            ]
+          },
+          {
+            "required": [
+              "shell"
+            ]
+          },
+          {
+            "required": [
+              "format"
             ]
           }
         ]
       },
       "then": {
-        "$ref": "#/$defs/AstGrep"
-      },
-      "else": {
         "if": {
           "anyOf": [
             {
               "required": [
-                "grep"
-              ]
-            },
-            {
-              "required": [
-                "installs"
+                "ast-grep"
               ]
             }
           ]
         },
         "then": {
-          "$ref": "#/$defs/Grep"
+          "$ref": "#/$defs/AstGrep"
         },
         "else": {
           "if": {
             "anyOf": [
               {
                 "required": [
-                  "tool"
+                  "grep"
+                ]
+              },
+              {
+                "required": [
+                  "installs"
                 ]
               }
             ]
           },
           "then": {
-            "$ref": "#/$defs/ToolEnforcement"
+            "$ref": "#/$defs/Grep"
           },
           "else": {
             "if": {
               "anyOf": [
                 {
                   "required": [
-                    "check"
+                    "tool"
                   ]
                 }
               ]
             },
             "then": {
-              "$ref": "#/$defs/Settings"
+              "$ref": "#/$defs/ToolEnforcement"
             },
             "else": {
               "if": {
                 "anyOf": [
                   {
                     "required": [
-                      "forbidden"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "needs"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "beside"
+                      "check"
                     ]
                   }
                 ]
               },
               "then": {
-                "$ref": "#/$defs/Files"
+                "$ref": "#/$defs/Settings"
               },
               "else": {
                 "if": {
                   "anyOf": [
                     {
                       "required": [
-                        "run"
+                        "forbidden"
                       ]
                     },
                     {
                       "required": [
-                        "shell"
+                        "needs"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "beside"
                       ]
                     }
                   ]
                 },
                 "then": {
-                  "$ref": "#/$defs/Run"
+                  "$ref": "#/$defs/Files"
                 },
                 "else": {
                   "if": {
                     "anyOf": [
-                      {
-                        "required": [
-                          "format"
-                        ]
-                      }
-                    ]
-                  },
-                  "then": {
-                    "$ref": "#/$defs/Format"
-                  },
-                  "else": {
-                    "oneOf": [
-                      {
-                        "required": [
-                          "ast-grep"
-                        ]
-                      },
-                      {
-                        "required": [
-                          "grep"
-                        ]
-                      },
-                      {
-                        "required": [
-                          "installs"
-                        ]
-                      },
-                      {
-                        "required": [
-                          "tool"
-                        ]
-                      },
-                      {
-                        "required": [
-                          "check"
-                        ]
-                      },
-                      {
-                        "required": [
-                          "forbidden"
-                        ]
-                      },
-                      {
-                        "required": [
-                          "needs"
-                        ]
-                      },
-                      {
-                        "required": [
-                          "beside"
-                        ]
-                      },
                       {
                         "required": [
                           "run"
@@ -717,19 +707,79 @@
                         "required": [
                           "shell"
                         ]
-                      },
-                      {
-                        "required": [
-                          "format"
-                        ]
                       }
                     ]
+                  },
+                  "then": {
+                    "$ref": "#/$defs/Run"
+                  },
+                  "else": {
+                    "$ref": "#/$defs/Format"
                   }
                 }
               }
             }
           }
         }
+      },
+      "else": {
+        "oneOf": [
+          {
+            "required": [
+              "ast-grep"
+            ]
+          },
+          {
+            "required": [
+              "grep"
+            ]
+          },
+          {
+            "required": [
+              "installs"
+            ]
+          },
+          {
+            "required": [
+              "tool"
+            ]
+          },
+          {
+            "required": [
+              "check"
+            ]
+          },
+          {
+            "required": [
+              "forbidden"
+            ]
+          },
+          {
+            "required": [
+              "needs"
+            ]
+          },
+          {
+            "required": [
+              "beside"
+            ]
+          },
+          {
+            "required": [
+              "run"
+            ]
+          },
+          {
+            "required": [
+              "shell"
+            ]
+          },
+          {
+            "required": [
+              "format"
+            ]
+          }
+        ]
       },
       "description": "One way to check. Every entry has the files it is about, what it `says`, and one of these: `ast-grep`, `grep`, `installs`, `tool`, `check`, `forbidden`, `needs`, `beside`, `run`, `shell`, `format`."
     },
@@ -1062,7 +1112,7 @@
               "type": "null"
             }
           ],
-          "description": "It also runs, whole and at the end of a turn, when one of these files outside the scope changed: a file of the\nunit, or the configuration its tool reads for it, wherever that is. Of a file several tools share\n(`pyproject.toml`), only a change at the key of this one counts (its `config.files`)."
+          "description": "It also runs, whole, when one of these files changed: a file of the unit, or the configuration its tool reads for\nit, wherever that is. What is given files (`on_files`, or an operation that reads\nthe rule's) waits for the end of a turn, and so does a change of a configuration outside the unit. Of a file several tools share\n(`pyproject.toml`), only a change at the key of this one counts (its `config.files`)."
         }
       },
       "description": "A tool's operation, Forge's own code or a shell command, on the whole project.",
@@ -1173,7 +1223,7 @@
               "type": "null"
             }
           ],
-          "description": "Beside a tool's operation: only the findings of these codes. The rules that take codes of one operation share its\nrun; one that says `select` is told their codes."
+          "description": "Beside a tool's operation: only the findings of these codes. The rules that take codes of one operation share its\nrun."
         },
         "findings": {
           "anyOf": [
@@ -2468,7 +2518,7 @@
       "required": [
         "tool"
       ],
-      "description": "A tool Forge runs, with these codes and settings switched on for this rule: in its configuration, for the files of the\nrule's scope; or on its command line where an operation says `select`, in one run for all such rules.",
+      "description": "A tool Forge runs, with these codes and settings switched on for this rule in its configuration, for the files of the\nrule's scope.",
       "anyOf": [
         {
           "required": [

@@ -146,7 +146,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.21** The rule runs of one phase run concurrently, at most one per core; their results are taken in rule-id
   order, so the run result equals a sequential run's.
 - **08.22** In a change, a `run` enforcement is due when one of its files changed (the entry's, of its scope, 04.67), there or
-  deleted (a deleted file can break the files that used it), or, but after an edit, when a file it watches did (`when_changed`, 04.76). A `settings` or `files` enforcement is due when its scope holds a changed file, there or deleted (a
+  deleted (a deleted file can break the files that used it), or when a file it watches did (`when_changed`, 04.76, which says what waits for the end of the turn). The files of a rule without a scope and of an entry without `files` are all the unit's: any change makes it due. A `settings` or `files` enforcement is due when its scope holds a changed file, there or deleted (a
   deleted file lost its settings); a pattern when it holds one there, a ratchet's deleted ones too. In the full report,
   every enforcement is due, a `run`, `settings` or `files` one even where its scope holds no file. What reads only the
   files it is given (a pattern, a fix, a files action, an operation reading files, 06.71) does not run without one, in the full report too: it passed
@@ -202,7 +202,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   checked: the check could not start (<why>)`); its pattern does not compile (the `forge-failure` note `not checked:
   <why>`: Forge could not check it); the type service cannot answer its
   `where`: one note per reason for the rules it skips (`not enforced: the type service is not available (<why>); the
-  rules whose matches need it are not checked: <rule>, <rule>…`, about no item); a package of its `typed_by` (04.27) are not installed
+  rules whose matches need it are not checked: <rule>, <rule>…`, about no item); the packages its `typed_by` names (04.27) are not installed
   (`not enforced: the type service needs <names>, not installed in the project's environment`). A run only asks the
   type service for the unit (`forge check` starts it first and the Stop hook launches its starter first, 06.126, 09.29;
   a unit the service has not loaded when it is asked is such a reason), each question within the time the budget has

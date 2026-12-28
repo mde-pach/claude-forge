@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use super::files::Entry;
 use super::{OneOrMany, one_or_many};
-use crate::fields::part;
+use crate::fields::{part, told_apart};
 use crate::model::file_test::KeyTest;
 use crate::model::settings::{Cut, SettingValue};
 use crate::model::values::{LiteralPath, Pattern, Place};
@@ -64,17 +64,7 @@ pub(crate) struct First {
     pub(crate) first: Vec<File>,
 }
 
-// a text is a tool, a list the files, a mapping the first of them, each read with its own error
-impl<'de> Deserialize<'de> for Places {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Places, D::Error> {
-        let read = match Value::deserialize(d)? {
-            Value::String(tool) => Ok(Places::Tool(tool)),
-            files @ Value::Array(_) => part(&files, "").map(Places::Files),
-            first => part(&first, "").map(Places::First),
-        };
-        read.map_err(serde::de::Error::custom)
-    }
-}
+told_apart!(Places { Value::is_string => Places::Tool, Value::is_array => Places::Files; Places::First });
 
 /// A file, or the table of it that holds the settings.
 #[derive(Debug, Clone, JsonSchema)]
@@ -98,16 +88,7 @@ pub(crate) struct Table {
     pub(crate) key: Segments,
 }
 
-// a text is a whole file, a mapping a table of one, each read with its own error
-impl<'de> Deserialize<'de> for File {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<File, D::Error> {
-        let read = match Value::deserialize(d)? {
-            path @ Value::String(_) => part(&path, "").map(File::Whole),
-            table => part(&table, "").map(File::Table),
-        };
-        read.map_err(serde::de::Error::custom)
-    }
-}
+told_apart!(File { Value::is_string => File::Whole; File::Table });
 
 /// How a file missing before or after the change is compared.
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]

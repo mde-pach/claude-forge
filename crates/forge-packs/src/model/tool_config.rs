@@ -293,7 +293,7 @@ pub struct CodeAt {
     #[schemars(with = "Option<String>")]
     pub options_at: Option<CodePath>,
     /// The keys, relative to the tool's settings, holding the codes its config selects, each a whole code or the start of
-    /// several (ruff's `F`): what a rule's `only_if` asks about.
+    /// several (ruff's `F`): what a rule's `only: selected` asks about.
     #[serde(default, deserialize_with = "one_or_many")]
     #[schemars(with = "Option<OneOrMany<String>>")]
     pub selected_by: Vec<KeyPath>,

@@ -14,7 +14,7 @@ mod tree;
 mod versions;
 
 use std::borrow::Cow;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::Path;
 
 use forge_core::ids::ToolId;
@@ -151,12 +151,8 @@ fn whole_files(tree: &Tree<'_>, of: &EntryFiles) -> Vec<Source> {
     };
     let named = of.set.files.as_ref().or(scope).into_iter().flat_map(FilePatterns::literals);
     let candidates = tree.candidates().into_iter().map(|path| tree.files.path_of(&path));
-    let mut paths: Vec<String> = Vec::new();
-    for path in named.chain(candidates) {
-        if !paths.contains(&path) {
-            paths.push(path);
-        }
-    }
+    let mut seen = HashSet::new();
+    let paths = named.chain(candidates).filter(|path| seen.insert(path.clone())).collect();
     let formats = tree.exec.catalog.engine();
     let source = |path: String| Source {
         format: format_of(formats.format_of(&path).ok()),
@@ -168,11 +164,10 @@ fn whole_files(tree: &Tree<'_>, of: &EntryFiles) -> Vec<Source> {
 
 /// The files `places` name: a file may hold several tables (pyproject.toml's).
 fn tables(tree: &Tree<'_>, places: &[Place]) -> Vec<Source> {
-    let mut out: Vec<Source> = Vec::new();
+    let (mut out, mut seen) = (Vec::new(), HashSet::new());
     let mut push = |path: String, p: &Place| {
-        let source = Source { path, format: p.format, key: p.key.clone() };
-        if !out.contains(&source) {
-            out.push(source);
+        if seen.insert((path.clone(), p.format, p.key.clone())) {
+            out.push(Source { path, format: p.format, key: p.key.clone() });
         }
     };
     for p in places.iter().filter(|p| p.file.is_literal()) {
