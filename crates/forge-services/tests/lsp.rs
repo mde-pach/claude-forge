@@ -20,12 +20,13 @@ use serde_json::Value;
 /// - `pushes`, `answers`: only once its work ends; it says that it works, and at first that there is nothing;
 /// - `corrects`: announces that there is nothing, then what it finds, and says of no work;
 /// - `registers`: says after its start that it is asked;
+/// - `closes`: announces at once, after it says again what it said of the document closed before;
 /// - `flickers`: says around each answer that it works;
 /// - `stuck`: never ends its work; `silent`: never announces.
 const SERVER: &str = r#"
 import json, sys, threading, time
-how, text, done = sys.argv[1], {}, threading.Event()
-pushes = how in ("pushes", "corrects", "registers", "silent")
+how, text, last, done = sys.argv[1], {}, {}, threading.Event()
+pushes = how in ("pushes", "corrects", "registers", "silent", "closes")
 if how not in ("pushes", "answers", "corrects"): done.set()
 lock = threading.Lock()
 def send(m):
@@ -44,7 +45,10 @@ def progress(kind):
 def work(uri, version):
     time.sleep(0.3)
     done.set()
-    if pushes: announce(uri, version)
+    if pushes:
+        announce(uri, version)
+        # one of an earlier text comes after it
+        announce(uri, 0)
     if how != "corrects": progress("end")
 def answer(m, result):
     if how == "flickers": progress("begin")
@@ -65,6 +69,10 @@ while True:
         doc = params["textDocument"]
         text[doc["uri"]] = doc.get("text") or params["contentChanges"][0]["text"]
         if how == "stuck": progress("begin")
+        if how == "closes":
+            if method.endswith("Open") and last: send(last)
+            announce(doc["uri"], doc["version"])
+            last = {"method": "textDocument/publishDiagnostics", "params": {"uri": doc["uri"], "version": doc["version"], "diagnostics": found(doc["uri"])}}
         if not done.is_set():
             if how != "corrects": progress("begin")
             threading.Thread(target=work, args=(doc["uri"], doc["version"]), daemon=True).start()
@@ -136,6 +144,21 @@ fn s06_174_a_file_is_not_called_clean_while_the_server_works() {
         assert_eq!(messages(&mut lsp, &file), [""; 0], "{how}");
         lsp.stop();
     }
+}
+
+#[test]
+fn s06_174_d_what_is_said_of_a_closed_document_says_nothing_of_the_one_shown_after() {
+    let (_dir, root, mut lsp) = started("closes");
+    let file = root.join("a.txt");
+    for text in ["TODO\n", "done\n"] {
+        std::fs::write(&file, text).expect("a file");
+        messages(&mut lsp, &file);
+    }
+    lsp.close(&file);
+    std::fs::write(&file, "TODO\n").expect("a file");
+
+    assert_eq!(messages(&mut lsp, &file), ["a TODO"]);
+    lsp.stop();
 }
 
 #[test]

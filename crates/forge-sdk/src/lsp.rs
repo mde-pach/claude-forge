@@ -49,7 +49,12 @@ impl Wire for Hearing {
             "textDocument/publishDiagnostics" => {
                 if let Some(file) = params["uri"].as_str() {
                     said.heard = Some(Instant::now());
-                    said.announced.insert(path_of(file), (params["version"].as_i64(), list(&params["diagnostics"])));
+                    let (file, version) = (path_of(file), params["version"].as_i64());
+                    // what it says of an earlier text may come after what it says of this one
+                    let earlier = |(read, _): &(Option<i64>, _)| version.is_some() && version < *read;
+                    if !said.announced.get(&file).is_some_and(earlier) {
+                        said.announced.insert(file, (version, list(&params["diagnostics"])));
+                    }
                 }
             }
             // what is said of Forge's own question is no other work
@@ -87,6 +92,9 @@ pub struct Lsp {
     /// The repository, and its URI (the workspace folder's).
     root: (PathBuf, String),
     versions: HashMap<String, (i64, u64)>,
+    /// The last version given. Every text shown has the next one, whatever its file, so what the server still says of a
+    /// document closed since reads an earlier one.
+    version: i64,
     /// What it says by itself, and what wakes who waits for it.
     said: Arc<(Mutex<Said>, Condvar)>,
 }
@@ -120,7 +128,7 @@ impl Lsp {
         let info = conn.request("initialize", params).wait()?;
         conn.notify("initialized", json!({}));
         let root = (launch.root.clone(), root);
-        Ok(Lsp { conn, info, name, server: server.clone(), root, versions: HashMap::new(), said })
+        Ok(Lsp { conn, info, name, server: server.clone(), root, versions: HashMap::new(), version: 0, said })
     }
 
     /// Sends a request.
@@ -146,10 +154,11 @@ impl Lsp {
     /// Makes it see `text` as the content of `file`, in memory only.
     pub fn show(&mut self, file: &Path, text: &str) {
         let u = uri(file);
-        let v = self.versions.get(&u).map_or(0, |(v, _)| *v) + 1;
-        self.versions.insert(u.clone(), (v, hash(text)));
+        self.version += 1;
+        let v = self.version;
+        let opened = self.versions.insert(u.clone(), (v, hash(text))).is_none();
         self.said.0.lock().unwrap_or_else(PoisonError::into_inner).announced.remove(&path_of(&u));
-        if v == 1 {
+        if opened {
             let language = language_id(&self.server, (&self.root.0, file));
             self.conn.notify(
                 "textDocument/didOpen",
