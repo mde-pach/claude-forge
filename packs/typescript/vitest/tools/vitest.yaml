@@ -36,5 +36,4 @@ operations:
   test-changed:
     args: [run, --changed, "{args}"]
     findings: test
-usage: {exit: [1], pattern: "^CACError: Unknown option "}
-errors: {stream: stderr}
+usage: {exit: [1], matches: "^CACError: Unknown option "}

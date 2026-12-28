@@ -44,7 +44,7 @@ ecosystems:
       # a virtual environment (PEP 405, whatever made it: venv, virtualenv, uv, Poetry, PDM,
       # Pipenv) is activated in the agent's shell the way `source bin/activate` does; a conda
       # prefix never is
-      activate: {var: $VIRTUAL_ENV, holds: pyvenv.cfg}
+      activate: {pyvenv.cfg: $VIRTUAL_ENV}
     # an example project's install, with Forge's uv and a Python that uv manages, the
     # version of uv's own `installer`: never a system one older than the case's packages need, nor
     # one newer than their wheels
@@ -54,8 +54,9 @@ ecosystems:
         [project]
         name = "forge-test"
         version = "0"
+        requires-python = ">=3.12"
       add: {project: {dependencies: ["{name}=={version}"]}}
-    test_install: [uv, sync, --quiet, --managed-python, --python, "3.12"]
+    test_install: uv/install-tests
 # each fact with its value when no signal holds
 facts:
   # the place's Python package manager, by its packaging files
@@ -160,7 +161,7 @@ dependencies:
       # read last: it wins over the classifiers
       - {lines: 'python_requires\s*=\s*["''](?P<version>[^"'']+)["'']', package: python, toolchain: true}
 workspaces:
-  packages: [pyproject.toml]
+  units: [pyproject.toml]
   # test data: the sample projects a project's tests build or install are no units
   skip: [test, tests, testdata, fixtures]
 languages:

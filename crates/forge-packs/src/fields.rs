@@ -151,11 +151,17 @@ pub(crate) fn of_text<'de, D: Deserializer<'de>>(d: D) -> Result<Pattern, D::Err
     Pattern::of_text(&String::deserialize(d)?).map_err(serde::de::Error::custom)
 }
 
+#[derive(Deserialize)]
+struct Text(#[serde(deserialize_with = "of_text")] Pattern);
+
 /// [`of_text`] where the field may be left out.
 pub(crate) fn some_of_text<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Pattern>, D::Error> {
-    #[derive(Deserialize)]
-    struct Text(#[serde(deserialize_with = "of_text")] Pattern);
     Option::<Text>::deserialize(d).map(|o| o.map(|Text(p)| p))
+}
+
+/// [`of_text`] where one or a list is written, empty when the field is left out.
+pub(crate) fn many_of_text<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Pattern>, D::Error> {
+    one_or_many::<_, Text>(d).map(|all| all.into_iter().map(|Text(p)| p).collect())
 }
 
 /// The schema of an enum of words whose variants are documented: schemars writes one `const` per word, with its

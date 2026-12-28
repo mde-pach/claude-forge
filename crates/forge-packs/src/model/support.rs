@@ -3,16 +3,16 @@
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
-
+use std::fmt;
 use std::sync::Arc;
 
-use forge_core::glob::{Glob, GlobTemplate};
+use forge_core::glob::{Dialect, Glob, GlobTemplate};
 use forge_core::keypath::Segments;
-use forge_core::template::Template;
 use forge_core::version::Version;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
+use crate::fields::part;
 use crate::hook::Saved;
 use crate::ids::{CommandId, OpName, RoleName, ToolId};
 use crate::model::Provenance;
@@ -23,7 +23,7 @@ use crate::model::tool_config::{CodeAt, Config, Location};
 use crate::model::tool_findings::{Copies, Findings, FindingsOf, NotReady, Prepared};
 use crate::model::tool_ops::{ValueHole, Word};
 use crate::model::tool_pin::Pin;
-use crate::model::tool_release::{ByRelease, Codes, Guide, Releases, Span};
+use crate::model::tool_release::{ByRelease, Codes, Guide, Releases};
 use crate::model::tool_serve::{LanguageServer, Mcp};
 use crate::model::tool_version::VersionRead;
 use crate::model::values::{Globs, Pattern};
@@ -93,24 +93,91 @@ pub enum Source {
     Path,
 }
 
-/// A value a tool takes from another tool's operation (spec 06 `values`, 06.151): each non-empty line it prints.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
+/// What a program is asked: the lines it prints, kept until what they depend on changes (06.151, 03.68).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct FromTool {
-    /// The operation that gives them, `<tool>/<operation>`.
-    #[schemars(with = "String")]
-    pub run: OperationOf,
-    /// The operation's arguments (filled as templates).
-    #[serde(default)]
-    pub with: Vec<Template<ValueHole>>,
-    /// The files whose identities keep the answer across runs (filled as templates).
-    #[serde(default)]
-    pub kept_by: Vec<GlobTemplate<ValueHole>>,
+pub struct Asked {
+    /// The operation asked, `<tool>/<operation>`, or the words of a command.
+    pub run: AskedRun,
+    /// What makes the answer old when it changes: files (globs), `$VARIABLE`, every variable of a prefix (`$POETRY_*`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(with = "Vec<String>", length(min = 1))]
+    pub kept_by: Vec<AskedKeep>,
+}
+
+/// Who is asked.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)]
+#[serde(untagged)]
+#[schemars(untagged)]
+pub enum AskedRun {
+    /// An operation of a tool.
+    Operation(#[schemars(with = "String")] OperationOf),
+    /// The words of a command, its program first.
+    Command(#[schemars(length(min = 1))] Vec<String>),
+}
+
+// a name is the one, a list the other, each read with its own error
+impl<'de> Deserialize<'de> for AskedRun {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<AskedRun, D::Error> {
+        let read = match serde_json::Value::deserialize(d)? {
+            words @ serde_json::Value::Array(_) => part(&words, "").map(AskedRun::Command),
+            name => part(&name, "").map(AskedRun::Operation),
+        };
+        read.map_err(serde::de::Error::custom)
+    }
+}
+
+/// One thing an answer depends on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AskedKeep {
+    /// The files a glob matches: of the unit or a directory above it, of the person's home (`~/…`), or absolute.
+    Files(GlobTemplate<ValueHole>),
+    /// A variable's value.
+    Variable(String),
+    /// Every variable whose name starts so.
+    Variables(String),
+}
+
+impl fmt::Display for AskedKeep {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            AskedKeep::Files(glob) => glob.fmt(f),
+            AskedKeep::Variable(name) => write!(f, "${name}"),
+            AskedKeep::Variables(prefix) => write!(f, "${prefix}*"),
+        }
+    }
+}
+
+impl serde::Serialize for AskedKeep {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_str(self)
+    }
+}
+
+impl<'de> Deserialize<'de> for AskedKeep {
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<AskedKeep, D::Error> {
+        let text = String::deserialize(d)?;
+        let read = match (text.starts_with('$'), text.strip_suffix('*')) {
+            (true, Some(prefix)) => variable(prefix).map(AskedKeep::Variables),
+            (true, None) => variable(&text).map(AskedKeep::Variable),
+            (false, _) => GlobTemplate::parse(&text, Dialect::Files).map(AskedKeep::Files).map_err(|e| e.to_string()),
+        };
+        read.map_err(serde::de::Error::custom)
+    }
+}
+
+/// The name of the variable `written` names: `$NAME`.
+pub(crate) fn variable(written: &str) -> Result<String, String> {
+    let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    let named = |name: &&str| name.starts_with(|c| word(c) && !c.is_ascii_digit()) && name.chars().all(word);
+    let name = written.strip_prefix('$').filter(named);
+    name.map(str::to_owned).ok_or_else(|| format!("{written} is no variable: $NAME, as $VIRTUAL_ENV"))
 }
 
 /// An operation of a tool, written `<tool>/<operation>`.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
-#[serde(try_from = "String")]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(try_from = "String", into = "String")]
 pub struct OperationOf {
     /// The tool.
     pub tool: ToolId,
@@ -129,6 +196,12 @@ impl TryFrom<String> for OperationOf {
     }
 }
 
+impl From<OperationOf> for String {
+    fn from(OperationOf { tool, op }: OperationOf) -> String {
+        format!("{tool}/{op}")
+    }
+}
+
 /// A tool that runs instead where its condition holds (spec 06.26).
 #[derive(Debug, Clone)]
 pub struct Substitute {
@@ -141,30 +214,27 @@ pub struct Substitute {
 /// A declared operation (spec 06 `operations`).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[expect(clippy::struct_excessive_bools, reason = "one field per marker of the file (06 Formats)")]
 pub struct Operation {
-    /// Its words, by release; what they name is what a caller gives it (`{1}`…, `{file}`, `{files}`, `{args}`).
-    pub args: ByRelease<Vec<Word>>,
-    /// Whether it reads standard input (`stdin: true`); never read as a usage error (06.48).
+    /// Its words, by release; what they name is what a caller gives it (`{1}`…, `{file}`, `{files}`, `{args}`). Left out
+    /// where only its server can answer (`served`).
     #[serde(default)]
-    pub stdin: bool,
-    /// It formats bytes: reads them on standard input, prints them formatted, `{file}` naming their path (06.148).
-    #[serde(default, deserialize_with = "crate::wire::marker")]
-    #[schemars(with = "Option<crate::wire::True>")]
-    pub formats: bool,
-    /// How a running server answers it instead of its command line (06.155).
+    #[schemars(with = "Option<ByRelease<Vec<Word>>>")]
+    pub args: ByRelease<Vec<Word>>,
+    /// It reads a file on its standard input, `{file}` being its path; `formats: stdin` says so already.
+    #[serde(default, deserialize_with = "crate::fields::marker")]
+    #[schemars(with = "Option<crate::fields::True>")]
+    pub(crate) stdin: bool,
+    /// Its part when a rule says `format: <tool>` (06.148).
+    pub formats: Option<Formats>,
+    /// The tool's running language server answers it instead of a new run (06.155). When it does not, the command of
+    /// `args` runs; without `args`, the run says that it could not check.
     pub served: Option<Served>,
-    /// The names of the files it reads, of those it is given; without it, every one (06.71).
+    /// The files it reads among those it is given, by name: `*.tf`; left out, all (06.71).
     #[serde(default)]
     #[schemars(with = "Vec<String>")]
     pub reads: Vec<Glob>,
-    /// Whether it runs in each directory of its files, once.
-    #[serde(default, deserialize_with = "crate::wire::marker")]
-    #[schemars(with = "Option<crate::wire::True>")]
-    pub in_each_directory: bool,
-    /// The package manifest (`go.mod`) of a tool that checks one project a run, the one it runs in, and never enters
-    /// another below: it runs in each (06.168).
-    pub in_each_project: Option<String>,
+    /// It runs once in each of these; left out, once.
+    pub in_each: Option<InEach>,
     /// The files Forge writes for the run, by their name in `{scratch}`.
     #[serde(default)]
     pub prepares: BTreeMap<String, Prepared>,
@@ -184,7 +254,62 @@ pub struct Operation {
     pub(crate) fixed: Option<Pattern>,
 }
 
+/// The part of an operation that formats (06.148).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[schemars(transform = crate::fields::words)]
+pub enum Formats {
+    /// It checks the files.
+    Check,
+    /// It writes them.
+    Write,
+    /// It reads one on its standard input and prints it formatted.
+    Stdin,
+}
+
+/// Where an operation runs, once in each.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(from = "String")]
+#[schemars(with = "String", inline)]
+pub enum InEach {
+    /// Each file it is given.
+    File,
+    /// Each directory of them.
+    Directory,
+    /// Each directory that holds this package manifest (`go.mod`): the tool checks one project a run, the one it runs in,
+    /// and never enters another below (06.168).
+    Holding(String),
+}
+
+impl From<String> for InEach {
+    fn from(text: String) -> InEach {
+        match text.as_str() {
+            "file" => InEach::File,
+            "directory" => InEach::Directory,
+            _ => InEach::Holding(text),
+        }
+    }
+}
+
 impl Operation {
+    /// Whether it reads a file on its standard input; never read as a usage error (06.48).
+    pub fn reads_stdin(&self) -> bool {
+        self.stdin || self.formats == Some(Formats::Stdin)
+    }
+
+    /// Whether it runs in each directory of its files, once.
+    pub fn in_each_directory(&self) -> bool {
+        self.in_each == Some(InEach::Directory)
+    }
+
+    /// The package manifest whose directories it runs in, one project a run (06.168).
+    pub fn in_each_project(&self) -> Option<&str> {
+        match &self.in_each {
+            Some(InEach::Holding(manifest)) => Some(manifest),
+            _ => None,
+        }
+    }
+
     /// What its words name.
     fn names(&self) -> impl Iterator<Item = Cow<'_, str>> {
         self.args.values().flatten().flat_map(Word::names)
@@ -207,7 +332,7 @@ impl Operation {
 
     /// Whether it reads files: those it is given, else the rule's (06.71).
     pub fn reads_files(&self) -> bool {
-        self.takes_files() || self.copies.is_some() || self.in_each_directory
+        self.takes_files() || self.copies.is_some() || self.in_each_directory()
     }
 
     /// Whether a call with `args` is given the rule's files: it reads files and its own arguments name none (06.71).
@@ -221,9 +346,11 @@ impl Operation {
         codes.map(str::to_owned).collect()
     }
 
-    /// Whether it takes files (`{file}`, `{files}`).
+    /// Whether it takes files: its words name them (`{file}`, `{files}`), or its server is asked each and nothing else
+    /// lists them (06.155).
     pub fn takes_files(&self) -> bool {
-        self.names().any(|n| n == "file" || n == "files")
+        let asked_each = self.served.as_ref().is_some_and(|s| s.method.per_file() && s.listed_by.is_none());
+        asked_each || self.names().any(|n| n == "file" || n == "files")
     }
 }
 
@@ -232,15 +359,12 @@ impl Operation {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Served {
-    /// The server: one of the tool's `language_server.servers`, by name.
-    pub by: String,
-    /// What it is asked.
-    pub ask: ServedAsk,
-    /// For a file-by-file ask, the operation of this tool, run from the same directory, whose output lines name
-    /// the files a run given none checks (from that directory, or absolute); without it, only a run given files
-    /// is served.
+    /// The request, by its name in the language server protocol.
+    pub method: ServedAsk,
+    /// The operation of this tool that lists the files of a whole run (from its directory, or absolute), for a server
+    /// asked file by file; left out, they are the files of the rule's scope.
     #[schemars(with = "Option<String>")]
-    pub files: Option<OpName>,
+    pub listed_by: Option<OpName>,
 }
 
 /// What a server is asked for an operation (06.155): an LSP method, whose answer the protocol defines.
@@ -265,15 +389,6 @@ impl ServedAsk {
     }
 }
 
-/// The tool Forge prefers to this one for the same job, and the move to it (05.107).
-#[derive(Debug, Clone)]
-pub(crate) struct Preferred {
-    /// The preferred tool.
-    pub(crate) tool: ToolId,
-    /// The move.
-    pub(crate) guide: Guide,
-}
-
 /// How the tool says that its command line is wrong (06.47).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -281,42 +396,16 @@ pub struct Usage {
     /// The exit statuses it ends with.
     #[schemars(length(min = 1))]
     pub exit: Vec<i32>,
-    /// What it says then, looked for in its whole output, standard output first: `^` and `$` are the ends of a line, `\A`
-    /// the start of the output.
+    /// What it says then, looked for in its whole output, standard output first.
     #[serde(deserialize_with = "crate::fields::of_text")]
-    pub pattern: Pattern,
+    pub matches: Pattern,
 }
 
-/// One of a process's output streams.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum Stream {
-    /// Standard output.
-    Stdout,
-    /// Standard error.
-    Stderr,
-}
-
-/// How a tool's failure reads (`errors`, 06.73): the stream its errors are on, and the lines that say why.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Errors {
-    /// The stream its errors are on.
-    pub(crate) stream: Stream,
-    /// The lines that say why it failed; `None`: that stream's last lines.
-    pub(crate) lines: Option<Pattern>,
-}
-
-impl Errors {
-    /// Why a run failed, read as `errors` says (standard error first without a declaration).
-    pub fn failure(errors: Option<&Errors>, stdout: &str, stderr: &str) -> String {
-        let (on, other) = match errors.map(|e| e.stream) {
-            Some(Stream::Stdout) => (stdout, stderr),
-            Some(Stream::Stderr) | None => (stderr, stdout),
-        };
-        let declared = errors.and_then(|e| e.lines.as_ref()).map(|p| move |l: &str| p.is_match(l));
-        forge_core::failure::reason(on, other, declared.as_ref().map(|f| f as &dyn Fn(&str) -> bool))
-    }
+/// Why a run failed, as its output says (06.73): the lines `errors` matches, of standard error first, else the last
+/// lines of standard error, or of standard output when that is empty.
+pub fn failure(errors: Option<&Pattern>, stdout: &str, stderr: &str) -> String {
+    let declared = errors.map(|errors| move |line: &str| errors.is_match(line));
+    forge_core::failure::reason(stderr, stdout, declared.as_ref().map(|f| f as &dyn Fn(&str) -> bool))
 }
 
 /// A tool (spec 06).
@@ -336,8 +425,8 @@ pub struct Tool {
     pub programs: Vec<String>,
     /// The tools that can run it (`node`), any when empty: no environment that runs on another launches it (06.21).
     pub runs_on: Vec<ToolId>,
-    /// Its package.
-    pub package: Option<PackageOf>,
+    /// The packages that provide it: the project's is the first it has, Forge's the first.
+    pub packages: Vec<PackageOf>,
     /// Its substitutes, in order.
     pub substitutes: Vec<Substitute>,
     /// How its version is read.
@@ -348,10 +437,10 @@ pub struct Tool {
     pub operations: BTreeMap<OpName, Operation>,
     /// How it says that its command line is wrong; `None`: no output of it says so.
     pub usage: Option<Usage>,
-    /// How its failure reads (`errors`, 06.73); `None` only for a tool without operations.
-    pub errors: Option<Errors>,
-    /// The variables every invocation is launched with (`env`, 06.44).
-    pub env: BTreeMap<String, String>,
+    /// The lines of its output that say why it failed (`errors`, 06.73).
+    pub errors: Option<Pattern>,
+    /// The variables every invocation is launched with, `None` taking one away (`env`, 06.44).
+    pub env: BTreeMap<String, Option<String>>,
     /// Its diagnostic codes.
     pub codes: Codes,
     /// Where the project configures it and how Forge's settings reach it; `None`: configured wherever it runs
@@ -367,31 +456,23 @@ pub struct Tool {
     pub language_server: Option<LanguageServer>,
     /// The MCP server it is (bundled tools only).
     pub mcp: Option<Mcp>,
-    /// Values it takes from other tools' operations, by name (06.151).
-    pub values: BTreeMap<String, FromTool>,
+    /// Values its words name, by name: each what the first program asked that answers prints (06.151).
+    pub values: BTreeMap<String, Vec<Asked>>,
     /// The dependencies (a language) it requires, each with its versions (`requires`, 06.158).
     pub requires: Vec<PackageOf>,
     /// The tool Forge prefers to it for the same job (05.107).
-    pub(crate) preferred: Option<Preferred>,
+    pub(crate) preferred: Vec<(ToolId, Guide)>,
 }
 
 impl Tool {
     /// Why a run of it failed, as its output says (06.73).
     pub fn failure(&self, stdout: &str, stderr: &str) -> String {
-        Errors::failure(self.errors.as_ref(), stdout, stderr)
+        failure(self.errors.as_ref(), stdout, stderr)
     }
 
     /// Whether a running server answers its operation `op` (06.155).
     pub fn is_served(&self, op: &str) -> bool {
         self.operations.get(op).is_some_and(|o| o.served.is_some())
-    }
-
-    /// Its language server with the slot of the type service it runs in (06.155): its language's when it has code (the
-    /// language's code questions go to it), else its own.
-    pub fn type_server(&self) -> Option<(&str, &LanguageServer)> {
-        let serves = self.language_server.as_ref()?;
-        let coded = serves.servers.iter().any(|s| s.code.is_some());
-        Some((if coded { serves.language.as_str() } else { self.id.as_str() }, serves))
     }
 
     /// Whether its templates name a value of its unit as `name` (06.150): its environment's, or one of its `values`.
@@ -437,11 +518,6 @@ impl Tool {
         self.older_configs().filter(|(covered, _)| !covered).flat_map(|(_, c)| &c.files)
     }
 
-    /// The releases its file covers.
-    pub fn span(&self) -> Option<Span> {
-        self.releases.as_ref().map(Releases::span)
-    }
-
     /// The oldest release its file covers.
     pub fn oldest(&self) -> Option<&Version> {
         self.releases.as_ref().map(|r| &r.covers)
@@ -462,10 +538,10 @@ impl Tool {
         self.pin.is_some() && self.sources.contains(&Source::Pinned)
     }
 
-    /// The package a project has its own copy of the tool by (06.158): the one whose version says which release a unit
-    /// runs. None where Forge never runs the project's copy (no `project` entry).
-    pub fn projects_package(&self) -> Option<&PackageOf> {
-        self.package.as_ref().filter(|_| self.sources.contains(&Source::Project))
+    /// The packages a project can have its own copy of the tool by (06.158): the version of the first it has says which
+    /// release a unit runs. None where Forge never runs the project's copy (no `project` entry).
+    pub fn projects_packages(&self) -> &[PackageOf] {
+        if self.sources.contains(&Source::Project) { &self.packages } else { &[] }
     }
 
     /// Whether Forge drives it (it has `releases`), or only finds and reports it.

@@ -22,19 +22,19 @@ releases:
   sources:
     1.6.0: github.com/opentofu/opentofu/releases/tag/v1.6.0 (first stable release); v1.6/CHANGELOG.md
 operations:
-  format-files: {args: [fmt, "{files}", "{args}"]}
-  format-check: {args: [fmt, -check, -recursive, "{args}"]}
+  format-files: {formats: write, args: [fmt, "{files}", "{args}"]}
+  format-check: {formats: check, args: [fmt, -check, -recursive]}
   validate:
     args: [validate, -json, "{args}"]
     reads: ["*.tf", "*.tofu"]
-    in_each_directory: true
+    in_each: directory
     not_ready:
-      - {pattern: "(terraform|tofu) init", says: "{dir} is not initialised ({tool} init), so it is not validated"}
+      - {matches: "(terraform|tofu) init", says: "{dir} is not initialised ({tool} init), so it is not validated"}
     findings:
       json: "diagnostics.*"
       fields: {path: range.filename, line: range.start.line, level: severity, summary: summary}
-      message: "Error: {summary}"
+      says: "Error: {summary}"
       levels: {error: blocks}
       exits: {ok: [0], found: [1]}
-usage: {exit: [1], pattern: "flag provided but not defined: |invalid ([a-z]+ )?value .+ for (flag )?-"}
-errors: {stream: stderr, lines: '^(Error|│ Error): '}
+usage: {exit: [1], matches: "flag provided but not defined: |invalid ([a-z]+ )?value .+ for (flag )?-"}
+errors: '^(Error|│ Error): '

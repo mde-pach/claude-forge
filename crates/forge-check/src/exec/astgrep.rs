@@ -7,6 +7,7 @@ use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use ast_grep_config::{CombinedScan, GlobalRules, RuleConfig, SerializableRuleConfig};
 use ast_grep_core::tree_sitter::LanguageExt;
 use ast_grep_language::SupportLang;
+use forge_core::ids::ToolId;
 use forge_core::output::{NoteKind, record};
 use forge_packs::model::ast::AstRule;
 use forge_packs::model::items::{AstGrep, TypeSpec, TypeTest};
@@ -121,7 +122,7 @@ fn question(test: &TypeTest) -> Question {
 }
 
 /// Runs an `ast-grep` enforcement on the job's files.
-pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, types: Option<&str>) -> Done {
+pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, types: Option<&ToolId>) -> Done {
     let rule = match compiled(job.rule.id.as_str(), &a.rule) {
         Ok(c) => c,
         Err(why) => return Done::of(RuleRun::Ran(Ran::Failed(super::action::failure(job, why)))),
@@ -137,7 +138,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, types: Option<&st
 
 /// A `forbid` enforcement with `where` (04.27, 04.28): its matches, each kept only when the unit's type service
 /// confirms it; skipped with the reason when the service cannot answer.
-fn typed(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, rule: &Compiled, types: Option<&str>) -> Done {
+fn typed(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, rule: &Compiled, types: Option<&ToolId>) -> Done {
     let questions: BTreeMap<String, Question> = a.where_.iter().map(|(v, t)| (v.clone(), question(t))).collect();
     let vars: Vec<&str> = questions.keys().map(String::as_str).collect();
     let mut asked = Vec::new();

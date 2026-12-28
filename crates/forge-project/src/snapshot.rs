@@ -6,9 +6,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use forge_core::glob::Polarity;
 use forge_core::ids::{AgentNames, RuleId, ToolId};
 use forge_core::state::{StateError, StateFile};
-use forge_model::{Answers, FactValue, PathRules, Places, Plan, RepoFiles, SavedScope, UnitId, Where};
+use forge_model::{Answers, By, FactValue, PathPattern, PathRules, Places, Plan, RepoFiles, SavedScope, UnitId, Where};
 use forge_packs::hook::KnownServer;
 use forge_packs::ids::RoleName;
 use forge_packs::model::code::Builtin;
@@ -16,6 +17,7 @@ use forge_packs::model::guard::Judges;
 use forge_packs::model::items::{Action, Enforcement};
 use forge_packs::model::package::PackageOf;
 use forge_packs::model::support::{RoleMarker, Source, Tool};
+use forge_packs::model::tool_config::Location;
 use forge_packs::model::values::FilePatterns;
 use forge_packs::{Catalog, HookPacks, Saved};
 use serde::{Deserialize, Serialize};
@@ -198,8 +200,9 @@ fn personal_layers(catalog: &Catalog, root: &Path) -> Vec<PersonalLayer> {
 }
 
 /// The tools put on the agent's PATH (06.101): only a tool the project uses itself. One without a pin when a rule
-/// in effect calls it; a pinned one where a unit declares its package or its `on_path_when` holds at the root,
-/// never where only Forge's rules run it. The catalog lists tools in id order.
+/// in effect calls it; a pinned one where a unit declares its package, or, unless its pin is `only_declared`, where the
+/// project configures it, or, for a tool that has no configuration, where its pack is active and it is taken from the
+/// `PATH`: never where only Forge's rules run it. The catalog lists tools in id order.
 fn exposed<'c>(plan: &Plan<'_, 'c>, catalog: &'c Catalog) -> Vec<Exposed> {
     let facts = plan.facts();
     let called: BTreeSet<&ToolId> = plan
@@ -209,7 +212,6 @@ fn exposed<'c>(plan: &Plan<'_, 'c>, catalog: &'c Catalog) -> Vec<Exposed> {
         .filter(|e| e.in_effect())
         .flat_map(|e| e.enforcement.tools())
         .collect();
-    let judge = plan.judge();
     // 06.101: a launcher that runs only Forge's copy would hide the project's own, unless its environment, activated in
     // the shell, comes before it (03.71)
     let keeps_its_own = |t: &Tool, p: &PackageOf| {
@@ -218,19 +220,26 @@ fn exposed<'c>(plan: &Plan<'_, 'c>, catalog: &'c Catalog) -> Vec<Exposed> {
         t.sources.contains(&Source::Project) || environment.is_some_and(|e| e.activate.is_some())
     };
     let depends = |p: &PackageOf| facts.units().all().iter().any(|u| facts.depends_on(u.id(), &p.ecosystem, &p.name));
-    let declared = |t: &Tool| t.package.as_ref().is_some_and(|p| keeps_its_own(t, p) && depends(p));
+    let declared = |t: &Tool| t.packages.iter().any(|p| keeps_its_own(t, p) && depends(p));
+    let uses = |t: &Tool| match &t.config {
+        Some(config) => {
+            let configures = |l: &Location, file: &str| {
+                l.key.is_none() || facts.files().text(file).is_some_and(|text| matches!(l.held(&text), Ok(Some(_))))
+            };
+            config.files.iter().any(|l| {
+                let named = PathPattern::new(Polarity::Include, By::Repository, l.anywhere.clone());
+                facts.files().matching(&[named]).into_iter().any(|file| configures(l, file))
+            })
+        }
+        None => {
+            let active = t.provenance.owner.pack().is_none_or(|p| plan.activation().at(p).is_some());
+            active && t.sources.contains(&Source::Path)
+        }
+    };
+    let used = |t: &Tool| declared(t) || (!t.pin.as_ref().is_some_and(|p| p.only_declared) && uses(t));
     catalog
         .tools()
-        .filter(|t| match t.is_pinned() {
-            false => called.contains(&t.id),
-            true => {
-                declared(t)
-                    || t.pin
-                        .as_ref()
-                        .and_then(|p| p.on_path_when.as_ref())
-                        .is_some_and(|c| judge.eval(c, UnitId::ROOT).holds())
-            }
-        })
+        .filter(|t| if t.is_pinned() { used(t) } else { called.contains(&t.id) })
         .map(|t| Exposed { tool: t.id.clone(), names: forge_tools::resolve::executables(t) })
         .collect()
 }

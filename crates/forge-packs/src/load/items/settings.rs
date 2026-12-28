@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use forge_core::glob::Glob;
-use forge_core::keypath::Segments;
+use forge_core::keypath::{KeyPath, Segments};
 use forge_core::template::Template;
 use forge_core::version::Version;
 
@@ -145,7 +145,7 @@ impl Compile<'_, '_> {
             let why = format!("{file} is an INI file: its key is one section's name, not {key} (04.50)");
             return self.refused(ptr(p, "key"), why);
         }
-        Some(Place { file: file.clone(), format, key: key.cloned() })
+        Some(Place { file: file.clone(), format, key: key.map(KeyPath::at) })
     }
 
     /// A value a check reads in another file.

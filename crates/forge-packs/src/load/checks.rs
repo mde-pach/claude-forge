@@ -219,7 +219,7 @@ fn tests(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
 
 /// 06.158: an item that talks about a tool of its pack without running it names it. The tools whose id `text` holds
 /// as a word (any case) that `named` lacks, of those held by `pack` or a pack above it whose release a project's
-/// dependencies give (`projects_package` and `releases`: the tools whose span can set an item aside).
+/// dependencies give (`projects_packages` and `releases`: the tools whose span can set an item aside).
 pub(crate) fn unnamed_tools<'t>(
     text: &str,
     named: &[&ToolId],
@@ -237,7 +237,7 @@ pub(crate) fn unnamed_tools<'t>(
     };
     tools
         .values()
-        .filter(|t| t.projects_package().is_some() && t.releases.is_some() && of_pack(t))
+        .filter(|t| !t.projects_packages().is_empty() && t.releases.is_some() && of_pack(t))
         .filter(|t| !named.contains(&&t.id) && word(t.id.as_str()))
         .map(|t| &t.id)
         .collect()

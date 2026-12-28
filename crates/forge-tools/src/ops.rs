@@ -215,7 +215,7 @@ pub struct UsageError {
     pub version: Version,
     /// The command, as `<tool> <words>`.
     pub words: String,
-    /// The line `usage.pattern` matched on.
+    /// The line `usage.matches` matched on.
     pub line: String,
 }
 
@@ -235,8 +235,8 @@ pub enum OpOutcome {
     Usage(UsageError),
     /// The tool gave no output to read.
     Failed(RunFailure),
-    /// It was given other texts for files and no server answered it: the command line cannot read them (06.156). Not a
-    /// `Failed`: the tool was not run, and only the comparison with the base is lost.
+    /// No server answered it, and no command line can: it was given other texts for files, which only a server reads
+    /// (06.156), or it has none (06.155). Not a `Failed`: the tool was not run.
     Unserved(String),
 }
 
@@ -254,9 +254,9 @@ impl OpOutcome {
     }
 }
 
-/// The note of a run at a base its server did not answer (06.156): the command line cannot read other texts.
+/// The note of a run only a server could answer, and none did (06.155, 06.156).
 pub fn unserved_note(why: &str) -> Note {
-    Note::new(NoteKind::ForgeFailure, format!("not checked at the base: {why}"))
+    Note::new(NoteKind::ForgeFailure, why)
 }
 
 /// An operation call bound to the resolved tool and its template on that release: ready to run.
@@ -315,6 +315,12 @@ impl BoundOp {
 
     fn names(&self, hole: &OpHole) -> bool {
         self.template.iter().any(|w| matches!(w, Word::Text(t) if t.holes().any(|h| h == hole)))
+    }
+
+    /// Whether its words name a value of the unit that has no item, but where it brings its own flag (06.150).
+    pub(crate) fn lacks_a_value(&self) -> bool {
+        let lacks = |h: &OpHole| matches!(h, OpHole::Named(n) if self.spec.is_value(n) && self.items(n).is_empty());
+        self.template.iter().any(|w| matches!(w, Word::Text(t) if t.holes().any(lacks)))
     }
 
     /// The tool's words for this call: the template filled with the call's arguments and `inputs` (06.39), the
@@ -377,7 +383,7 @@ impl BoundOp {
         if let Some(d) = &inputs.cwd {
             inv = inv.cwd(d);
         }
-        if let (true, Some(bytes)) = (self.decl.stdin, &inputs.stdin) {
+        if let (true, Some(bytes)) = (self.decl.reads_stdin(), &inputs.stdin) {
             inv = inv.stdin(bytes.clone());
         }
         inv.timeout(inputs.timeout)
@@ -393,7 +399,10 @@ impl BoundOp {
             return OpOutcome::Ran(out);
         }
         if inputs.overlay.is_some() {
-            return OpOutcome::Unserved("its server did not answer".to_owned());
+            return OpOutcome::Unserved("not checked at the base: its server did not answer".to_owned());
+        }
+        if self.decl.args.is_empty() {
+            return OpOutcome::Unserved(format!("not checked: the server of {} did not answer", self.spec.label));
         }
         match inputs.copies.as_ref().map(|c| c.made(inputs)) {
             None => self.command(runner, inputs),
@@ -416,21 +425,21 @@ impl BoundOp {
         }
     }
 
-    /// The usage error `out` shows, if any: an exit status in `usage.exit` with `usage.pattern` in its whole
+    /// The usage error `out` shows, if any: an exit status in `usage.exit` with `usage.matches` in its whole
     /// output.
     /// An operation that reads stdin never gives one (06.48).
     pub fn usage_error(&self, out: &ToolOutput, inputs: &OpInputs) -> Option<UsageError> {
-        if self.decl.stdin {
+        if self.decl.reads_stdin() {
             return None;
         }
-        let Usage { exit, pattern } = self.spec.usage.as_ref()?;
+        let Usage { exit, matches } = self.spec.usage.as_ref()?;
         let code = out.code()?;
         if !exit.contains(&code) {
             return None;
         }
         let both = out.both();
         // the line the match ends on: a `\s` or a `[^ ]` at its start may have taken the end of the one before
-        let end = pattern.find(&both)?.end();
+        let end = matches.find(&both)?.end();
         let start = both[..end].rfind('\n').map_or(0, |at| at + 1);
         let line = both[start..].lines().next().unwrap_or_default();
         Some(UsageError {
@@ -479,10 +488,12 @@ fn bind_spec(spec: Arc<Tool>, resolved: ResolvedTool, call: &OpCall) -> Result<B
         .ok_or_else(|| Refusal::NoOperation { tool: resolved.tool.clone(), op: call.op.clone() })?;
     if !spec.covers(&version) {
         // 06.36
-        let covers = spec.span();
+        let covers = spec.oldest().cloned();
         return Err(Refusal::Unavailable(Unavailable::NotCovered { tool: resolved.tool.clone(), version, covers }));
     }
-    let Some(template) = decl.args.at(&version).cloned() else {
+    // one only its server answers has no words
+    let written = decl.args.at(&version).cloned().or_else(|| decl.args.is_empty().then(Vec::new));
+    let Some(template) = written else {
         let mut later = decl.args.changes().filter(|(_, words)| words.is_some()).filter_map(|(from, _)| from);
         let need = later.find(|from| **from > version).cloned();
         return Err(Refusal::Cannot { tool: resolved.tool.clone(), version, op: call.op.clone(), need });

@@ -398,7 +398,7 @@ impl Polarity {
 }
 
 /// One glob of a list.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GlobEntry {
     /// Whether it adds or removes.
     pub polarity: Polarity,
@@ -416,7 +416,7 @@ impl GlobEntry {
 
 /// A list of globs where `!glob` entries exclude: a path matches when it matches an including entry and no
 /// excluding one. The patterns stay readable, for an evaluator that gives a trailing `/` its directory meaning.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Globs {
     entries: Vec<GlobEntry>,
 }
@@ -454,6 +454,20 @@ impl Globs {
             Polarity::Include => e.glob.as_str().to_owned(),
             Polarity::Exclude => format!("!{}", e.glob.as_str()),
         })
+    }
+}
+
+/// Written as its patterns.
+impl serde::Serialize for Globs {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_seq(self.patterns())
+    }
+}
+
+/// Read from its patterns: globs of repository files.
+impl<'de> serde::Deserialize<'de> for Globs {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Globs, D::Error> {
+        Globs::new(&Vec::<String>::deserialize(d)?, Dialect::Files).map_err(serde::de::Error::custom)
     }
 }
 

@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use forge_core::glob::Glob;
+use forge_core::glob::{Glob, Globs};
 use forge_core::ids::ToolId;
 use forge_core::json_template::JsonTemplate;
 use forge_core::template::Template;
@@ -13,6 +13,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::fields::{OneOrMany, one_or_many};
 use crate::model::condition::{Condition, Run as AtRun};
 use crate::model::package::PackageOf;
 use crate::model::tool_ops::ValueHole;
@@ -46,10 +47,10 @@ pub struct PackageFile {
     #[serde(default)]
     #[schemars(with = "Vec<String>")]
     pub runs_on: Vec<ToolId>,
-    /// The tool whose `pin` is Forge's copy of the package, installed when no place gives the project's file; absent:
-    /// Forge has none.
+    /// The tool whose `pin` is the copy Forge uses when the project has none; left out, this file's own, when it has a
+    /// `pin` of that package.
     #[schemars(with = "Option<String>")]
-    pub pin: Option<ToolId>,
+    pub pinned_by: Option<ToolId>,
 }
 
 /// One place, or several tried in order (06.123).
@@ -70,6 +71,13 @@ impl Candidates {
             Candidates::Many(c) => c,
         }
     }
+
+    fn as_mut_slice(&mut self) -> &mut [PackageFile] {
+        match self {
+            Candidates::One(c) => std::slice::from_mut(c),
+            Candidates::Many(c) => c,
+        }
+    }
 }
 
 /// What a server is: a tool, or a program of a package.
@@ -84,41 +92,70 @@ pub enum Run {
 
 /// The tool's language server, which the type service runs: it answers the language's code questions (`code`), the
 /// operations it serves, and the editors and MCP servers relayed to it.
-#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LanguageServer {
-    /// The language it reads.
-    pub language: String,
-    /// How notes name it.
-    pub label: String,
-    /// The servers it can be: the first whose program is of a version the project has.
-    #[schemars(length(min = 1))]
-    pub servers: Vec<Server>,
-    /// The project that tests of rules asking it run in.
+    /// The languages it reads, by their names in `languages`; `*` is every file the rule asks about, whatever its
+    /// language.
+    #[serde(deserialize_with = "one_or_many")]
+    #[schemars(with = "OneOrMany<String>")]
+    pub language: Vec<String>,
+    /// The programs it can be, by name (`ty server`): the first the project has.
+    #[schemars(with = "BTreeMap<String, Server>", extend("minProperties" = 1))]
+    pub servers: IndexMap<String, Server>,
+    /// What the project of a pack test needs for the server to answer.
     pub tests: Option<ServerTests>,
+    /// The files it reads, worked out from `language` (06.128).
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub reads: Reads,
 }
+
+/// Every language, where a server names none.
+pub(crate) const EVERY: &str = "*";
 
 impl LanguageServer {
-    /// Its server named `name`.
-    pub(crate) fn server(&self, name: &str) -> Option<&Server> {
-        self.servers.iter().find(|s| s.name == name)
-    }
-
-    /// Whether its servers read `path`, by its extension: the files a change of which they are told, those they are
-    /// shown and asked about (06.128, 06.155, 06.156).
-    pub fn reads(&self, path: &str) -> bool {
-        self.servers.iter().any(|s| language_id(&s.language_ids, path.as_ref()).is_some())
-    }
-
     /// The tools whose pin its servers may run on or name (06.99), each with the package it is a copy of.
     pub fn pins(&self) -> impl Iterator<Item = (&ToolId, &PackageOf)> {
-        self.servers.iter().flat_map(Server::candidates).filter_map(|c| Some((c.pin.as_ref()?, &c.package)))
+        self.servers.values().flat_map(Server::candidates).filter_map(|c| Some((c.pinned_by.as_ref()?, &c.package)))
+    }
+
+    /// Makes `tool` the one whose pin is Forge's copy of `package`, for each of its files that names none.
+    pub(crate) fn pinned_by(&mut self, tool: &ToolId, package: &PackageOf) {
+        let own = |c: &PackageFile| c.package.ecosystem == package.ecosystem && c.package.name == package.name;
+        for server in self.servers.values_mut() {
+            let run = match &mut server.run {
+                Some(Run::Program(c)) => c.as_mut_slice(),
+                Some(Run::Tool(_)) | None => &mut [],
+            };
+            let files = run.iter_mut().chain(server.files.values_mut().flat_map(Candidates::as_mut_slice));
+            for file in files.filter(|c| c.pinned_by.is_none() && own(c)) {
+                file.pinned_by = Some(tool.clone());
+            }
+        }
     }
 }
 
-/// The id `ids` gives the language of the file at `path`, by its extension.
-pub fn language_id<'i>(ids: &'i BTreeMap<String, String>, path: &std::path::Path) -> Option<&'i str> {
-    ids.get(path.extension()?.to_str()?).map(String::as_str)
+/// The files a server reads: those of a change of which it is told, those it is shown and asked about (06.128, 06.155,
+/// 06.156), each with the name the protocol gives its language.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Reads {
+    /// The languages: their names, their files, and the protocol's names by extension.
+    pub(crate) languages: Vec<(String, Globs, BTreeMap<String, String>)>,
+    /// It reads every other file too.
+    pub(crate) every: bool,
+}
+
+impl Reads {
+    /// The protocol's name of the language of the file at `path`, from the root; `None`: the server does not read it.
+    pub fn language_id(&self, path: &str) -> Option<&str> {
+        let name = forge_core::relpath::name_of(path);
+        let extension = name.rsplit_once('.').map_or("", |(_, extension)| extension);
+        let named = self.languages.iter().find_map(|(_, _, ids)| ids.get(extension));
+        let of = || self.languages.iter().find(|(_, files, _)| files.is_match(name)).map(|(language, _, _)| language);
+        // what the protocol calls a file of no language
+        named.or_else(of).map(String::as_str).or_else(|| self.every.then_some("plaintext"))
+    }
 }
 
 /// The folder a server opens (06.124).
@@ -136,8 +173,6 @@ pub enum Opens {
 #[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Server {
-    /// Its name (`ty server`), which notes and an operation's `served.by` use.
-    pub name: String,
     /// The `type-service` pack code that asks it the language's code questions. Absent: it only answers the operations
     /// it serves (06.155) and the clients relayed to it (06.133).
     pub code: Option<String>,
@@ -154,11 +189,6 @@ pub struct Server {
     /// The folder it opens: its unit's, or the repository's for a server that finds each file's configuration itself.
     #[serde(default)]
     pub opens: Opens,
-    /// The files it reads, by extension, each with the name the protocol gives its language.
-    #[schemars(extend("minProperties" = 1))]
-    pub language_ids: BTreeMap<String, String>,
-    /// The text-document capabilities it is initialized with.
-    pub capabilities: Option<Value>,
     /// Its settings, by section: its answers to `workspace/configuration`. Their strings name values as `args` do
     /// (06.152).
     #[serde(default)]

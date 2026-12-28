@@ -9,7 +9,6 @@ package: pypi:ty
 values:
   import_folders:
     run: pep660-static/folders
-    with: ["{environment.interpreter}"]
     kept_by: ["{environment.packages}/*.pth", "{environment.packages}/__editable__*"]
 releases:
   covers: 0.0.86
@@ -23,7 +22,7 @@ operations:
     args:
       [check, --output-format, concise, "{environment.interpreter:--python}",
        "{import_folders:--extra-search-path}", "{args}"]
-    served: {by: ty server, ask: workspace/diagnostic}
+    served: {method: workspace/diagnostic}
     findings:
       lines:
         - '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>error|warning|info)\[(?P<code>[a-z0-9-]+)\] (?P<message>.*)$'
@@ -31,8 +30,7 @@ operations:
       unreadable: {code: invalid-syntax}
       exits: {ok: [0], found: [1]}
       uninstalled: "Cannot resolve imported module `(?P<module>[^.`][^`]*)`"
-usage: {exit: [2], pattern: "^For more information, try .--help."}
-errors: {stream: stderr}
+usage: {exit: [2], matches: "^For more information, try .--help."}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
 requires: [pypi:python >=3.0.0]
 # The rules Forge writes, as each release names them: read from `ty explain rule` ("Stable (since …)")
@@ -40,7 +38,7 @@ requires: [pypi:python >=3.0.0]
 renamed:
   1.4.0: {unused-awaitable: unused-coroutine}
 config:
-  files: [ty.toml, {file: pyproject.toml, key: tool.ty}]
+  files: [ty.toml, {files: pyproject.toml, key: tool.ty}]
   create: ty.toml
   codes: {on_at: "rules.{code}"}
   on_when: error
@@ -52,17 +50,12 @@ audit:
   also_when: {files: "**/*.py", not: {files: [setup.py, setup.cfg, Pipfile]}}
 # on the agent's PATH where the project declares ty (06.101); Forge's pin stands in when its environment has none
 pin: {version: 1.4.0, linked: [ty]}
-# on the agent's PATH only where the project uses it itself (06.101): a project that configures ty (a declared ty counts by its package)
-on_path_when: {any: [{files: [ty.toml]}, {key: tool.ty, files: pyproject.toml}]}
 language_server:
   language: python
-  label: Python
   servers:
-    - name: ty server
+    ty server:
       code: ty
       args: [server]
-      language_ids: {py: python, pyi: python}
-      capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, typeHierarchy: {}, diagnostic: {}, documentSymbol: {hierarchicalDocumentSymbolSupport: true}, references: {}, hover: {contentFormat: [markdown, plaintext]}}
       # what `ty check` gets on its command line: every file's diagnostics, the project's environment
       # (--python) and the folders editable installs serve (--extra-search-path)
       configuration:
@@ -72,10 +65,3 @@ language_server:
             environment:
               python: "{environment.interpreter}"
               extra-paths: ["{import_folders}"]
-  tests:
-    files:
-      pyproject.toml: |
-        [project]
-        name = "examples"
-        version = "0"
-        requires-python = ">=3.12"

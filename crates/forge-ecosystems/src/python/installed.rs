@@ -1,5 +1,5 @@
 //! What a virtual environment's folder holds: its package directories, and the distributions installed there, read
-//! from their metadata (`<name>-<version>.dist-info`).
+//! from their metadata (`<name>-<version>.dist-info`, or setuptools' `<name>-<version>-py<x.y>.egg-info`).
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -39,7 +39,8 @@ pub(super) fn dists(site: &FileView) -> Vec<Dist> {
     let folders = site.entries("").unwrap_or_default().into_iter().filter(|e| e.kind == EntryKind::Dir);
     folders
         .filter_map(|e| {
-            let mut parts = e.name.strip_suffix(".dist-info")?.splitn(2, '-');
+            let written = [".dist-info", ".egg-info"].iter().find_map(|suffix| e.name.strip_suffix(suffix))?;
+            let mut parts = written.split('-');
             let (name, version) = (parts.next()?.to_owned(), parts.next().and_then(pep440_version));
             Some(Dist { name, version, site: site.clone(), info: e.name })
         })
@@ -59,11 +60,13 @@ impl Dist {
         if listed.is_empty() { self.read("RECORD").lines().filter_map(record_module).collect() } else { listed }
     }
 
-    /// The distributions it requires, those of its extras included, by PEP 503 name.
+    /// The distributions it requires, those of its extras included, by PEP 503 name: its `METADATA`'s, or the lines of
+    /// an egg's `requires.txt` (under `[extra]` headers).
     pub(super) fn requires(&self) -> BTreeSet<String> {
-        let metadata = self.read("METADATA");
-        let required = metadata.lines().filter_map(|l| Requirement::parse(l.strip_prefix("Requires-Dist:")?));
-        required.map(|r| pep503(&r.name)).collect()
+        let (metadata, egg) = (self.read("METADATA"), self.read("requires.txt"));
+        let written = metadata.lines().filter_map(|l| l.strip_prefix("Requires-Dist:"));
+        let lines = egg.lines().filter(|l| !l.starts_with('['));
+        written.chain(lines).filter_map(Requirement::parse).map(|r| pep503(&r.name)).collect()
     }
 
     /// The local folder it was installed from (PEP 610's `direct_url.json`).

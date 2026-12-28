@@ -257,7 +257,7 @@ fn s09_114_c_an_environment_without_the_file_that_activation_asks_for_is_never_a
                 "environment": {
                     "find": [{"dir": "acme-env"}],
                     "bin": "bin",
-                    "activate": {"var": "$ACME_ENV", "holds": "acme.cfg"},
+                    "activate": {"acme.cfg": "$ACME_ENV"},
                 },
             }},
             "facts": {"acme.pm": "none"},

@@ -284,7 +284,7 @@ fn s09_39_opening_a_turn_tells_the_type_service_the_files_changed_since_the_last
     );
     let sock = sock.expect("just seen");
     let errors = |path: &str| {
-        let ask = format!(r#"{{"op":"diagnostics","lang":"python","files":[{{"path":"{path}"}}]}}"#);
+        let ask = format!(r#"{{"op":"diagnostics","tool":"ty","files":[{{"path":"{path}"}}]}}"#);
         ask_socket(&sock, &[&ask]).remove(0)
     };
     s.prompt("look around");

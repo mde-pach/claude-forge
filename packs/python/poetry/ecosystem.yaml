@@ -3,8 +3,6 @@ managers:
   poetry:
     ecosystem: pypi
     says: "This project uses Poetry: `poetry add <pkg>` (`--group dev` for tooling), and `poetry install` for its environment."
-    add: poetry add
-    sync: poetry install
     manifest: pyproject.toml
     locks:
       - {file: poetry.lock, made_by: poetry lock, read: {key: "package.*"}}
@@ -16,7 +14,7 @@ managers:
       # another one: the environments Poetry lists for the project come next. Where Poetry is not on
       # this machine, the ecosystem's own lookup.
       find:
-        - ask: [poetry, env, info, --path]
+        - run: [poetry, env, info, --path]
           kept_by:
             - pyproject.toml
             - poetry.toml
@@ -25,7 +23,7 @@ managers:
             - $VIRTUAL_ENV
             - $CONDA_PREFIX
             - $POETRY_*
-        - ask: [poetry, env, list, --full-path]
+        - run: [poetry, env, list, --full-path]
           kept_by:
             - pyproject.toml
             - poetry.toml

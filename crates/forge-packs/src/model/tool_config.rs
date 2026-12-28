@@ -3,19 +3,17 @@
 
 use std::collections::BTreeMap;
 
-use forge_core::glob::{Dialect, Glob};
+use forge_core::glob::{Dialect, Glob, has_wildcard};
 use forge_core::keypath::{KeyPath, Segments, names_of};
-use forge_core::pattern::{PatternError, escape};
 use forge_core::template::{Template, TemplateError};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
-use crate::fields::{OneOrMany, True, adding, marker, one_or_many, part};
+use crate::fields::{OneOrMany, True, adding, marker, one_or_many, part, refused_at};
 use crate::ids::OpName;
+use crate::issues::ptr;
 use crate::model::holes::names;
-use crate::model::steps::{End, Part};
-use crate::model::tool_release::ByRelease;
 use crate::model::values::{DataFormat, Pattern};
 
 names! {
@@ -83,16 +81,19 @@ impl Within {
     }
 }
 
+/// A file it shares with other tools.
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(rename = "SharedConfigFile")]
 struct SharedFile {
-    /// The file's name.
-    file: String,
-    /// The table or section holding the tool's settings: `tool.ruff`.
+    /// The file it shares with other tools, or several.
+    #[serde(deserialize_with = "one_or_many")]
+    #[schemars(with = "OneOrMany<String>")]
+    files: Vec<String>,
+    /// Where its settings are in it: `tool.ruff`.
     #[schemars(with = "String")]
-    key: Segments,
-    /// The file is the tool's config even when it does not have the `key`.
+    key: KeyPath,
+    /// The file is its configuration even without that key: `pytest.ini`.
     #[serde(default, deserialize_with = "marker")]
     #[schemars(with = "Option<True>")]
     always: bool,
@@ -102,85 +103,106 @@ struct SharedFile {
 #[schemars(untagged, rename = "ConfigFile")]
 #[expect(dead_code, reason = "the schema of a location")]
 enum LocationFile {
-    /// A file of the tool's own.
+    /// A file of its own.
     Own(String),
-    /// A part of a file other tools share.
+    /// A file it shares with other tools.
     Shared(SharedFile),
 }
 
-/// A place where the project configures the tool.
-#[derive(Debug, Clone, PartialEq, Eq, JsonSchema)]
-#[schemars(with = "LocationFile")]
+/// A place where the project configures the tool: one name of an entry of `files`.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Location {
+    /// The entry it is written in.
+    pub(crate) entry: usize,
     /// The file name.
     pub file: String,
     /// The file in any directory of the unit, as a glob compiled at load (`**/<file>`).
     pub anywhere: Glob,
     /// Its format, by its name (the `config-formats` data, 03.59); `None` for a module or a file no entry names.
     pub format: Option<DataFormat>,
-    /// The part of it.
-    pub within: Within,
+    /// Where the tool's settings are in it; `None`: it is the tool's own.
+    pub key: Option<KeyPath>,
     /// Whether it counts whenever the file exists, its table or section missing (`always`).
     pub always: bool,
 }
 
 impl Location {
-    /// The settings `text`, this place's file, holds here: the table's value read in the file's format, the section's
-    /// keys, the whole file's text as a string; `Ok(None)` when the part is not there, `Err` when the file does not
-    /// parse.
+    /// The part of `text`, this place's file, that configures the tool, and what it holds: the first table or section
+    /// at its key, the whole text as a string for the tool's own file; `Ok(None)` when it is not there, `Err` when the
+    /// file does not parse.
+    pub fn held(&self, text: &str) -> Result<Option<(Within, Value)>, String> {
+        let Some(key) = &self.key else { return Ok(Some((Within::File, Value::String(text.to_owned())))) };
+        let format = self.format.ok_or_else(|| format!("{} has no format", self.file))?;
+        let found = key.matches(&format.parse(text)?).into_iter().find(|m| m.value.is_object());
+        Ok(found.map(|m| (self.part(m.place), m.value)))
+    }
+
+    /// The settings `text`, this place's file, holds here ([`Location::held`]).
     pub fn read(&self, text: &str) -> Result<Option<Value>, String> {
-        match &self.within {
-            Within::File => Ok(Some(Value::String(text.to_owned()))),
-            Within::Table(table) => {
-                let format = self.format.ok_or_else(|| format!("{} has no format", self.file))?;
-                Ok(format.settings(text, Some(table))?.filter(Value::is_object))
-            }
-            Within::Section(section) => DataFormat::Ini.settings(text, Some(&Segments::new([section]))),
+        Ok(self.held(text)?.map(|(_, settings)| settings))
+    }
+
+    /// The part its key names, whatever the file holds; `None` for a key that can be at several places.
+    pub fn named(&self) -> Option<Within> {
+        self.key.as_ref().map_or(Some(Within::File), |key| Some(self.part(key.literal()?)))
+    }
+
+    fn part(&self, at: Segments) -> Within {
+        match self.format {
+            Some(DataFormat::Ini) => Within::Section(at.segments().join(".")),
+            _ => Within::Table(at),
         }
     }
 }
 
-// a name is a file of the tool's own, a mapping a part of a shared one, each read with its own error
-impl<'de> Deserialize<'de> for Location {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Location, D::Error> {
-        let (file, within, always) = match Value::deserialize(d)? {
-            Value::String(file) => (file, Within::File, false),
+/// `files` as written: a name is a file of the tool's own, a mapping names files it shares, each read with its own
+/// error. Every name is one place.
+fn locations<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Location>, D::Error> {
+    let mut out = Vec::new();
+    for (entry, written) in Vec::<Value>::deserialize(d)?.iter().enumerate() {
+        let at = ptr("", entry);
+        let (names, key, always) = match written {
+            Value::String(name) => (vec![name.clone()], None, false),
             shared => {
-                let SharedFile { file, key, always } = part(&shared, "").map_err(serde::de::Error::custom)?;
-                (file, Within::Table(key), always)
+                let shared: SharedFile = part(shared, &at).map_err(serde::de::Error::custom)?;
+                (shared.files, Some(shared.key), shared.always)
             }
         };
-        let anywhere = Glob::new(&format!("**/{file}"), Dialect::Files).map_err(serde::de::Error::custom)?;
-        // the loader says its format, once the packs' data is read
-        Ok(Location { file, anywhere, format: None, within, always })
+        for file in names.iter().flat_map(|name| alternatives(name)) {
+            let anywhere = (Glob::new(&format!("**/{file}"), Dialect::Files).map_err(|e| e.to_string()))
+                .and_then(|glob| if has_wildcard(&file) { Err(format!("{file}: {WILD}")) } else { Ok(glob) })
+                .map_err(|why| serde::de::Error::custom(refused_at(&at, why)))?;
+            // the loader says its format, once the packs' data is read
+            out.push(Location { entry, file, anywhere, format: None, key: key.clone(), always });
+        }
     }
+    Ok(out)
 }
 
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(rename = "ExtendsKey")]
-struct ExtendsKey {
-    /// The key of the tool's settings that names the files they extend.
-    key: String,
-    /// The key holds a list of files, not one.
-    #[serde(default, deserialize_with = "marker")]
-    #[schemars(with = "Option<True>")]
-    list: bool,
+/// Why a configuration file's name has no other wildcard.
+const WILD: &str = "a configuration file is named, its alternatives between braces (`knip.{ts,js}`): the first of the \
+                    list a directory has is the one read";
+
+/// The names `name` writes with alternatives (`knip.{ts,js}`), in order.
+fn alternatives(name: &str) -> Vec<String> {
+    let braces = name.split_once('{').and_then(|(start, rest)| Some((start, rest.split_once('}')?)));
+    let Some((start, (inside, end))) = braces else { return vec![name.to_owned()] };
+    inside.split(',').flat_map(|one| alternatives(&format!("{start}{one}{end}"))).collect()
 }
 
 #[derive(JsonSchema)]
 #[schemars(untagged, rename = "Extends")]
 #[expect(dead_code, reason = "the schema of `extends`")]
-enum ExtendsFile {
-    /// The config is a program: it imports the file.
+enum ExtendsText {
+    /// The configuration is a program that imports it.
     Import(True),
-    /// A key names it.
-    Key(ExtendsKey),
+    /// The key that names it, `+` at its end when it holds a list.
+    Key(#[schemars(length(min = 1))] String),
 }
 
 /// How one config of the tool extends another file (06.61).
 #[derive(Debug, Clone, PartialEq, Eq, JsonSchema)]
-#[schemars(with = "ExtendsFile")]
+#[schemars(with = "ExtendsText")]
 pub struct Extends {
     /// The key that names the file; `None`: the config is a module, which imports it.
     pub key: Option<String>,
@@ -188,12 +210,15 @@ pub struct Extends {
     pub list: bool,
 }
 
-// `true` is the one, a mapping the other, each read with its own error
+// `true` is the one, a name the other, each read with its own error
 impl<'de> Deserialize<'de> for Extends {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Extends, D::Error> {
         let read = match Value::deserialize(d)? {
             word @ Value::Bool(_) => part::<True>(&word, "").map(|True| Extends { key: None, list: false }),
-            key => part(&key, "").map(|ExtendsKey { key, list }| Extends { key: Some(key), list }),
+            key => part::<String>(&key, "").map(|text| {
+                let (key, list) = adding(&text);
+                Extends { key: Some(key.to_owned()), list }
+            }),
         };
         read.map_err(serde::de::Error::custom)
     }
@@ -243,13 +268,13 @@ impl<'de> Deserialize<'de> for CodePath {
 }
 
 /// Where the tool's config switches a code on, its settings being the root. A path names one key, a name holding
-/// `.` in quotes; `{code}` is the code, `{<group>}` a named group of the pattern `code`.
+/// `.` in quotes; `{code}` is the code, `{<group>}` a named group of `matches`.
 #[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(rename = "CodePlace")]
 pub struct CodeAt {
     /// The codes it is about; without it, every code no entry before takes.
-    pub code: Option<Pattern>,
+    pub matches: Option<Pattern>,
     /// The key holding the code's level, or a list the code is in, written with `+` at its end
     /// (`lint.extend-select+`). Of several, where the config may say it: Forge writes at the first.
     #[serde(deserialize_with = "one_or_many")]
@@ -258,10 +283,6 @@ pub struct CodeAt {
     /// The key holding the code's options.
     #[schemars(with = "Option<String>")]
     pub options_at: Option<CodePath>,
-    /// A key which, set in the project's config, replaces the list Forge adds the codes to: apply says to use that
-    /// list instead.
-    #[schemars(with = "Option<String>")]
-    pub hidden_by: Option<Segments>,
     /// The keys, relative to the tool's settings, holding the codes its config selects, each a whole code or the start of
     /// several (ruff's `F`): what a rule's `only_if` asks about.
     #[serde(default, deserialize_with = "one_or_many")]
@@ -269,15 +290,16 @@ pub struct CodeAt {
     pub selected_by: Vec<KeyPath>,
     /// The word that selects every code there.
     pub all: Option<String>,
-    /// The codes selected where those keys hold none, release by release.
-    #[serde(default)]
-    pub by_default: ByRelease<Vec<String>>,
+    /// The operation that lists the codes on where nothing is selected, asked once for each release. Its `{file}` is the
+    /// configuration file being judged.
+    #[schemars(with = "Option<String>")]
+    pub by_default: Option<OpName>,
 }
 
 impl CodeAt {
     /// The named groups of `code`, when it is one of its codes.
     pub fn parts<'t>(&self, code: &'t str) -> Option<Vec<(&str, &'t str)>> {
-        self.code.as_ref().map_or_else(|| Some(Vec::new()), |pattern| pattern.fields(code))
+        self.matches.as_ref().map_or_else(|| Some(Vec::new()), |pattern| pattern.fields(code))
     }
 
     /// Its paths, each with where it is written.
@@ -286,14 +308,22 @@ impl CodeAt {
         on.chain(self.options_at.iter().map(|p| ("/options_at".to_owned(), p)))
     }
 
+    /// The keys which, set in the project's config, replace the list Forge adds the codes to: those that select codes,
+    /// but for that list.
+    pub fn hidden_by(&self) -> impl Iterator<Item = Segments> {
+        let list = self.on_at.first().filter(|on| on.adds).map(CodePath::fixed);
+        let selected = self.selected_by.iter().filter_map(|key| key.first().literal());
+        selected.filter(move |key| list.as_ref().is_some_and(|list| list != key))
+    }
+
     /// The keys, relative to the tool's settings, that hold its codes or their options, or replace them.
     pub(crate) fn keys(&self) -> impl Iterator<Item = Segments> {
-        self.paths().map(|(_, p)| p.fixed()).chain(self.hidden_by.clone()).filter(|k| !k.is_empty())
+        self.paths().map(|(_, p)| p.fixed()).chain(self.hidden_by()).filter(|k| !k.is_empty())
     }
 
     /// What is wrong in it, each with where it is written.
     fn wrong(&self) -> Vec<(String, String)> {
-        let known = |n: &str| n == "code" || self.code.iter().flat_map(Pattern::groups).any(|g| g == n);
+        let known = |n: &str| n == "code" || self.matches.iter().flat_map(Pattern::groups).any(|g| g == n);
         let mut out = Vec::new();
         for (at, path) in self.paths() {
             for name in path.holes().filter(|n| !known(n)) {
@@ -310,109 +340,11 @@ impl CodeAt {
                 "a code's options are at a key, not added to a list (06.146)".to_owned(),
             ));
         }
-        if self.hidden_by.is_some() && !self.on_at.first().is_some_and(|p| p.adds) {
-            let why = "it is about codes added to a list: `on_at` ends with `+` (06.65)";
-            out.push(("/hidden_by".to_owned(), why.to_owned()));
-        }
-        let of_selected = [("/all", self.all.is_some()), ("/by_default", self.by_default.values().next().is_some())];
+        let of_selected = [("/all", self.all.is_some()), ("/by_default", self.by_default.is_some())];
         for (at, _) in of_selected.iter().filter(|(_, given)| *given && self.selected_by.is_empty()) {
             out.push(((*at).to_owned(), "it is about the codes `selected_by` holds (06.167)".to_owned()));
         }
         out
-    }
-}
-
-/// An operation whose text lists the codes that are on.
-#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
-#[serde(try_from = "ShownText")]
-#[schemars(with = "ShownText", rename = "ShownCodes")]
-pub struct ShownCodes {
-    /// The operation.
-    op: OpName,
-    /// The list, from the line before it.
-    list: Part,
-    /// A code in a line of it: its group `code`, else the whole match.
-    code: Pattern,
-}
-
-/// An operation whose text lists the codes that are on.
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct ShownText {
-    /// The operation.
-    #[schemars(with = "String")]
-    op: OpName,
-    /// The line before the list.
-    after: String,
-    /// The line after the list.
-    until: String,
-    /// A code in a line between: its group `code`, else the whole match.
-    code: Pattern,
-}
-
-impl TryFrom<ShownText> for ShownCodes {
-    type Error = PatternError;
-
-    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-    fn try_from(ShownText { op, after, until, code }: ShownText) -> Result<ShownCodes, PatternError> {
-        let line = |text: &str| Pattern::new(&format!(r"^\s*{}\s*$", escape(text.trim())));
-        Ok(ShownCodes { op, list: Part { from: line(&after)?, end: End::Until(line(&until)?) }, code })
-    }
-}
-
-impl ShownCodes {
-    /// The codes that `output` lists, each once.
-    pub fn read(&self, output: &str) -> Vec<String> {
-        let lines: Vec<&str> = output.lines().collect();
-        let list = self.list.ranges(&lines).into_iter().next().map_or(0..0, |list| list.start + 1..list.end);
-        let mut out = Vec::new();
-        for c in lines[list].iter().flat_map(|l| self.code.captures_iter(l)) {
-            let code = c.name("code").or_else(|| c.get(0)).map_or("", |m| m.as_str()).to_owned();
-            if !out.contains(&code) {
-                out.push(code);
-            }
-        }
-        out
-    }
-}
-
-/// The operation that prints the config the tool runs with for `{file}` (06.108).
-#[derive(Debug, Clone, PartialEq, JsonSchema)]
-#[schemars(untagged)]
-pub enum ShownBy {
-    /// As a JSON document, read like a config of the tool.
-    #[schemars(with = "String")]
-    Config(OpName),
-    /// As a text that lists the codes that are on.
-    Codes(ShownCodes),
-}
-
-// a name is the one, a mapping the other, each read with its own error
-impl<'de> Deserialize<'de> for ShownBy {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<ShownBy, D::Error> {
-        let read = match Value::deserialize(d)? {
-            op @ Value::String(_) => part(&op, "").map(ShownBy::Config),
-            codes => part(&codes, "").map(ShownBy::Codes),
-        };
-        read.map_err(serde::de::Error::custom)
-    }
-}
-
-impl ShownBy {
-    /// The operation.
-    pub fn op(&self) -> &OpName {
-        match self {
-            ShownBy::Config(op) => op,
-            ShownBy::Codes(codes) => &codes.op,
-        }
-    }
-
-    /// Where its name is written, under `shown_by`.
-    pub(crate) fn op_at(&self) -> &'static str {
-        match self {
-            ShownBy::Config(_) => "",
-            ShownBy::Codes(_) => "/op",
-        }
     }
 }
 
@@ -421,8 +353,11 @@ impl ShownBy {
 #[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
-    /// The project's config is the first of these files a directory has, else the first the nearest directory above
-    /// it has.
+    /// The project's configuration: the first of these a directory has, else the nearest directory above.
+    /// `configured: <tool>` asks for it, and a pinned tool the project configures is on the agent's PATH (one without
+    /// `config`, and with `path` in `source`, where its pack is active).
+    #[serde(deserialize_with = "locations")]
+    #[schemars(with = "Vec<LocationFile>", length(min = 1))]
     pub files: Vec<Location>,
     /// The file Forge creates in a project that uses the tool and has no config of it; without it, none is.
     pub create: Option<String>,
@@ -434,7 +369,7 @@ pub struct Config {
     #[serde(default)]
     #[schemars(with = "Option<serde_json::Map<String, Value>>")]
     pub starts_with: serde_json::Map<String, Value>,
-    /// Where a code is switched on; of several entries, the first whose `code` matches.
+    /// Where a code is switched on; of a list, the first whose `matches` fits the code.
     #[serde(default, deserialize_with = "one_or_many")]
     #[schemars(with = "Option<OneOrMany<CodeAt>>")]
     pub codes: Vec<CodeAt>,
@@ -450,9 +385,10 @@ pub struct Config {
     #[serde(default)]
     #[schemars(with = "BTreeMap<String, Value>")]
     pub all_off: BTreeMap<Segments, Value>,
-    /// The operation that prints the config the tool runs with for `{file}`: as JSON, its name alone. Without it, the
-    /// config files are read.
-    pub shown_by: Option<ShownBy>,
+    /// The operation that prints what the tool runs with for `{file}`: the list of codes when it has `findings`, else its
+    /// configuration as JSON. Left out, the files are read.
+    #[schemars(with = "Option<String>")]
+    pub shown_by: Option<OpName>,
     /// The option of the tool's command line that gives it a config file.
     pub flag: Option<String>,
     /// The environment variable that gives it one.
@@ -483,7 +419,7 @@ impl Config {
         if self.is_written() {
             // what Forge writes in a project's config is taken out with no pack read, the file's name alone saying its
             // format
-            let files = self.files.iter().enumerate().map(|(i, l)| (format!("/files/{i}"), &l.file));
+            let files = self.files.iter().map(|l| (format!("/files/{}", l.entry), &l.file));
             for (at, name) in files.chain(self.create.iter().map(|name| ("/create".to_owned(), name))) {
                 let said = DialectKind::of_config(name);
                 if said.is_none() || said != self.dialect() {

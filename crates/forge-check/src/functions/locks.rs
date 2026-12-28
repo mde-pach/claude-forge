@@ -7,7 +7,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_model::RootLock;
-use forge_packs::model::ecosystem::Lock;
 use forge_packs::model::items::{Action, Enforcement};
 use forge_sdk::SdkError;
 use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Change, Coverage, Severity};
@@ -15,6 +14,7 @@ use forge_sdk::files::FileView;
 use forge_sdk::tools::{RunDir, ToolAnswer, ToolCall};
 use serde::Deserialize;
 
+use forge_core::glob::Glob;
 use forge_core::relpath::{dir_of, name_of};
 
 use super::{Engine, at_file, nowhere};
@@ -56,8 +56,8 @@ fn succeeded(answer: &ToolAnswer) -> bool {
 }
 
 /// Why no lock rule judges where git ignores `lock` (04.72).
-fn ignored(lock: &Lock) -> ActionResponse {
-    ActionResponse::skipped(format!("git ignores {}: each clone has its own, so it is not judged", lock.file))
+fn ignored(lock: &RootLock<'_, '_>) -> ActionResponse {
+    ActionResponse::skipped(format!("git ignores {}: each clone has its own, so it is not judged", lock.name))
 }
 
 /// `lock-sync` (04.72): the unit's lock matches its manifest. A change is never held to a lock the project never had
@@ -69,11 +69,10 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
     };
     let mut locks = engine.facts.root_locks(&request.unit);
     locks.retain(|l| l.lock.manager == with.tool);
-    let created = locks.iter().find_map(|l| Some((l.lock, l.lock.made_by.as_deref()?)));
+    let created = locks.iter().find_map(|l| Some((l, l.lock.made_by.as_deref()?)));
     let Some((created, install)) = created else {
         return ActionResponse::failure(&format!("lock-sync: no lock that {} creates is declared", with.tool));
     };
-    let manifest = &created.manifest;
     // A stale lock is relocked where the run policy keeps rewrites, reported where it restores them, and not judged
     // where they do not run (08.6).
     let stale = request.trigger.policy().rewrites;
@@ -81,22 +80,25 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
         return ActionResponse::skipped("this run does not run actions that rewrite files");
     }
     let files = FileView::new(request.unit_dir());
+    let manifests = &created.lock.manifest;
+    let there = manifests.iter().map(Glob::as_str).find(|m| files.is_file(m));
+    let manifest = there.or_else(|| manifests.first().map(Glob::as_str)).unwrap_or_default();
     let severity = severity(request);
     let ran = |cs: Vec<Candidate>| ActionResponse::ran(cs, Attribution::SelfAttributed);
-    let there = |l: &&RootLock<'_, '_>| files.is_file(&l.lock.file);
-    let Some(path) = locks.iter().filter(there).find(|l| !l.is_ignored()).map(|l| &l.lock.file) else {
+    let there = |l: &&RootLock<'_, '_>| files.is_file(&l.name);
+    let Some(path) = locks.iter().filter(there).find(|l| !l.is_ignored()).map(|l| &l.name) else {
         if let Some(l) = locks.iter().find(|l| (there(l) || l.lock.made_by.is_some()) && l.is_ignored()) {
-            return ignored(l.lock);
+            return ignored(l);
         }
         // a lock the base had is held; so is every one in the full report
         let held = match &request.change {
             Coverage::Whole => true,
-            Coverage::Change(c) => locks.iter().any(|l| c.existed(&request.unit_dir(), &l.lock.file)),
+            Coverage::Change(c) => locks.iter().any(|l| c.existed(&request.unit_dir(), &l.name)),
         };
         let message = format!(
             "is missing: create it with `{install}` and commit it, so every install resolves the same versions."
         );
-        return ran(held.then(|| at_file(&created.file, message, severity)).into_iter().collect());
+        return ran(held.then(|| at_file(&created.name, message, severity)).into_iter().collect());
     };
     let call = |op: &str| ports.tools.call(&ToolCall::new(&with.tool, op).dir(RunDir::Unit(String::new())));
     let reported = || {
@@ -177,19 +179,19 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, change:
         if then == now {
             continue;
         }
-        let of_manifest: Vec<_> = locks.iter().filter(|l| l.lock.manifest == name).collect();
-        let judged = of_manifest.iter().find(|l| files.is_file(&l.lock.file) && !l.is_ignored());
-        let Some(entry) = judged.or_else(|| of_manifest.iter().find(|l| l.is_ignored())).map(|l| l.lock) else {
+        let of_manifest: Vec<_> = locks.iter().filter(|l| l.lock.manifest.iter().any(|m| m.is_match(name))).collect();
+        let judged = of_manifest.iter().copied().find(|l| files.is_file(&l.name) && !l.is_ignored());
+        let Some(entry) = judged.or_else(|| of_manifest.iter().copied().find(|l| l.is_ignored())) else {
             continue;
         };
-        if kept.contains(entry.manager.as_str()) {
+        if kept.contains(entry.lock.manager.as_str()) {
             continue;
         }
         if judged.is_none() {
             unjudged = Some(entry);
             continue;
         }
-        let lock_path = &entry.file;
+        let lock_path = &entry.name;
         let lines = if change.is_changed(lock_path) {
             let before = change.text_at_base(&dir, lock_path).unwrap_or_default();
             changed_lines(&before, &change.text_now(&dir, lock_path).unwrap_or_default())
@@ -202,7 +204,7 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, change:
         }
         let what = missing.iter().take(5).cloned().collect::<Vec<_>>().join("; ");
         candidates.push(at_file(f, format!("{what}, but {lock_path} has no changed line for it"), severity));
-        let of_manager = engine.catalog.ecosystems().locks.iter().filter(|l| l.manager == entry.manager);
+        let of_manager = engine.catalog.ecosystems().locks.iter().filter(|l| l.manager == entry.lock.manager);
         commands.extend(of_manager.filter_map(|l| l.made_by.clone()));
     }
     if let Some(lock) = unjudged.filter(|_| candidates.is_empty()) {

@@ -38,7 +38,7 @@ operations:
     findings:
       lines:
         - '^(?P<path>[^\s:(]+)\((?P<line>[0-9]+),(?P<column>[0-9]+)\): (?P<level>error|warning|message) TS(?P<code>[0-9]+): (?P<message>.*)$'
-      message: "TS{code}: {message}"
+      says: "TS{code}: {message}"
       levels: {error: blocks}
   # the native compiler's language server answers it file by file, the files those tsc checks (06.155): its
   # suggestions (severity 4) are not tsc's diagnostics
@@ -46,16 +46,16 @@ operations:
     args:
       [--noEmit, -p, tsconfig.json, --pretty, "false", --incremental, --tsBuildInfoFile,
        "{state_dir}/tsc.tsbuildinfo"]
-    served: {by: "tsc --lsp", ask: textDocument/diagnostic, files: list-files}
+    served: {method: textDocument/diagnostic, listed_by: list-files}
     findings: typecheck
   # the files a run checks, one absolute path per line
   list-files: {args: [-p, tsconfig.json, --listFilesOnly]}
-usage: {exit: [1], pattern: "^error TS(5023|5025|6044|6046): "}
-errors: {stream: stdout, lines: 'error TS[0-9]+'}
+usage: {exit: [1], matches: "^error TS(5023|5025|6044|6046): "}
+errors: 'error TS[0-9]+'
 config:
   # one path in `extends`: Forge's file goes in only where the project extends nothing
-  4.0.2: {files: [tsconfig.json], create: tsconfig.json, extends: {key: extends}}
-  5.0.0: {files: [tsconfig.json], create: tsconfig.json, extends: {key: extends, list: true}}
+  4.0.2: {files: [tsconfig.json], create: tsconfig.json, extends: extends}
+  5.0.0: {files: [tsconfig.json], create: tsconfig.json, extends: extends+}
 audit:
   op: typecheck
   # tsc takes no file beside a project's config: one of the audit's own names the test
@@ -63,9 +63,8 @@ audit:
     "tsconfig.{unique}.json": '{"extends":"./tsconfig.json","compilerOptions":{"noEmit":true,"incremental":false,"composite":false},"include":[],"files":["{file}"]}'
 language_server:
   language: typescript
-  label: TypeScript
   servers:
-    - name: tsc --lsp
+    tsc --lsp:
       code: typescript
       # bin/tsc runs the compiler of this machine; where nothing runs it, that compiler itself, which
       # npm puts beside the package or in the package's own folder
@@ -74,18 +73,13 @@ language_server:
         - {package: npm:typescript >=7.0.0-0, file: "../@typescript/typescript-*/lib/tsc"}
         - {package: npm:typescript >=7.0.0-0, file: "node_modules/@typescript/typescript-*/lib/tsc"}
       args: [--lsp, --stdio]
-      # json: an imported JSON module has a type
-      language_ids: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, js: javascript, mjs: javascript, cjs: javascript, jsx: javascriptreact, json: javascript}
-      # tagSupport: it marks a deprecated use (tag 2) only for a client that reads the mark
-      capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, inlayHint: {}, diagnostic: {tagSupport: {valueSet: [2]}}, hover: {contentFormat: [markdown]}}
       configuration:
         js/ts: {inlayHints: {parameterTypes: {enabled: true}}}
         typescript: {inlayHints: {parameterTypes: {enabled: true}}}
-    - name: tsserver
+    tsserver:
       code: tsserver
       run: {package: npm:typescript <7.0.0-0, file: lib/tsserver.js, runs_on: [node, bun]}
       args: [--disableAutomaticTypingAcquisition, --suppressDiagnosticEvents]
-      language_ids: {ts: TS, mts: TS, cts: TS, tsx: TSX, js: JS, mjs: JS, cjs: JS, jsx: JSX, json: JS}
       configuration: {preferences: {includeInlayFunctionParameterTypeHints: true, interactiveInlayHints: true}, hostInfo: forge}
   tests:
     deps: ["npm:typescript 5.9.3"]

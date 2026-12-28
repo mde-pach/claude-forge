@@ -46,7 +46,7 @@ fn launched(ctx: &Context<'_>, tool: &str, name: &str, args: &[String]) -> Optio
     let rel = real_relative_to(root, cwd).unwrap_or_default();
     if kept.plan == plan && !kept.units.is_empty() {
         let dir = kept.unit_of(&rel).to_owned();
-        if let Some(launch) = kept.launches.get(&Launches::key(tool, &dir)).filter(|l| l.still()) {
+        if let Some(launch) = kept.launches.get(&Launches::key(tool, &dir)).filter(|l| l.still(&world.env)) {
             return launch.call(name, args);
         }
     }
@@ -75,7 +75,7 @@ fn make(ctx: &Context<'_>, project: &Project<'_>, tool: &str, rel: &str) -> Opti
             let unit = c.units.at(&dir);
             let resolved = c.tools.resolve(unit, &id).ok()?;
             let spec = c.tools.catalog().tool(&resolved.tool)?;
-            let launch = Launch::of(spec, &resolved, unit);
+            let launch = Launch::of(spec, &resolved, unit, &ctx.world.env);
             Some((dirs, dir, launch))
         })
     })

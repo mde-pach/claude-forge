@@ -24,7 +24,7 @@ fn s06_70_a_read_operation_gives_findings_not_raw_output() {
 fn s06_71_a_an_operation_with_none_of_the_files_it_reads_does_not_run() {
     let mut tool = gg_out("printf 'app.txt:1:found\\n'", Some(out_findings()));
     tool["operations"]["out"]["reads"] = json!(["*.lock"]);
-    tool["operations"]["out"]["in_each_directory"] = json!(true);
+    tool["operations"]["out"]["in_each"] = json!("directory");
     let p = Project::new();
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("app.txt", "x\n");
@@ -37,7 +37,7 @@ fn s06_71_a_an_operation_with_none_of_the_files_it_reads_does_not_run() {
 #[test]
 fn s06_71_b_an_operation_runs_once_in_each_directory_of_the_files_it_reads() {
     let mut tool = gg_out("printf '%s\\n' \"in ${GIT_PREFIX%/}\"", Some(message_findings()));
-    tool["operations"]["out"]["in_each_directory"] = json!(true);
+    tool["operations"]["out"]["in_each"] = json!("directory");
     let p = Project::new();
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("a/one.txt", "x\n").file("a/two.txt", "x\n").file("b/three.txt", "x\n");
@@ -189,7 +189,7 @@ fn s06_73_d_a_failure_says_what_its_error_output_says() {
 #[test]
 fn s06_73_e_a_tool_declares_the_lines_that_say_why_it_failed() {
     let mut tool = gg_out("printf 'step 1\\nfatal: bad config\\nstep 2\\n'; exit 4", Some(findings(json!({}))));
-    tool["errors"] = json!({"stream": "stdout", "lines": "^fatal: "});
+    tool["errors"] = json!("^fatal: ");
     let p = Project::new();
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("app.txt", "a\n");
@@ -211,23 +211,10 @@ fn s06_73_f_the_debug_log_holds_a_failure_s_whole_output() {
 }
 
 #[test]
-fn s06_73_g_a_tool_with_operations_must_say_how_its_failure_reads() {
-    let mut tool = gg();
-    tool.as_object_mut().expect("a tool").remove("errors");
-    let p = Project::new();
-    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
-
-    let run = p.forge(["pack", "validate"]);
-
-    run.exit(1);
-    assert!(run.output().contains("declares `errors: {stream, lines?}`"), "{run:?}");
-}
-
-#[test]
 fn s06_74_output_that_says_the_machine_is_not_ready_is_a_machine_note() {
     let mut tool = gg_out("printf 'no network here\\n'; exit 2", Some(out_findings()));
     tool["operations"]["out"]["not_ready"] =
-        json!([{"pattern": "^no network", "says": "{tool} needs the network ({why})"}]);
+        json!([{"matches": "^no network", "says": "{tool} needs the network ({why})"}]);
     let p = Project::new();
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("app.txt", "a\n");
@@ -247,7 +234,7 @@ fn s06_75_a_lines_are_matched_stdout_first_and_the_first_form_takes_a_line() {
                 "^(?P<path>app\\.txt):(?P<line>[0-9]+):(?P<message>.*)$",
                 "^(?P<path>(?P<other>[a-z.]+)):(?P<line>[0-9]+):(?P<message>.*)$"
             ],
-            "message": {"by": "other", "cases": {"": "{message}", "*": "other: {message}"}},
+            "says": {"by": "other", "cases": {"": "{message}", "*": "other: {message}"}},
             "exits": {"ok": [0]}
         })),
     );
@@ -304,7 +291,7 @@ fn s06_76_json_output_is_read_from_the_first_document_of_its_shape() {
 
 #[test]
 fn s06_76_c_a_document_per_line_is_read_as_a_list_of_them() {
-    // three objects among lines that are none: only the first is of the kind asked and has a place, its first
+    // three objects among lines that are none: only the first is of the kind asked and has places, each one a finding
     let spans = |at: &str| json!([{"main": false, "f": "other.txt", "l": 1}, {"main": true, "f": "app.txt", "l": 2}, {"main": true, "f": "app.txt", "l": 3}, {"at": at}]);
     let said = [
         json!({"kind": "message", "said": {"m": "a \"bad\" one", "spans": spans("x")}}),
@@ -317,9 +304,8 @@ fn s06_76_c_a_document_per_line_is_read_as_a_list_of_them() {
         gg_out(
             "echo building; cat out.jsonl; echo '{broken'",
             Some(json!({
-                "json_lines": "*[kind=message].said",
-                "fields": {"path": "spans.*[main=true].f", "line": "spans.*[main=true].l", "message": "m"},
-                "needs": ["path"],
+                "json": "*[kind=message].said.spans.*[main=true]",
+                "fields": {"path": "f", "line": "l", "message": "^m"},
                 "exits": {"ok": [0]}
             })),
         ),
@@ -328,12 +314,13 @@ fn s06_76_c_a_document_per_line_is_read_as_a_list_of_them() {
 
     let run = p.check_all();
 
-    assert_eq!(finding_tuples(&run, RULE), [("app.txt".to_string(), 2, "a \"bad\" one".to_string())], "{run:?}");
+    let at = |line| ("app.txt".to_string(), line, "a \"bad\" one".to_string());
+    assert_eq!(finding_tuples(&run, RULE), [at(2), at(3)], "{run:?}");
 }
 
 #[test]
 fn s06_76_d_a_tool_that_prints_no_line_found_nothing() {
-    let read = json!({"json_lines": "*", "fields": {"message": "m"}, "exits": {"ok": [0], "found": [1]}});
+    let read = json!({"json": "*[kind=message]", "fields": {"message": "m"}, "exits": {"ok": [0], "found": [1]}});
     let run = out_project("exit 0", Some(read.clone())).check_all();
     run.success().no_finding(RULE);
     assert!(!format!("{run:?}").contains("not checked"), "{run:?}");

@@ -30,5 +30,5 @@ releases:
 operations:
   typecheck: {args: [--noEmit, "{args}"]}
   typecheck-build: {args: [--build, "{args}"]}
-usage: {exit: [1], pattern: "^error TS(5023|5025|5072|5073|6044|6046): "}
-errors: {stream: stdout, lines: 'error TS[0-9]+'}
+usage: {exit: [1], matches: "^error TS(5023|5025|5072|5073|6044|6046): "}
+errors: 'error TS[0-9]+'

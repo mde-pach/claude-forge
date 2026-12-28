@@ -14,4 +14,3 @@ releases:
 version: {from: package}
 operations:
   install: {args: ["{args}"]}
-errors: {stream: stdout}

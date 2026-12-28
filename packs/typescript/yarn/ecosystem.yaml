@@ -18,11 +18,13 @@ managers:
       when:
         all:
           - facts: {js.yarn: berry}
-          - not: {key: nodeLinker, files: .yarnrc.yml, equals: node-modules}
-          - not: {key: nodeLinker, files: .yarnrc.yml, equals: pnpm}
+          - not: {files: .yarnrc.yml, key: nodeLinker, equals: node-modules}
+          - not: {files: .yarnrc.yml, key: nodeLinker, equals: pnpm}
       launch: [yarn, run, "{program}"]
 signals:
   js.pm:
+    - {rank: 12, value: yarn, when: {dep: "package-manager:yarn"}}
+    - {rank: 16, value: yarn, when: {dep: "package-manager:yarn", in: project}}
     - {rank: 22, value: yarn, when: {files: [yarn.lock]}}
     - {rank: 32, value: yarn, when: {files: [yarn.lock], in: project}}
     - {rank: 41, value: yarn, when: {files: [.yarnrc.yml]}}

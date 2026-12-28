@@ -120,11 +120,14 @@ impl<'w> ToolRunner<'w> {
     }
 
     /// The invocation of `argv` (program, then words) for `spec`'s tool: colour off (`NO_COLOR=1`), the tool's
-    /// `env` and the tree's set, the search path as `PATH`, nothing else changed (06.44).
+    /// `env` and the tree's set or taken away, the search path as `PATH`, nothing else changed (06.44).
     pub fn invocation(&self, spec: &Tool, argv: &[String]) -> Invocation {
         let mut inv = self.plain(argv);
         for (k, v) in &spec.env {
-            inv = inv.env(k, v);
+            inv = match v {
+                Some(v) => inv.env(k, v),
+                None => inv.env_remove(k),
+            };
         }
         self.env.iter().fold(inv, |inv, (k, v)| inv.env(k, v))
     }

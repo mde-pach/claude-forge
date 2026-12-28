@@ -3,9 +3,6 @@ managers:
   pipenv:
     ecosystem: pypi
     says: "This project uses Pipenv: `pipenv install <pkg>` (`--dev` for tooling), and `pipenv install` for its environment."
-    add: pipenv install
-    requirements: -r
-    sync: pipenv install
     manifest: Pipfile
     locks:
       - {file: Pipfile.lock, made_by: pipenv lock, read: {key: "{default,develop}.*", fields: {name: "{key}"}}}
@@ -14,7 +11,7 @@ managers:
       # environment first (pipenv.pypa.io/en/latest/virtualenv.html); where Pipenv is not on this
       # machine, the ecosystem's own lookup.
       find:
-        - ask: [pipenv, --venv]
+        - run: [pipenv, --venv]
           kept_by: [Pipfile, Pipfile.lock, .venv, $VIRTUAL_ENV, $WORKON_HOME, $PIPENV_*]
         - default
 signals:

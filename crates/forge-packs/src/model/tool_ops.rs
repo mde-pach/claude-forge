@@ -7,6 +7,8 @@ use forge_core::template::{Hole, Template};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
+use crate::model::support::ENVIRONMENT_VALUE;
+
 /// One word of an operation's template.
 #[derive(Debug, Clone, PartialEq, Eq, JsonSchema)]
 #[schemars(with = "String", inline, description = "")]
@@ -116,7 +118,11 @@ impl Hole for OpHole {
 
     /// What no name is: a program the tool is given (`jsonpath={.items}`).
     fn is_text(_before: &str, name: &str) -> bool {
-        !name.chars().all(|c| c.is_ascii_alphanumeric() || ['_', '-', ':'].contains(&c))
+        !name
+            .strip_prefix(ENVIRONMENT_VALUE)
+            .unwrap_or(name)
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || ['_', '-', ':'].contains(&c))
     }
 
     const ESCAPED: bool = true;

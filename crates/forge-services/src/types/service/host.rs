@@ -167,7 +167,7 @@ impl<'scope, 'env> Host<'scope, 'env> {
                 true
             }
             HostJob::RelayOpen(client, language, config, out, tx) => {
-                let served = config.languages.values().next().map(|l| l.key.clone());
+                let served = config.servers.values().next().map(|l| l.key.clone());
                 if self.clients.get(&language).is_none_or(|c| c.fingerprint != config.fingerprint) {
                     self.log.line(&format!("relaying {language}"));
                     self.clients.insert(language.clone(), *config);
@@ -181,7 +181,7 @@ impl<'scope, 'env> Host<'scope, 'env> {
                     }
                     None => {
                         let why = format!("no server serves {language} here");
-                        let _ = tx.send(Response::failed(Failure::UnknownLanguage, why));
+                        let _ = tx.send(Response::failed(Failure::NoServer, why));
                     }
                 }
                 true
@@ -204,7 +204,7 @@ impl<'scope, 'env> Host<'scope, 'env> {
     /// Hands `req` for `unit` to the instance it is for, which answers on `tx`; or the answer, when the host gives
     /// it itself.
     fn route(&mut self, unit: &str, req: Request, tx: &Sender<Response>, gone: Arc<AtomicBool>) -> Option<Response> {
-        let slot = match &req {
+        let tool = match &req {
             Request::Load { config } => {
                 self.load(unit, *config.clone());
                 return Some(Response { status: self.shared.status(Some(unit)), ..Response::default() });
@@ -219,8 +219,9 @@ impl<'scope, 'env> Host<'scope, 'env> {
                 }
                 return Some(Response::default());
             }
-            Request::Types { lang, .. } | Request::Diagnostics { lang, .. } => lang.clone(),
-            Request::Served { slot, .. } => slot.clone(),
+            Request::Types { tool, .. } | Request::Diagnostics { tool, .. } | Request::Served { tool, .. } => {
+                tool.clone()
+            }
             Request::Ping
             | Request::Register { .. }
             | Request::Unregister { .. }
@@ -231,21 +232,18 @@ impl<'scope, 'env> Host<'scope, 'env> {
         };
         let key = match self.config(unit) {
             Err(why) => return Some(Response::failed(Failure::NotLoaded, why)),
-            Ok(config) => match config.languages.get(&slot) {
-                Some(language) => language.key.clone(),
-                None if matches!(req, Request::Served { .. }) => {
-                    return Some(Response::failed(Failure::Failed, format!("the type service has no {slot} server")));
-                }
+            Ok(config) => match config.servers.get(&tool) {
+                Some(server) => server.key.clone(),
                 None => {
-                    let why = format!("the type service has no {slot} language");
-                    return Some(Response::failed(Failure::UnknownLanguage, why));
+                    let why = format!("the type service has no {tool} server");
+                    return Some(Response::failed(Failure::NoServer, why));
                 }
             },
         };
         if self.send(&key, Job::Ask(req, tx.clone(), gone)) {
             None
         } else {
-            Some(Response::failed(Failure::Failed, format!("the {slot} server of {} stopped", self.label(unit))))
+            Some(Response::failed(Failure::Failed, format!("the {tool} server of {} stopped", self.label(unit))))
         }
     }
 
@@ -265,7 +263,7 @@ impl<'scope, 'env> Host<'scope, 'env> {
 
     /// The instances `unit` uses, those its relayed clients do included.
     fn keys(&self, unit: &str) -> BTreeSet<Fingerprint> {
-        self.configs().filter(|c| c.unit == unit).flat_map(|c| c.languages.values().map(|l| l.key.clone())).collect()
+        self.configs().filter(|c| c.unit == unit).flat_map(|c| c.servers.values().map(|l| l.key.clone())).collect()
     }
 
     /// Hands `job` to the instance `key`; `false` when it is gone.
@@ -280,7 +278,7 @@ impl<'scope, 'env> Host<'scope, 'env> {
             return;
         }
         config.unit = unit.to_owned();
-        self.log.line(&format!("loaded {} ({} servers)", self.label(unit), config.languages.len()));
+        self.log.line(&format!("loaded {} ({} servers)", self.label(unit), config.servers.len()));
         self.units.insert(unit.to_owned(), config);
         self.sync();
     }
@@ -291,16 +289,15 @@ impl<'scope, 'env> Host<'scope, 'env> {
     fn sync(&mut self) {
         let mut wanted: BTreeMap<Fingerprint, Instanced> = BTreeMap::new();
         for config in self.configs() {
-            for (slot, language) in &config.languages {
+            for server in config.servers.values() {
                 let instanced = || Instanced {
                     root: config.root.clone(),
                     unit: config.unit.clone(),
-                    slot: slot.clone(),
-                    language: language.clone(),
+                    server: server.clone(),
                     files: config.files.clone(),
                 };
-                let entry = wanted.entry(language.key.clone());
-                entry.and_modify(|i| i.language.lazy &= language.lazy).or_insert_with(instanced);
+                let entry = wanted.entry(server.key.clone());
+                entry.and_modify(|i| i.server.lazy &= server.lazy).or_insert_with(instanced);
             }
         }
         let gone: Vec<Fingerprint> = self.instances.keys().filter(|k| !wanted.contains_key(*k)).cloned().collect();
@@ -310,7 +307,7 @@ impl<'scope, 'env> Host<'scope, 'env> {
         }
         for (key, config) in wanted {
             if let Some(instance) = self.instances.get_mut(&key) {
-                if instance.lazy && !config.language.lazy && instance.jobs.send(Job::Start).is_ok() {
+                if instance.lazy && !config.server.lazy && instance.jobs.send(Job::Start).is_ok() {
                     instance.lazy = false;
                 }
                 continue;
@@ -322,7 +319,7 @@ impl<'scope, 'env> Host<'scope, 'env> {
             .units
             .iter()
             .map(|(unit, c)| {
-                let keys = c.languages.values().map(|l| &l.key);
+                let keys = c.servers.values().map(|l| &l.key);
                 let instances = keys.filter_map(|k| Some(self.instances.get(k)?.state.clone())).collect();
                 (unit.clone(), UnitView { fingerprint: c.fingerprint.clone(), instances })
             })
@@ -338,13 +335,13 @@ impl<'scope, 'env> Host<'scope, 'env> {
     /// Starts an instance on a thread of its own.
     fn spawn(&mut self, config: Instanced) -> Instance {
         let (jobs, rx) = mpsc::channel::<Job>();
-        let (slot, folder, lazy) = (config.slot.clone(), config.language.folder.clone(), config.language.lazy);
-        self.log.line(&format!("instance {slot} on {folder}/"));
-        let state = Arc::new(InstanceState { slot, folder, ..InstanceState::default() });
+        let (tool, folder, lazy) = (config.server.tool.clone(), config.server.folder.clone(), config.server.lazy);
+        self.log.line(&format!("instance {tool} on {folder}/"));
+        let state = Arc::new(InstanceState { tool: tool.to_string(), folder, ..InstanceState::default() });
         let (world, shared, st, log_path) = (self.world, self.shared.clone(), state.clone(), self.log_path.clone());
         self.scope.spawn(move || {
             let mut service = Service {
-                supervisor: Supervisor::new(config.language.label.clone()),
+                supervisor: Supervisor::new(config.server.label.clone()),
                 server: None,
                 config,
                 shared,
@@ -367,7 +364,7 @@ impl<'scope, 'env> Host<'scope, 'env> {
         let mut reset: BTreeSet<Fingerprint> = BTreeSet::new();
         for config in self.configs() {
             if paths.iter().any(|p| config.environment.is_match(p)) {
-                reset.extend(config.languages.values().map(|l| l.key.clone()));
+                reset.extend(config.servers.values().map(|l| l.key.clone()));
             }
         }
         for (key, instance) in &self.instances {

@@ -1,6 +1,6 @@
 # Ruby gems, and Bundler, which installs those a Gemfile names.
 workspaces:
-  packages: [Gemfile, gems.rb]
+  units: [Gemfile, gems.rb]
   # installed gems, and test data
   skip: [vendor, testdata, fixtures]
 ecosystems:
@@ -11,17 +11,17 @@ ecosystems:
       # the texts of `gem "x", "~> 1.2", ">= 1.2.3"`: one range
       - replace: ["[\"']", '']
       - replace: ['\s*,\s*', ' ']
-      - replace: ['([<>=~])\s+', '$1']
+      - replace: ['([<>=~])\s+', '${1}']
       # a fourth number, in a version alone, is left out: 7.0.8.1
-      - replace: ['^(\d+\.\d+\.\d+)(?:\.\d+)+$', '$1']
+      - replace: ['^(\d+\.\d+\.\d+)(?:\.\d+)+$', '${1}']
       # a pre-release is after a dot: 7.1.0.rc1
-      - replace: ['(\d+\.\d+\.\d+)\.([a-z])', '$1-$2']
+      - replace: ['(\d+\.\d+\.\d+)\.([a-z])', '${1}-${2}']
       # `~>` lets the last number written grow: of two, the minor
-      - replace: ['~>(\d+)\.(\d+)(?=\s|$)', '>=$1.$2.0 $1.x']
+      - replace: ['~>(\d+)\.(\d+)(?=\s|$)', '>=${1}.${2}.0 ${1}.x']
       - replace: ['~>', '~']
       # what is left out of a version is 0, never "any" as npm reads it
-      - replace: ['(^|[\s<>=])(\d+)(?=\s|$)', '$1$2.0.0']
-      - replace: ['(^|[\s<>=])(\d+\.\d+)(?=\s|$)', '$1$2.0']
+      - replace: ['(^|[\s<>=])(\d+)(?=\s|$)', '${1}${2}.0.0']
+      - replace: ['(^|[\s<>=])(\d+\.\d+)(?=\s|$)', '${1}${2}.0']
     test_manifest:
       file: Gemfile
       start: |
@@ -31,13 +31,11 @@ facts:
   ruby.pm: none
 signals:
   ruby.pm:
-    - {rank: 10, value: bundler, when: {files: [Gemfile, gems.rb], in: [unit, project]}}
+    - {rank: 10, value: bundle, when: {files: [Gemfile, gems.rb], in: [unit, project]}}
 managers:
-  bundler:
+  bundle:
     ecosystem: rubygems
     says: "This project uses Bundler: `bundle add <gem>` (`--group development` for tooling)."
-    add: bundle add
-    sync: bundle install
     exec: bundle exec
     manifest: Gemfile
     locks:
@@ -51,7 +49,7 @@ managers:
       # where Bundler puts the executables of this bundle: beside the machine's Ruby, or under the `path` it is
       # configured with (bundler.io/man/bundle-config.1.html)
       find:
-        - ask: [ruby, -rbundler/setup, -e, "puts File.dirname(Gem.bindir)"]
+        - run: [ruby, -rbundler/setup, -e, "puts File.dirname(Gem.bindir)"]
           kept_by: [gems.rb, gems.locked, Gemfile, Gemfile.lock, .bundle/config, ~/.bundle/config, $BUNDLE_*, $GEM_*, $PATH]
       launch: [bundle, exec, "{program}"]
 dependencies:

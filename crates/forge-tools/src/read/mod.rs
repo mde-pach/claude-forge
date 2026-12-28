@@ -4,16 +4,23 @@
 
 pub mod json;
 
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 
+use forge_core::file_uri::path_of;
 use forge_core::ids::{RuleId, ToolId};
 use forge_core::output::{Finding, Location, Note, NoteKind, Position, Severity};
 use forge_core::pattern::{self, Fixed};
-use forge_packs::model::reading::{Fields, read_lines};
-use forge_packs::model::support::{Errors, Operation};
+use forge_packs::model::reading::{Fields, blocks, read_lines, unix};
+use forge_packs::model::support::{Operation, failure};
 use forge_packs::model::tool_findings::{Findings, NotReadyHole};
+use forge_packs::model::values::Pattern;
 
+use crate::ops::BoundOp;
 use crate::output::ToolOutput;
+
+/// How the URI of a file starts.
+const SCHEME: &str = "file://";
 
 /// The GNU form of a finding's line (`gnu: true`): `path:line[:column][:] message`.
 static GNU: Fixed =
@@ -30,8 +37,8 @@ pub fn read(op: &Operation, findings: &Findings, out: &ToolOutput, ctx: &ReadCon
     let ok = findings.exits.as_ref().map_or(status == 0, |e| e.ok.contains(&status));
     let could_not = |kind: NoteKind, text: String| ReadOutcome::Skipped(Note::new(kind, text).about(ctx.tool));
     let both = out.both();
-    let why = || Errors::failure(ctx.errors, &out.stdout, &out.stderr);
-    if !ok && let Some(n) = op.not_ready.iter().find(|n| n.pattern.is_match(&both)) {
+    let why = || failure(ctx.errors, &out.stdout, &out.stderr);
+    if !ok && let Some(n) = op.not_ready.iter().find(|n| n.matches.is_match(&both)) {
         let says = n.says.fill(|h| match h {
             NotReadyHole::Tool => ctx.tool.as_str().into(),
             NotReadyHole::File => ctx.file.unwrap_or_default().into(),
@@ -67,6 +74,17 @@ pub fn read(op: &Operation, findings: &Findings, out: &ToolOutput, ctx: &ReadCon
     could_not(NoteKind::ForgeFailure, format!("not checked: {} could not run{at} (exit {status}: {})", ctx.tool, why()))
 }
 
+/// The codes the output of `bound`'s operation lists, as its `findings` read them; `None` when it could not say.
+pub fn codes(bound: &BoundOp, out: &ToolOutput, root: &Path) -> Option<Vec<String>> {
+    let tool = &bound.resolved().tool;
+    let errors = bound.spec().errors.as_ref();
+    let ctx = ReadContext { tool, root, copies: &[], scratch: None, dir: None, file: None, errors };
+    match read(bound.decl(), bound.decl().findings.as_deref()?, out, &ctx) {
+        ReadOutcome::Hits(hits) => Some(hits.into_iter().filter_map(|h| h.code).collect()),
+        ReadOutcome::Unread | ReadOutcome::Skipped(_) => None,
+    }
+}
+
 /// One read of a run.
 struct Reading<'a> {
     findings: &'a Findings,
@@ -79,26 +97,30 @@ impl Reading<'_> {
     /// Every finding of `text`: of its JSON documents, then of the lines beside them; `Err`: it holds no document to
     /// read.
     fn all(&self, text: &str) -> Result<Vec<Hit>, String> {
-        let Findings { json, json_lines, fields, .. } = self.findings;
-        let items = match json_lines {
-            Some(at) => json::items(&json::each_line(text), std::slice::from_ref(at), fields),
-            None if json.is_empty() => Vec::new(),
-            None => json::items(&json::document(text, json)?, json, fields),
-        };
-        Ok(items.into_iter().filter_map(|fields| self.hit(fields, "")).chain(self.lines(text)).collect())
+        let Findings { json, fields, within, .. } = self.findings;
+        let text = &*unix(text);
+        let mut hits = Vec::new();
+        for part in blocks(text, within.as_ref()) {
+            if !json.is_empty() {
+                let items = json::items(&json::document(&text[part.clone()], json)?, json, fields);
+                hits.extend(items.into_iter().filter_map(|fields| self.hit(fields, "")));
+            }
+            hits.extend(self.lines(text, part));
+        }
+        Ok(hits)
     }
 
-    /// The findings of the output's lines: each line's by the first form that matches it, one with `\n` taking the
-    /// lines after it, else by the GNU form.
-    fn lines(&self, text: &str) -> Vec<Hit> {
-        let lines: Vec<&str> = text.lines().collect();
+    /// The findings of the lines of `text` in `part`: each line's by the first form that matches from it, else by the GNU
+    /// form.
+    fn lines(&self, text: &str, part: Range<usize>) -> Vec<Hit> {
         let gnu = |line: &str| {
             let c = GNU.captures(line).filter(|_| self.findings.gnu)?;
             let groups = ["path", "line", "column", "message"].into_iter();
             Some(groups.filter_map(|k| Some((k.to_owned(), c.name(k)?.as_str().to_owned()))).collect())
         };
-        let read = read_lines(&self.findings.lines, &lines, gnu).into_iter();
-        read.filter_map(|(at, found)| self.hit(found.into_iter().next()?, lines[at])).collect()
+        let read = read_lines(&self.findings.lines, text, part, gnu).into_iter();
+        let line = |at: usize| text[at..].lines().next().unwrap_or_default();
+        read.filter_map(|(at, found)| self.hit(found.into_iter().next()?, line(at))).collect()
     }
 
     /// The finding these `fields` make, read on the line `raw`; `None` when its level is none (06.79).
@@ -214,7 +236,7 @@ pub struct ReadContext<'a> {
     /// The file of a run on one file, repository-relative: what a finding that names none is about.
     pub file: Option<&'a str>,
     /// How the tool's failure reads (`errors`, 06.73).
-    pub errors: Option<&'a Errors>,
+    pub errors: Option<&'a Pattern>,
 }
 
 impl ReadContext<'_> {
@@ -251,8 +273,19 @@ impl ReadContext<'_> {
     }
 
     /// A path as the repository's (06.77): relative to it; relative to the run's directory when the tool printed
-    /// it relative to that. A path that names no repository path (outside it) stays as the tool printed it.
+    /// it relative to that. One that names no file as it is written is read as a URI, without its `file://` and with its
+    /// `%20` decoded. A path that names no repository path (outside it) stays as the tool printed it.
     fn repo_path(&self, prefixes: &[(String, bool)], raw: &str) -> String {
+        let path = self.named_path(prefixes, raw);
+        if !raw.contains('%') && !raw.starts_with(SCHEME) || self.root.join(&path).exists() {
+            return path;
+        }
+        let uri = if raw.starts_with(SCHEME) { raw.to_owned() } else { format!("{SCHEME}{raw}") };
+        let read = self.named_path(prefixes, &path_of(&uri).to_string_lossy());
+        if raw.starts_with(SCHEME) || self.root.join(&read).exists() { read } else { path }
+    }
+
+    fn named_path(&self, prefixes: &[(String, bool)], raw: &str) -> String {
         let in_repo = prefixes.iter().any(|(p, repo)| *repo && raw.starts_with(p.as_str()));
         let q = self.clean(prefixes, raw);
         let dir = if in_repo { "" } else { self.dir.unwrap_or_default() };

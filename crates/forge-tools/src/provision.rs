@@ -488,10 +488,10 @@ impl<'w> Provisioner<'w> {
         let runner = ToolRunner::new(self.world.proc, &self.world.search, None);
         let mut inv = runner.invocation(installer_spec, &argv).cwd(dir).timeout(INSTALL_TIMEOUT);
         for (k, v) in &i.env {
-            inv = inv.env(k, installing.fill(v));
-        }
-        for k in &i.unset {
-            inv = inv.env_remove(k);
+            inv = match v {
+                Some(v) => inv.env(k, installing.fill(v)),
+                None => inv.env_remove(k),
+            };
         }
         let failed = |why: String| ProvisionError::Installer {
             by: installer.tool.clone(),

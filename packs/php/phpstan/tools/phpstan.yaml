@@ -9,6 +9,7 @@
 
 description: PHPStan, the project's own, else Forge's pin
 source: [project, pinned]
+on_path: declared
 package: composer:phpstan/phpstan
 releases:
   covers: 2.0.0
@@ -21,13 +22,12 @@ operations:
     findings:
       json: ["files.*.messages.*", "errors.*"]
       fields: {path: "{key}", line: line, code: identifier, message: [message, .]}
-      message:
+      says:
         by: code
         cases: {"": "{message}", "*": "{message} ({code})"}
       unreadable: {code: phpstan.parse}
       exits: {ok: [0], found: [1]}
-usage: {exit: [1], pattern: '^\s*The "-.+" option does not (exist|accept a value)'}
-errors: {stream: stderr}
+usage: {exit: [1], matches: '^\s*The "-.+" option does not (exist|accept a value)'}
 config:
   files: [phpstan.neon, phpstan.neon.dist, phpstan.dist.neon]
 # https://github.com/phpstan/phpstan/releases/tag/2.4.1: one file for every platform

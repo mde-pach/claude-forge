@@ -29,5 +29,5 @@ releases:
     2.0.0: "pdm CHANGELOG.md v2.0.0b1 (#1162: PEP 582 opt-in, virtualenv by default); pdm sync unchanged since"
 operations:
   sync: {args: [sync, "{args}"]}
-usage: {exit: [2], pattern: '^pdm [a-z-]+: error: '}
-errors: {stream: stderr, lines: '^\[[A-Za-z]+\]: '}
+usage: {exit: [2], matches: '^pdm [a-z-]+: error: '}
+errors: '^\[[A-Za-z]+\]: '

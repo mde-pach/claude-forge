@@ -190,10 +190,10 @@ fn s06_124_c_the_members_of_a_workspace_with_one_environment_share_one_server() 
     let mut servers = Vec::new();
     wait_until(30, || {
         servers = running_servers(&sockets[0]);
-        servers.iter().any(|s| s.starts_with("python"))
+        servers.iter().any(|s| s.starts_with("ty"))
     });
-    let tys: Vec<&String> = servers.iter().filter(|s| s.starts_with("python")).collect();
-    assert_eq!(tys, ["python"], "{servers:?}");
+    let tys: Vec<&String> = servers.iter().filter(|s| s.starts_with("ty")).collect();
+    assert_eq!(tys, ["ty"], "{servers:?}");
 }
 
 #[test]
@@ -215,9 +215,9 @@ fn s06_124_e_projects_of_their_own_each_run_ty_and_the_repository_runs_one_ruff(
     let mut servers = Vec::new();
     wait_until(60, || {
         servers = running_servers(&sockets[0]);
-        servers.iter().filter(|s| s.starts_with("python")).count() == 3 && servers.iter().any(|s| s == "ruff")
+        servers.iter().filter(|s| s.starts_with("ty")).count() == 3 && servers.iter().any(|s| s == "ruff")
     });
-    assert_eq!(servers, ["python", "python (a)", "python (b)", "ruff"], "{servers:?}");
+    assert_eq!(servers, ["ruff", "ty", "ty (a)", "ty (b)"], "{servers:?}");
 }
 
 #[test]
@@ -311,7 +311,7 @@ fn s06_128_a_file_that_is_gone_is_closed_so_no_question_sees_it_any_more() {
     p.file("lib.py", "def f() -> int:\n    return 1\n").file("b.py", "from lib import f\n\nx = f()\n").commit("lib");
     let mut serve = p.serve(["types"]);
     let sock = serve.loaded();
-    let errors = |path: &str| format!(r#"{{"op":"diagnostics","lang":"python","files":[{{"path":"{path}"}}]}}"#);
+    let errors = |path: &str| format!(r#"{{"op":"diagnostics","tool":"ty","files":[{{"path":"{path}"}}]}}"#);
     // the question shows lib.py to the server
     let before = ask_socket(&sock, &[&errors("lib.py"), &errors("b.py")]);
     assert_eq!(before[1]["diagnostics"], json!([]), "{before:#?}");
@@ -344,8 +344,8 @@ fn s06_155_a_the_service_answers_every_files_diagnostics_with_files_read_as_othe
     p.commit("init");
     let mut serve = p.serve(["types"]);
     let sock = serve.loaded();
-    let broken = r#"{"op":"served","slot":"python","by":"ty server","asked":{"overlay":[{"path":"a.py","text":"def f() -> str:\n    return ''\n"}]}}"#;
-    let plain = r#"{"op":"served","slot":"python","by":"ty server"}"#;
+    let broken = r#"{"op":"served","tool":"ty","asked":{"overlay":[{"path":"a.py","text":"def f() -> str:\n    return ''\n"}]}}"#;
+    let plain = r#"{"op":"served","tool":"ty"}"#;
 
     let answers = ask_socket(&sock, &[broken, plain]);
 
@@ -519,7 +519,7 @@ fn s06_155_g_a_file_s_formatting_is_its_text_as_the_server_formats_it() {
     p.file("b.py", "x={'é':\"😀\",  'b':1}\ny=   2\n").commit("b");
     let mut serve = p.serve(["types"]);
     let sock = serve.loaded();
-    let ask = r#"{"op":"served","slot":"ruff","by":"ruff server","asked":{"ask":"textDocument/formatting","files":["b.py","a.py"]}}"#;
+    let ask = r#"{"op":"served","tool":"ruff","asked":{"ask":"textDocument/formatting","files":["b.py","a.py"]}}"#;
 
     let answers = ask_socket(&sock, &[ask]);
 
@@ -657,7 +657,7 @@ fn s06_124_g_the_type_service_runs_only_the_units_a_starter_hands_it_never_readi
     p.commit("init");
     let mut serve = p.serve(["types"]);
     let sock = serve.types_socket();
-    let ask = r#"{"op":"served","slot":"python","by":"ty server"}"#;
+    let ask = r#"{"op":"served","tool":"ty"}"#;
 
     let before = ask_socket(&sock, &[ask]);
     serve.loaded();
@@ -708,8 +708,7 @@ fn s06_162_a_a_question_its_asker_left_stops_before_its_next_file_and_the_next_q
         json!({"file": file, "rule": "t/no-str-upper", "line": n + 1,
                "bindings": {"S": {"start": start, "end": start + 3, "text": "'a'"}}, "where": {"S": {"type": {"name": "str"}}}})
     };
-    let ask =
-        |matches: Vec<serde_json::Value>| json!({"op": "types", "lang": "python", "matches": matches}).to_string();
+    let ask = |matches: Vec<serde_json::Value>| json!({"op": "types", "tool": "ty", "matches": matches}).to_string();
     let answered = || ask_socket(&sock, &[r#"{"op": "ping"}"#])[0]["status"]["answered"].as_u64().unwrap_or_default();
     assert_eq!(ask_socket(&sock, &[&ask(vec![one("m0.py", 0)])])[0]["verdicts"][0]["verdict"], "holds");
     let before = answered();
@@ -825,7 +824,7 @@ fn s06_164_a_a_file_that_cannot_see_a_package_is_not_asked_its_types_and_costs_n
             .collect()
     };
     let ask = |matches: Vec<serde_json::Value>| {
-        let q = json!({"op": "types", "lang": "python", "matches": matches}).to_string();
+        let q = json!({"op": "types", "tool": "ty", "matches": matches}).to_string();
         let t = std::time::Instant::now();
         let answer = ask_socket(&sock, &[&q]).remove(0);
         (answer, t.elapsed())
@@ -910,7 +909,7 @@ fn s06_163_b_many_expressions_bound_nowhere_in_place_cost_a_few_round_trips_not_
                        "where": {"C": {"type": {"name": "Box"}}}})
             })
             .collect();
-        let q = json!({"op": "types", "lang": "python", "matches": matches}).to_string();
+        let q = json!({"op": "types", "tool": "ty", "matches": matches}).to_string();
         let t = std::time::Instant::now();
         let answer = ask_socket(&sock, &[&q]).remove(0);
         (answer, t.elapsed())
@@ -950,7 +949,7 @@ fn s06_124_f_the_repositorys_one_ruff_reads_each_projects_own_configuration() {
 
     assert_eq!(run.finding_paths("python/lint"), ["a/app.py"], "{run:?}");
     let log = service_logs(&p);
-    assert!(log.contains("ruff served by ruff server"), "ruff was not asked through its server:\n{log}");
+    assert!(log.contains("answered ruff served"), "ruff was not asked through its server:\n{log}");
 }
 
 #[test]
@@ -998,7 +997,7 @@ fn s06_114_a_language_server_that_crashes_is_started_again_until_it_gives_up_and
     let sock = serve.loaded();
     let service = serve.running().pid();
     let answered = || {
-        let ask = r#"{"op":"diagnostics","lang":"python","files":[{"path":"app.py"}]}"#;
+        let ask = r#"{"op":"diagnostics","tool":"ty","files":[{"path":"app.py"}]}"#;
         ask_socket(&sock, &[ask])[0]["diagnostics"].is_array()
     };
     assert!(answered(), "the server answers before it crashes");
@@ -1139,7 +1138,7 @@ fn s06_134_an_editors_initialize_starts_the_language_server_and_its_exit_leaves_
     let shutdown = one.request("shutdown", json!(null), 60);
     one.notify("exit", json!(null));
 
-    assert_eq!(running, ["python", "ruff"], "initialize started it");
+    assert_eq!(running, ["ruff", "ty"], "initialize started it");
     assert_eq!(first["result"]["serverInfo"]["name"], "ty", "{first}");
     assert_eq!(first["result"], second["result"], "each gets the server's answer");
     assert_eq!(shutdown["result"], json!(null), "{shutdown}");
@@ -1188,7 +1187,7 @@ fn s06_125_b_a_server_started_for_a_client_alone_is_the_one_a_rule_added_later_a
 
     p.pack(&Pack::new("t").rule("no-str-upper", str_upper_rule()));
     serve.loaded();
-    let ask = r#"{"op":"diagnostics","lang":"python","files":[{"path":"app.py"}]}"#;
+    let ask = r#"{"op":"diagnostics","tool":"ty","files":[{"path":"app.py"}]}"#;
     let answered = ask_socket(&sock, &[ask]).remove(0);
 
     assert!(for_the_client.is_some(), "no server for the client");
@@ -1579,7 +1578,7 @@ fn s06_125_the_language_server_is_the_one_for_the_projects_version() {
         let mut server = String::new();
         wait_until(10, || {
             let status = ask_socket(&sock, &[r#"{"op":"ping"}"#]).remove(0);
-            server = status["status"]["servers"]["typescript"].as_str().unwrap_or_default().to_owned();
+            server = status["status"]["servers"]["tsc"].as_str().unwrap_or_default().to_owned();
             !server.is_empty()
         });
         server

@@ -53,6 +53,8 @@ releases:
     1.0.16: "bun 1.0.16 binary (bun test ./file runs it); bun.com/blog/bun-v1.1.43 (--lockfile-only is new: before, bun install installs)"
     1.1.43: "bun.com/blog/bun-v1.1.43 (bun install --lockfile-only, #16143); bun.com/blog/bun-v1.4.4 (unknown flags are errors in package-manager commands)"
 operations:
+  # the packages of a pack test's project (`ecosystems.npm.test_install`)
+  install-tests: {args: [install, --silent]}
   lock:
     args:
       1.1.43: [install, --lockfile-only, --ignore-scripts, "{args}"]
@@ -66,8 +68,8 @@ operations:
   text-lock:
     args:
       1.1.43: [install, --save-text-lockfile, --frozen-lockfile, --lockfile-only, "{args}"]
-usage: {exit: [1], pattern: "^error: bun [a-z]+ has no .* flag"}
-errors: {stream: stderr, lines: '^error: '}
+usage: {exit: [1], matches: "^error: bun [a-z]+ has no .* flag"}
+errors: '^error: '
 pin:
   version: 1.4.3
   url: https://github.com/oven-sh/bun/releases/download/bun-v{version}/

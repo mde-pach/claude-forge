@@ -143,7 +143,7 @@ impl<'c> Check<'_, '_, 'c> {
         KindJob::of(Work::Grep(g), files, done)
     }
 
-    /// An `ast-grep`: its type questions go to the language's service; it is not in effect where a package they need is
+    /// An `ast-grep`: its type questions go to the server of its language's type checker; it is not in effect where a package they need is
     /// not installed (04.86).
     fn ast_grep_job(&self, unit: &UnitJobs<'_, 'c>, a: &'c AstGrep) -> KindJob<'c> {
         let mut files = unit.files.clone();
@@ -152,8 +152,7 @@ impl<'c> Check<'_, '_, 'c> {
         }
         let types = (unit.ru.scope.language())
             .and_then(|l| l.types.as_ref())
-            .and_then(|tool| self.catalog().tool(tool))
-            .and_then(|t| Some(t.language_server.as_ref()?.language.as_str()));
+            .filter(|tool| self.catalog().tool(tool).is_some_and(|t| t.language_server.is_some()));
         let lacking = || {
             let packages: Vec<String> =
                 self.tools.lacking(&unit.data.dir, &a.needs).iter().map(|n| n.name.clone()).collect();
@@ -234,7 +233,7 @@ impl<'c> Check<'_, '_, 'c> {
             Action::Tool { tool, op, .. } => self.catalog().tool(tool).and_then(|t| t.operations.get(op)),
             _ => None,
         };
-        let Some(manifest) = manifest.and_then(|op| op.in_each_project.as_deref()) else {
+        let Some(manifest) = manifest.and_then(|op| op.in_each_project()) else {
             return (Places::unit(), None);
         };
         let units = self.facts().units();

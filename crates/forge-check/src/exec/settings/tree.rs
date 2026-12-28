@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use forge_core::keypath::Segments;
+use forge_core::keypath::{KeyPath, Segments};
 use forge_core::relpath::{join, upward};
 use forge_packs::model::value_at::ValueAt;
 use forge_packs::model::values::DataFormat;
@@ -83,14 +83,19 @@ impl Tree<'_> {
     }
 
     /// The file at `path` (repository-relative), its settings at `table`, read on `side`.
-    pub(super) fn load(&self, side: Side, path: &str, format: DataFormat, table: Option<&Segments>) -> Loaded {
+    pub(super) fn load(&self, side: Side, path: &str, format: DataFormat, table: Option<&KeyPath>) -> Loaded {
         let text = self.read(side, path);
-        let (doc, error) = match text.as_deref().map(|t| format.settings(t, table)) {
-            None => (None, None),
-            Some(Ok(settings)) => (Some(settings.unwrap_or(Value::Null)), None),
-            Some(Err(e)) => (None, Some(e)),
+        let named = table.and_then(KeyPath::literal);
+        let (table, doc, error) = match text.as_deref().map(|t| format.parse(t)) {
+            None => (named, None, None),
+            Some(Err(e)) => (named, None, Some(e)),
+            Some(Ok(doc)) => match table.map(|key| key.matches(&doc).into_iter().next()) {
+                None => (None, Some(doc), None),
+                Some(None) => (named, Some(Value::Null), None),
+                Some(Some(found)) => (Some(found.place), Some(found.value), None),
+            },
         };
-        Loaded { path: path.to_owned(), format, table: table.cloned(), text, doc, error }
+        Loaded { path: path.to_owned(), format, table, text, doc, error }
     }
 
     /// The documents a value is read in on `side`, each with its file (repository-relative): its file in each of its

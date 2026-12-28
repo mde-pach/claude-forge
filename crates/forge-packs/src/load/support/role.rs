@@ -27,7 +27,7 @@ pub(crate) fn compile_roles(found: Vec<Found>, locks: &[Lock], ctx: &mut Ctx<'_>
         };
         let mut written = w.files.take().unwrap_or_default();
         if w.marks.contains(&RoleMarker::Locks) {
-            written.extend(locks.iter().map(|l| format!("**/{}", l.file)));
+            written.extend(locks.iter().flat_map(|l| &l.files).map(|name| format!("**/{name}")));
         }
         let files = match globs::role_files(&written) {
             Ok(g) => g,

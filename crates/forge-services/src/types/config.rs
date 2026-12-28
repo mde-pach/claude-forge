@@ -1,5 +1,5 @@
 //! What a unit's type service runs with ([`TypesConfig`]), prepared from the tools whose `language_server` the unit's
-//! active rules ask (06.125, 06.120, 06.123), with each language's server chosen and its `configuration` rendered
+//! active rules ask (06.125, 06.120, 06.123), with each tool's server chosen and its `configuration` rendered
 //! (06.152). Only its starters prepare it: they hand it to the service in `load` (06.124), which never reads the
 //! project, so the fingerprint it runs with is the one its starter prepared (06.121).
 
@@ -9,20 +9,20 @@ use std::collections::BTreeMap;
 use forge_tools::serve::{Chosen, Places, Program};
 use std::path::{Path, PathBuf};
 
-use forge_core::glob::{Dialect, Globs};
+use forge_core::glob::Globs;
 use forge_core::ids::ToolId;
 use forge_core::json_template::{Given, JsonTemplate};
 use forge_packs::model::support::Tool;
 use forge_packs::model::tool_ops::ValueHole;
-use forge_packs::model::tool_serve::{LanguageServer, Opens};
+use forge_packs::model::tool_serve::{LanguageServer, Opens, Reads};
 use forge_packs::model::values::Pattern;
 use forge_sdk::types::ServerEntry;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::server::Fingerprint;
 
-/// The server a language runs, as resolved: its command line and its rendered configuration.
+/// The program of a tool's language server, as resolved: its command line and its rendered configuration.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Launched {
     /// The command line: its program, then the entry's `args`.
@@ -31,7 +31,7 @@ pub struct Launched {
     /// only answers its served operations (06.155).
     pub code: Option<String>,
     /// The variables its tool is launched with (`env`, 06.44).
-    pub env: BTreeMap<String, String>,
+    pub env: BTreeMap<String, Option<String>>,
     /// What the server entry says that the running server reads.
     pub server: ServerEntry,
     /// Its `configuration`, rendered (06.152).
@@ -42,10 +42,10 @@ pub struct Launched {
     pub uninstalled: Option<Pattern>,
 }
 
-/// One language of a unit's type service.
+/// A tool's language server in a unit's type service.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Language {
-    /// The tool whose `language_server` it is.
+pub struct ToolServer {
+    /// The tool.
     pub tool: ToolId,
     /// How notes name it (its `label`).
     pub label: String,
@@ -56,7 +56,7 @@ pub struct Language {
     /// The folder its server opens, repository-relative: the unit's (its [`TypesConfig::folder`]), or the
     /// repository's for a server that opens it (`opens: repository`, 06.124).
     pub folder: String,
-    /// Its instance: units whose language has the same key share one server (06.124).
+    /// Its instance: units whose server has the same key share one (06.124).
     pub key: Fingerprint,
 }
 
@@ -70,10 +70,9 @@ pub struct TypesConfig {
     /// The folder its servers open, repository-relative: its project root's directory when it runs in that
     /// project's environment, else its own (06.124).
     pub folder: String,
-    /// Its servers, by slot: a language's (`language_server.language`), or a server without code's tool (06.155).
-    pub languages: BTreeMap<String, Language>,
+    /// Its servers, by tool (06.157).
+    pub servers: BTreeMap<ToolId, ToolServer>,
     /// Files of the roles marked `type_environment` (03.51): a change to one restarts the servers (06.128).
-    #[serde(serialize_with = "patterns", deserialize_with = "file_globs")]
     pub environment: Globs,
     /// The unit's files, repository-relative: what its servers' code is handed (not part of the fingerprint).
     pub files: Vec<String>,
@@ -81,30 +80,17 @@ pub struct TypesConfig {
     pub fingerprint: Fingerprint,
 }
 
-/// What one instance runs (06.124): the server in one slot, opening its language's folder.
+/// What one instance runs (06.124): a tool's server, opening its folder.
 #[derive(Debug, Clone)]
 pub struct Instanced {
     /// The repository, absolute.
     pub root: PathBuf,
     /// The unit it was started for, repository-relative.
     pub unit: String,
-    /// The slot.
-    pub slot: String,
-    /// Its language.
-    pub language: Language,
+    /// The server.
+    pub server: ToolServer,
     /// The unit's files, repository-relative.
     pub files: Vec<String>,
-}
-
-/// Globs as their written patterns.
-fn patterns<S: Serializer>(globs: &Globs, s: S) -> Result<S::Ok, S::Error> {
-    s.collect_seq(globs.patterns())
-}
-
-/// Repository file globs (spec 03's dialect, the roles') from their written patterns.
-fn file_globs<'de, D: Deserializer<'de>>(d: D) -> Result<Globs, D::Error> {
-    let patterns = Vec::<String>::deserialize(d)?;
-    Globs::new(&patterns, Dialect::Files).map_err(serde::de::Error::custom)
 }
 
 /// What preparing a unit's service needs.
@@ -129,13 +115,13 @@ pub struct TypesInput<'a, 'w> {
 
 /// Prepares one tool's language server; also returns what its fingerprint covers, and whether it opens the
 /// repository's folder (`opens: repository`, 06.124).
-fn language(tool: &Tool, serves: &LanguageServer, input: &TypesInput<'_, '_>) -> (Language, Value, bool) {
+fn server(tool: &Tool, serves: &LanguageServer, input: &TypesInput<'_, '_>) -> (ToolServer, Value, bool) {
     let chosen = input.places.server(&tool.id, serves);
     let file = tool.provenance.hash.to_string();
     let repository = chosen.as_ref().is_ok_and(|c| c.server.opens == Opens::Repository);
     let (launch, covered) = match &chosen {
         Ok(chosen) => {
-            let (l, layer) = launched(tool, chosen, &input.places);
+            let (l, layer) = launched(tool, (chosen, &serves.reads), &input.places);
             let versions: Vec<String> = chosen.program.versions().iter().map(ToString::to_string).collect();
             let covered = json!({"tool": tool.id.as_str(), "file": file, "command": l.command, "env": l.env,
                 "version": versions, "settings": l.settings, "initialization": l.initialization, "layer": layer});
@@ -147,16 +133,16 @@ fn language(tool: &Tool, serves: &LanguageServer, input: &TypesInput<'_, '_>) ->
             (Err(why), covered)
         }
     };
-    let (label, lazy) = (serves.label.clone(), input.lazy);
+    let (label, lazy) = (tool.label.clone(), input.lazy);
     let (folder, key) = (String::new(), Fingerprint::default());
-    (Language { tool: tool.id.clone(), label, launch, lazy, folder, key }, covered, repository)
+    (ToolServer { tool: tool.id.clone(), label, launch, lazy, folder, key }, covered, repository)
 }
 
 /// The server `chosen`, its texts filled with the values they may name (06.150, 06.152): its unit's environment's, its
 /// provided ones, its `files`, and Forge's layer of its configuration (06.45); and the layer's text, so a new layer is a
 /// new server.
-fn launched(tool: &Tool, chosen: &Chosen<'_>, places: &Places<'_, '_>) -> (Launched, Value) {
-    let Chosen { server, program, files } = chosen;
+fn launched(tool: &Tool, (chosen, reads): (&Chosen<'_>, &Reads), places: &Places<'_, '_>) -> (Launched, Value) {
+    let Chosen { name, server, program, files } = chosen;
     let mut values: BTreeMap<String, Vec<String>> =
         files.iter().map(|(name, path)| (name.clone(), vec![path.to_string_lossy().into_owned()])).collect();
     let mut layer = Value::Null;
@@ -184,30 +170,31 @@ fn launched(tool: &Tool, chosen: &Chosen<'_>, places: &Places<'_, '_>) -> (Launc
         settings: rendered(&server.configuration),
         initialization: rendered(&server.initialization_options),
         uninstalled: tool.uninstalled().cloned(),
-        server: ServerEntry::of(server),
+        server: ServerEntry { name: (*name).to_owned(), reads: reads.clone() },
     };
     (launched, layer)
 }
 
 /// Prepares a unit's type service.
 pub fn prepare(mut input: TypesInput<'_, '_>) -> TypesConfig {
-    let mut languages = BTreeMap::new();
+    let mut servers = BTreeMap::new();
     let mut covered = serde_json::Map::new();
     for tool in std::mem::take(&mut input.tools) {
-        let Some((slot, serves)) = tool.type_server() else { continue };
-        let (mut language, fp, repository) = language(tool, serves, &input);
-        language.folder = if repository { String::new() } else { input.folder.clone() };
-        language.key = Fingerprint::of(&json!({"slot": slot, "server": fp, "folder": language.folder}));
-        covered.insert(slot.to_owned(), json!({"server": fp, "folder": language.folder}));
-        languages.insert(slot.to_owned(), language);
+        let Some(serves) = &tool.language_server else { continue };
+        let (mut server, fp, repository) = server(tool, serves, &input);
+        server.folder = if repository { String::new() } else { input.folder.clone() };
+        let covers = json!({"server": fp, "folder": server.folder});
+        server.key = Fingerprint::of(&covers);
+        covered.insert(tool.id.to_string(), covers);
+        servers.insert(tool.id.clone(), server);
     }
     // not the unit: what its servers run with and where (06.121)
-    let fingerprint = Fingerprint::of(&json!({"languages": covered, "folder": input.folder}));
+    let fingerprint = Fingerprint::of(&json!({"servers": covered, "folder": input.folder}));
     TypesConfig {
         root: input.root.to_path_buf(),
         unit: input.unit.to_owned(),
         folder: input.folder,
-        languages,
+        servers,
         environment: input.environment_files,
         files: input.files,
         fingerprint,

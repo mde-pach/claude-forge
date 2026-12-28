@@ -36,7 +36,7 @@ operations:
         check: check_name
         what: description
         level: severity
-      message:
+      says:
         by: check
         cases:
           "Unused file*": "{what} (knip: {check}, as the project configures it): nothing imports it: use it where the request needs it, otherwise delete it. If something uses it in a way knip cannot see, ask the user."
@@ -49,7 +49,5 @@ operations:
       levels: {major: blocks, critical: blocks, blocker: blocks, minor: advises}
       exits: {ok: [0, 1]}
       same_as: [check, what]
-config:
-  files: [knip.json, knip.jsonc, .knip.json, .knip.jsonc, knip.config.ts, knip.config.js, knip.config.mjs, knip.config.cjs, knip.config.mts, knip.config.cts, knip.ts, knip.js, {file: package.json, key: knip}]
-usage: {exit: [1], pattern: "^Unknown option '"}
-errors: {stream: stderr}
+config: {files: [knip.json, knip.jsonc, .knip.json, .knip.jsonc, "knip.config.{ts,js,mjs,cjs,mts,cts}", "knip.{ts,js}", {files: package.json, key: knip}]}
+usage: {exit: [1], matches: "^Unknown option '"}

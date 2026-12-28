@@ -40,5 +40,4 @@ operations:
       1.0.0: [install, "{args}"]
       1.2.0: [install, --sync, "{args}"]
       2.0.0: [sync, "{args}"]
-usage: {exit: [1], pattern: '^The (option|command) "[^"]+" does not exist'}
-errors: {stream: stderr}
+usage: {exit: [1], matches: '^The (option|command) "[^"]+" does not exist'}

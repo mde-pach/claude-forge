@@ -10,7 +10,6 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 use strum::VariantNames as _;
 
-use crate::model::condition::{Condition, Plan};
 use crate::model::package::PackageOf;
 use forge_core::holes;
 
@@ -88,12 +87,9 @@ pub struct Installer {
     pub ecosystem: EcosystemId,
     /// Its words to install one package in `{dir}`.
     pub args: Vec<Template<InstallHole>>,
-    /// Variables set for it.
+    /// Variables set for it; `null` takes one away.
     #[serde(default)]
-    pub env: BTreeMap<String, Template<InstallHole>>,
-    /// Variables of the person's or the project's environment that it does not get.
-    #[serde(default)]
-    pub unset: Vec<String>,
+    pub env: BTreeMap<String, Option<Template<InstallHole>>>,
     /// Files written in `{dir}` before it runs, by name.
     #[serde(default)]
     pub files: BTreeMap<String, Template<InstallHole>>,
@@ -114,7 +110,7 @@ pub(crate) struct PinFile {
     #[serde(deserialize_with = "release_version")]
     #[schemars(with = "String")]
     pub(crate) version: ReleaseVersion,
-    /// Where its downloads are, an `https://` address ending in `/`. Without it, the pin is the tool's `package`.
+    /// Where its downloads are, an `https://` address ending in `/`. Without it, the pin is the tool's first `package`.
     #[schemars(regex(pattern = r"^https://.*/$"))]
     url: Option<Template<VersionHole>>,
     /// The download for each platform (`Darwin-arm64`, `Linux-x86_64-musl`, …).
@@ -159,8 +155,9 @@ pub struct Pin {
     pub linked: Vec<String>,
     /// How it installs packages, when it does.
     pub installer: Option<Installer>,
-    /// Where the pinned tool is put on the agent's PATH, at plan time (06.101); `None`: only where it is declared.
-    pub on_path_when: Option<Condition<Plan>>,
+    /// Whether the pinned tool is on the agent's PATH only where the project declares its package (`on_path: declared`,
+    /// 06.101).
+    pub only_declared: bool,
 }
 
 impl Pin {
@@ -172,11 +169,11 @@ impl Pin {
 }
 
 impl PinFile {
-    /// Where the pin comes from: its downloads, else the tool's `package`; `None` with neither.
-    pub(crate) fn source(&self, package: Option<&PackageOf>) -> Option<PinSource> {
+    /// Where the pin comes from: its downloads, else the tool's first package; `None` with neither.
+    pub(crate) fn source(&self, packages: &[PackageOf]) -> Option<PinSource> {
         match &self.url {
             Some(url) => Some(PinSource::Release { url: url.clone(), assets: self.assets.clone() }),
-            None => package.cloned().map(PinSource::Package),
+            None => packages.first().cloned().map(PinSource::Package),
         }
     }
 }

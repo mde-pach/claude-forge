@@ -115,7 +115,7 @@ fn scratch_config(exec: &Exec<'_>, bound: &BoundOp, work: &std::path::Path) -> R
     Ok(Some(path))
 }
 
-/// The runs of `op` for the files it reads (06.71): one per file (`{file}`), one per directory (`in_each_directory`),
+/// The runs of `op` for the files it reads (06.71): one per file (`{file}`), one per directory (`in_each: directory`),
 /// else one. Those files are the ones `given`, else the rule's, unless the call's own arguments say what to read
 /// (`{args}`); of them, those `reads` names. `None`: it reads files and there is none.
 fn groups(job: &Job<'_>, call: &OpCall, op: &Operation, given: &[String]) -> Option<Vec<Group>> {
@@ -136,7 +136,7 @@ fn groups(job: &Job<'_>, call: &OpCall, op: &Operation, given: &[String]) -> Opt
     if op.takes_a_file() {
         return Some(files.into_iter().map(|f| (vec![f], String::new())).collect());
     }
-    if !op.in_each_directory {
+    if !op.in_each_directory() {
         return Some(vec![(files, String::new())]);
     }
     let mut dirs: BTreeMap<String, Vec<String>> = BTreeMap::new();
@@ -166,7 +166,7 @@ fn drop_uninstalled(exec: &Exec<'_>, job: &Job<'_>, bound: &BoundOp, r: &mut Rea
             };
             job.unit.dependencies.get(eco)?.keys().find(provides).cloned()
         };
-        let Some(dist) = bound.spec().package.as_ref().and_then(|p| provider(&p.ecosystem)) else {
+        let Some(dist) = bound.spec().packages.iter().find_map(|p| provider(&p.ecosystem)) else {
             return true;
         };
         dropped.push((dist, module.to_owned()));

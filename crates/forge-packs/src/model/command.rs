@@ -157,6 +157,19 @@ pub struct Options {
     ends: Vec<String>,
 }
 
+impl Command {
+    /// The words that do `does`, for the command named `name`, and their options: the first of its subcommands that does,
+    /// else the command alone.
+    pub(crate) fn that(&self, name: &str, does: Does) -> Option<(String, &Options)> {
+        let sub = self.subcommands.iter().find(|s| s.does == Some(does));
+        let words = |s: &Subcommand| Some(format!("{name} {}", s.names.first()?.join(" ")));
+        match sub {
+            Some(s) => Some((words(s)?, &s.options)),
+            None => (self.does == Some(does)).then(|| (name.to_owned(), &self.options)),
+        }
+    }
+}
+
 impl Options {
     /// The options of `kind`.
     pub fn of(&self, kind: OptionKind) -> &[String] {

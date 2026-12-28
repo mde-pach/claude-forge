@@ -21,6 +21,17 @@
       "description": "Where the executable comes from, in order.",
       "minItems": 1
     },
+    "on_path": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OnPath"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Forge's pin is on the agent's PATH only where the project declares the package: for a tool that loads plugins,\nwhich the pin does not have. Left out, also where the project configures the tool (see `config.files`)."
+    },
     "programs": {
       "type": [
         "array",
@@ -40,20 +51,26 @@
       "description": "The tools that can run it (06.21); absent: any."
     },
     "package": {
-      "type": [
-        "string",
-        "null"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OneOrMany"
+        },
+        {
+          "type": "null"
+        }
       ],
-      "description": "The package that provides it: `pypi:ruff`."
+      "description": "The package that provides it: `pypi:ruff`; of a list, the first the project has. A `pin` installs the first."
     },
     "substitutes": {
       "type": [
-        "array",
+        "object",
         "null"
       ],
-      "items": {
-        "$ref": "#/$defs/Substitute"
-      }
+      "additionalProperties": {
+        "$ref": "#/$defs/Condition"
+      },
+      "description": "The tool that stands in for this one, and where: `tofu` for `terraform`.",
+      "minProperties": 1
     },
     "version": {
       "anyOf": [
@@ -95,15 +112,11 @@
       ]
     },
     "errors": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Errors"
-        },
-        {
-          "type": "null"
-        }
+      "type": [
+        "string",
+        "null"
       ],
-      "description": "The lines of its output that say why it failed (06.73)."
+      "description": "The lines that say why it failed, in both outputs. Left out, or when none matches: the last lines of standard\nerror, or of standard output when that is empty."
     },
     "env": {
       "type": [
@@ -111,8 +124,13 @@
         "null"
       ],
       "additionalProperties": {
-        "type": "string"
-      }
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "description": "Environment variables for its runs; `null` takes one away, which `.mcp.json` cannot say to a teammate without\nForge.",
+      "minProperties": 1
     },
     "codes": {
       "type": [
@@ -191,17 +209,6 @@
         }
       ]
     },
-    "on_path_when": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Condition"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Where the pin is on the agent's PATH, beside the projects that declare the tool: one that uses it itself."
-    },
     "installer": {
       "anyOf": [
         {
@@ -238,14 +245,15 @@
         "null"
       ],
       "additionalProperties": {
-        "$ref": "#/$defs/FromTool"
+        "$ref": "#/$defs/OneOrMany8"
       },
-      "description": "Values its texts name, each asked of another tool: `{import_folders}`."
+      "description": "Values its words name, each asked of another tool: `{import_folders}`; of a list, the first that answers.",
+      "minProperties": 1
     },
     "requires": {
       "anyOf": [
         {
-          "$ref": "#/$defs/OneOrMany2"
+          "$ref": "#/$defs/OneOrMany"
         },
         {
           "type": "null"
@@ -254,15 +262,16 @@
       "description": "What a project must be on for the tool to work with it: `pypi:python >=3.0.0` (06.158)."
     },
     "preferred": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Preferred"
-        },
-        {
-          "type": "null"
-        }
+      "type": [
+        "object",
+        "null"
       ],
-      "description": "The tool Forge prefers to this one for the same job, and the move to it (05.107)."
+      "additionalProperties": {
+        "$ref": "#/$defs/Guide"
+      },
+      "description": "The tool Forge prefers to this one for the same job, and how to move to it (05.107).",
+      "minProperties": 1,
+      "maxProperties": 1
     }
   },
   "required": [
@@ -293,21 +302,26 @@
       ],
       "description": "Where a tool's executable comes from (spec 06 `source`), tried in order."
     },
-    "Substitute": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "tool": {
+    "OnPath": {
+      "type": "string",
+      "enum": [
+        "declared"
+      ],
+      "description": "Where Forge's pin is on the agent's PATH."
+    },
+    "OneOrMany": {
+      "anyOf": [
+        {
           "type": "string"
         },
-        "when": {
-          "$ref": "#/$defs/Condition"
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
-      },
-      "required": [
-        "tool",
-        "when"
-      ]
+      ],
+      "description": "One value or a list of them."
     },
     "Condition": {
       "type": "object",
@@ -347,7 +361,7 @@
         "files": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany"
+              "$ref": "#/$defs/OneOrMany2"
             },
             {
               "type": "null"
@@ -369,7 +383,7 @@
         "key": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany"
+              "$ref": "#/$defs/OneOrMany2"
             },
             {
               "type": "null"
@@ -403,7 +417,7 @@
         "dep": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany"
             },
             {
               "type": "null"
@@ -439,14 +453,14 @@
             "null"
           ],
           "additionalProperties": {
-            "$ref": "#/$defs/OneOrMany"
+            "$ref": "#/$defs/OneOrMany2"
           },
           "description": "Each fact has one of its values in the unit."
         },
         "packs": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany"
+              "$ref": "#/$defs/OneOrMany2"
             },
             {
               "type": "null"
@@ -457,7 +471,7 @@
         "rules": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany"
+              "$ref": "#/$defs/OneOrMany2"
             },
             {
               "type": "null"
@@ -468,7 +482,7 @@
         "configured": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany"
+              "$ref": "#/$defs/OneOrMany2"
             },
             {
               "type": "null"
@@ -508,7 +522,7 @@
       "description": "A condition: a mapping of atoms and combinators, holding when each of its keys holds.",
       "minProperties": 1
     },
-    "OneOrMany": {
+    "OneOrMany2": {
       "anyOf": [
         {
           "type": "string"
@@ -569,20 +583,6 @@
         "matches"
       ],
       "description": "An expression looked for in the first lines of a text."
-    },
-    "OneOrMany2": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      ],
-      "description": "One value or a list of them."
     },
     "OneOrMany3": {
       "anyOf": [
@@ -687,13 +687,6 @@
           "type": "string",
           "description": "The oldest release Forge drives."
         },
-        "until": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The first release past them, which Forge does not drive; absent: every later one is covered."
-        },
         "not_covered": {
           "anyOf": [
             {
@@ -714,7 +707,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "The changelog or release notes for each release something changes at.",
+          "description": "The changelog read for each release at which something in this file changes: all of them, or left out.",
           "minProperties": 1
         },
         "migration": {
@@ -745,10 +738,14 @@
       },
       "required": [
         "covers",
-        "tested",
-        "sources"
+        "tested"
       ],
-      "description": "The releases a tool file covers (`releases`)."
+      "description": "The releases a tool file covers (`releases`).",
+      "dependentRequired": {
+        "migration": [
+          "sources"
+        ]
+      }
     },
     "NotCovered": {
       "type": "string",
@@ -786,42 +783,56 @@
       "additionalProperties": false,
       "properties": {
         "args": {
-          "if": {
-            "type": "object",
-            "minProperties": 1,
-            "propertyNames": {
-              "pattern": "^[0-9]"
-            }
-          },
-          "then": {
-            "additionalProperties": {
-              "type": [
-                "array",
-                "null"
-              ],
-              "items": {
-                "type": "string"
+          "anyOf": [
+            {
+              "if": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "pattern": "^[0-9]"
+                }
+              },
+              "then": {
+                "additionalProperties": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "else": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
+            },
+            {
+              "type": "null"
             }
-          },
-          "else": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "description": "Its words, by release; what they name is what a caller gives it (`{1}`…, `{file}`, `{files}`, `{args}`)."
+          ],
+          "description": "Its words, by release; what they name is what a caller gives it (`{1}`…, `{file}`, `{files}`, `{args}`). Left out\nwhere only its server can answer (`served`)."
         },
         "stdin": {
-          "type": "boolean",
-          "description": "Whether it reads standard input (`stdin: true`); never read as a usage error (06.48)."
-        },
-        "formats": {
           "enum": [
             true,
             null
           ],
-          "description": "It formats bytes: reads them on standard input, prints them formatted, `{file}` naming their path (06.148)."
+          "description": "It reads a file on its standard input, `{file}` being its path; `formats: stdin` says so already."
+        },
+        "formats": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Formats"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its part when a rule says `format: <tool>` (06.148)."
         },
         "served": {
           "anyOf": [
@@ -832,28 +843,21 @@
               "type": "null"
             }
           ],
-          "description": "How a running server answers it instead of its command line (06.155)."
+          "description": "The tool's running language server answers it instead of a new run (06.155). When it does not, the command of\n`args` runs; without `args`, the run says that it could not check."
         },
         "reads": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "The names of the files it reads, of those it is given; without it, every one (06.71)."
+          "description": "The files it reads among those it is given, by name: `*.tf`; left out, all (06.71)."
         },
-        "in_each_directory": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Whether it runs in each directory of its files, once."
-        },
-        "in_each_project": {
+        "in_each": {
           "type": [
             "string",
             "null"
           ],
-          "description": "The package manifest (`go.mod`) of a tool that checks one project a run, the one it runs in, and never enters\nanother below: it runs in each (06.168)."
+          "description": "It runs once in each of these; left out, once."
         },
         "prepares": {
           "type": "object",
@@ -899,34 +903,35 @@
           "description": "The form of a line naming a code it fixed (its group `code`, 06.81)."
         }
       },
-      "required": [
-        "args"
-      ],
       "description": "A declared operation (spec 06 `operations`)."
+    },
+    "Formats": {
+      "type": "string",
+      "enum": [
+        "check",
+        "write",
+        "stdin"
+      ],
+      "description": "The part of an operation that formats (06.148)."
     },
     "Served": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "by": {
-          "type": "string",
-          "description": "The server: one of the tool's `language_server.servers`, by name."
-        },
-        "ask": {
+        "method": {
           "$ref": "#/$defs/ServedAsk",
-          "description": "What it is asked."
+          "description": "The request, by its name in the language server protocol."
         },
-        "files": {
+        "listed_by": {
           "type": [
             "string",
             "null"
           ],
-          "description": "For a file-by-file ask, the operation of this tool, run from the same directory, whose output lines name\nthe files a run given none checks (from that directory, or absolute); without it, only a run given files\nis served."
+          "description": "The operation of this tool that lists the files of a whole run (from its directory, or absolute), for a server\nasked file by file; left out, they are the files of the rule's scope."
         }
       },
       "required": [
-        "by",
-        "ask"
+        "method"
       ],
       "description": "How a server of the tool answers an operation (06.155): what it is asked; each diagnostic it gives is read by the\noperation's `findings`, as one of its command line's."
     },
@@ -974,26 +979,19 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "from": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The files, the first there is in the unit's directory or the nearest above it."
-        },
         "keep": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "The keys kept."
+          "description": "The keys kept.",
+          "minItems": 1
         }
       },
       "required": [
-        "from",
         "keep"
       ],
-      "description": "The top-level blocks of the project's own file that the run reads."
+      "description": "The project's own configuration (`config.files`), with only these keys."
     },
     "Copies": {
       "anyOf": [
@@ -1025,7 +1023,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "pattern": {
+        "matches": {
           "type": "string",
           "description": "What its output holds."
         },
@@ -1035,7 +1033,7 @@
         }
       },
       "required": [
-        "pattern",
+        "matches",
         "says"
       ],
       "description": "Output that says the machine or the project is not ready for the tool (`not_ready[]`): on a status that is not ok, a\n`machine` note."
@@ -1057,56 +1055,51 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "within": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Part"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only this part of the output is read."
+        },
         "lines": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Forms of a line that is a finding, tried in order; its named groups are the finding's fields. A form with `\\n`\nis a finding over that many lines more. With `json` or `json_lines`, the lines printed beside the documents."
+          "description": "Forms of a finding in a text, the first that fits; its named groups are the fields. A form is tried from the start\nof each line that is not blank, and may go on over the next lines, to the end of the part read; the lines it took\nare not read again. `.` stops at the end of a line; `\\s` and `[^:]` do not, but a `path` or a `name` never holds\nthe end of a line: such a match is none.",
+          "minItems": 1
         },
         "gnu": {
           "enum": [
             true,
             null
           ],
-          "description": "Whether a line `path:line[:column]: message` no form matches is a finding too."
+          "description": "A line `path:line[:column]: message` that no form fits is a finding too."
         },
         "json": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany"
+              "$ref": "#/$defs/OneOrMany2"
             },
             {
               "type": "null"
             }
           ],
-          "description": "The findings in the output's JSON document: the values these paths reach."
-        },
-        "json_lines": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The findings in an output of one JSON document per line: a path in the list of these documents, so it starts with\n`*` (`*[reason=compiler-message].message`)."
+          "description": "The findings in a JSON output: the values at these keys. The output is read as one document when the key's first\nstep is there in it; else as a list, with one entry for each line that is a document. For a tool that prints one a\nline, that step says which: `*[reason=compiler-message]`."
         },
         "fields": {
-          "type": [
-            "object",
-            "null"
-          ],
+          "type": "object",
           "additionalProperties": {
-            "$ref": "#/$defs/OneOrMany"
+            "$ref": "#/$defs/Field"
           },
-          "description": "Where each field is in such a finding: the first path that gives a value; `^` starts at what holds the finding,\n`{key}` is the key it was found under. `path`, `line` and `column` are the first value of several."
+          "description": "Where each field of a finding is. A `path` that names no file as it is written is tried again without `file://`\nand with its `%20` decoded, in every form of output. `^` starts at what holds the finding, `{key}` is the key it\nwas under. `path`, `line` and `column` are the first value of several."
         },
-        "needs": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "It is a finding only when one of these fields was read non-empty."
-        },
-        "message": {
+        "says": {
           "anyOf": [
             {
               "$ref": "#/$defs/Message"
@@ -1115,7 +1108,7 @@
               "type": "null"
             }
           ],
-          "description": "Its text (the field `message`, else the line)."
+          "description": "The message, made of the fields; left out, the field `message`, else the line."
         },
         "unreadable": {
           "type": [
@@ -1123,7 +1116,7 @@
             "null"
           ],
           "additionalProperties": {
-            "$ref": "#/$defs/OneOrMany"
+            "$ref": "#/$defs/OneOrMany2"
           },
           "description": "The findings that say the tool could not read the file, whatever codes a rule takes: the values of their fields\n(or globs; `\"\"`: the field was not read). Without it, those that have no code, where the others have one."
         },
@@ -1181,6 +1174,135 @@
       },
       "description": "How an operation's output becomes findings (`findings`, 06.75–06.83)."
     },
+    "Part": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "The line the part starts with; every such line starts one. Alone: that one line."
+        },
+        "through": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "It ends with this line, which can be the first one; or with the text."
+        },
+        "until": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "It ends before this line, or with the text."
+        },
+        "balance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "It ends with the line that closes what its first line opens: `()`."
+        }
+      },
+      "required": [
+        "from"
+      ],
+      "description": "A part of a text, in whole lines: from a line matching `from` to its end, else to the end of the text."
+    },
+    "Field": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OneOrMany2",
+          "description": "The key, or the first of several that is there."
+        },
+        {
+          "$ref": "#/$defs/Through",
+          "description": "What the steps take out of the value there."
+        }
+      ],
+      "description": "Where a value is: a key, or the first of several that is there; with `steps`, what they take out of the value there."
+    },
+    "Through": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/OneOrMany2",
+          "description": "The key, or the first of several that is there."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "description": "The steps its text goes through, in order.",
+          "minItems": 1
+        }
+      },
+      "required": [
+        "key",
+        "steps"
+      ],
+      "description": "A value's texts, through steps."
+    },
+    "Step": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "capture": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "capture"
+          ],
+          "additionalProperties": false,
+          "description": "Each match is a value: its first group, else all of it."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "replace": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "replace"
+          ],
+          "additionalProperties": false,
+          "description": "What matches the first is replaced by the second, where `${1}` is a group."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "keep": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "keep"
+          ],
+          "additionalProperties": false,
+          "description": "Only the values that match."
+        },
+        {
+          "$ref": "#/$defs/Part",
+          "description": "Only this part of it; of several, each is a value."
+        }
+      ],
+      "description": "One step from a text to the values in it."
+    },
     "Message": {
       "anyOf": [
         {
@@ -1192,7 +1314,7 @@
           "description": "One for each value of a field."
         }
       ],
-      "description": "A finding's text over the fields read (`message`)."
+      "description": "A finding's text, made of the fields read (`says`)."
     },
     "MessageBy": {
       "type": "object",
@@ -1200,14 +1322,14 @@
       "properties": {
         "by": {
           "type": "string",
-          "description": "The field; one that was not read is empty."
+          "description": "The field."
         },
         "cases": {
           "type": "object",
           "additionalProperties": {
             "type": "string"
           },
-          "description": "The texts."
+          "description": "The text by value; `\"\"` when the field was not read, `*` for any other."
         }
       },
       "required": [
@@ -1263,52 +1385,16 @@
           "description": "The exit statuses it ends with.",
           "minItems": 1
         },
-        "pattern": {
+        "matches": {
           "type": "string",
-          "description": "What it says then, looked for in its whole output, standard output first: `^` and `$` are the ends of a line, `\\A`\nthe start of the output."
+          "description": "What it says then, looked for in its whole output, standard output first."
         }
       },
       "required": [
         "exit",
-        "pattern"
+        "matches"
       ],
       "description": "How the tool says that its command line is wrong (06.47)."
-    },
-    "Errors": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "stream": {
-          "$ref": "#/$defs/Stream",
-          "description": "The stream its errors are on."
-        },
-        "lines": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The lines that say why it failed; `None`: that stream's last lines."
-        }
-      },
-      "required": [
-        "stream"
-      ],
-      "description": "How a tool's failure reads (`errors`, 06.73): the stream its errors are on, and the lines that say why."
-    },
-    "Stream": {
-      "oneOf": [
-        {
-          "type": "string",
-          "const": "stdout",
-          "description": "Standard output."
-        },
-        {
-          "type": "string",
-          "const": "stderr",
-          "description": "Standard error."
-        }
-      ],
-      "description": "One of a process's output streams."
     },
     "Config": {
       "type": "object",
@@ -1317,9 +1403,10 @@
         "files": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Location"
+            "$ref": "#/$defs/ConfigFile"
           },
-          "description": "The project's config is the first of these files a directory has, else the first the nearest directory above\nit has."
+          "description": "The project's configuration: the first of these a directory has, else the nearest directory above.\n`configured: <tool>` asks for it, and a pinned tool the project configures is on the agent's PATH (one without\n`config`, and with `path` in `source`, where its pack is active).",
+          "minItems": 1
         },
         "create": {
           "type": [
@@ -1356,7 +1443,7 @@
               "type": "null"
             }
           ],
-          "description": "Where a code is switched on; of several entries, the first whose `code` matches."
+          "description": "Where a code is switched on; of a list, the first whose `matches` fits the code."
         },
         "on_when": {
           "anyOf": [
@@ -1380,15 +1467,11 @@
           "description": "The settings that switch every code off, whatever its level: `{linter.enabled: false}`."
         },
         "shown_by": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ShownBy"
-            },
-            {
-              "type": "null"
-            }
+          "type": [
+            "string",
+            "null"
           ],
-          "description": "The operation that prints the config the tool runs with for `{file}`: as JSON, its name alone. Without it, the\nconfig files are read."
+          "description": "The operation that prints what the tool runs with for `{file}`: the list of codes when it has `findings`, else its\nconfiguration as JSON. Left out, the files are read."
         },
         "flag": {
           "type": [
@@ -1410,76 +1493,57 @@
       ],
       "description": "Where the project configures the tool, and how the settings its rules need are written there. Forge writes in the\nproject's config only for a tool with `extends` or `codes`."
     },
-    "Location": {
+    "ConfigFile": {
       "anyOf": [
         {
           "type": "string",
-          "description": "A file of the tool's own."
+          "description": "A file of its own."
         },
         {
           "$ref": "#/$defs/SharedConfigFile",
-          "description": "A part of a file other tools share."
+          "description": "A file it shares with other tools."
         }
-      ],
-      "description": "A place where the project configures the tool."
+      ]
     },
     "SharedConfigFile": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "file": {
-          "type": "string",
-          "description": "The file's name."
+        "files": {
+          "$ref": "#/$defs/OneOrMany2",
+          "description": "The file it shares with other tools, or several."
         },
         "key": {
           "type": "string",
-          "description": "The table or section holding the tool's settings: `tool.ruff`."
+          "description": "Where its settings are in it: `tool.ruff`."
         },
         "always": {
           "enum": [
             true,
             null
           ],
-          "description": "The file is the tool's config even when it does not have the `key`."
+          "description": "The file is its configuration even without that key: `pytest.ini`."
         }
       },
       "required": [
-        "file",
+        "files",
         "key"
-      ]
+      ],
+      "description": "A file it shares with other tools."
     },
     "Extends": {
       "anyOf": [
         {
           "const": true,
-          "description": "The config is a program: it imports the file."
+          "description": "The configuration is a program that imports it."
         },
         {
-          "$ref": "#/$defs/ExtendsKey",
-          "description": "A key names it."
+          "type": "string",
+          "minLength": 1,
+          "description": "The key that names it, `+` at its end when it holds a list."
         }
       ],
       "description": "How one config of the tool extends another file (06.61)."
-    },
-    "ExtendsKey": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "key": {
-          "type": "string",
-          "description": "The key of the tool's settings that names the files they extend."
-        },
-        "list": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "The key holds a list of files, not one."
-        }
-      },
-      "required": [
-        "key"
-      ]
     },
     "OneOrMany6": {
       "anyOf": [
@@ -1499,7 +1563,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "code": {
+        "matches": {
           "type": [
             "string",
             "null"
@@ -1507,7 +1571,7 @@
           "description": "The codes it is about; without it, every code no entry before takes."
         },
         "on_at": {
-          "$ref": "#/$defs/OneOrMany",
+          "$ref": "#/$defs/OneOrMany2",
           "description": "The key holding the code's level, or a list the code is in, written with `+` at its end\n(`lint.extend-select+`). Of several, where the config may say it: Forge writes at the first."
         },
         "options_at": {
@@ -1517,17 +1581,10 @@
           ],
           "description": "The key holding the code's options."
         },
-        "hidden_by": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A key which, set in the project's config, replaces the list Forge adds the codes to: apply says to use that\nlist instead."
-        },
         "selected_by": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany"
+              "$ref": "#/$defs/OneOrMany2"
             },
             {
               "type": "null"
@@ -1543,37 +1600,17 @@
           "description": "The word that selects every code there."
         },
         "by_default": {
-          "if": {
-            "type": "object",
-            "minProperties": 1,
-            "propertyNames": {
-              "pattern": "^[0-9]"
-            }
-          },
-          "then": {
-            "additionalProperties": {
-              "type": [
-                "array",
-                "null"
-              ],
-              "items": {
-                "type": "string"
-              }
-            }
-          },
-          "else": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "description": "The codes selected where those keys hold none, release by release."
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The operation that lists the codes on where nothing is selected, asked once for each release. Its `{file}` is the\nconfiguration file being judged."
         }
       },
       "required": [
         "on_at"
       ],
-      "description": "Where the tool's config switches a code on, its settings being the root. A path names one key, a name holding\n`.` in quotes; `{code}` is the code, `{<group>}` a named group of the pattern `code`."
+      "description": "Where the tool's config switches a code on, its settings being the root. A path names one key, a name holding\n`.` in quotes; `{code}` is the code, `{<group>}` a named group of `matches`."
     },
     "OneOrMany7": {
       "anyOf": [
@@ -1584,48 +1621,6 @@
         }
       ],
       "description": "One value or a list of them."
-    },
-    "ShownBy": {
-      "anyOf": [
-        {
-          "type": "string",
-          "description": "As a JSON document, read like a config of the tool."
-        },
-        {
-          "$ref": "#/$defs/ShownCodes",
-          "description": "As a text that lists the codes that are on."
-        }
-      ],
-      "description": "The operation that prints the config the tool runs with for `{file}` (06.108)."
-    },
-    "ShownCodes": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "op": {
-          "type": "string",
-          "description": "The operation."
-        },
-        "after": {
-          "type": "string",
-          "description": "The line before the list."
-        },
-        "until": {
-          "type": "string",
-          "description": "The line after the list."
-        },
-        "code": {
-          "type": "string",
-          "description": "A code in a line between: its group `code`, else the whole match."
-        }
-      },
-      "required": [
-        "op",
-        "after",
-        "until",
-        "code"
-      ],
-      "description": "An operation whose text lists the codes that are on."
     },
     "Audit": {
       "anyOf": [
@@ -1689,7 +1684,7 @@
             "string",
             "null"
           ],
-          "description": "Where its downloads are, an `https://` address ending in `/`. Without it, the pin is the tool's `package`.",
+          "description": "Where its downloads are, an `https://` address ending in `/`. Without it, the pin is the tool's first `package`.",
           "pattern": "^https://.*/$"
         },
         "assets": {
@@ -1759,16 +1754,12 @@
         "env": {
           "type": "object",
           "additionalProperties": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
-          "description": "Variables set for it."
-        },
-        "unset": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Variables of the person's or the project's environment that it does not get."
+          "description": "Variables set for it; `null` takes one away."
         },
         "files": {
           "type": "object",
@@ -1814,20 +1805,16 @@
       "additionalProperties": false,
       "properties": {
         "language": {
-          "type": "string",
-          "description": "The language it reads."
-        },
-        "label": {
-          "type": "string",
-          "description": "How notes name it."
+          "$ref": "#/$defs/OneOrMany2",
+          "description": "The languages it reads, by their names in `languages`; `*` is every file the rule asks about, whatever its\nlanguage."
         },
         "servers": {
-          "type": "array",
-          "items": {
+          "type": "object",
+          "additionalProperties": {
             "$ref": "#/$defs/Server"
           },
-          "description": "The servers it can be: the first whose program is of a version the project has.",
-          "minItems": 1
+          "description": "The programs it can be, by name (`ty server`): the first the project has.",
+          "minProperties": 1
         },
         "tests": {
           "anyOf": [
@@ -1838,12 +1825,11 @@
               "type": "null"
             }
           ],
-          "description": "The project that tests of rules asking it run in."
+          "description": "What the project of a pack test needs for the server to answer."
         }
       },
       "required": [
         "language",
-        "label",
         "servers"
       ],
       "description": "The tool's language server, which the type service runs: it answers the language's code questions (`code`), the\noperations it serves, and the editors and MCP servers relayed to it."
@@ -1852,10 +1838,6 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "name": {
-          "type": "string",
-          "description": "Its name (`ty server`), which notes and an operation's `served.by` use."
-        },
         "code": {
           "type": [
             "string",
@@ -1892,17 +1874,6 @@
           "$ref": "#/$defs/Opens",
           "description": "The folder it opens: its unit's, or the repository's for a server that finds each file's configuration itself."
         },
-        "language_ids": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "The files it reads, by extension, each with the name the protocol gives its language.",
-          "minProperties": 1
-        },
-        "capabilities": {
-          "description": "The text-document capabilities it is initialized with."
-        },
         "configuration": {
           "type": "object",
           "additionalProperties": true,
@@ -1914,10 +1885,6 @@
           "description": "Its `initializationOptions`; their strings name values as `args` do (06.152)."
         }
       },
-      "required": [
-        "name",
-        "language_ids"
-      ],
       "description": "One language server."
     },
     "Run": {
@@ -1969,12 +1936,12 @@
           },
           "description": "The tools that can run it, the first available; absent: it runs by itself."
         },
-        "pin": {
+        "pinned_by": {
           "type": [
             "string",
             "null"
           ],
-          "description": "The tool whose `pin` is Forge's copy of the package, installed when no place gives the project's file; absent:\nForge has none."
+          "description": "The tool whose `pin` is the copy Forge uses when the project has none; left out, this file's own, when it has a\n`pin` of that package."
         }
       },
       "required": [
@@ -2262,59 +2229,58 @@
       ],
       "description": "Tools of an MCP server the guard refuses."
     },
-    "FromTool": {
+    "OneOrMany8": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Asked"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Asked"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "Asked": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "run": {
-          "type": "string",
-          "description": "The operation that gives them, `<tool>/<operation>`."
-        },
-        "with": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The operation's arguments (filled as templates)."
+          "$ref": "#/$defs/AskedRun",
+          "description": "The operation asked, `<tool>/<operation>`, or the words of a command."
         },
         "kept_by": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "The files whose identities keep the answer across runs (filled as templates)."
+          "description": "What makes the answer old when it changes: files (globs), `$VARIABLE`, every variable of a prefix (`$POETRY_*`).",
+          "minItems": 1
         }
       },
       "required": [
         "run"
       ],
-      "description": "A value a tool takes from another tool's operation (spec 06 `values`, 06.151): each non-empty line it prints."
+      "description": "What a program is asked: the lines it prints, kept until what they depend on changes (06.151, 03.68)."
     },
-    "Preferred": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "tool": {
-          "type": "string"
-        },
-        "guide": {
+    "AskedRun": {
+      "anyOf": [
+        {
           "type": "string",
-          "minLength": 1
+          "description": "An operation of a tool."
         },
-        "sources": {
+        {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "minItems": 1
+          "minItems": 1,
+          "description": "The words of a command, its program first."
         }
-      },
-      "required": [
-        "tool",
-        "guide",
-        "sources"
       ],
-      "description": "The tool Forge prefers, and the move to it."
+      "description": "Who is asked."
     }
   }
 }

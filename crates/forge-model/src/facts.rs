@@ -268,8 +268,8 @@ impl<'c> ProjectFacts<'c> {
 
     /// The dependency on `package` that a tool of it has in the unit: the unit's own, else, for a workspace
     /// member that declares none, its project root's (06.20, 06.158).
-    pub fn tool_dependency(&self, unit: UnitId, package: &PackageOf) -> Option<&Dependency> {
-        let of = |u: UnitId| self.dependency(u, &package.ecosystem, &package.name);
+    pub fn tool_dependency(&self, unit: UnitId, packages: &[PackageOf]) -> Option<&Dependency> {
+        let of = |u: UnitId| packages.iter().find_map(|p| self.dependency(u, &p.ecosystem, &p.name));
         of(unit).or_else(|| of(self.units.get(unit).project_root()))
     }
 

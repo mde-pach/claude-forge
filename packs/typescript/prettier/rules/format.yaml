@@ -1,7 +1,6 @@
 description: Files are formatted with the project's Prettier (prettier --check; a changed file is written with prettier --write).
 enforce:
   - run: prettier/format-check
-    args: [.]
     phase: format
     on_files: {run: prettier/format-files}
     format_stdin: {run: prettier/format}

@@ -25,22 +25,19 @@ operations:
     findings:
       json: files.*.offenses.*
       fields: {path: ^path, line: location.start_line, column: location.start_column, code: cop_name, message: message}
-      message: "{message} ({code})"
+      says: "{message} ({code})"
       unreadable: {code: Lint/Syntax}
       exits: {ok: [0], found: [1]}
   fix:
     args: [--autocorrect, --format, emacs, --force-exclusion, --fail-level, fatal, "{files}", "{args}"]
-    served: {by: rubocop --lsp, ask: textDocument/formatting}
+    served: {method: textDocument/formatting}
     fixed: ': \[Corrected\] (?P<code>[A-Z][A-Za-z]*/[A-Za-z/]+): '
-usage: {exit: [2], pattern: "^(invalid|ambiguous|missing) (option|argument): "}
-errors: {stream: stderr, lines: '^(Error: |\(.+\): )'}
+usage: {exit: [2], matches: "^(invalid|ambiguous|missing) (option|argument): "}
+errors: '^(Error: |\(.+\): )'
 config:
   files: [.rubocop.yml, .config/.rubocop.yml, .config/rubocop/config.yml]
 language_server:
   language: ruby
-  label: RuboCop
   servers:
-    - name: rubocop --lsp
+    rubocop --lsp:
       args: [--lsp]
-      language_ids: {rb: ruby, rake: ruby, gemspec: ruby, ru: ruby}
-      capabilities: {formatting: {}}

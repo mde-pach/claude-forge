@@ -18,7 +18,7 @@ use forge_core::world::interrupt::{Finish, requested};
 use forge_project::model::{Plan, ProjectFacts, RuleInUnit, UnitId};
 use forge_project::packs::ids::OpName;
 use forge_project::packs::model::items::{Rule, RuleCase, ToolCheck};
-use forge_project::packs::model::support::Tool;
+use forge_project::packs::model::support::{Operation, Tool};
 use forge_project::packs::model::tool_audit::{ExampleConfig, ExampleFileHole, ExampleTextHole};
 use forge_tools::audit::{Audit, AuditStatus, Expect, Expected, RunsWith, TestRun, judge};
 use forge_tools::config::{
@@ -200,7 +200,7 @@ impl<'c> Auditor<'_, 'c> {
         let (dir, cwd) = self.dir(*unit);
         let view: &dyn UnitView = self.units.at(&dir);
         if let Some(shown_by) = &spec.config.as_ref()?.shown_by
-            && let Ok(bound) = self.bind(view, tool, shown_by.op().clone())
+            && let Ok(bound) = self.bind(view, tool, shown_by.clone())
         {
             let file = self.write(&cwd, &place.replacen(UNIQUE, &self.unique(), 1), text);
             let inputs = OpInputs { files: vec![file], cwd: Some(cwd), unit: Some(dir), ..OpInputs::default() };
@@ -208,7 +208,8 @@ impl<'c> Auditor<'_, 'c> {
                 return None;
             }
             // an operation that gave no output says nothing of the config (the one mapping outside a rule run)
-            return RunsWith::printed(shown_by, &bound.run(&self.tools.runner(), &inputs).output().ok()?);
+            let out = bound.run(&self.tools.runner(), &inputs).output().ok()?;
+            return RunsWith::printed(&bound, &out, self.root);
         }
         let bound = self.bind(view, tool, audit.op.clone()).ok()?;
         config::stated(bound.spec(), self.root, &dir).map(RunsWith::Stated)
@@ -300,7 +301,7 @@ impl<'c> Auditor<'_, 'c> {
                 stdin: given.stdin,
                 cwd: Some(cwd.to_path_buf()),
                 // a server is asked of a text it is shown, never of a file written for the audit
-                unit: bound.decl().stdin.then(|| dir.to_owned()),
+                unit: bound.decl().reads_stdin().then(|| dir.to_owned()),
                 ..OpInputs::default()
             };
             prepared.push((expect, case, case_bound, inputs));
@@ -385,7 +386,7 @@ impl<'c> Auditor<'_, 'c> {
 
 /// Whether the audit's operation reads a test on standard input.
 fn reads_stdin(tool: &Tool, audit: &Audit) -> bool {
-    tool.operations.get(&audit.op).is_some_and(|op| op.stdin)
+    tool.operations.get(&audit.op).is_some_and(Operation::reads_stdin)
 }
 
 /// A test's text as the audit line shows it.

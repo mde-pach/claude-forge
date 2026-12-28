@@ -8,10 +8,10 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use forge_check::{Before, TurnStart};
+use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::env::Switch;
 use forge_core::world::proc::Invocation;
-use forge_project::packs::Catalog;
 use forge_project::packs::model::items::Phase;
 use forge_sdk::types::{DiagFile, Diagnostic};
 use forge_services::CallError;
@@ -130,11 +130,6 @@ fn label_of() -> String {
     chars.next().map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
 }
 
-/// The language name a type-service tool serves (`language_server.language`): what its service is asked with.
-fn service_language(catalog: &Catalog, tool: &forge_core::ids::ToolId) -> Option<String> {
-    Some(catalog.tool(tool)?.language_server.as_ref()?.language.clone())
-}
-
 /// One diagnostic as the agent reads it, on one line.
 fn line(d: &Diagnostic) -> String {
     let code = d.code.as_ref().map(|c| format!(" [{c}]")).unwrap_or_default();
@@ -163,24 +158,25 @@ impl Copies {
     }
 }
 
-/// The files of each (unit, service language) whose type check asks that unit's service: a file an active rule's
+/// The files of each (unit, type checker) whose type check asks that unit's service: a file an active rule's
 /// `typecheck` run judges, of a language a type-service tool serves (09.66).
-fn asked(live: &Live<'_>, files: &[String]) -> Result<BTreeMap<(String, String), Vec<String>>, HookError> {
+fn asked(live: &Live<'_>, files: &[String]) -> Result<BTreeMap<(String, ToolId), Vec<String>>, HookError> {
     let plan = live.stages.plan()?;
     let facts = live.stages.facts()?;
     let catalog = live.stages.catalog()?;
-    let mut out: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
+    let mut out: BTreeMap<(String, ToolId), Vec<String>> = BTreeMap::new();
     for f in files {
         // a rule's units are where it binds someone (`PlannedRule::units`)
-        let langs = plan.rules().filter_map(|r| r.judging(facts, f)).filter_map(|u| {
+        let checkers = plan.rules().filter_map(|r| r.judging(facts, f)).filter_map(|u| {
             let tool = u.scope.language()?.types.as_ref()?;
             // Only the project's own type checker's errors (09.66): a typecheck run of the tool the service runs.
             let checks = u.enforcements.iter().any(|e| {
                 e.in_effect() && e.enforcement.runs_phase(Phase::Typecheck) && e.enforcement.tools().contains(&tool)
             });
-            checks.then(|| Some((facts.units().get(u.unit).dir().to_owned(), service_language(catalog, tool)?)))?
+            let serves = checks && catalog.tool(tool).is_some_and(|t| t.language_server.is_some());
+            serves.then(|| (facts.units().get(u.unit).dir().to_owned(), tool.clone()))
         });
-        for key in langs {
+        for key in checkers {
             let list = out.entry(key).or_default();
             if !list.contains(f) {
                 list.push(f.clone());
@@ -201,12 +197,12 @@ pub(super) fn errors(live: &Live<'_>, files: &[String], base: Option<&TurnStart>
     }
     let copies = Copies { dir: live.scope.store.dir().join(COPIES).join(live.world.unique_name()) };
     let waits = Waits { question: budgets::TYPES_ANSWER, ..HOOK_WAITS };
-    for ((unit, lang), files) in asked {
+    for ((unit, tool), files) in asked {
         let Some(client) = client(live, &unit, waits) else {
             continue;
         };
         match client.ping() {
-            Ok(status) if !status.loading.contains(&lang) => {}
+            Ok(status) if !status.loading.iter().any(|t| t == tool.as_str()) => {}
             Ok(_) | Err(_) => continue,
         }
         let mut diag = Vec::new();
@@ -222,7 +218,7 @@ pub(super) fn errors(live: &Live<'_>, files: &[String], base: Option<&TurnStart>
         if diag.is_empty() {
             continue;
         }
-        match client.diagnostics(&lang, &diag) {
+        match client.diagnostics(&tool, &diag) {
             Ok(found) => answer.lines.extend(found.iter().map(line)),
             // a unit no starter handed the service is silent: the next Stop or check loads it (09.67)
             Err(

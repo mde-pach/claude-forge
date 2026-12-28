@@ -40,5 +40,4 @@ operations:
   schema-check:
     args:
       1.7.6: [check, schema, --config, "{args}"]
-usage: {exit: [1], pattern: "^error: (unknown option|unknown command|too many arguments|option .* argument missing|missing required argument)"}
-errors: {stream: stderr}
+usage: {exit: [1], matches: "^error: (unknown option|unknown command|too many arguments|option .* argument missing|missing required argument)"}

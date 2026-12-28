@@ -113,12 +113,9 @@ fn s06_36_a_call_on_an_uncovered_version_is_refused() {
 }
 
 #[test]
-fn s06_36_b_a_version_past_the_last_covered_one_is_told_where_the_range_ends() {
-    let mut tool = released("1.0.0", json!(LINT_TODO));
-    tool["releases"]["until"] = json!("2.0.0");
-    tool["releases"]["tested"] = json!("1.9.0");
-    let p = with(tool, run_rule("gg", "lint"));
-    let says = format!("no Forge tool file covers gg {} (Forge drives gg 1.0.0 to before 2.0.0)", git_version());
+fn s06_35_b_an_operation_that_ends_at_a_release_is_refused_from_there() {
+    let p = with(released("1.0.0", json!({"1.0.0": LINT_TODO, "2.0.0": null})), run_rule("gg", "lint"));
+    let says = format!("gg {} cannot lint", git_version());
 
     let run = p.check_all();
     let status = p.forge(["status"]);
@@ -182,7 +179,7 @@ fn s06_39_a_arguments_fill_the_positional_placeholders_then_args() {
 #[test]
 fn s06_42_a_status_says_a_version_could_not_be_read() {
     let mut tool = gg();
-    tool["version"] = json!({"args": ["rev-parse", "--is-inside-work-tree"]});
+    tool["version"] = json!({"args": ["rev-parse", "--verify", "--quiet", "no-such-branch"]});
     let p = with(tool, run_rule("gg", "lint"));
 
     let run = p.forge(["status"]);

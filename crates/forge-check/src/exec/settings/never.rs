@@ -5,6 +5,7 @@ use forge_core::keypath::{Match, inherited, is_on, text};
 use forge_packs::model::settings::{Check, Never, Places, SettingWord};
 use forge_packs::model::tool_config::CodeAt;
 use forge_packs::model::value_at::all_matches;
+use forge_tools::{OpCall, OpInputs};
 use serde_json::{Map, Value};
 
 use super::entries::{Way, gained, value_at};
@@ -115,7 +116,7 @@ impl Eval<'_> {
                 let before = selected.then(codes).flatten().map(|(tool, at)| {
                     let selected = Selected::by(at, &f.before);
                     if selected.codes.is_empty() {
-                        Selected { codes: self.by_default(tool, at), ..selected }
+                        Selected { codes: self.by_default(tool, at, &f.now.path), ..selected }
                     } else {
                         selected
                     }
@@ -131,12 +132,15 @@ impl Eval<'_> {
         }
     }
 
-    /// The codes `tool` selects where its config names none, in the release the unit runs (the newest its file knows when
-    /// that is not told).
-    fn by_default(&self, tool: &ToolId, at: &CodeAt) -> Vec<String> {
-        let release = self.tree.exec.tools.resolve(&self.tree.job.unit.dir, tool).ok().and_then(|r| r.version);
-        let codes = release.map_or_else(|| at.by_default.values().next_back(), |r| at.by_default.at(&r));
-        codes.cloned().unwrap_or_default()
+    /// The codes `tool` selects where its config, the file at `config`, names none, as the release the unit runs says them;
+    /// none when it cannot run.
+    fn by_default(&self, tool: &ToolId, at: &CodeAt, config: &str) -> Vec<String> {
+        let (exec, dir) = (self.tree.exec, &self.tree.job.unit.dir);
+        let (Some(op), Some(timeout)) = (&at.by_default, exec.remaining()) else { return Vec::new() };
+        let call = OpCall { tool: tool.clone(), op: op.clone(), args: Vec::new() };
+        let files = vec![exec.root.join(config).to_string_lossy().into_owned()];
+        let inputs = OpInputs { files, cwd: Some(exec.unit_dir(dir)), timeout, ..OpInputs::default() };
+        exec.tools.codes((exec.root, dir), &call, &inputs).unwrap_or_default()
     }
 }
 

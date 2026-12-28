@@ -38,7 +38,7 @@ fn s06_45_an_invocation_passes_the_personal_layer_argument() {
 fn s06_38_b_dir_is_the_absolute_directory_an_operation_runs_in() {
     let p = Project::new();
     let mut tool = gg_out(r"cd / && test -f '{dir}/app.txt' && echo found", Some(message_findings()));
-    tool["operations"]["out"]["in_each_directory"] = json!(true);
+    tool["operations"]["out"]["in_each"] = json!("directory");
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("svc/app.txt", "x\n");
 
@@ -126,12 +126,16 @@ fn s06_47_c_a_file_black_does_not_find_is_no_usage_error() {
     let rule = |args: Value| {
         json!({
             "description": "black passes.",
-            "enforce": [{"run": "black/format-check", "args": args, "phase": "lint"}],
+            "enforce": [{"run": "black/ask", "args": args, "phase": "lint"}],
             "tests": {"match": [{"files": {"a.py": "x=1\n"}}]}
         })
     };
+    // the bundled file, with an operation that says what a call gives it
+    let mut black = bundled_for_a_project("black");
+    black["operations"]["ask"] = json!({"args": ["--check", "{args}"]});
     p.pack(
         &Pack::new("t")
+            .tool("black", black)
             .rule("missing", rule(json!(["missing.py"])))
             .rule("option", rule(json!(["--no-such-option"])))
             .rule("value", rule(json!(["--line-length", "wide"]))),

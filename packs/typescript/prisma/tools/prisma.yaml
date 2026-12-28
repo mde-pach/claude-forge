@@ -26,26 +26,28 @@ source: [project]
 package: npm:prisma
 releases:
   covers: 4.0.0
-  # Prisma 8 (release candidates as npm's `latest`, 2026-12) removes `migrate dev/deploy` and
-  # `prisma/migrations/`: not covered until it is out
-  until: 8.0.0-0
   tested: 7.10.1
   sources:
     4.0.0: "github.com/prisma/prisma/releases/tag/7.0.0: Removal of `prisma migrate` flags (`--to-schema-datamodel` -> `--to-schema`); shadowDatabaseUrl moved to the config file"
     7.0.0: "github.com/prisma/prisma/releases/tag/7.0.0: `--[from/to]-schema`; `datasource.shadowDatabaseUrl` in prisma.config.ts"
+    8.0.0-0: "npm:prisma, the release candidates"
 # each is a project of its own: a run reads those of its directory
 config: {files: [prisma.config.ts, prisma/schema.prisma]}
+# Prisma 8 (release candidates as npm's `latest`, 2026-12) removes `migrate dev/deploy` and
+# `prisma/migrations/`: no operation until it is out
 operations:
   migrations-check:
     args:
       7.0.0:
         [migrate, diff, --from-migrations, prisma/migrations, --to-schema, prisma/schema.prisma, --exit-code,
          "{args}"]
+      8.0.0-0: null
   validate:
-    args: [validate, "{args}"]
+    args:
+      4.0.0: [validate, "{args}"]
+      8.0.0-0: null
     findings:
       lines:
         - "^Error code: P1012$"
       gnu: true
-usage: {exit: [1], pattern: "^(! )?unknown or unexpected option: "}
-errors: {stream: stderr}
+usage: {exit: [1], matches: "^(! )?unknown or unexpected option: "}

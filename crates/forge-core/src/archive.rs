@@ -1,4 +1,4 @@
-//! Taking executables out of a verified release asset (`.tar.gz`, `.tgz`, `.zip`, or a bare executable).
+//! Taking executables out of a verified release asset (`.tar.gz`, `.tgz`, `.zip`, or an executable, bare or in `.gz`).
 //!
 //! Only regular files whose last path component is one of the wanted names are read, and each is written to
 //! `<dest>/<name>` under that fixed name, so an archive's own paths (`../`, absolute, symbolic links) never decide
@@ -17,17 +17,21 @@ pub enum ArchiveKind {
     TarGz,
     /// A zip file.
     Zip,
+    /// The executable itself, gzipped.
+    Gz,
     /// The executable itself.
     Raw,
 }
 
 impl ArchiveKind {
-    /// The kind an asset's file name says (`.tar.gz`/`.tgz`, `.zip`, else raw).
+    /// The kind an asset's file name says (`.tar.gz`/`.tgz`, `.zip`, `.gz`, else raw).
     pub fn of(asset_name: &str) -> ArchiveKind {
         if asset_name.ends_with(".tar.gz") || asset_name.ends_with(".tgz") {
             ArchiveKind::TarGz
         } else if asset_name.ends_with(".zip") {
             ArchiveKind::Zip
+        } else if asset_name.ends_with(".gz") {
+            ArchiveKind::Gz
         } else {
             ArchiveKind::Raw
         }
@@ -46,9 +50,9 @@ pub enum ArchiveError {
     /// A wanted executable is not in the asset.
     #[error("the archive holds no {0}")]
     Missing(String),
-    /// A raw asset is one executable, but several (or none) were wanted.
-    #[error("a raw asset holds exactly one executable, {0} were wanted")]
-    RawNeedsOne(usize),
+    /// An asset that is no archive is one executable, but several (or none) were wanted.
+    #[error("an asset that is no archive holds exactly one executable, {0} were wanted")]
+    NotAnArchive(usize),
 }
 
 /// Writes each of `names` found in `asset` to `<dest>/<name>`, executable; every name must be found.
@@ -60,11 +64,15 @@ pub fn extract(asset: &Path, kind: ArchiveKind, names: &[&str], dest: &Path) -> 
         _ => Ok(()),
     };
     match kind {
-        ArchiveKind::Raw => {
+        ArchiveKind::Raw | ArchiveKind::Gz => {
             let [name] = names else {
-                return Err(ArchiveError::RawNeedsOne(names.len()));
+                return Err(ArchiveError::NotAnArchive(names.len()));
             };
-            keep(name, &mut File::open(asset)?)?;
+            let file = File::open(asset)?;
+            match kind {
+                ArchiveKind::Gz => keep(name, &mut flate2::read::GzDecoder::new(file))?,
+                _ => keep(name, &mut { file })?,
+            }
         }
         ArchiveKind::TarGz => tar_files(asset, &mut keep)?,
         ArchiveKind::Zip => zip_files(asset, &mut keep)?,

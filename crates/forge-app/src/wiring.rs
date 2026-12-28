@@ -76,13 +76,19 @@ impl UnitView for FactsUnit<'_> {
         self.holds.get(&format!("{when:?}")).copied().unwrap_or(false)
     }
 
-    /// 06.15: an executable of what is installed as the tool's package has that installed version, whatever the
+    /// 06.15: an executable of what is installed as a package of the tool has that installed version, whatever the
     /// manifest names (an alias). Else, walking up from its real path, the first directory holding its ecosystem's
-    /// manifest whose name is the tool's package decides: its version, or none when it cannot be read.
+    /// manifest whose name is a package of the tool decides: its version, or none when it cannot be read.
     fn manifest_version(&self, tool: &Tool, real_exe: &Path) -> Option<Version> {
-        let package = tool.package.as_ref()?;
-        // 06.15: where the ecosystem's code says what is installed, no manifest does
-        let ecosystem = self.ecosystems.get(&package.ecosystem).filter(|e| e.modules.is_none())?;
+        tool.packages.iter().find_map(|package| self.version_of(package, real_exe))
+    }
+}
+
+impl FactsUnit<'_> {
+    /// The version of `package`, which `real_exe` is an executable of (06.15); `None` when it is not.
+    fn version_of(&self, package: &PackageOf, real_exe: &Path) -> Option<Version> {
+        // 06.15: where what is installed is listed, no manifest says it
+        let ecosystem = self.ecosystems.get(&package.ecosystem).filter(|e| !e.lists_installed())?;
         let manifest = ecosystem.package_manifest.as_ref()?;
         let installed = package_dir(self, ecosystem, &package.name).and_then(|dir| dir.canonicalize().ok());
         if installed.is_some_and(|dir| real_exe.starts_with(dir)) {
@@ -214,7 +220,7 @@ fn substitutes_hold<'c>(facts: &ProjectFacts<'c>, judge: &Judge<'_, 'c>, unit: U
 }
 
 /// The packages the unit's rules `need` (04.27) that its environment of their ecosystem does not hold: as the ecosystem's
-/// `modules` code says (03.67), without such code by their own manifests (06.15).
+/// `modules` code or its listing says (03.67, 03.74), else by their own manifests (06.15).
 fn lacking(plan: &Plan<'_, '_>, unit: UnitId, at: &FactsUnit<'_>) -> Vec<PackageOf> {
     let here = plan.rules().filter(|r| r.units.iter().any(|u| u.unit == unit)).flat_map(|r| &r.rule.enforce);
     let mut needs: Vec<&PackageOf> = Vec::new();
@@ -224,17 +230,17 @@ fn lacking(plan: &Plan<'_, '_>, unit: UnitId, at: &FactsUnit<'_>) -> Vec<Package
         }
     }
     let lacks = |need: &PackageOf| {
-        at.ecosystems.get(&need.ecosystem).is_none_or(|eco| match eco.modules {
-            Some(_) => at.held(eco, &need.name).is_none(),
-            None => package_dir(at, eco, &need.name).is_none(),
+        at.ecosystems.get(&need.ecosystem).is_none_or(|eco| match eco.lists_installed() {
+            true => at.held(eco, &need.name).is_none(),
+            false => package_dir(at, eco, &need.name).is_none(),
         })
     };
     needs.into_iter().filter(|n| lacks(n)).cloned().collect()
 }
 
-/// The tools whose package the unit declares, in any group (06.18, 06.20).
+/// The tools a package of which the unit declares, in any group (06.18, 06.20).
 fn declared(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeSet<String> {
-    let declares = |tool: &&Tool| tool.package.as_ref().is_some_and(|p| facts.tool_dependency(unit, p).is_some());
+    let declares = |tool: &&Tool| facts.tool_dependency(unit, &tool.packages).is_some();
     facts.catalog().tools().filter(declares).map(|t| t.id.to_string()).collect()
 }
 

@@ -21,21 +21,22 @@
 
 description: mypy, the project's own
 source: [project, pinned]
+on_path: declared
 package: pypi:mypy
 preferred:
-  tool: ty
-  guide: |
-    ty is Astral's type checker; it reads [tool.ty] in pyproject.toml or ty.toml.
-    - Settings: mypy's `disable_error_code = ["<code>"]` becomes `<rule> = "ignore"` under `[tool.ty.rules]`;
-      the official page has the table from mypy error codes (and pyright diagnostics) to ty rules.
-    - Suppressions: `# type: ignore[<mypy-code>]` comments are not read as ty's; review each one, remove it,
-      and add `# ty: ignore[<rule>]` only on the lines ty still reports.
-    - `check_untyped_defs` has no ty rule: ty always checks unannotated function bodies.
-    - `--strict` has no single ty switch: turn on the stricter rules the page lists (for example
-      missing-type-argument) and Ruff's ANN and PYI rules for required annotations.
-    - Some mypy settings have no ty rule (for example `implicit_reexport = false`): say so in the change.
-    - Swap mypy for ty in the dev dependencies, pre-commit and CI together, then remove the mypy settings.
-  sources: ["https://docs.astral.sh/ty/coming-from-mypy-or-pyright/"]
+  ty:
+    guide: |
+      ty is Astral's type checker; it reads [tool.ty] in pyproject.toml or ty.toml.
+      - Settings: mypy's `disable_error_code = ["<code>"]` becomes `<rule> = "ignore"` under `[tool.ty.rules]`;
+        the official page has the table from mypy error codes (and pyright diagnostics) to ty rules.
+      - Suppressions: `# type: ignore[<mypy-code>]` comments are not read as ty's; review each one, remove it,
+        and add `# ty: ignore[<rule>]` only on the lines ty still reports.
+      - `check_untyped_defs` has no ty rule: ty always checks unannotated function bodies.
+      - `--strict` has no single ty switch: turn on the stricter rules the page lists (for example
+        missing-type-argument) and Ruff's ANN and PYI rules for required annotations.
+      - Some mypy settings have no ty rule (for example `implicit_reexport = false`): say so in the change.
+      - Swap mypy for ty in the dev dependencies, pre-commit and CI together, then remove the mypy settings.
+    sources: ["https://docs.astral.sh/ty/coming-from-mypy-or-pyright/"]
 releases:
   covers: 1.0.0
   tested: 2.4.1
@@ -70,10 +71,10 @@ operations:
       lines:
         - '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+): error: (?P<message>.*?)(?:  \[(?P<code>[a-z0-9-]+)\])?$'
       uninstalled: '^Cannot find implementation or library stub for module named "(?P<module>[^"]+)"$'
-usage: {exit: [2], pattern: "^mypy: error: "}
-errors: {stream: stderr, lines: '^mypy: error: '}
+usage: {exit: [2], matches: "^mypy: error: "}
+errors: '^mypy: error: '
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
 requires: [pypi:python >=3.0.0]
-config: {files: [mypy.ini, .mypy.ini, {file: pyproject.toml, key: tool.mypy}, {file: setup.cfg, key: mypy}]}
+config: {files: [mypy.ini, .mypy.ini, {files: pyproject.toml, key: tool.mypy}, {files: setup.cfg, key: mypy}]}
 # on the agent's PATH where the project declares mypy (06.101); Forge's pin stands in when its environment has none
 pin: {version: 2.4.1, linked: [mypy]}

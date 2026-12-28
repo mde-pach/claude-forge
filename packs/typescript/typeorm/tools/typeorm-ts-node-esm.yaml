@@ -35,5 +35,4 @@ releases:
 operations:
   migrate: {args: [migration:run, "{args}"]}
   migrations-check: {args: [migration:generate, "{args}"]}
-usage: {exit: [1], pattern: "^(Unknown arguments?|Missing required arguments?): "}
-errors: {stream: stderr}
+usage: {exit: [1], matches: "^(Unknown arguments?|Missing required arguments?): "}

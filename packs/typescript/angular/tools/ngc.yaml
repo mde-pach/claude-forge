@@ -32,5 +32,4 @@ releases:
     9.0.0: "angular CHANGELOG_ARCHIVE.md 9.0.0: Angular now compiles with Ivy by default (#32219)"
 operations:
   typecheck: {args: [--noEmit, -p, "{args}"]}
-usage: {exit: [1], pattern: "error.* TS(5023|5025): .*Unknown compiler option .--|error.* TS6044: "}
-errors: {stream: stderr}
+usage: {exit: [1], matches: "error.* TS(5023|5025): .*Unknown compiler option .--|error.* TS6044: "}

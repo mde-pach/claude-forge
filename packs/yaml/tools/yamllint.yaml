@@ -20,10 +20,8 @@ operations:
       lines:
         - '^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): \[(?:error|warning)\] (?P<message>.*) \((?P<code>[a-z-]+)\)$'
       exits: {ok: [0], found: [1]}
-usage: {exit: [2], pattern: "^usage: yamllint"}
-errors: {stream: stderr}
+usage: {exit: [2], matches: "^usage: yamllint"}
 
 # Forge's pinned copy: where it is downloaded from.
 pin: {version: 1.38.0}
-# on the agent's PATH only where the project uses it itself (06.101): a project that configures yamllint
-on_path_when: {files: [.yamllint, .yamllint.yaml, .yamllint.yml]}
+config: {files: [.yamllint, .yamllint.yaml, .yamllint.yml]}

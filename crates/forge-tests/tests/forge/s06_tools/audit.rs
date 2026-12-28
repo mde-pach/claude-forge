@@ -113,7 +113,7 @@ fn audited_gg(mut tool: Value) -> Pack {
     tool["config"] = json!({
         "files": ["gg.toml"],
         "create": "gg.toml",
-        "extends": {"key": "extend"},
+        "extends": "extend",
         "codes": {"on_at": "rules.{code}"},
         "on_when": "error",
     });

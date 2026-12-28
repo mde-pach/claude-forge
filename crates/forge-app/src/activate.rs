@@ -54,7 +54,7 @@ pub(crate) fn of(catalog: &Catalog, root: &Path, units: &FactsUnits<'_>) -> (Vec
         active.push(Activated {
             ecosystem: r.ecosystem.clone(),
             place: relative_to(root, env).unwrap_or_else(|| env.display().to_string()),
-            var: a.var.name().to_owned(),
+            var: a.variable,
             root: env.clone(),
             bin: bin.clone(),
         });
@@ -136,7 +136,7 @@ impl Kept {
         });
         let vars: Vec<String> = vars.collect();
         let paths: Vec<KeptBy> = self.paths.iter().map(|p| KeptBy::Path(p.into())).collect();
-        format!("{}|{}", forge_tools::launch::identities(&paths), vars.join(","))
+        format!("{}|{}", forge_tools::launch::identities(&paths, &world.env), vars.join(","))
     }
 }
 

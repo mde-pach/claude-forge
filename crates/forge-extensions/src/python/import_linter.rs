@@ -28,7 +28,7 @@ const EXIT_BROKEN: i32 = 1;
 /// The contracts in `text`, a file of one of lint-imports' config places, as they compare between two versions:
 /// an INI section with its `section:…` subsections (forge-core's INI reader), a table, or the whole file.
 fn contracts(place: &ConfigPlace, text: &str) -> String {
-    let Within::Section(section) = &place.within else {
+    let Some(Within::Section(section)) = place.named() else {
         return place.read(text).ok().flatten().map(|v| v.to_string()).unwrap_or_default();
     };
     let Ok(ini) = forge_core::ini::Ini::parse(text) else {
@@ -36,7 +36,7 @@ fn contracts(place: &ConfigPlace, text: &str) -> String {
     };
     let sub = format!("{section}:");
     let mut out = String::new();
-    for s in ini.sections().filter(|s| s == section || s.starts_with(&sub)) {
+    for s in ini.sections().filter(|s| *s == section || s.starts_with(&sub)) {
         out.push_str(&format!("[{s}]{:?}\n", ini.items(s)));
     }
     out

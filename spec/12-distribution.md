@@ -252,7 +252,7 @@ repository pins, the per-user cache, state and config roots, and how an install 
 | `<repo-id>/<server>.log` | The log of one of the repository's servers (chapter 06). |
 | `<repo-id>/<server>.supervision.json` | One server's supervision record (06.114): its state and recent restarts, kept by its starters and itself; its lock serialises its starters (06.115). |
 | `<repo-id>/tools/failures.json` | The repository's failure memory: failed pin installs, by tool and version (06.94). |
-| `facts/tool-versions.json` | Answers kept by the identities of the files they came from: tool versions (06.12), `ask` answers and environment probes (03.68, 03.69), provided values (06.151). Shared by every repository. |
+| `facts/tool-versions.json` | Answers kept by the identities of the files they came from: tool versions (06.12), where managers keep environments and what these say of themselves (03.68, 03.69), provided values (06.151). Shared by every repository. |
 | `facts/git-exe` | The git executable behind macOS's `/usr/bin/git`, found once. |
 | `user/` | The user level's state, laid out as a repository's: `sessions/`, `notes/hooks.json` (09 Formats, "Notes file"), `snapshot.json`, `verdicts.log`, `runs/`. |
 | `user/selector/consent`, `user/selector/key` | The capability selector's consent and key (05.40). |

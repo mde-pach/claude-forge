@@ -3,8 +3,6 @@ managers:
   pdm:
     ecosystem: pypi
     says: "This project uses PDM: `pdm add <pkg>` (`-dG dev` for tooling), and `pdm install` for its environment."
-    add: pdm add
-    sync: pdm install
     manifest: pyproject.toml
     locks:
       - {file: pdm.lock, made_by: pdm lock, read: {key: "package.*"}}

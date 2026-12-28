@@ -3,9 +3,6 @@ managers:
   uv:
     ecosystem: pypi
     says: "This project uses uv: `uv add <pkg>` (`--dev` for tooling)."
-    add: uv add
-    requirements: -r
-    sync: uv sync
     manifest: pyproject.toml
     locks:
       - {file: uv.lock, made_by: uv lock, read: {key: "package.*"}}
@@ -28,10 +25,10 @@ signals:
         any:
           - files: [uv.toml]
             in: [unit, project]
-          - key: tool.uv
-            files: pyproject.toml
+          - files: pyproject.toml
+            key: tool.uv
             in: [unit, project]
 workspaces:
   members:
-    - {file: pyproject.toml, key: tool.uv.workspace.members}
-    - {file: pyproject.toml, key: tool.uv.workspace.exclude, exclude: true}
+    - {files: pyproject.toml, key: tool.uv.workspace.members}
+    - {files: pyproject.toml, key: tool.uv.workspace.exclude, exclude: true}

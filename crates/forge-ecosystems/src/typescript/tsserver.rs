@@ -129,7 +129,12 @@ impl Protocol for TsServer {
         let name = file.to_string_lossy();
         match self.shown.get(file) {
             None => {
-                let kind = language_id(&self.server, file);
+                let kind = match language_id(&self.server, (&self.root, file)) {
+                    "typescript" => "TS",
+                    "typescriptreact" => "TSX",
+                    "javascriptreact" => "JSX",
+                    _ => "JS",
+                };
                 let open =
                     json!({"file": name, "fileContent": text, "scriptKindName": kind, "projectRootPath": self.root});
                 self.conn.notify("open", open);

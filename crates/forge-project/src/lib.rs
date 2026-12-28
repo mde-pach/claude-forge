@@ -62,13 +62,13 @@ pub mod packs {
 
         /// Ecosystems.
         pub mod ecosystem {
-            pub use forge_packs::model::ecosystem::{Ecosystem, EnvEntry, TestManifest};
+            pub use forge_packs::model::ecosystem::{Ecosystem, EnvEntry, Listing, TestManifest};
         }
 
         /// Environments.
         pub mod environment {
             pub use forge_packs::model::environment::{
-                AskWay, DirWay, Environment, KeptBy, MachineHole, ManifestSays, PackageManifest, PathInWay, Way,
+                DirWay, Environment, ManifestSays, PackageManifest, PathInWay, Way,
             };
         }
 
@@ -102,7 +102,7 @@ pub mod packs {
 
         /// Roles, tools and sources.
         pub mod support {
-            pub use forge_packs::model::support::{RoleMarker, Source, Tool};
+            pub use forge_packs::model::support::{AskedRun, Operation, OperationOf, RoleMarker, Source, Tool};
         }
 
         /// What a tool's audit runs.
@@ -128,7 +128,7 @@ pub mod model {
         AcceptBy, Audience, Binding, By, Cause, Decisions, Effect, EnforcementHere, FactValue, Gate, Inactive,
         Inactivity, Judge, NotInEffect, PackState, PerUnit, PersonSays, Placement, Places, Plan, PlannedItem,
         PlannedRule, ProjectFacts, ProjectSays, Reason, RuleInUnit, ScopePath, Truth, UnitId, UnitScope, Units,
-        Verdict, Where, declarations_in, is_forges_own, normalise,
+        Verdict, Where, declarations_in, is_forges_own, listed_in, named_in, normalise,
     };
 
     /// What run atoms read from this machine.

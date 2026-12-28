@@ -16,6 +16,7 @@ fn the_lock_policy_of_scripts_names_the_lock_files() {
     let text = std::fs::read_to_string(path).expect("the policy");
     let by_bash = forge_core::yaml::parse_strict(&text).expect("YAML");
     let names = by_bash["let"]["lock"].as_str().expect("the names").replace("bun\\.lockb?", "bun\\.lock|bun\\.lockb");
+    let names = names.replace("[^./]+", "*");
     let by_bash: BTreeSet<String> = names.split('|').map(|n| format!("**/{}", n.replace('\\', ""))).collect();
     assert_eq!(by_bash, locks);
 }

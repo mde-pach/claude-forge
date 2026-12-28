@@ -34,8 +34,8 @@ pub(super) struct One<'b> {
     pub(super) config: Option<&'b Path>,
     pub(super) timeout: Duration,
     pub(super) own: Duration,
-    /// The directory it runs from, unit-relative (`""`: the unit's; `in_each_directory`: each directory, its files
-    /// named from there, 06 Formats, "Runs"; `in_each_project`: the project's).
+    /// The directory it runs from, unit-relative (`""`: the unit's; `in_each: directory`: each directory, its files
+    /// named from there, 06 Formats, "Runs"; `in_each: <manifest>`: the project's).
     pub(super) sub: &'b str,
 }
 
@@ -51,7 +51,7 @@ impl One<'_> {
         let cwd = exec.unit_dir(&run_dir);
         let op = self.bound.decl();
         let codes = self.takes.codes.as_deref().unwrap_or_default();
-        let laid = prepared(op, codes, (exec.root, &job.unit.dir));
+        let laid = prepared((self.bound.spec(), op), codes, (exec.root, &job.unit.dir));
         // rules that each take their codes of the same run share it (06.72): it has a directory of its own
         let shared = self.takes.codes.is_some().then(|| {
             let asked = (exec.moment(), &run_dir, (&self.bound.resolved().tool, self.bound.op()), &given, &laid);

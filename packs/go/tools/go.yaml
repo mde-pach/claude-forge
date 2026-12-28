@@ -23,7 +23,7 @@ releases:
 operations:
   # each command reads the module it runs in, never one below it
   tidy-check:
-    in_each_project: go.mod
+    in_each: go.mod
     args:
       1.23.0: [mod, tidy, -diff]
     findings:
@@ -31,18 +31,18 @@ operations:
       lines:
         - '^diff current/(?P<path>go\.(?:mod|sum)) tidy/go\.(?:mod|sum)$'
         - '^verifying (?P<module>\S+): (?P<message>checksum mismatch)$'
-      message:
+      says:
         by: message
         cases:
           "": "{path} is not what the module's imports need: run `go mod tidy`."
           "*": "go.sum does not hold the checksum of {module} ({message}): put its line back as it was, never write one by hand."
       exits: {ok: [0], found: [1]}
   vendor-check:
-    in_each_project: go.mod
+    in_each: go.mod
     args: [list, -mod=vendor, ./...]
     findings:
       lines: ['^go: (?P<message>inconsistent vendoring) in .*:$']
-      message: "vendor/ does not hold what go.mod asks for ({message}): run `go mod vendor`."
+      says: "vendor/ does not hold what go.mod asks for ({message}): run `go mod vendor`."
       exits: {ok: [0], found: [1]}
-usage: {exit: [2], pattern: "^flag provided but not defined: "}
-errors: {stream: stderr, lines: '^(go: |go\.mod:|\s+\S+: cannot find module |\S+\.go:[0-9]+)'}
+usage: {exit: [2], matches: "^flag provided but not defined: "}
+errors: '^(go: |go\.mod:|\s+\S+: cannot find module |\S+\.go:[0-9]+)'

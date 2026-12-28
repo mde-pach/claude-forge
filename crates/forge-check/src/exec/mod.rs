@@ -221,7 +221,7 @@ pub(crate) enum Work<'c> {
     Grep(&'c Grep),
     /// An `ast-grep` enforcement, with the language its type service answers for (`language_server.language`; `None`: no
     /// tool serves its types).
-    AstGrep(&'c AstGrep, Option<&'c str>),
+    AstGrep(&'c AstGrep, Option<&'c ToolId>),
     /// A `run` enforcement's action.
     Run {
         /// The enforcement.

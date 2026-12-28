@@ -66,7 +66,7 @@
 
 ### Units
 
-- **03.19** The units are the root and every workspace package: directories named by a workspace declaration of a project root (`workspaces.members`), and, under a root that declares none, each directory holding a manifest an ecosystem lists in `workspaces.packages`.
+- **03.19** The units are the root and every workspace package: directories named by a workspace declaration of a project root (`workspaces.members`), and, under a root that declares none, each directory holding a manifest an ecosystem lists in `workspaces.units`. A declaration lists its members at a `key`, or on the `lines` of a text, whose group `path` is a member's directory or a glob; `.` is the root itself, and a list.
 - **03.20** Under a project root that declares a workspace, a directory it does not name is not a unit.
 - **03.76** A project of a manifest (`Cargo.toml`) is a directory holding one, unless it is a member of the workspace
   that such a project above it declares (`workspaces.members` of the pack listing the manifest, or of a pack under it). A directory the
@@ -82,7 +82,7 @@
 - **03.26** A version that cannot be read (`workspace:*`, a URL), declared or locked, satisfies every range; where it
   is shown it is `an unreadable version`.
 - **03.27** Package names are compared as the ecosystem's `names` code (03.54) normalises them, else as they are written.
-- **03.28** A manifest that makes a directory a package (`workspaces.packages`) and that a dependency source reads is an
+- **03.28** A manifest that makes a directory a package (`workspaces.units`) and that a dependency source reads is an
   error for every command that plans when it does not parse at the root unit: without it Forge would judge another
   project than the one there is.
 - **03.72** Any other manifest that does not parse, a file a condition, a role's source or a workspace
@@ -98,8 +98,6 @@
 - **03.35** Signals and dependency sources of all `ecosystem.yaml`s are ordered by `rank`. Ranks are unique per fact for
   signals and per ecosystem for dependency sources: two such entries with one rank are rejected, except a project
   pack's entry, which replaces the bundled entry of its rank.
-- **03.36** A signal with `source` gives the first package that dependency source declares in the unit (or the places `in` names) that is one of the fact's values. `in` stands beside `source` only: a `value` says where
-  it looks in its `when` (03.37), and one with `in` is rejected.
 
 ### Where a condition looks
 
@@ -111,41 +109,48 @@
   so is a condition's `files` entry starting with `/`: `in: repository` says it. `content` and `key` are what a *file test*
   asks of one file: its text holds the expression, and a value it has at one of the keys passes. Both beside each
   other are asked of the same file. `matches` reads the text of the value, or of an entry of its list, or a key of its
-  table; a number and a boolean have one (`version: 2` is `2`, `on: true` is `true`; a number is written as its value
-  is, `1.10` as `1.1`), `null` has none. `equals` compares the value itself: `2` is not `"2"`. A role's `nearest` writes the same test (03.44).
+  table; a number and a boolean have one (`version: 2` is `2`, `on: true` is `true`; a number is read as YAML reads
+  it, so `1.10` is `1.1`: a file that means the text quotes it), `null` has none. `equals` compares the value itself: `2` is not `"2"`. A role's `nearest` writes the same test (03.44).
 - **03.73** A package is written in one notation, `<ecosystem>:<name> <versions>` (chapter 02 Formats): each package of
   a `dep` has its own versions. A dependency source's name stands for the ecosystem where only what that source
   declares counts, at its declared version. One that does not parse, or names no loaded ecosystem or source, is refused.
 - **03.74** `installed` asks this machine, not the project's files: a package is installed where the unit's environment
   has it (03.70), at the version it is installed at, whatever a manifest or a lock says. Where the ecosystem's code
   says what an environment holds (`modules`, 03.54), it alone answers, by the package's normalised name (03.27);
-  without such code, the manifest in the package's folder does (06.15). Not installed, or at a
+  without such code, the environment's `package_manifest` does: the files that list what is installed, read as a lock is,
+  each version through `ranges` (03.78), or the manifest in the package's folder (06.15). Not installed, or at a
   version that cannot be read, it does not hold.
-- **03.75** `managers` says how packages are put into a project, by the value of its ecosystem's manager fact (03.8). A
+- **03.75** `managers` says how packages are put into a project, by the value of its ecosystem's manager fact (03.8), which
+  is the name of its command. The command file of that name (chapter 06) says which of its subcommands adds packages, what
+  option of it takes a requirements file and which installs the project: the first that does (`does: add`, `does: sync`),
+  by the first of its names. A manager whose name no command file has says none. A
   project pack's entry replaces the bundled one of its name whole, its locks and its environment with it; two of one
-  origin are refused. `declare` stands
-  without `add`, `requirements` and `sync`: packages are declared by hand only where no command adds them.
+  origin are refused. `declare` is refused where the command adds packages: they are declared by hand only where no
+  command adds them.
 - **03.77** `read` says where a file writes its packages, in a dependency source and in a manager's lock alike; each of
   its entries is read in turn. `key` gives the values that are packages, one each (chapter 04 Formats, "Key path");
   without `key` the file is read as a text, whatever its name. `fields` says where a value holds the package's `name` and
   `version`, by default its own keys of these names: a path or a list of paths, the first that gives a text or a number
-  being read; `.` is the value itself and `{key}` the key it was found under, as in 06.76. `lines` are the forms of a line that
+  being read; `.` is the value itself and `{key}` the key it was found under, as in 06.76, `{path}` the path of the file and
+  `{stem}` its name without its extension. `lines` are the forms of a line that
   names a package by its groups `name` and `version`, read in the file's text or in each value of `key` that is a text (another
   value names none): of each line, every match of the first form that matches; a form with a `\n` reads the line after
-  too. `within` keeps only the lines of some blocks (chapter 04 Formats, "Block"). `package` names the one meant where the file does
-  not. A value of `fields` that is a list says one package several ways (Poetry's, by Python): its first
+  too. `within` keeps only the lines of some parts (Formats, "Step"). `package` is the name where no one field holds it: a
+  text, which can be made of other fields and groups (`{group}:{artifact}`). A match without a name is no package. A value of `fields` that is a list says one package several ways (Poetry's, by Python): its first
   item is read. An entry that is named nowhere is no package; one without a version, in a manifest, cannot be read (03.26), and
   in a lock resolves nothing. `toolchain` marks what names the language or the package manager: no registry has it and
   no lock holds it, so the rules on new dependencies and on stale locks (04.72) leave it out. Where these words cannot say
   a format clearly, `read_by` names the pack's code reading each value of `key` (pnpm's lock, `key: .`), and nothing
   else of `key` stands beside it.
-  `refers` is for a package a manifest leaves to its project root (Cargo's `foo.workspace = true`, `"react": "catalog:"`):
-  where the value has `by` (itself when left out), and `matches`, if given, matches that text, the package is the entry at `to`
-  in the root's `file`, read by the same `fields`: its name, its version. `{key}` in `to` is the key the package was found under,
-  as written, and `{<group>}` a named group of `matches`. The first reference that leads to an entry counts; with none, the
-  package has the name written here and cannot be read. A text judged alone (what an edit adds, 04.111) is not followed to the root.
-  Refused at load: a `read` that is an empty list, `{key}` where a path of `key` has no wildcard, a `refers` without
-  `key` or in a lock.
+  `refers` is for a package that leaves what it says to an entry elsewhere (Cargo's `foo.workspace = true`, `"react":
+  "catalog:"`, `version.ref`): where the value has `by` (itself when left out), and `matches`, if given, matches that text,
+  the entry stands in place of what holds `by`, and is read by the same `fields`: its name, its version. Of a line, `by` is
+  one of its groups, and what the entry says is added to the line's. The entry is at `key`, or is the match of `lines`, in the
+  project root's `files`, or in the same file without `files`; `{key}` there is the key the package was found under,
+  as written, and `{<group>}` a named group of `matches` or of the line. The first reference that leads to an entry counts;
+  with none, the package has the name written here and no version. A text judged alone (what an edit adds, 04.111) is not followed to the root.
+  Refused at load: a `read` that is an empty list, `{key}` where a path of `key` has no wildcard, a field or a group that
+  nothing of a package is made of.
 - **03.78** An ecosystem writes versions and ranges its own way. `ranges` are steps (chapter 04 Formats, "Step"; `capture`, which gives several
   texts, is refused) that make one, a manifest's or a lock's, a range of npm's, which chapter 06 reads (Versions and ranges): an alias's `npm:other@^6.0.2` becomes
   `^6.0.2`. What is no such range once they are done cannot be read (03.26): a range Forge does not understand is
@@ -191,9 +196,9 @@
   without a `find`, a `when` that does not hold and a unit without a manager get.
 - **03.67** `$NAME` finds the directory that variable names, in the environment Forge read at startup; a relative
   value is taken against the unit's directory, then each unit's above it, the first existing one. `dir` finds that
-  directory in the unit, else in the nearest unit above it; one with `*`, `?`, `[` or `{` is a pattern of folder names
+  directory in the unit, else in the nearest unit above it, or with `~/` in the home directory; one with `*`, `?`, `[` or `{` is a pattern of folder names
   (hidden ones too), each match tried in name order. `path_in` finds the path written on the first line of that file
-  of the unit or a unit above it (relative to the file's directory). `ask` runs its command in the unit's directory
+  of the unit or a unit above it (relative to the file's directory). `run` runs the words of a command in the unit's directory
   and finds the path it prints; a failure, an empty output, several lines (they do not say which is the environment),
   a missing program or a path that does not exist finds nothing. Whatever way finds a path, a manager's own included,
   it is an environment only where its root (03.69) holds what the ecosystem's `holds` says one does: one of these
@@ -204,24 +209,25 @@
   package directories the probe gives: a distribution installed from the unit's directory or one above it, or one of
   the unit's declared dependencies); otherwise the next path is tried. What a manager's own ways find needs no package
   installed in it.
-- **03.68** An `ask` answer is kept across runs in `<state>/facts/` until something it is `kept_by` changes: a file
+- **03.68** What a `run` answers is kept across runs in `<state>/facts/` until something it is `kept_by` changes: a file
   (`poetry.toml`: of the unit and of each unit above it), a file of the machine (starting with `~`, `/` or
-  `{config_dir}`, its per-user configuration directory), a variable (`$VIRTUAL_ENV`) or every variable starting with a
-  prefix (`$POETRY_*`). Forge never runs a manager's install, sync or lock command to find an environment, nor asks a
+  `{config_dir}`, its per-user configuration directory), the files a glob matches, a variable (`$VIRTUAL_ENV`) or every variable starting with a
+  prefix (`$POETRY_*`): the same words as a tool's `values` (06.151). An operation of a tool is refused here: an environment
+  is found before any tool is. Forge never runs a manager's install, sync or lock command to find an environment, nor asks a
   question the manager answers by making one (`pdm info --python`): looking for an environment leaves the project as
   it was.
 - **03.69** The ecosystem's `probe` code (03.54) turns the path found into the environment's root and its values (the
   python pack's: the interpreter, its package directories and its `major.minor` version, asked of the interpreter
   itself and kept by the interpreter's identity, as 06.12); without a probe, or where it answers nothing, a directory
   found is the root, with no values, and a file found is no environment: the next path is tried. The environment's
-  tools are in `<root>/<bin>`; a manager's `launch` (with `{program}`) runs the unit's project tools instead (06.18).
+  tools are in `<root>/<bin>`, where the ecosystem has a `bin`; a manager's `launch` (with `{program}`) runs the unit's project tools instead (06.18).
 - **03.70** An environment found is the one every reader of the project's environment uses in that run: tool
   resolution (06.17), the type service's settings (06.121), installed versions (08.45), base copies (08.44), tool
   templates (`{environment.<value>}`, 06.150) and `values` (06.151). `forge status` names, per unit and ecosystem,
   where it is and the way that found it, or `no environment found`.
-- **03.71** An ecosystem's `environment` with `activate: {var, holds}` can be activated in the agent's shell (09.114): an
-  environment found whose root holds the file `holds` (`pyvenv.cfg`), with its `bin` directory. Activating it puts
-  `<root>/<bin>` first on `PATH` and sets `var` (`$VIRTUAL_ENV`) to its root. Any other environment found (a conda
+- **03.71** An ecosystem's `environment` with `activate: {<file>: $NAME}` can be activated in the agent's shell (09.114): an
+  environment found whose root holds the file (`pyvenv.cfg`), with its `bin` directory. Activating it puts
+  `<root>/<bin>` first on `PATH` and sets the variable (`$VIRTUAL_ENV`) to its root. Any other environment found (a conda
   prefix) is never activated.
 
 ### `ecosystem.yaml`
@@ -234,8 +240,10 @@
   no entry of these kinds has is rejected.
 - **03.55** A `read_by`, in a dependency source's `read` or a lock's, is a `form` code entry, which resolves like every
   code reference (02.44). A manager's `locks` derive from its `manifest`, and are rejected
-  without it. The locks of an ecosystem are read manager by manager, in the order the signals of its manager fact give
-  the managers (the ones no signal gives last, by name), and within a manager in the order they are written; so are
+  without it; one that says an `ecosystem` holds packages of that one, not of its manager's. The locks of an ecosystem are
+  read manager by manager, in the order the signals of its manager fact give
+  the managers (the ones no signal gives last, by name), and within a manager in the order they are written, those a glob
+  matches by name; so are
   they looked in for a manifest's lock (`lock-updated`, 04.72).
 
 ### Data the engine reads
@@ -250,7 +258,7 @@
   its first language (03.39) that has some. `ignore: [comments]` (04.57) and `names` (04.63) leave
   those lines out; a file of no such language has no comment lines.
 - **03.59** `config-formats` maps a file name, `*` in it standing for any text, to its format; a file whose settings a rule checks
-  or reads (04.50), a file a condition or a `nearest` reads by its keys, a dependency source's `files`, a workspace declaration's `file`, a file whose
+  or reads (04.50), a file a condition or a `nearest` reads by its keys, a dependency source's `files`, a workspace declaration's `files`, a file whose
   keys a role reads (Formats, Source) and an environment's `package_manifest` take their file name's format, else that of
   the longest pattern it matches, else they are refused at load. The files of one dependency source have one format; a source whose
   `read` names no key reads their whole text, whatever they are named, and one that reads both a key and the whole
@@ -309,7 +317,6 @@ A list of one may be written without its brackets.
 | policy `when` | plan | run atoms |
 | setup `when` | run (apply, 05.67) | — |
 | setup action `when` (05) | run (apply, 05.67) | — |
-| `on_path_when` (06.101) | plan | run atoms |
 | audit `also_when` (06.105) | plan | run atoms |
 | rule `when` | run | — |
 | enforcement `when` (04.76) | run | — |
@@ -341,7 +348,7 @@ Ecosystem:
 | `manager` | fact name | no | The fact naming a unit's package manager of this ecosystem. |
 | `environment` | Environment | no | The project's installed environment (chapter 06). |
 | `test_manifest` | `{file, start, add}` | no | How a rule test's project declares a package of `tests.deps` (04.83): the manifest `file`, its text `start` where the case writes none, and `add`, a line at its end or keys to set, a list of one item adding it to a list there; `{name}` and `{version}` are the package's, in keys and values. |
-| `test_install` | [string] | no | The command that installs a rule test's project into `environment.folder` (04.83), its first word a tool Forge pins; it needs that folder. |
+| `test_install` | `<tool>/<operation>` | no | The operation that installs a rule test's project into `environment.folder` (04.83), of a tool Forge pins; it needs that folder. |
 | `create` | map form → package | no | The package a project initializer is, by the form of the name given: `{name}`, `@{scope}` and `@{scope}/{name}`, all three (`npm create vite` runs `create-vite`: 04.112). |
 | `import_names` | map distribution → [module] | no | The modules of a distribution whose module is not its name (08.45). |
 
@@ -352,11 +359,11 @@ Environment:
 | `find` | list of Way | no | The ecosystem's own lookup (03.66). |
 | `holds` | list of path | no | What makes a folder an environment: it holds one of them (03.67); absent: any folder is one. |
 | `folder` | directory name | no | The folder installing a project's packages fills, in the project (`.venv`, `node_modules`): where a unit's packages are looked for in the directories above it too (a hoisted install, 08.45), where `test_install` installs (04.83), and where the guard looks for an installed program (04.112). |
-| `bin` | directory | yes | Its executables' directory, under its root. |
-| `package_manifest` | file name | no | The file an installed package carries in its directory, whose keys `name` and `version` are the package's (06.15). |
-| `activate` | `{var: $NAME, holds: file name}` | no | How it is activated in the agent's shell (03.71); absent: never. |
+| `bin` | directory | no | Its executables' directory, under its root; absent: it has none. |
+| `package_manifest` | file name, or `{files, read}` | no | What says the version of an installed package: the file it carries in its directory, whose keys `name` and `version` are the package's (06.15); or `files` of the environment, a glob or a list, and how packages are read in them (`read`, a Read or a list; 03.74). |
+| `activate` | `{<file name>: $NAME}` | no | How it is activated in the agent's shell (03.71); absent: never. |
 
-Way (03.67), one of: `$NAME`; `{dir: path}`; `{path_in: file}`; `{ask: [string], kept_by?: [string]}`
+Way (03.67), one of: `$NAME`; `{dir: path}`; `{path_in: file}`; `{run: [string], kept_by?: [string]}`
 (what `kept_by` names: 03.68); `default`, in a manager's `find` (03.66).
 
 Manager:
@@ -365,13 +372,10 @@ Manager:
 |---|---|---|---|
 | `ecosystem` | ecosystem id | yes | The ecosystem whose packages it manages. |
 | `says` | string | yes | Why another way is refused (04.114); `{other}` is the command that was called. |
-| `add` | string | no | The command that adds packages (`uv add`). |
-| `requirements` | string | no | The option of `add` that takes a requirements file (`-r`). |
-| `sync` | string | no | The command that installs the project (`uv sync`). |
 | `exec` | string | no | How it runs a package's command (`npx`), said to the agent (03.57). |
 | `declare` | string | no | How packages are declared where no command adds them: `{packages}`, each in backquotes, `{names}`, as words of a command. |
-| `manifest` | file name | with `locks` | The manifest its locks derive from. |
-| `locks` | list of `{file, made_by?, read?}` | no | Its lock files, at the project root, the one read first at the top (03.55): `made_by`, the command that creates and updates it, on the one it creates where there is none (03.57); `read`, a Read or a list, where it writes the versions it resolves (03.25), absent: none is read from it (`bun.lockb`). |
+| `manifest` | file name, glob or a list | with `locks` | The manifest its locks derive from. |
+| `locks` | list of `{file, ecosystem?, made_by?, read?}` | no | Its lock files, at the project root, the one read first at the top (03.55): `file`, its name, a glob or a list, the first the one a missing lock is said by; `ecosystem`, that of the packages it holds, the manager's by default; `made_by`, the command that creates and updates it, on the one it creates where there is none (03.57); `read`, a Read or a list, where it writes the versions it resolves (03.25), absent: none is read from it (`bun.lockb`). |
 | `environment` | `{when?, find?, launch?, runs_on?}` | no | Where it puts a project's environment and how it runs the tools there (03.66): `when`, a Condition; `find`, a list of Way; `launch`, a list of string with `{program}`, how the unit's project tools run (06.18); `runs_on`, the tool `launch` runs them on (a tool that `runs_on` others only is never launched with it, 06.21), rejected without `launch`. |
 
 Signal:
@@ -379,17 +383,15 @@ Signal:
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `rank` | integer | yes | Lower decides first. |
-| `value` | string | one of `value`, `source` | The value set when `when` holds. |
-| `source` | dependency source name | one of `value`, `source` | The value is a package that source declares (behaviour 03.36). |
-| `in` | `unit` \| `project` \| `workspace` \| `repository`, or a list | no | For `source`: where it is read (03.37). |
-| `when` | Condition | no | Absent: always holds. |
+| `value` | string | yes | The value set when `when` holds. |
+| `when` | Condition | yes | Where it holds. |
 
 Dependency source:
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `rank` | integer | yes | Reading order; the lowest declaring a package gives its version (03.24). |
-| `name` | string | no | The name `dep` atoms and signals use. |
+| `name` | string | no | The name `dep` atoms use. |
 | `ecosystem` | ecosystem id | yes | The ecosystem of what it declares. |
 | `files` | glob \| [glob] | yes | The unit's manifests, each parsed as `config-formats` says of its name (03.59); a name without wildcards is read from disk. |
 | `read` | Read \| [Read] | yes | Where they write their packages. |
@@ -399,11 +401,11 @@ Read (03.77), of a dependency source and of a lock:
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `key` | key path \| [key path] | the file's text | The packages, one value each. |
-| `fields` | `{name?, version?}`, each a path or a list | `{name: name, version: version}` | Where a value holds them: `.` itself, `{key}` its key. |
-| `lines` | regex \| [regex] | none | The forms of a line naming a package: groups `name`, `version`. |
-| `refers` | `{by?, matches?, file, to}`, or a list | none | Where the project root declares a package the entry leaves to it: `by` a path in the value (`.`), `matches` a regex of its text, `file` the root's, `to` a key path or a list, with `{key}` and the groups of `matches`. |
-| `within` | Block | every line | The blocks whose lines `lines` reads. |
-| `package` | string | none | The package meant, where the file does not name it. |
+| `fields` | map name → path or a list | `{name: name, version: version}` | Where a value holds them: `.` itself, `{key}` its key, `{path}` the file's path, `{stem}` its name without extension; any other name is a part of `package`. |
+| `lines` | regex \| [regex] | none | The forms of a line naming a package: groups `name`, `version`, and the parts of `package` and `refers`. |
+| `refers` | `{by?, matches?, files?, key \| lines}`, or a list | none | The entry that says what this one leaves to it: `by` a path in the value, or a group of the line; `matches` a regex of its text; `files` the project root's, absent: the same file; `key` a key path with `{key}` and the groups of `matches`, or `lines` a regex with them. |
+| `within` | a Part of the text (Step) | every line | The parts whose lines `lines` reads. |
+| `package` | string | none | The name, where no one field holds it: a text, with `{<field>}`. |
 | `toolchain` | `true` | no | It is the language or the package manager. |
 | `read_by` | `form` code name | none | The code reading each value instead. |
 
@@ -411,15 +413,16 @@ Workspaces:
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `packages` | list of file name | no | Manifests that make a directory a workspace package; at the root one must parse (03.28). |
+| `units` | list of file name | no | Manifests that make a directory a workspace package; at the root one must parse (03.28). |
 | `skip` | list of directory name | no | Directories never read for units. |
-| `members` | list of `{file, key, exclude?: true, default?: [glob]}` | no | Where a project root's declaration lists its packages (globs), the file parsed as `config-formats` says of its name (03.59); `exclude` entries remove; `default` when the key is absent. |
+| `members` | list of `{files, key \| lines, within?, exclude?: true, default?: [glob]}` | no | Where a project root's declaration lists its packages (directories or globs): at `key`, the files parsed as `config-formats` says of their names (03.59), or on `lines` of a text, or of the parts `within`, whose group is `path`; `exclude` entries remove; `default` when none is listed. |
 
 Language:
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `files` | list of glob | yes | File names of the language. |
+| `ids` | map extension → name | no | The name the language server protocol gives a file, by its extension, for one that is not the language's own name; a file with an extension written here is read by the language's server too, whatever `files` says (06 `language_server`). |
 | `comments` | list of string | no | What starts a line that is only a comment (03.58). |
 | `grammar` | grammar name | no | The grammar its sources parse with. |
 | `parses` | list of extension | no | Extensions parsed with that grammar, the usual one first (03.40). |

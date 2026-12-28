@@ -27,8 +27,6 @@ pin:
     Linux-aarch64: {file: "helm-v{version}-linux-arm64.tar.gz", sha256: 8cf8f66ecbc252ac8f7f06cca68aba88508ddfde3a6a34feb1678ad1694b4f88}
     Darwin-arm64: {file: "helm-v{version}-darwin-arm64.tar.gz", sha256: 6b4e61c8cd27d99e5a801e63ff25dd5c70b36875c2cd659d3e9ce6b76fc23198}
     Darwin-x86_64: {file: "helm-v{version}-darwin-amd64.tar.gz", sha256: 34bec4eba761ba5c16d1965ee6b8f5b0abe5993974a802274e2a4f0418893d89}
-# on the agent's PATH only where the project uses it itself (06.101): a project with charts
-on_path_when: {files: ["**/Chart.yaml"]}
 version: {args: [version, --short]}
 releases:
   covers: 3.0.0
@@ -39,13 +37,13 @@ operations:
   lint:
     args: [lint, --strict, "{args}"]
     not_ready:
-      - {pattern: "chart directory is missing these dependencies", says: "{dir}: its dependencies are not built (helm dependency build {dir})"}
+      - {matches: "chart directory is missing these dependencies", says: "{dir}: its dependencies are not built (helm dependency build {dir})"}
     findings:
       lines:
         - '^(?P<message>\[(ERROR|WARNING)\].*)$'
         - '^(?P<message>Error(?!: [0-9]+ chart\(s\) linted).*)$'
-      message: "helm lint: {message}"
+      says: "helm lint: {message}"
       exits: {ok: [0], found: [1]}
   template: {args: [template, forge, "{args}"]}
-usage: {exit: [1], pattern: "^Error: (unknown (shorthand )?flag|invalid argument .+ flag|flag needs an argument)"}
-errors: {stream: stderr, lines: '^Error: '}
+usage: {exit: [1], matches: "^Error: (unknown (shorthand )?flag|invalid argument .+ flag|flag needs an argument)"}
+errors: '^Error: '

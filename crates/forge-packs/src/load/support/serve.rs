@@ -23,12 +23,12 @@ pub(super) fn check_language_server(
     ctx: &mut Ctx<'_>,
 ) {
     let at = "/language_server/servers";
-    if serves.servers.iter().any(|s| s.code.is_some()) && serves.servers.iter().any(|s| s.code.is_none()) {
+    if serves.servers.values().any(|s| s.code.is_some()) && serves.servers.values().any(|s| s.code.is_none()) {
         let why = "one of them has `code` and another none: the language's questions go to all of them, or to none";
         ctx.issues.error(file, at, why);
     }
-    for (i, server) in serves.servers.iter().enumerate() {
-        let p = ptr(at, i);
+    for (name, server) in &serves.servers {
+        let p = ptr(at, name);
         if let Some(code) = &server.code {
             ctx.code_ref::<kind::TypeService>(code, owner, file, ptr(&p, "code"));
         }
@@ -121,7 +121,7 @@ fn misfit(edit: &McpEdit) -> Option<&'static str> {
     }
 }
 
-/// 06.155: an operation's `served.by` names a server of the tool's `language_server`.
+/// 06.155: an operation is served by a tool that has a `language_server`.
 pub(super) fn check_served(
     operations: &BTreeMap<OpName, Operation>,
     serves: Option<&LanguageServer>,
@@ -129,17 +129,17 @@ pub(super) fn check_served(
     ctx: &mut Ctx<'_>,
 ) {
     for (op, served) in operations.iter().filter_map(|(op, o)| Some((op, o.served.as_ref()?))) {
-        if serves.and_then(|s| s.server(&served.by)).is_none() {
-            let p = format!("/operations/{op}/served/by");
-            ctx.issues.error(file, p, format!("{} is not a server of this tool's language_server", served.by));
+        if serves.is_none() {
+            let why = "a language server answers it, and this tool has none (`language_server`)";
+            ctx.issues.error(file, format!("/operations/{op}/served"), why);
         }
-        let p = format!("/operations/{op}/served/files");
-        if served.ask != ServedAsk::Formatting && operations[op].findings.is_none() {
+        let p = format!("/operations/{op}/served/listed_by");
+        if served.method != ServedAsk::Formatting && operations[op].findings.is_none() {
             let why = "a server's diagnostics are read by the operation's findings, and it says none (06.155)";
             ctx.issues.error(file, format!("/operations/{op}/findings"), why.to_owned());
         }
-        match &served.files {
-            Some(_) if !served.ask.per_file() => {
+        match &served.listed_by {
+            Some(_) if !served.method.per_file() => {
                 ctx.issues.error(file, p, "a whole-project ask lists no files".to_owned());
             }
             Some(list) => {

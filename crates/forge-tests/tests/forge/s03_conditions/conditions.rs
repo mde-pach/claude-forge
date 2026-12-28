@@ -85,8 +85,8 @@ fn s03_3_b_a_condition_naming_the_unit_kind_applies_only_in_the_units_it_holds_i
     // a root whose declaration names libs/one: the root, and a member
     let ws = Project::new();
     ws.pack(&Pack::new("ws").ecosystem(json!({"workspaces": {
-        "packages": ["unit.toml"],
-        "members": [{"file": "ws.json", "key": "members"}],
+        "units": ["unit.toml"],
+        "members": [{"files": "ws.json", "key": "members"}],
     }})));
     ws.pack(&rules());
     ws.file("ws.json", r#"{"members": ["libs/*"]}"#).file("libs/one/unit.toml", "");
@@ -271,6 +271,22 @@ fn s03_74_an_installed_package_is_what_the_units_environment_has_whatever_is_dec
     assert_eq!(found(json!({"installed": "npm:left"})), ["pkgs/a/a.txt"]);
 }
 
+/// 03.74: one file can say all that is installed (Composer's), and only it is read.
+#[test]
+fn s03_74_d_a_file_of_the_environment_lists_what_is_installed() {
+    let p = Project::new();
+    p.pack(&Pack::new("in").rule("marker", marker_when(json!({"installed": "composer:acme/left >=1.2.0 <1.3.0"}))));
+    p.file("composer.json", r#"{"name": "acme/app", "require": {"acme/left": "^1.0"}}"#).file("a.txt", "MARK\n");
+    let installed = |name: &str| {
+        let listed = json!({"packages": [{"name": name, "version": "v1.2.3.4"}], "dev": true});
+        p.file("vendor/autoload.php", "<?php\n").file("vendor/composer/installed.json", &listed.to_string());
+        p.check().finding_paths("in/marker")
+    };
+
+    assert!(installed("acme/right").is_empty());
+    assert_eq!(installed("acme/left"), ["a.txt"]);
+}
+
 #[test]
 fn s03_74_c_an_installed_python_package_is_there_by_its_normal_name_at_its_own_version() {
     let p = Project::new();
@@ -280,17 +296,20 @@ fn s03_74_c_an_installed_python_package_is_there_by_its_normal_name_at_its_own_v
     );
     p.pack(&Pack::new("out").rule("marker", marker_when(json!({"installed": "pypi:typing-extensions >=4.13.0"}))));
     p.pack(&Pack::new("six").rule("marker", marker_when(json!({"installed": "pypi:six"}))));
+    p.pack(&Pack::new("egg").rule("marker", marker_when(json!({"installed": "pypi:acme-egg >=1.2.0 <1.3.0"}))));
     p.file(".gitignore", ".venv/\n").file("a.txt", "MARK\n");
     p.file(
         "pyproject.toml",
         "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"typing-extensions\", \"six\"]\n",
     );
     p.venv(".venv").uv(["pip", "install", "--quiet", "--python", ".venv", "typing-extensions==4.12.2"]).run().success();
+    // as setuptools installs without a wheel
+    p.file(".venv/lib/python3.12/site-packages/acme_egg-1.2.0-py3.12.egg-info/PKG-INFO", "Name: acme-egg\n");
 
     let run = p.check_all();
 
     run.no_finding("out/marker").no_finding("six/marker");
-    run.has_finding("any/marker").has_finding("in/marker");
+    run.has_finding("any/marker").has_finding("in/marker").has_finding("egg/marker");
 }
 
 #[test]

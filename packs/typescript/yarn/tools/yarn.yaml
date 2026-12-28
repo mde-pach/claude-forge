@@ -36,8 +36,6 @@ label: "yarn 2 or later"
 source: [path, pinned]
 package: npm:@yarnpkg/cli-dist
 pin: {version: 4.18.1}
-# on the agent's PATH only where the project uses it itself (06.101): the project's package manager
-on_path_when: {facts: {js.pm: yarn}}
 releases:
   covers: 2.0.0
   # Yarn 1 is another program
@@ -56,5 +54,5 @@ operations:
       2.4.0: [install, --immutable, --skip-builds, "{args}"]
       3.0.0: [install, --immutable, --mode=skip-build, "{args}"]
   sync: {args: [install, --immutable, "{args}"]}
-usage: {exit: [1], pattern: "(Unknown Syntax Error|Usage Error)"}
-errors: {stream: stdout, lines: '(Usage Error|YN[0-9]{4}.*Error|Internal Error)'}
+usage: {exit: [1], matches: "(Unknown Syntax Error|Usage Error)"}
+errors: '(Usage Error|YN[0-9]{4}.*Error|Internal Error)'

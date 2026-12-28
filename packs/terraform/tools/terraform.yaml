@@ -26,8 +26,10 @@
 description: Terraform, from PATH, else Forge's pin
 source: [path, pinned]
 substitutes:
-  - {tool: tofu, when: {files: ['**/*.tofu']}}
-  - {tool: tofu, when: {files: ['**/*.terraform.lock.hcl'], content: registry\.opentofu\.org/}}
+  tofu:
+    any:
+      - files: ['**/*.tofu']
+      - {files: ['**/*.terraform.lock.hcl'], content: registry\.opentofu\.org/}
 releases:
   covers: 1.0.0
   tested: 1.17.0
@@ -36,23 +38,24 @@ releases:
     1.3.0: "hashicorp/terraform v1.3/CHANGELOG.md 1.3.0 ENHANCEMENTS: terraform fmt now accepts multiple target paths (#28191)"
 operations:
   format-files:
+    formats: write
     args:
       1.3.0: [fmt, "{files}", "{args}"]
-  format-check: {args: [fmt, -check, -recursive, "{args}"]}
+  format-check: {formats: check, args: [fmt, -check, -recursive]}
   validate:
     args: [validate, -json, "{args}"]
     reads: ["*.tf", "*.tofu"]
-    in_each_directory: true
+    in_each: directory
     not_ready:
-      - {pattern: "(terraform|tofu) init", says: "{dir} is not initialised ({tool} init), so it is not validated"}
+      - {matches: "(terraform|tofu) init", says: "{dir} is not initialised ({tool} init), so it is not validated"}
     findings:
       json: "diagnostics.*"
       fields: {path: range.filename, line: range.start.line, level: severity, summary: summary}
-      message: "Error: {summary}"
+      says: "Error: {summary}"
       levels: {error: blocks}
       exits: {ok: [0], found: [1]}
-usage: {exit: [1], pattern: "flag provided but not defined: |invalid ([a-z]+ )?value .+ for (flag )?-"}
-errors: {stream: stderr, lines: '^(Error|│ Error): '}
+usage: {exit: [1], matches: "flag provided but not defined: |invalid ([a-z]+ )?value .+ for (flag )?-"}
+errors: '^(Error|│ Error): '
 pin:
   version: 1.17.0
   url: https://releases.hashicorp.com/terraform/{version}/
@@ -61,5 +64,3 @@ pin:
     Linux-aarch64: {file: "terraform_{version}_linux_arm64.zip", sha256: f32478134ffc6d710eec474bbd316652cdddc0f4e336973a3745e8d3a3309cdf}
     Darwin-arm64: {file: "terraform_{version}_darwin_arm64.zip", sha256: 7472a54cca911d46c0e399a5ebbce44444912d0d4dad7495f37f1fa51e7ca6b7}
     Darwin-x86_64: {file: "terraform_{version}_darwin_amd64.zip", sha256: 3773397524196e4ebbf7167e2b9fb478dff1962d555d649f616ba97ca446a143}
-# on the agent's PATH only where the project uses it itself (06.101): a project with Terraform files
-on_path_when: {files: ["**/*.tf", "**/*.tofu"]}

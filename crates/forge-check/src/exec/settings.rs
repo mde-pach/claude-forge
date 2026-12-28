@@ -18,7 +18,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use forge_core::ids::ToolId;
-use forge_core::keypath::Segments;
+use forge_core::keypath::KeyPath;
 use forge_core::output::{self, Finding, Note, Severity};
 use forge_core::template::Template;
 use forge_packs::model::file_set::EntryFiles;
@@ -96,7 +96,7 @@ struct Source {
     path: String,
     format: DataFormat,
     /// The table holding the settings.
-    key: Option<Segments>,
+    key: Option<KeyPath>,
 }
 
 /// The files `settings` reads (04.50), each once for each table of it: every one named by its path, there or not, then
@@ -106,11 +106,8 @@ fn sources(tree: &Tree<'_>, settings: &Settings) -> Vec<Source> {
         None => whole_files(tree, &settings.of),
         Some(Places::Files(files) | Places::First(files)) => tables(tree, files),
         Some(Places::Tool(tool)) => {
-            let place = |l: &Location| Place {
-                file: l.anywhere.clone(),
-                format: format_of(l.format),
-                key: l.within.settings(),
-            };
+            let place =
+                |l: &Location| Place { file: l.anywhere.clone(), format: format_of(l.format), key: l.key.clone() };
             let config = tree.exec.tools.catalog().tool(tool).and_then(|s| s.config.as_ref());
             tables(tree, &config.into_iter().flat_map(|c| &c.files).map(place).collect::<Vec<_>>())
         }
@@ -187,7 +184,12 @@ impl Eval<'_> {
     fn configured(&self, tool: &ToolId, side: Side) -> Option<Loaded> {
         let (tree, exec) = (self.tree, self.tree.exec);
         let found = config::location(exec.tools.catalog().tool(tool)?, &tree.side(side), &tree.job.unit.dir)?;
-        Some(tree.load(side, &found.file, format_of(found.format), found.within.settings().as_ref()))
+        Some(tree.load(
+            side,
+            &found.file,
+            format_of(found.format),
+            found.within.settings().as_ref().map(KeyPath::at).as_ref(),
+        ))
     }
 
     /// A changed file that no longer parses (04.55), said once.

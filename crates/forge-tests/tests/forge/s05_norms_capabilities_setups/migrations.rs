@@ -23,11 +23,10 @@ fn s05_107_a_a_tool_s_preferred_tool_is_named_where_the_project_uses_the_old_one
     let project = |deps: &[(&str, &str)]| {
         let p = Project::new();
         let mut old = tool("old-lint");
-        old["preferred"] = json!({
-            "tool": "gg",
+        old["preferred"] = json!({"gg": {
             "guide": "Replace old's settings with gg's: old.width becomes gg.width.",
             "sources": ["https://example.org/gg/migrating-from-old"]
-        });
+        }});
         p.pack(&Pack::new("t").tool("old", old).tool("gg", tool("gg-lint")).norm("t holds."));
         p.file("package.json", &package_json(deps));
         p
@@ -467,7 +466,7 @@ fn s05_107_j_a_move_keyed_on_a_detected_fact_or_a_file_line_reaches_only_the_pro
 fn s05_107_k_status_lists_each_move_open_or_declined() {
     let p = Project::new();
     let mut old = tool("old-lint");
-    old["preferred"] = json!({"tool": "gg", "guide": "Replace old with gg.", "sources": ["https://example.org/gg"]});
+    old["preferred"] = json!({"gg": {"guide": "Replace old with gg.", "sources": ["https://example.org/gg"]}});
     p.pack(&Pack::new("t").tool("old", old).tool("gg", tool("gg-lint")).norm("t holds."));
     p.file("package.json", &package_json(&[("old-lint", "1.0.0")]));
     p.apply();
@@ -494,7 +493,7 @@ fn s05_107_k_status_lists_each_move_open_or_declined() {
 fn s05_107_n_a_move_s_norm_names_its_guide_by_the_id_that_works_beside_any_other_item() {
     let p = Project::new();
     let mut old = tool("old-lint");
-    old["preferred"] = json!({"tool": "gg", "guide": "Replace old with gg.", "sources": ["https://example.org/gg"]});
+    old["preferred"] = json!({"gg": {"guide": "Replace old with gg.", "sources": ["https://example.org/gg"]}});
     p.pack(&Pack::new("t").tool("old", old).tool("gg", tool("gg-lint")).norm("t holds."));
     // another active capability with the move's last segment
     p.pack(&Pack::new("z").capability("migrate-old-to-gg", capability("Ours.", "Our way.")));

@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 
 use forge_core::glob::Glob;
-use forge_core::keypath::{self, KeyPath, Segments};
+use forge_core::keypath::{self, KeyPath};
 use forge_core::template::{Hole, Template, one_of};
 use forge_core::version::Version;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
@@ -66,8 +66,8 @@ pub struct Place {
     pub file: Glob,
     /// Its format.
     pub format: DataFormat,
-    /// The table holding the settings (an INI file's section is its one name).
-    pub key: Option<Segments>,
+    /// The table holding the settings (an INI file's section is its one name), or the first of several there.
+    pub key: Option<KeyPath>,
 }
 
 /// How a text is cut into entries.

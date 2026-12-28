@@ -54,13 +54,13 @@ std::process::exit(result.exit_code());
 |---|---|---|
 | `grep` | `exec/pattern.rs`, `exec/records.rs` | patterns, `table`/`rows`/`says`/`unless`, prose, ratchets; `records` with `key`/`after`/`installs` (forge-guard's command models) |
 | `ast-grep` | `exec/astgrep.rs` | linked library, forbid and ratchets; `where` asks the unit's type service through the served port |
-| `run`, tool op | `exec/action/tool.rs`, `exec/action/once.rs` | the operation's `prepares`, `copies`, `in_each_directory` and `findings` with their `report`, plain diagnostics, restore on commit |
+| `run`, tool op | `exec/action/tool.rs`, `exec/action/once.rs` | the operation's `prepares`, `copies`, `in_each` and `findings` with their `report`, plain diagnostics, restore on commit |
 | `run`, shell | `exec/shell.rs` | placeholders quoted, tool launchers on PATH, exit 0/1/77 |
 | `run: forge/<name>` | `exec/action/code.rs` | `ActionRequest` with only what the entry declared; tools through `forge_tools::sdk::PackTools` |
 | fix | `exec/action/fix.rs` | applied or not applied |
 | `settings` | `exec/settings.rs`, `exec/settings/` | the files of `settings`, every `never` (`never.rs`) and `must` (`must.rs`, `versions.rs`), entries, formats; the setup edit of `new_file_gets` is the session's, written before the run |
 | `files` | `exec/files.rs`, `exec/files/` | `pair`, `immutable`, `forbidden`, `related`, file sets and `compare` |
-| `format_stdin` | `exec/filter.rs` | a tool's formatting operation (`formats: true`) through forge-tools' `Formatters`, or a shell filter; base copies' added lines (08.13), formatted in each run (08.14) |
+| `format_stdin` | `exec/filter.rs` | a tool's formatting operation (`formats: stdin`) through forge-tools' `Formatters`, or a shell filter; base copies' added lines (08.13), formatted in each run (08.14) |
 
 A run reaches the type service only through the served port its ToolTable holds (`Check::servers`, forge-tools'
 `served::Servers`, which forge-project hands in; it never starts one, 06.126): each `where` question is asked

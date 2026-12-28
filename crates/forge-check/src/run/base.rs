@@ -226,7 +226,7 @@ fn shown(exec: &Exec<'_>, mode: ActionMode, check: &RunCheck, change: &crate::ch
     };
     let serves = spec.language_server.as_ref().filter(|_| spec.is_served(op.as_str()));
     let edited = |p: &String| change.in_base.contains(p) && change.existing.contains(p);
-    serves.is_some_and(|s| change.changed.iter().all(|p| edited(p) || !s.reads(p)))
+    serves.is_some_and(|s| change.changed.iter().all(|p| edited(p) || s.reads.language_id(p).is_none()))
 }
 
 /// The change's files as the base has them (06.156): each changed one's base text.

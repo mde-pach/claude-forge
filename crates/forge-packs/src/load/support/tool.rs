@@ -7,19 +7,18 @@ use indexmap::IndexMap;
 
 use super::serve::{check_language_server, check_served, mcp};
 use super::versions::{check_releases, check_templates, declared_op, is_value, operations};
-use crate::ids::{EcosystemId, OpName, ToolId};
+use crate::ids::{EcosystemId, LanguageId, OpName, ToolId};
 use crate::issues::{FileRef, Origin, ptr};
 use crate::load::{Ctx, Found};
 use crate::model::condition::Site;
-use crate::model::ecosystem::EnvEntry;
+use crate::model::ecosystem::{EcosystemIndex, EnvEntry, Language};
 use crate::model::package::{Package, PackageOf};
-use crate::model::support::{FromTool, Operation, Source, Substitute, Tool};
+use crate::model::support::{Asked, AskedKeep, AskedRun, Operation, Source, Substitute, Tool};
 use crate::model::tool_audit::Audit;
-use crate::model::tool_config::{Config, Within};
+use crate::model::tool_config::Config;
 use crate::model::tool_pin::{Pin, PinSource};
 use crate::model::tool_release::Codes;
-use crate::model::tool_serve::LanguageServer;
-use crate::model::values::DataFormat;
+use crate::model::tool_serve::{EVERY, LanguageServer, Reads};
 use crate::wire::{Kind, OneOrMany, tool as wt};
 
 /// A tool file read, before its sections are compiled.
@@ -28,7 +27,7 @@ struct ReadTool {
     found: Found,
     origin: Origin,
     wire: wt::ToolFile,
-    package: Option<PackageOf>,
+    packages: Vec<PackageOf>,
     /// Its pin: that of the bundled file an override replaced (06.5).
     pin: Option<Pin>,
     /// Whether it is a server's tool, of Forge's packs: it has a `language_server`, or the bundled file it replaced had
@@ -37,20 +36,37 @@ struct ReadTool {
 }
 
 /// Tools: one pack each (02.4, 06.2), a project pack's replacing a bundled one (06.3, 02.30).
-pub(crate) fn compile_tools(found: Vec<Found>, envs: &[EnvEntry], ctx: &mut Ctx<'_>) -> BTreeMap<ToolId, Tool> {
-    let read: Vec<ReadTool> = found.into_iter().filter_map(|f| read_tool(f, ctx)).collect();
+pub(crate) fn compile_tools(
+    found: Vec<Found>,
+    ecosystems: &EcosystemIndex,
+    ctx: &mut Ctx<'_>,
+) -> BTreeMap<ToolId, Tool> {
+    let read: Vec<ReadTool> = found.into_iter().filter_map(|f| read_tool(f, &ecosystems.languages, ctx)).collect();
     check_providers(&read, ctx);
-    check_cycles(&read, envs, ctx);
+    check_cycles(&read, &ecosystems.environments, ctx);
     check_servers(&read, ctx);
     read.into_iter().map(|t| (t.id.clone(), tool(t, ctx))).collect()
 }
 
-/// 06.151: an entry of `values` names another loaded tool and one of its operations, as an operation call must (06.40,
-/// 06.41).
+/// What the `values` of a tool ask, each with its value's name and where it is written.
+fn asked(values: Option<&IndexMap<String, OneOrMany<Asked>>>) -> impl Iterator<Item = (&str, String, &Asked)> {
+    values.into_iter().flatten().flat_map(|(name, asked)| {
+        let one = matches!(asked, OneOrMany::One(_));
+        let at = ptr("/values", name);
+        asked
+            .as_slice()
+            .iter()
+            .enumerate()
+            .map(move |(i, a)| (name.as_str(), if one { at.clone() } else { ptr(&at, i) }, a))
+    })
+}
+
+/// 06.151: an entry of `values` that asks a tool names another loaded one and one of its operations, as an operation
+/// call must (06.40, 06.41).
 fn check_providers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
     for t in read {
-        for (name, value) in t.wire.values.iter().flatten() {
-            let run = &value.run;
+        for (name, at, value) in asked(t.wire.values.as_ref()) {
+            let AskedRun::Operation(run) = &value.run else { continue };
             let from = read.iter().find(|o| o.id == run.tool);
             let has = |o: &ReadTool| o.wire.operations.as_ref().is_some_and(|ops| ops.contains_key(run.op.as_str()));
             let why = match from {
@@ -58,7 +74,7 @@ fn check_providers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
                 Some(o) if !has(o) => format!("invalid tool: {} has no operation {}", o.id, run.op),
                 Some(_) => continue,
             };
-            ctx.issues.error(&t.found.file.file, ptr(&ptr("/values", name), "run"), why);
+            ctx.issues.error(&t.found.file.file, ptr(&at, "run"), why);
         }
     }
 }
@@ -95,9 +111,11 @@ fn check_servers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
                 ctx.issues.error(file, ptr(&ptr("/mcp/languages", id), "server"), why);
             }
         }
-        if !packaged(t).is_some_and(|package| runs_once(&package.ecosystem)) {
-            let why = "a machine without Forge runs the server from its package: the tool pins one, and the installer of \
-                       its ecosystem says `run_once` (10.32)";
+        // a download is run by its name
+        if t.pin.is_none() || packaged(t).is_some_and(|package| !runs_once(&package.ecosystem)) {
+            let why = "a machine without Forge runs the server from its package, or by its name where the pin is a \
+                       download: the tool has a pin, and the installer of its package's ecosystem says `run_once` \
+                       (10.32)";
             ctx.issues.error(file, "/mcp", why);
         }
     }
@@ -107,15 +125,13 @@ fn check_servers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
 /// tool with a `project` source, the Forge tool that is the first word of a `launch` of an environment of an
 /// ecosystem of its package, or of any when it has none (06.18).
 fn needs<'r>(t: &'r ReadTool, envs: &'r [EnvEntry]) -> Vec<(&'r str, String)> {
-    let mut out: Vec<(&str, String)> = t
-        .wire
-        .values
-        .iter()
-        .flatten()
-        .map(|(name, value)| (value.run.tool.as_str(), format!("takes {name} from")))
-        .collect();
+    let of_tools = asked(t.wire.values.as_ref()).filter_map(|(name, _, value)| match &value.run {
+        AskedRun::Operation(run) => Some((run.tool.as_str(), format!("takes {name} from"))),
+        AskedRun::Command(_) => None,
+    });
+    let mut out: Vec<(&str, String)> = of_tools.collect();
     if t.wire.source.contains(&Source::Project) {
-        let named = |eco: &EcosystemId| t.wire.package.as_ref().is_none_or(|p| p.of == eco.as_str());
+        let named = |eco: &EcosystemId| t.packages.is_empty() || t.packages.iter().any(|p| p.ecosystem == *eco);
         for env in envs.iter().filter(|e| named(&e.ecosystem)) {
             if let Some(first) = env.launch.as_ref().and_then(|l| l.first()).filter(|w| w.as_str() != t.id.as_str()) {
                 out.push((first.as_str(), format!("is launched ({} {}) by", env.ecosystem, env.manager)));
@@ -159,36 +175,42 @@ fn check_cycles(read: &[ReadTool], envs: &[EnvEntry], ctx: &mut Ctx<'_>) {
 }
 
 /// A tool file, read; `None` when its id or content does not read.
-fn read_tool(f: Found, ctx: &mut Ctx<'_>) -> Option<ReadTool> {
+fn read_tool(f: Found, languages: &BTreeMap<LanguageId, Language>, ctx: &mut Ctx<'_>) -> Option<ReadTool> {
     let id = ToolId::parse(&f.id).ok()?;
     let origin = f.file.file.origin();
     let written = ctx.reader.yaml_of(&f.file.file, f.file.content.as_bytes(), &mut ctx.issues)?;
     if origin == Origin::Project {
         project_sections(&f, &id, &written, ctx);
     }
-    let wire = ctx.reader.value::<wt::ToolFile>(Kind::Tool, &f.file.file, &written, &mut ctx.issues)?;
-    let package = package_of(&wire, &f.file.file, ctx);
+    let mut wire = ctx.reader.value::<wt::ToolFile>(Kind::Tool, &f.file.file, &written, &mut ctx.issues)?;
+    let packages = packages_of(&wire, &f.file.file, ctx);
     let mut serves = wire.language_server.is_some();
     let pin = match &f.replaced {
-        None if origin == Origin::Bundled => compile_pin(&wire, package.as_ref(), &id, &f.file.file, ctx),
+        None if origin == Origin::Bundled => compile_pin(&wire, &packages, &id, &f.file.file, ctx),
         None => None,
         // what only a bundled file says stays the replaced one's
         Some(b) => {
             let bundled =
                 ctx.reader.read::<wt::ToolFile>(Kind::Tool, &b.file, b.content.as_bytes(), &mut ctx.issues)?;
             serves |= bundled.language_server.is_some();
-            let package = package_of(&bundled, &b.file, ctx);
-            compile_pin(&bundled, package.as_ref(), &id, &b.file, ctx)
+            let packages = packages_of(&bundled, &b.file, ctx);
+            compile_pin(&bundled, &packages, &id, &b.file, ctx)
         }
     };
-    Some(ReadTool { id, found: f, origin, wire, package, pin, serves })
+    if let Some(server) = &mut wire.language_server {
+        server.reads = reads(&server.language, languages, &f.file.file, ctx);
+        if let Some(PinSource::Package(package)) = pin.as_ref().map(|pin| &pin.source) {
+            server.pinned_by(&id, package);
+        }
+    }
+    Some(ReadTool { id, found: f, origin, wire, packages, pin, serves })
 }
 
 /// 06.4: a project tool file holds nothing Forge downloads, installs or serves with, whatever the section holds (so before the schema,
 /// which an invalid section fails).
 fn project_sections(f: &Found, id: &ToolId, written: &serde_json::Value, ctx: &mut Ctx<'_>) {
     for section in
-        ["pin", "on_path_when", "installer", "language_server", "mcp"].into_iter().filter(|k| written.get(k).is_some())
+        ["pin", "on_path", "installer", "language_server", "mcp"].into_iter().filter(|k| written.get(k).is_some())
     {
         ctx.issues.error(
             &f.file.file,
@@ -202,7 +224,7 @@ fn project_sections(f: &Found, id: &ToolId, written: &serde_json::Value, ctx: &m
 
 /// One tool's sections, compiled.
 fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
-    let ReadTool { id, found: f, origin, wire: mut w, package, pin, serves: _ } = t;
+    let ReadTool { id, found: f, origin, wire: mut w, packages, pin, serves: _ } = t;
     let file = f.file.file.clone();
     if let Some(i) = w.source.iter().position(|s| *s == Source::Pinned) {
         let why = match origin {
@@ -218,22 +240,17 @@ fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
         .substitutes
         .iter()
         .flatten()
-        .enumerate()
-        .filter_map(|(i, s)| substitute(s, ptr("/substitutes", i), &file, ctx))
+        .filter_map(|(tool, when)| {
+            let at = ptr("/substitutes", tool);
+            let tool = ctx.resolve::<ToolId>(tool, &file, at.clone())?;
+            Some(Substitute { tool, when: ctx.run(Some(when), &file, at, Site::Substitute) })
+        })
         .collect();
     let operations = operations(&w, &file, ctx);
     check_releases(&w, &file, ctx);
     check_templates(&w, &file, ctx);
     check_values(w.values.as_ref(), &file, ctx);
     let audit = w.audit.take().map(|a| audit(a, &operations, &file, ctx));
-    // 06.73: a tool that runs says how its failure reads
-    if w.errors.is_none() && !operations.is_empty() {
-        ctx.issues.error(
-            &file,
-            "",
-            "a tool with operations declares `errors: {stream, lines?}`: where and how its failure reads (06.73)",
-        );
-    }
     let config_of = |from: Option<&Version>, c| {
         config(c, &from.map_or("/config".to_owned(), |v| ptr("/config", v)), &operations, &file, ctx)
     };
@@ -254,11 +271,10 @@ fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
             resolved(n, &file, at, ctx)
         })
         .collect();
-    let preferred = w.preferred.as_ref().and_then(|p| {
-        let tool = ctx.resolve::<ToolId>(&p.tool, &file, "/preferred/tool".into())?;
-        let guide = crate::model::tool_release::Guide { guide: p.guide.clone(), sources: p.sources.clone() };
-        Some(crate::model::support::Preferred { tool, guide })
-    });
+    let preferred = w.preferred.iter().flatten();
+    let preferred = preferred
+        .filter_map(|(tool, guide)| Some((ctx.resolve::<ToolId>(tool, &file, ptr("/preferred", tool))?, guide.clone())))
+        .collect();
     for (i, tool) in w.runs_on.iter().enumerate() {
         ctx.resolve::<ToolId>(tool.as_str(), &file, ptr("/runs_on", i));
     }
@@ -269,7 +285,7 @@ fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
         sources: w.source.clone(),
         programs: w.programs.take().unwrap_or_else(|| vec![id.to_string()]),
         runs_on: std::mem::take(&mut w.runs_on),
-        package,
+        packages,
         substitutes,
         version: w.version.take().unwrap_or_default(),
         releases: w.releases.take(),
@@ -284,7 +300,7 @@ fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
         pin,
         language_server: w.language_server.take(),
         mcp,
-        values: w.values.take().unwrap_or_default().into_iter().collect(),
+        values: w.values.take().into_iter().flatten().map(|(name, asked)| (name, asked.into_vec())).collect(),
         requires,
         preferred,
         id,
@@ -300,28 +316,26 @@ fn config(
     file: &FileRef,
     ctx: &mut Ctx<'_>,
 ) -> Config {
-    for (i, l) in c.files.iter_mut().enumerate() {
-        l.format = match l.within {
-            Within::Table(_) => ctx.format(&l.file, file, ptr(&ptr(p, "files"), i)),
-            _ => ctx.names.engine.format_of(&l.file).ok(),
+    for l in &mut c.files {
+        l.format = match l.key {
+            Some(_) => ctx.format(&l.file, file, ptr(&ptr(p, "files"), l.entry)),
+            None => ctx.names.engine.format_of(&l.file).ok(),
         };
-        if let (Within::Table(name), Some(DataFormat::Ini)) = (&l.within, l.format) {
-            l.within = Within::Section(name.segments().join("."));
-        }
     }
     for (at, why) in c.wrong() {
         ctx.issues.error(file, format!("{p}{at}"), why);
     }
     if let Some(shown) = &c.shown_by {
-        declared_op(shown.op().as_str(), operations, file, format!("{p}/shown_by{}", shown.op_at()), ctx);
+        declared_op(shown.as_str(), operations, file, format!("{p}/shown_by"), ctx);
+    }
+    for (i, listed) in c.codes.iter().enumerate().filter_map(|(i, codes)| Some((i, codes.by_default.as_ref()?))) {
+        let at = format!("{p}/codes/{i}/by_default");
+        let listed = declared_op(listed.as_str(), operations, file, at.clone(), ctx);
+        if listed.is_some_and(|op| operations[&op].findings.is_none()) {
+            ctx.issues.error(file, at, "it lists codes: its `findings` say how they are read (06.167)");
+        }
     }
     c
-}
-
-fn substitute(s: &wt::Substitute, p: String, file: &FileRef, ctx: &mut Ctx<'_>) -> Option<Substitute> {
-    let tool = ctx.resolve::<ToolId>(&s.tool, file, ptr(&p, "tool"))?;
-    let when = ctx.run(Some(&s.when), file, ptr(&p, "when"), Site::Substitute);
-    Some(Substitute { tool, when })
 }
 
 /// The `audit` section: its operation is one of the tool's, which says its findings.
@@ -338,17 +352,31 @@ fn audit(a: wt::Audit, operations: &BTreeMap<OpName, Operation>, file: &FileRef,
     Audit { op, also_when, example_config }
 }
 
-/// The values the texts of an entry of `values` name are values of the tool (06.150).
-fn check_values(values: Option<&IndexMap<String, FromTool>>, file: &FileRef, ctx: &mut Ctx<'_>) {
-    for (name, p) in values.into_iter().flatten() {
-        let args = p.with.iter().enumerate();
-        let args = args.flat_map(|(i, a)| a.holes().map(move |h| (format!("with/{i}"), h)));
-        let globs = p.kept_by.iter().enumerate().flat_map(|(i, g)| g.holes().map(move |h| (format!("kept_by/{i}"), h)));
-        for (at, hole) in args.chain(globs).filter(|(_, h)| !is_value(h.as_str(), values)) {
-            let why = format!("{{{}}} is no value of this tool (06.150)", hole.as_str());
-            ctx.issues.error(file, format!("{}/{at}", ptr("/values", name)), why);
+/// The files an entry of `values` depends on name values of the tool (06.150).
+fn check_values(values: Option<&IndexMap<String, OneOrMany<Asked>>>, file: &FileRef, ctx: &mut Ctx<'_>) {
+    for (_, at, asked) in asked(values) {
+        for (i, keep) in asked.kept_by.iter().enumerate() {
+            let AskedKeep::Files(glob) = keep else { continue };
+            for hole in glob.holes().filter(|h| !is_value(h.as_str(), values)) {
+                let why = format!("{{{}}} is no value of this tool (06.150)", hole.as_str());
+                ctx.issues.error(file, ptr(&ptr(&at, "kept_by"), i), why);
+            }
         }
     }
+}
+
+/// The files a server of the languages `named` reads.
+fn reads(named: &[String], languages: &BTreeMap<LanguageId, Language>, file: &FileRef, ctx: &mut Ctx<'_>) -> Reads {
+    let every = named.iter().any(|name| name == EVERY);
+    for (i, name) in
+        named.iter().enumerate().filter(|(_, name)| *name != EVERY && !languages.keys().any(|l| l.as_str() == *name))
+    {
+        let at =
+            if named.len() == 1 { "/language_server/language".to_owned() } else { ptr("/language_server/language", i) };
+        ctx.issues.error(file, at, format!("{name} is no language of a loaded ecosystem, nor `*` (06.128)"));
+    }
+    let read = languages.iter().filter(|(name, _)| every || named.iter().any(|n| n == name.as_str()));
+    Reads { languages: read.map(|(name, l)| (name.to_string(), l.files.clone(), l.ids.clone())).collect(), every }
 }
 
 /// `package`, its ecosystem resolved.
@@ -357,32 +385,38 @@ fn resolved(package: &Package, file: &FileRef, at: String, ctx: &mut Ctx<'_>) ->
     Some(PackageOf { ecosystem, name: package.name.clone(), range: package.range.clone() })
 }
 
-/// The tool's `package`: a name alone, its versions being those `releases` says.
-fn package_of(w: &wt::ToolFile, file: &FileRef, ctx: &mut Ctx<'_>) -> Option<PackageOf> {
-    let package = w.package.as_ref()?;
-    if package.range.is_some() {
-        ctx.issues.error(file, "/package", format!("{package} says versions: a tool's are in `releases.covers`"));
+/// The tool's packages: names alone, their versions being those `releases` says.
+fn packages_of(w: &wt::ToolFile, file: &FileRef, ctx: &mut Ctx<'_>) -> Vec<PackageOf> {
+    let Some(written) = &w.package else { return Vec::new() };
+    let mut out = Vec::new();
+    for (i, package) in written.as_slice().iter().enumerate() {
+        let at = if matches!(written, OneOrMany::One(_)) { "/package".to_owned() } else { ptr("/package", i) };
+        if package.range.is_some() {
+            let why = format!("{package} says versions: a tool's are in `releases.covers`");
+            ctx.issues.error(file, at.clone(), why);
+        }
+        out.extend(resolved(package, file, at, ctx));
     }
-    resolved(package, file, "/package".into(), ctx)
+    out
 }
 
 /// A tool file's pin, if it has one.
 fn compile_pin(
     w: &wt::ToolFile,
-    package: Option<&PackageOf>,
+    packages: &[PackageOf],
     tool: &ToolId,
     file: &FileRef,
     ctx: &mut Ctx<'_>,
 ) -> Option<Pin> {
     let Some(pin) = w.pin.as_ref() else {
-        for (key, given) in [("on_path_when", w.on_path_when.is_some()), ("installer", w.installer.is_some())] {
+        for (key, given) in [("on_path", w.on_path.is_some()), ("installer", w.installer.is_some())] {
             if given {
                 ctx.issues.error(file, ptr("", key), format!("`{key}` is about Forge's own copy: the tool has no pin"));
             }
         }
         return None;
     };
-    let Some(source) = pin.source(package) else {
+    let Some(source) = pin.source(packages) else {
         ctx.issues.error(
             file,
             "/pin",
@@ -390,7 +424,6 @@ fn compile_pin(
         );
         return None;
     };
-    let on_path_when = w.on_path_when.as_ref().map(|c| ctx.plan(Some(c), file, "/on_path_when".into(), Site::OnPath));
     Some(Pin {
         tool: tool.clone(),
         version: pin.version.clone(),
@@ -398,6 +431,6 @@ fn compile_pin(
         program: w.programs.iter().flatten().next().cloned().unwrap_or_else(|| tool.to_string()),
         linked: pin.linked.clone(),
         installer: w.installer.clone(),
-        on_path_when,
+        only_declared: w.on_path.is_some(),
     })
 }

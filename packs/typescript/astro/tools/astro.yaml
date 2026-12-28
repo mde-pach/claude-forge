@@ -30,4 +30,3 @@ operations:
   check:
     args: [check, "{args}"]
     findings: {gnu: true}
-errors: {stream: stdout}

@@ -294,9 +294,10 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
     // Compile.
     let mut packs = packs::compile_packs(&layout, pack_wire, &mut ctx);
     code::check_code_entries(&mut ctx);
-    let ecosystems = eco::compile(eco_wire, &mut ctx);
+    let commands = support::compile_commands(commands_found, &mut ctx);
+    let ecosystems = eco::compile(eco_wire, &commands, &mut ctx);
     let roles = support::compile_roles(roles_found, &ecosystems.locks, &mut ctx);
-    let tools = support::compile_tools(tools_found, &ecosystems.environments, &mut ctx);
+    let tools = support::compile_tools(tools_found, &ecosystems, &mut ctx);
     for pack in packs.values() {
         for (i, norm) in pack.norms.iter().enumerate() {
             let named: Vec<&ToolId> = norm.tools.iter().collect();
@@ -307,7 +308,6 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
             }
         }
     }
-    let commands = support::compile_commands(commands_found, &mut ctx);
     let grammars = ecosystems.languages.iter().map(|(id, l)| (id.clone(), l.grammar.clone())).collect();
     let catalog_items = items::compile(
         items::Gathered {

@@ -15,7 +15,6 @@ use forge_packs::model::items::{
     Action, Capability, Catalogue, Enforcement, Level, Norm, Pack, Phase, Policy, Rule, Setup,
 };
 use forge_packs::model::support::Tool;
-use forge_packs::model::tool_release::Span;
 use forge_packs::model::{Owner, Provenance};
 pub use scope::{SavedScope, ScopePath, UnitScope};
 
@@ -157,8 +156,8 @@ pub struct SpanMiss<'c> {
 /// The versions something of Forge asks of a dependency.
 #[derive(Debug, Clone)]
 pub enum Asks<'c> {
-    /// A tool file covers these releases of its tool.
-    Covers(Span),
+    /// A tool file covers its tool from this release on.
+    Covers(&'c Version),
     /// This tool needs the dependency (a language) in this range (`requires`).
     Needed(&'c ToolId, &'c VersionRange),
     /// A rule runs these codes of the tool, the first there from this version on (06.52).
@@ -170,7 +169,7 @@ impl std::fmt::Display for SpanMiss<'_> {
         let tool = self.tool;
         write!(f, "the project's {tool} is {}; ", self.version)?;
         match &self.asks {
-            Asks::Covers(span) => write!(f, "Forge covers {span}"),
+            Asks::Covers(from) => write!(f, "Forge covers {from} and later"),
             Asks::Needed(by, range) => write!(f, "Forge's {by} needs {tool} {range}"),
             Asks::Codes(codes, from) => {
                 let codes = forge_core::text::shortened(codes, 1, |n| format!("(and {n} more)")).join(" ");
@@ -516,15 +515,14 @@ impl<'f, 'c> Plan<'f, 'c> {
         self.setups.iter()
     }
 
-    /// A plan-time judge with this plan's state: for setup actions' `when` (05), `on_path_when` (06),
-    /// and `forge explain`.
+    /// A plan-time judge with this plan's state: for setup actions' `when` (05) and `forge explain`.
     pub fn judge(&self) -> Judge<'_, 'c> {
         self.facts.judge(Moment::Plan, &self.state)
     }
 
     /// Whether the unit uses `tool` itself: it depends on its package.
     pub fn uses(&self, tool: &Tool, unit: UnitId) -> bool {
-        tool.package.as_ref().is_some_and(|p| self.facts.depends_on(unit, &p.ecosystem, &p.name))
+        tool.packages.iter().any(|p| self.facts.depends_on(unit, &p.ecosystem, &p.name))
     }
 
     /// Whether `tool` applies in the unit (06.105): one of its config files is at its top, the unit uses it, or what its
@@ -783,7 +781,7 @@ fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) ->
     let spec = catalog.tool(tool)?;
     // what it requires (a language) first: where it can be none from their floor on, it does not apply at all
     let needed = spec.requires.iter().find_map(|n| {
-        let (dep, range) = (facts.tool_dependency(unit, n)?, n.range.as_ref()?);
+        let (dep, range) = (facts.tool_dependency(unit, std::slice::from_ref(n))?, n.range.as_ref()?);
         (!dep.may_be(range)).then(|| SpanMiss {
             tool: &n.name,
             version: dep.shown(),
@@ -794,12 +792,12 @@ fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) ->
         return needed;
     }
     let releases = spec.releases.as_ref()?;
-    let covered = VersionRange::span(Some(&releases.covers), releases.until.as_ref());
-    let dep = facts.tool_dependency(unit, spec.projects_package()?)?;
+    let covered = VersionRange::span(Some(&releases.covers), None);
+    let dep = facts.tool_dependency(unit, spec.projects_packages())?;
     (!dep.may_be(&covered)).then(|| SpanMiss {
         tool: tool.as_str(),
         version: dep.shown(),
-        asks: Asks::Covers(releases.span()),
+        asks: Asks::Covers(&releases.covers),
     })
 }
 
@@ -819,7 +817,7 @@ fn within_codes<'c>(
         let mut found = None;
         for check in checks.iter().flatten() {
             let spec = catalog.tool(&check.tool)?;
-            let dep = facts.tool_dependency(unit, spec.projects_package()?)?;
+            let dep = facts.tool_dependency(unit, spec.projects_packages())?;
             let too_new: Vec<(&'c str, &'c Version)> = check
                 .codes
                 .iter()

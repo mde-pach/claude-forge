@@ -2,7 +2,6 @@ description: Python files are formatted with the project's black (black --check;
 scope: {language: python}
 enforce:
   - run: black/format-check
-    args: [.]
     phase: format
     on_files: {run: black/format-files}
     format_stdin: {run: black/format}

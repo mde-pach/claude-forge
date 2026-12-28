@@ -399,7 +399,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   in the case's manifest as the ecosystem's `test_manifest` says (03 Formats), but those it declares already, which keep
   the case's version. `forge pack test` installs only those its tools or type
   service read (every declared ecosystem when a tool the project's environment can give runs, a `project` source, since it is looked for in every environment; and the type service's), with the
-  ecosystem's `test_install` (its first word a tool, run as Forge's pin of it) once per set of manifests, under the cache
+  ecosystem's `test_install` (an operation, of Forge's pin of its tool) once per set of manifests, under the cache
   root's `test-projects/` (chapter 12), linking the installed environment into the case's repository; the rest are
   declared and not installed. A `fails` case `{head?, files, says}` is a fixture where the rule's tool fails: it
   passes when the rule's run says `says`: its skip note, a note of the run (06.73), or a finding (a failure nothing

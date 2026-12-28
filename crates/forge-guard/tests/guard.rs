@@ -629,7 +629,7 @@ fn managed(fact: &str, value: &str, line: &str, denied: bool) -> String {
 #[case::for_the_person("npm", "yarn global add serve", false)]
 fn s04_114_yarn_alone_is_an_install(#[case] manager: &str, #[case] line: &str, #[case] denied: bool) {
     let reason = managed("js.pm", manager, line, denied);
-    assert_eq!(reason.contains("`yarn` installs with yarn"), denied, "{line:?}: {reason}");
+    assert_eq!(reason.contains("`npm ci` installs the project's environment"), denied, "{line:?}: {reason}");
 }
 
 #[rstest]

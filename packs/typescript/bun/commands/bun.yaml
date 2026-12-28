@@ -21,7 +21,7 @@ subcommands:
       elsewhere: [-g, --global]
       locked: [--frozen-lockfile]
   - names: [install, i]
-    does: add
+    does: sync
     options:
       <value>:
         [--filter, --registry, --ca, --cafile, --cache-dir, --backend, --linker, --omit, --cpu, --os,

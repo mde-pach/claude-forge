@@ -17,7 +17,7 @@ operations:
   scan:
     args: [config, --misconfig-scanners, terraform, --severity, "HIGH,CRITICAL", --skip-check-update, --skip-version-check, --format, json, --cache-dir, "{cache}", --ignorefile, "{scratch}/trivyignore", ., "{args}"]
     reads: ["*.tf", "*.tofu"]
-    in_each_directory: true
+    in_each: directory
     prepares: {trivyignore: ""}
     findings:
       json: "Results.*.Misconfigurations.*"
@@ -29,13 +29,13 @@ operations:
         title: Title
         resource: CauseMetadata.Resource
         start: CauseMetadata.StartLine
-      message:
+      says:
         by: code
         cases: {"": "trivy cannot read this file: {message}", "*": "{code} {title} ({resource}, line {start})"}
       exits: {ok: [0]}
       same_as: [code, resource]
-usage: {exit: [1], pattern: "FATAL\\s+Fatal error\\s+(unknown (shorthand )?flag|unknown command|flag error)"}
-errors: {stream: stderr, lines: '\tFATAL\t'}
+usage: {exit: [1], matches: "FATAL\\s+Fatal error\\s+(unknown (shorthand )?flag|unknown command|flag error)"}
+errors: '\tFATAL\t'
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 pin:
@@ -46,5 +46,4 @@ pin:
     Linux-aarch64: {file: "trivy_{version}_Linux-ARM64.tar.gz", sha256: a1ee9f6ffb7d112b64ff726a2a0717c21175c1114361391f4a132956751a13b3}
     Darwin-arm64: {file: "trivy_{version}_macOS-ARM64.tar.gz", sha256: 4a77108cccf8e55c8d6823e1e759939a622277e66cd0daa3c1fc621ed69e4568}
     Darwin-x86_64: {file: "trivy_{version}_macOS-64bit.tar.gz", sha256: 291edaa9778acbe4693d067b5ad60ee11570e5ac68296e85595417528ca641e4}
-# on the agent's PATH only where the project uses it itself (06.101): a project that configures trivy
-on_path_when: {files: [trivy.yaml]}
+config: {files: [trivy.yaml]}

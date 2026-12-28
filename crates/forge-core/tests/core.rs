@@ -6,6 +6,7 @@
 
 use std::borrow::Cow;
 
+use forge_core::archive::{ArchiveError, ArchiveKind, extract};
 use forge_core::glob::{Dialect, Filling, Glob, GlobTemplate, Globs, literal_path};
 use forge_core::ini::{self, Ini, IniError};
 use forge_core::json_edit::JsonDoc;
@@ -1261,4 +1262,18 @@ fn s04_63_a_text_keeps_the_lines_of_what_a_replacement_leaves() {
     let grown = replaced(r"(four) (five)", "$2\n$1\n");
     assert_eq!(["five", "four", "six"].map(|w| at(&grown, w)), [4, 4, 5], "what stands for a match is on its line");
     assert_eq!(replaced("seven", "x"), Traced::of("one\n# two\n# three\nfour five\nsix").part(0..31));
+}
+
+#[test]
+fn s06_88_a_gzipped_executable_is_unpacked_under_its_name() {
+    let dir = tempfile::tempdir().expect("a directory");
+    let asset = dir.path().join("tool-aarch64.gz");
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    std::io::Write::write_all(&mut gz, b"#!/bin/sh\n").expect("compressed");
+    std::fs::write(&asset, gz.finish().expect("compressed")).expect("written");
+    let kind = ArchiveKind::of("tool-aarch64.gz");
+    extract(&asset, kind, &["tool"], dir.path()).expect("unpacked");
+    assert_eq!(std::fs::read(dir.path().join("tool")).expect("the executable"), b"#!/bin/sh\n");
+    let two = extract(&asset, kind, &["tool", "other"], dir.path());
+    assert!(matches!(two, Err(ArchiveError::NotAnArchive(2))), "{two:?}");
 }

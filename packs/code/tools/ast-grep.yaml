@@ -16,8 +16,7 @@ releases:
 operations:
   scan: {args: [scan, --json=stream, -c, "{args}"]}
   scan-meta: {args: [scan, --json=stream, --include-metadata, -c, "{args}"]}
-usage: {exit: [2], pattern: "^For more information, try .--help."}
-errors: {stream: stderr, lines: '^(error|Error)'}
+usage: {exit: [2], matches: "^For more information, try .--help."}
+errors: '^(error|Error)'
 pin: {version: 0.45.3}
-# on the agent's PATH only where the project uses it itself (06.101): a project that configures ast-grep
-on_path_when: {files: [sgconfig.yml]}
+config: {files: [sgconfig.yml]}

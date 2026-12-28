@@ -15,6 +15,7 @@ use forge_core::ids::{ReleaseVersion, ToolId};
 use forge_core::output::{NextBy, Note, NoteKind};
 use forge_core::platform::Platform;
 use forge_core::version::Version;
+use forge_core::world::env::Env;
 use forge_core::world::home::{Home, RepoId};
 use forge_core::world::http::Http;
 use forge_core::world::proc::Proc;
@@ -26,7 +27,6 @@ use serde::{Deserialize, Serialize};
 use crate::provision::{InstallFailure, Pin, ProvisionError, ProvisionWorld, Provisioner, no_platform, platform_name};
 use crate::runner::{SearchPath, ToolRunner};
 use forge_packs::model::support::Tool;
-use forge_packs::model::tool_release::Span;
 use forge_packs::model::tool_version::VersionFrom;
 
 use crate::unit::{EnvironmentRecord, UnitView, environments_of};
@@ -118,8 +118,8 @@ pub enum Unavailable {
         tool: ToolId,
         /// The version found.
         version: Version,
-        /// The releases it covers.
-        covers: Option<Span>,
+        /// The oldest release it covers.
+        covers: Option<Version>,
     },
     /// Forge pins no asset for this platform.
     #[error("{}", no_platform(.tool, .version, .platform))]
@@ -194,9 +194,9 @@ impl Unavailable {
 
 /// What a version the tool file does not cover leaves (06.36, 06.42): `no Forge tool file covers <tool> <version>`, then
 /// ` (Forge drives <tool> <the releases it covers>)` when the tool file covers some release.
-fn uncovered(tool: &ToolId, version: &Version, covers: Option<&Span>) -> String {
+fn uncovered(tool: &ToolId, version: &Version, covers: Option<&Version>) -> String {
     match covers {
-        Some(span) => format!("no Forge tool file covers {tool} {version} (Forge drives {tool} {span})"),
+        Some(from) => format!("no Forge tool file covers {tool} {version} (Forge drives {tool} {from} and later)"),
         None => format!("no Forge tool file covers {tool} {version}"),
     }
 }
@@ -257,6 +257,7 @@ pub struct ToolTable<'w> {
     catalog: &'w Catalog,
     provisioner: Provisioner<'w>,
     proc: &'w Proc,
+    env: &'w Env,
     /// The `PATH` Forge read at startup, without Forge's launcher directories (06.23, 06.102).
     inherited: Vec<PathBuf>,
     /// Forge's path directories, then `inherited`: made when first asked.
@@ -266,11 +267,14 @@ pub struct ToolTable<'w> {
     /// The level's base: where unit directories are.
     root: PathBuf,
     platform: Option<Platform>,
-    per_run: Mutex<BTreeMap<String, Option<Version>>>,
+    per_run: Mutex<BTreeMap<String, Option<Said>>>,
     /// Each (tool, unit directory)'s resolution, made once: a cell per key, so two threads asking the same key wait
     /// for one resolution and different keys resolve at once.
     resolutions: Mutex<BTreeMap<(ToolId, String), Once>>,
 }
+
+/// What a tool that ran says of its version: none is a release its file covers (06.14).
+type Said = Option<Version>;
 
 /// A resolution made at most once.
 type Once = Arc<OnceLock<Resolution>>;
@@ -289,6 +293,8 @@ pub struct TableParts<'w> {
     pub http: &'w Http,
     /// Processes.
     pub proc: &'w Proc,
+    /// The variables Forge was started with, which what a program is asked may depend on (06.151).
+    pub env: &'w Env,
     /// The catalog, whose tools it resolves.
     pub catalog: &'w Catalog,
     /// The level's base (the repository root, Claude Code's directory at user level); `None` outside a repository.
@@ -323,6 +329,7 @@ impl<'w> ToolTable<'w> {
             catalog: parts.catalog,
             provisioner,
             proc: parts.proc,
+            env: parts.env,
             inherited,
             search: OnceLock::new(),
             servers: parts.servers,
@@ -360,6 +367,11 @@ impl<'w> ToolTable<'w> {
     /// The cross-run cache of versions and other kept answers.
     pub fn versions(&self) -> &VersionCache {
         &self.versions
+    }
+
+    /// The variables Forge was started with.
+    pub(crate) fn env(&self) -> &'w Env {
+        self.env
     }
 
     /// The provisioner.
@@ -443,7 +455,7 @@ impl<'w> ToolTable<'w> {
             version = pin.version.version().clone();
         }
         if !spec.covers(&version) && spec.absent_when_not_covered() {
-            return Err(Unavailable::NotCovered { tool: id.clone(), version, covers: spec.span() });
+            return Err(Unavailable::NotCovered { tool: id.clone(), version, covers: spec.oldest().cloned() });
         }
         Ok(resolved(found, Some(version)))
     }
@@ -588,7 +600,7 @@ impl<'w> ToolTable<'w> {
         let mut values: BTreeMap<String, Vec<String>> =
             env.iter().flat_map(|e| &e.values).map(|(k, v)| (format!("environment.{k}"), v.clone())).collect();
         for (name, value) in &spec.values {
-            let items = crate::values::items(self, unit, (spec, value), &values, notes);
+            let items = crate::asked::items(self, unit, (spec, value), &values, notes);
             values.insert(name.clone(), items);
         }
         values
@@ -606,7 +618,7 @@ impl<'w> ToolTable<'w> {
             Err(_) => None,
         };
         let on_path = self.on_path(spec).map(|exe| {
-            let v = self.ask_cached(spec, &exe, &[exe.to_string_lossy().into_owned()]);
+            let v = self.ask_cached(spec, &exe, &[exe.to_string_lossy().into_owned()]).flatten();
             (exe, v)
         });
         if let Some((exe, Some(v))) = &on_path
@@ -635,6 +647,13 @@ impl<'w> ToolTable<'w> {
             let real = fs::canonicalize(&found.exe).unwrap_or_else(|_| found.exe.clone());
             return unit.manifest_version(spec, &real);
         }
+        let said = self.said(unit, spec, found)?;
+        said.or_else(|| spec.tested().cloned())
+    }
+
+    /// What the tool found says of its version; `None`: it did not run.
+    fn said(&self, unit: &dyn UnitView, spec: &Tool, found: &Found) -> Option<Said> {
+        let read = &spec.version;
         // A launcher's or a per-run version is what runs in the unit's directory: asked there, once per run, and never
         // kept (06.13, 06.14).
         if found.provenance == Provenance::Launcher || !read.cached {
@@ -649,29 +668,31 @@ impl<'w> ToolTable<'w> {
         self.ask_cached(spec, &found.exe, &found.argv)
     }
 
-    fn ask_cached(&self, spec: &Tool, exe: &Path, argv: &[String]) -> Option<Version> {
+    fn ask_cached(&self, spec: &Tool, exe: &Path, argv: &[String]) -> Option<Said> {
         let args = spec.version.args.clone();
         let identity = Identity::of(exe);
         if let Some(id) = &identity
             && let Some(v) = self.versions.get(id, &args)
         {
-            return Some(v);
+            return Some(Some(v));
         }
-        let v = self.ask(spec, argv, &args, None)?;
-        if let Some(id) = &identity {
-            self.versions.put(id, &args, &v);
+        let said = self.ask(spec, argv, &args, None)?;
+        if let (Some(id), Some(v)) = (&identity, &said) {
+            self.versions.put(id, &args, v);
         }
-        Some(v)
+        Some(said)
     }
 
     /// Runs the executable with the version words, through the runner (06.43), in `dir` when the answer depends on it.
-    fn ask(&self, spec: &Tool, argv: &[String], args: &[String], dir: Option<&Path>) -> Option<Version> {
+    fn ask(&self, spec: &Tool, argv: &[String], args: &[String], dir: Option<&Path>) -> Option<Said> {
         let words: Vec<String> = argv.iter().chain(args).cloned().collect();
         let runner = self.runner();
         let inv = runner.invocation(spec, &words).timeout(VERSION_TIMEOUT);
         let inv = dir.into_iter().fold(inv, |inv, dir| inv.cwd(dir));
         let out = runner.run(&spec.id, &inv).ok()?;
-        Version::first_in(&out.stdout).or_else(|| Version::first_in(&out.stderr))
+        let said = Version::first_in(&out.stdout).or_else(|| Version::first_in(&out.stderr));
+        // one that failed did not say that it has none
+        (said.is_some() || out.code() == Some(0)).then_some(said)
     }
 
     /// Writes back the cross-run version cache.

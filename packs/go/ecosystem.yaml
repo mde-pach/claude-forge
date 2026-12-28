@@ -14,13 +14,11 @@ facts:
   go.pm: none
 signals:
   go.pm:
-    - {rank: 10, value: modules, when: {files: [go.mod], in: [unit, project]}}
+    - {rank: 10, value: go, when: {files: [go.mod], in: [unit, project]}}
 managers:
-  modules:
+  go:
     ecosystem: go
     says: "This project uses Go modules: `go get <module>@<version>` (`go get -tool <package>` for a developer tool, Go 1.24), then `go mod tidy`."
-    add: go get
-    sync: go mod download
     manifest: go.mod
     locks:
       - {file: go.sum, made_by: go mod tidy}
@@ -34,17 +32,17 @@ dependencies:
     read:
       # a tool of the project (Go 1.24, go.dev/ref/mod#go-mod-file-tool): its package. `go get -tool` marks the module
       # that has it `// indirect`, as what it needs itself
-      - lines: '^tool\s+(?P<name>[^\s(]\S*)'
+      - lines: '^tool\s+"?(?P<name>[^\s("][^\s"]*)"?'
       - within: {from: '^tool\s*\(', until: '^\)'}
-        lines: '^\s+(?P<name>[^\s/]\S*)'
+        lines: '^\s+"?(?P<name>[^\s/"][^\s"]*)"?'
       # `require example.com/a v1.2.3`
-      - lines: '^require\s+(?P<name>[^\s(]\S*)\s+(?P<version>v\S+)\s*(?://(?!\s*indirect\b).*)?$'
+      - lines: '^require\s+"?(?P<name>[^\s("][^\s"]*)"?\s+(?P<version>v\S+)\s*(?://(?!\s*indirect\b).*)?$'
       # the same, one a line, in `require (`
       - within: {from: '^require\s*\(', until: '^\)'}
-        lines: '^\s+(?P<name>[^\s/]\S*)\s+(?P<version>v\S+)\s*(?://(?!\s*indirect\b).*)?$'
+        lines: '^\s+"?(?P<name>[^\s/"][^\s"]*)"?\s+(?P<version>v\S+)\s*(?://(?!\s*indirect\b).*)?$'
 workspaces:
   # each module is a unit, the ones a go.work joins included
-  packages: [go.mod]
+  units: [go.mod]
   # test data: what the go command itself never reads (`go help packages`)
   skip: [testdata]
 languages:

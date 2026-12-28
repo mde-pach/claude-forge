@@ -24,15 +24,14 @@ operations:
         - '^\s+Failed to parse (?P<path>.+)\n\s+\w+Error: (?P<message>.+?) \(at line (?P<line>[0-9]+), column (?P<column>[0-9]+)\)$'
         - '^\s+Failed to parse (?P<path>.+)\n\s+\w+Error: (?P<message>.+)$'
         - '^\s+(?P<path>[^\s:]+)::(?P<code>\S+): (?P<message>.+)$'
-      message:
+      says:
         by: code
         cases: {"": "{message}", "*": "{code}: {message}"}
       exits: {ok: [0], found: [1]}
   schema:
     args: [--builtin-schema, "{1}", --traceback-mode, short, --color, never, "{files}"]
     findings: parse
-usage: {exit: [2], pattern: "^Usage: check-jsonschema"}
-errors: {stream: stdout}
+usage: {exit: [2], matches: "^Usage: check-jsonschema"}
 
 # Forge's pinned copy: where it is downloaded from.
 pin: {version: 0.40.0}

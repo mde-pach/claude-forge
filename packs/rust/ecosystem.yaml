@@ -5,8 +5,8 @@ ecosystems:
     # `1.2, <1.5`: npm's, but for the comma and a version alone, which is `^` unless it holds a `*`
     ranges:
       - replace: ['\s*,\s*', ' ']
-      - replace: ['([<>=~^])\s+', '$1']
-      - replace: ['(^|\s)(?=\d[^\s*]*(?:\s|$))', '$1^']
+      - replace: ['([<>=~^])\s+', '${1}']
+      - replace: ['(^|\s)(?=\d[^\s*]*(?:\s|$))', '${1}^']
     test_manifest:
       file: Cargo.toml
       start: |
@@ -27,8 +27,6 @@ managers:
   cargo:
     ecosystem: cargo
     says: "This project uses Cargo: `cargo add <crate>` (`--dev` for tests only, `--build` for a build script)."
-    add: cargo add
-    sync: cargo fetch
     manifest: Cargo.toml
     locks:
       # the versions already locked are kept
@@ -46,14 +44,14 @@ dependencies:
         - "target.*.{dependencies,dev-dependencies,build-dependencies}.*"
       fields: {name: [package, "{key}"], version: [version, .]}
       # `name.workspace = true`: the workspace's
-      refers: {by: workspace, file: Cargo.toml, to: "workspace.dependencies.{key}"}
+      refers: {by: workspace, files: Cargo.toml, key: "workspace.dependencies.{key}"}
 workspaces:
-  packages: [Cargo.toml]
+  units: [Cargo.toml]
   # build output, and test data (the crates a crate's tests build)
   skip: [target, tests, testdata, fixtures]
   members:
-    - {file: Cargo.toml, key: workspace.members}
-    - {file: Cargo.toml, key: workspace.exclude, exclude: true}
+    - {files: Cargo.toml, key: workspace.members}
+    - {files: Cargo.toml, key: workspace.exclude, exclude: true}
 languages:
   rust:
     files: ["*.rs"]

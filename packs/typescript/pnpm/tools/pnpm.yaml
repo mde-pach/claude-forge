@@ -43,8 +43,6 @@ pin:
     Linux-aarch64-musl: {file: pnpm-linux-arm64-musl.tar.gz, sha256: 1bb5df66cef8ec77089167e52111ce4515ea36c465ca3068e1ac96fe0338bcc1}
     Darwin-arm64: {file: pnpm-darwin-arm64.tar.gz, sha256: 6661212a6ec725634b0d3268e5bc9408e3152506dab5997891e38fa1ef22bf9c}
     Darwin-x86_64: {file: pnpm-darwin-x64.tar.gz, sha256: f2c52f20f631a31011a6e33e3812d136db89c4a5c1d23123b92cbe62ecec82a6}
-# on the agent's PATH only where the project uses it itself (06.101): the project's package manager
-on_path_when: {facts: {js.pm: pnpm}}
 releases:
   covers: 8.0.0
   tested: 12.16.1
@@ -57,5 +55,5 @@ operations:
     args:
       8.6.12: [install, --frozen-lockfile, --lockfile-only, "{args}"]
   sync: {args: [install, --frozen-lockfile, "{args}"]}
-usage: {exit: [1, 2], pattern: "(ERROR[^A-Za-z]{1,8}Unknown options?: |^For more information, try .--help.)"}
-errors: {stream: stdout, lines: 'ERR_PNPM_'}
+usage: {exit: [1, 2], matches: "(ERROR[^A-Za-z]{1,8}Unknown options?: |^For more information, try .--help.)"}
+errors: 'ERR_PNPM_'

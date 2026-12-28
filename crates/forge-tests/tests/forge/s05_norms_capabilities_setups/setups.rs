@@ -448,7 +448,7 @@ fn s05_75_b_the_failure_says_what_the_action_that_failed_says() {
             .tool("gg", tool)
             .ecosystem(locks)
             .setup("broken", failing)
-            .file("setups/broken/blocker/conf.txt", "conf\n"),
+            .file("setups/broken/conf.txt", "conf\n"),
     );
     // a lock that is no text is put back as it was too
     let lock: &[u8] = b"\xff\x00lock";

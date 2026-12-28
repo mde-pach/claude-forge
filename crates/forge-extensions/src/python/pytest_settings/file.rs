@@ -98,10 +98,10 @@ pub(super) fn read_settings(setup: &Setup<'_>, tool: &str, layout: &Layout) -> R
         }
     }
     for p in places {
-        if let Within::Table(table) = &p.within
+        if let Some(Within::Table(table)) = p.named()
             && setup.read(&p.file)?.is_some()
         {
-            let file = SettingsFile::NewToml { file: p.file.clone(), table: table.clone() };
+            let file = SettingsFile::NewToml { file: p.file.clone(), table };
             return Ok(Some(Settings { file, options: Vec::new(), keys: BTreeMap::new() }));
         }
     }
@@ -114,18 +114,18 @@ fn place_settings(p: &ConfigPlace, text: &str, layout: &Layout) -> ControlFlow<O
     let read = match p.read(text) {
         Ok(read) => read,
         // a file that does not parse holds settings nobody can read: nothing is added elsewhere
-        Err(_) if matches!(p.within, Within::Table(_)) || p.always => return ControlFlow::Break(None),
+        Err(_) if matches!(p.named(), Some(Within::Table(_))) || p.always => return ControlFlow::Break(None),
         Err(_) => return ControlFlow::Continue(()),
     };
     let opts = read.as_ref().and_then(serde_json::Value::as_object);
-    if let Within::Section(section) = &p.within {
+    if let Some(Within::Section(section)) = p.named() {
         if read.is_none() && !p.always {
             return ControlFlow::Continue(());
         }
-        let file = SettingsFile::Ini { file: p.file.clone(), section: section.clone() };
+        let file = SettingsFile::Ini { file: p.file.clone(), section };
         return ControlFlow::Break(Some(settings(opts.unwrap_or(&serde_json::Map::new()), file, layout)));
     }
-    let Within::Table(table) = &p.within else {
+    let Some(Within::Table(table)) = p.named() else {
         return ControlFlow::Continue(());
     };
     let Some(tool) = opts else {

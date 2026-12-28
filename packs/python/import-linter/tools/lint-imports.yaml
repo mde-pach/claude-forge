@@ -28,12 +28,11 @@ releases:
     2.11.0: import-linter docs/release_notes.md 2.11 (--version); verified 2.11 and 2.16
 operations:
   lint: {args: [--no-cache, "{args}"]}
-usage: {exit: [2], pattern: "^Try .[^ ]+ (-h|--help). for help"}
-errors: {stream: stderr}
+usage: {exit: [2], matches: "^Try .[^ ]+ (-h|--help). for help"}
 config:
   files:
     - .importlinter
-    - {file: setup.cfg, key: importlinter}
-    - {file: pyproject.toml, key: tool.importlinter}
+    - {files: setup.cfg, key: importlinter}
+    - {files: pyproject.toml, key: tool.importlinter}
 env:
   COLUMNS: '10000'

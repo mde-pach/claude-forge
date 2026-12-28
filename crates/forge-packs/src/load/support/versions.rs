@@ -9,10 +9,10 @@ use indexmap::IndexMap;
 use crate::ids::OpName;
 use crate::issues::ptr;
 use crate::load::Ctx;
-use crate::model::support::{ENVIRONMENT_VALUE, FromTool, Operation};
+use crate::model::support::{Asked, ENVIRONMENT_VALUE, Formats, Operation};
 use crate::model::tool_findings::{Findings, FindingsOf, Prepared};
 use crate::model::tool_ops::Word;
-use crate::wire::tool as wt;
+use crate::wire::{OneOrMany, tool as wt};
 use forge_core::keypath::text;
 
 /// The operation `name` written at `pointer`, when the tool declares it (06.41).
@@ -59,23 +59,33 @@ pub(super) fn operations(
             }
             operation.findings = Some(Arc::new((**findings).clone()));
         }
-        if operation.formats && !(operation.stdin && operation.takes_a_file()) {
-            ctx.issues.error(
-                file,
-                ptr(&p, "formats"),
-                "an operation that formats reads standard input and takes one file (`stdin: true`, `{file}`)",
-            );
-        } else if operation.formats && operations.values().any(|o: &Operation| o.formats) {
-            ctx.issues.error(file, ptr(&p, "formats"), "a tool has one operation that formats");
+        if operation.args.changes().next().is_none() && operation.served.is_none() {
+            let why = "it says no words: `args`, or `served` where only the tool's server can answer (06.38)";
+            ctx.issues.error(file, p.clone(), why);
         }
-        if let Some(manifest) = &operation.in_each_project {
-            let p = ptr(&p, "in_each_project");
+        if let Some(formats) = operation.formats {
+            let why = if formats == Formats::Stdin && !operation.takes_a_file() {
+                Some("an operation that formats what it reads on its standard input takes one file (`{file}`)")
+            } else if operations.values().any(|o: &Operation| o.formats == Some(formats)) {
+                Some("a tool has one operation for each part of formatting: another one says the same")
+            } else {
+                None
+            };
+            if let Some(why) = why {
+                ctx.issues.error(file, ptr(&p, "formats"), why);
+            }
+        }
+        if let Some(manifest) = operation.in_each_project() {
+            let p = ptr(&p, "in_each");
             if !ctx.names.package_manifests.contains(manifest) {
-                let why = format!("{manifest} is no package manifest: no ecosystem lists it in `workspaces.packages`");
+                let why = format!(
+                    "{manifest} is neither `file`, `directory` nor a package manifest: no ecosystem lists it in \
+                     `workspaces.units`"
+                );
                 ctx.issues.error(file, p, why);
             } else if operation.reads_files() || !operation.reads.is_empty() {
-                let why = "an operation run in each project is given no files: no {file}, {files}, `reads`, `copies` or \
-                           `in_each_directory` (06.168)";
+                let why = "an operation run in each project is given no files: no {file}, {files}, `reads` or `copies` \
+                           (06.168)";
                 ctx.issues.error(file, p, why);
             }
         }
@@ -101,19 +111,23 @@ pub(super) fn operations(
     operations
 }
 
-/// Each release something of the tool changes at has its changelog in `releases.sources` (06.33).
+/// Each release something of the tool changes at has its changelog in `releases.sources`, where it is written (06.33).
 pub(super) fn check_releases(w: &wt::ToolFile, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>) {
     let Some(releases) = &w.releases else { return };
+    if releases.sources.is_empty() {
+        if releases.migration.changes().next().is_some() {
+            let why = "a move goes to the newest release of `sources`: it is written beside `migration` (05.107)";
+            ctx.issues.error(file, "/releases/migration", why);
+        }
+        return;
+    }
     let ops =
         w.operations.iter().flatten().flat_map(|(name, op)| {
             op.args.changes().map(move |(from, _)| (ptr(&ptr("/operations", name), "args"), from))
         });
     let config = w.config.iter().flat_map(|c| c.changes().map(|(from, _)| ("/config".to_owned(), from)));
-    let codes = w.config.iter().flat_map(|c| c.values()).flat_map(|c| &c.codes);
-    let selected = codes.flat_map(|c| c.by_default.changes());
-    let selected = selected.map(|(from, _)| ("/config/codes/by_default".to_owned(), from));
     let migration = releases.migration.changes().map(|(from, _)| ("/releases/migration".to_owned(), from));
-    let changes = ops.chain(config).chain(selected).chain(migration).filter_map(|(at, from)| Some((at, from?)));
+    let changes = ops.chain(config).chain(migration).filter_map(|(at, from)| Some((at, from?)));
     for (at, from) in changes.filter(|(_, from)| !releases.sources.contains_key(from)) {
         ctx.issues.error(file, ptr(&at, from), format!("releases.sources says no changelog for {from} (06.33)"));
     }
@@ -147,7 +161,7 @@ pub(super) fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, c
 }
 
 /// Whether a template of the tool may name `name` as a value of its unit (06.150), given the tool file's `values`.
-pub(super) fn is_value(name: &str, values: Option<&IndexMap<String, FromTool>>) -> bool {
+pub(super) fn is_value(name: &str, values: Option<&IndexMap<String, OneOrMany<Asked>>>) -> bool {
     name.starts_with(ENVIRONMENT_VALUE) || values.is_some_and(|v| v.contains_key(name))
 }
 

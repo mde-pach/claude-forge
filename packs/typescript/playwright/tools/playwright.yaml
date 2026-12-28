@@ -34,5 +34,4 @@ operations:
       lines:
         - '^ +[0-9]+\) .* › '
       gnu: true
-usage: {exit: [1], pattern: '\Aerror: (unknown option .*|option .* argument missing)(?=(\n\(Did you mean .*)?\n?\z)'}
-errors: {stream: stderr}
+usage: {exit: [1], matches: '\Aerror: (unknown option .*|option .* argument missing)(?=(\n\(Did you mean .*)?\n?\z)'}

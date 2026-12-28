@@ -6,6 +6,7 @@
 use forge_core::relpath::under;
 use std::path::Path;
 
+use forge_core::ids::ToolId;
 use forge_core::output::Severity;
 use forge_packs::ids::OpName;
 use forge_packs::model::reading::Fields;
@@ -29,22 +30,15 @@ pub trait Servers: Send + Sync + std::fmt::Debug {
     /// The repository, absolute: asked files are named relative to it.
     fn root(&self) -> &Path;
 
-    /// `asked` of the server `by` in `slot` of the unit's running service, within `within`; `None` when it does
-    /// not answer.
-    fn served(
-        &self,
-        unit: &str,
-        server: (&str, &str),
-        asked: Asked,
-        within: std::time::Duration,
-    ) -> Option<Vec<ServedFile>>;
+    /// `asked` of the running server of `tool` in the unit's service, within `within`; `None` when it does not answer.
+    fn served(&self, unit: &str, tool: &ToolId, asked: Asked, within: std::time::Duration) -> Option<Vec<ServedFile>>;
 
-    /// The verdict of each of `matches` (a rule's `where`, 04.27) from the server of `lang` in the unit's running
+    /// The verdict of each of `matches` (a rule's `where`, 04.27) from the server of `tool` in the unit's running
     /// service, waited for while its answers progress within `within` (06.162).
     fn verdicts(
         &self,
         unit: &str,
-        lang: &str,
+        tool: &ToolId,
         matches: &[Match],
         within: std::time::Duration,
     ) -> Result<Vec<Verdict>, NoAnswer>;
@@ -53,14 +47,14 @@ pub trait Servers: Send + Sync + std::fmt::Debug {
 /// What the running server answering `bound`'s operation gives in place of its command line (06.155), asked in
 /// the unit `inputs` names. What it is asked of is what the command line would read: the files given and the paths
 /// among its arguments (from the run's directory; a folder: its files), else the whole project. A whole-project
-/// ask is narrowed to them; a file-by-file ask is given them, a folder's files being those its `files` operation
+/// ask is narrowed to them; a file-by-file ask is given them, a folder's files being those its `listed_by` operation
 /// names. Forge's copies are shown to it as their texts. `None`: no server answers it here.
 pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -> Option<ToolOutput> {
     let served = bound.decl().served.as_ref()?;
     let servers = runner.servers()?;
     let (unit, cwd) = (inputs.unit.as_deref()?, inputs.cwd.as_deref()?);
     let spec = bound.spec();
-    let (slot, serves) = spec.type_server()?;
+    let serves = spec.language_server.as_ref()?;
     let root = servers.root();
     // an option is refused at load (06.155): only paths reach here
     let selected: Vec<&str> = inputs.files.iter().chain(bound.args()).map(String::as_str).collect();
@@ -68,10 +62,10 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
     let selected: Vec<String> = selected.into_iter().map(in_repo).collect::<Option<_>>()?;
     let (folders, files): (Vec<String>, Vec<String>) = selected.into_iter().partition(|f| root.join(f).is_dir());
     let whole = folders.is_empty() && files.is_empty();
-    let asked_files = if served.ask.per_file() {
+    let asked_files = if served.method.per_file() {
         let mut asked = files.clone();
         if whole || !folders.is_empty() {
-            let named = listed(bound, runner, served.files.as_ref()?, inputs)?;
+            let named = listed(bound, runner, served.listed_by.as_ref()?, inputs)?;
             let named = named.iter().map(|f| in_repo(f)).collect::<Option<Vec<_>>>()?;
             asked.extend(named.into_iter().filter(|f| whole || folders.iter().any(|d| under(d, f))));
         }
@@ -80,14 +74,14 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
         Vec::new()
     };
     // the files of its language only: the others are not the server's to read
-    let read = |p: &str| serves.reads(p);
+    let read = |p: &str| serves.reads.language_id(p).is_some();
     let copies = inputs
         .copies
         .iter()
         .flat_map(|c| files.iter().filter_map(|f| Some(Overlaid { path: f.clone(), text: c.text(&root.join(f))? })));
     // what an operation reads on stdin is its file's text
     let stdin = match (&inputs.stdin, files.as_slice()) {
-        (Some(bytes), [file]) if bound.decl().stdin => {
+        (Some(bytes), [file]) if bound.decl().reads_stdin() => {
             if !read(file) {
                 return None;
             }
@@ -97,13 +91,13 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
     };
     let overlay =
         inputs.overlay.iter().flatten().cloned().chain(copies).chain(stdin.clone()).filter(|o| read(&o.path)).collect();
-    let asked = Asked { ask: Some(served.ask), files: asked_files, overlay };
+    let asked = Asked { ask: Some(served.method), files: asked_files, overlay };
     let within = inputs.timeout;
-    let mut answer = servers.served(unit, (slot, &served.by), asked, within)?;
-    if served.ask == ServedAsk::Formatting {
+    let mut answer = servers.served(unit, &spec.id, asked, within)?;
+    if served.method == ServedAsk::Formatting {
         return formatting(bound, &answer, (root, cwd), stdin.map(|o| o.text));
     }
-    if !whole && !served.ask.per_file() {
+    if !whole && !served.method.per_file() {
         let kept = |p: &Path| {
             p.strip_prefix(root)
                 .ok()

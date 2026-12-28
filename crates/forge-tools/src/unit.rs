@@ -63,14 +63,14 @@ pub trait UnitView {
     /// The unit's environments (03.66), one per ecosystem: the unit's own, else the nearest unit's above it.
     fn environments(&self) -> &[EnvironmentRecord];
 
-    /// Whether the unit declares the tool's package, in any group (06.18, 06.20).
+    /// Whether the unit declares a package of the tool, in any group (06.18, 06.20).
     fn declares(&self, tool: &Tool) -> bool;
 
     /// Whether the package an enforcement needs (`needs`, 04.27) is not installed in the unit's environment.
     fn lacks(&self, need: &PackageOf) -> bool;
 
-    /// The package `name`, however written, in what the ecosystem's `modules` code says the unit's environment holds
-    /// (03.67); `None` when it is not there.
+    /// The package `name`, however written, in what the ecosystem's `modules` code, or its listing, says the unit's environment
+    /// holds (03.67); `None` when it is not there.
     fn held(&self, ecosystem: &Ecosystem, name: &str) -> Option<Installed>;
 
     /// Whether a run-time condition holds in the unit (a substitute's `when`).
@@ -81,11 +81,11 @@ pub trait UnitView {
     fn manifest_version(&self, tool: &Tool, real_exe: &Path) -> Option<Version>;
 }
 
-/// The environments of a unit a tool is looked for in: those of its package's ecosystem, else all.
+/// The environments of a unit a tool is looked for in: those of its packages' ecosystems, else all.
 pub fn environments_of<'u>(unit: &'u dyn UnitView, tool: &Tool) -> Vec<&'u EnvironmentRecord> {
     unit.environments()
         .iter()
-        .filter(|e| tool.package.as_ref().is_none_or(|p| p.ecosystem.as_str() == e.ecosystem))
+        .filter(|e| tool.packages.is_empty() || tool.packages.iter().any(|p| p.ecosystem.as_str() == e.ecosystem))
         .collect()
 }
 
@@ -108,10 +108,10 @@ pub fn package_dir(unit: &dyn UnitView, ecosystem: &Ecosystem, name: &str) -> Op
     })
 }
 
-/// The installed version of a package: what the ecosystem's `modules` code says (03.74); without such code, that of the
+/// The installed version of a package: what the ecosystem's `modules` code or its listing says (03.74); else that of the
 /// manifest in its folder (06.15), which has another name where an alias installed another package there; `None` when it is not installed or its version cannot be read.
 pub fn installed_version(unit: &dyn UnitView, ecosystem: &Ecosystem, name: &str) -> Option<Version> {
-    if ecosystem.modules.is_some() {
+    if ecosystem.lists_installed() {
         return unit.held(ecosystem, name)?.version;
     }
     let manifest = ecosystem.package_manifest.as_ref()?;

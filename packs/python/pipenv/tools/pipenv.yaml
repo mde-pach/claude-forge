@@ -32,5 +32,4 @@ releases:
     11.10.2: pipenv HISTORY.txt 10.0.0 (Introduce pipenv sync command); 11.10.2 (Fix regression with pipenv sync which caused it to lock if out of sync)
 operations:
   sync: {args: [sync, --dev, "{args}"]}
-usage: {exit: [2], pattern: '^(pipenv: error: unrecognized arguments: |Error: [Nn]o such option: )'}
-errors: {stream: stderr}
+usage: {exit: [2], matches: '^(pipenv: error: unrecognized arguments: |Error: [Nn]o such option: )'}

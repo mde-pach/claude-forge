@@ -74,6 +74,8 @@ impl Program {
 /// The server a unit runs, found.
 #[derive(Debug)]
 pub struct Chosen<'s> {
+    /// Its name.
+    pub name: &'s str,
     /// Its entry.
     pub server: &'s Server,
     /// Its program.
@@ -169,13 +171,13 @@ impl Places<'_, '_> {
     /// project has left out (06.123).
     pub fn server<'s>(&self, tool: &ToolId, serves: &'s LanguageServer) -> Result<Chosen<'s>, NotFound> {
         let mut why: Option<NotFound> = None;
-        for server in &serves.servers {
+        for (name, server) in &serves.servers {
             match self.program(tool, server) {
                 Ok(program) => {
                     let file = |(name, c): (&String, &_)| Ok((name.clone(), self.first(c)?.path));
                     let files =
                         server.files.iter().map(|(n, c)| (n, c.as_slice())).map(file).collect::<Result<_, _>>()?;
-                    return Ok(Chosen { server, program, files });
+                    return Ok(Chosen { name, server, program, files });
                 }
                 Err(no) if no.is_version() => why = Some(why.map_or_else(|| no.clone(), |w| w.or(no.clone()))),
                 Err(no) => return Err(no),
@@ -197,7 +199,7 @@ impl Places<'_, '_> {
     /// The first candidate the project has, else the first Forge has a copy of, else the reason that says the most.
     fn first(&self, candidates: &[PackageFile]) -> Result<PackagedFile, NotFound> {
         let mut why: Option<NotFound> = None;
-        let copies = candidates.iter().filter_map(|c| Some(self.in_pin(c, c.pin.as_ref()?)));
+        let copies = candidates.iter().filter_map(|c| Some(self.in_pin(c, c.pinned_by.as_ref()?)));
         for found in candidates.iter().map(|c| self.in_project(c)).chain(copies) {
             match found {
                 Ok(file) => return Ok(file),
@@ -265,7 +267,7 @@ impl Places<'_, '_> {
     }
 
     /// The variables the program of `tool`'s server is launched with (06.44): its own tool's.
-    pub fn env(&self, program: &Program) -> BTreeMap<String, String> {
+    pub fn env(&self, program: &Program) -> BTreeMap<String, Option<String>> {
         let tool = |t: &ResolvedTool| self.table.catalog().tool(&t.tool).map(|spec| spec.env.clone());
         match program {
             Program::Tool(t) => tool(t).unwrap_or_default(),

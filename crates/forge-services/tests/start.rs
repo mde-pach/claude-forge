@@ -14,6 +14,7 @@ use forge_core::ids::ToolId;
 use forge_core::world::World;
 use forge_core::world::env::Env;
 use forge_core::world::home::RepoId;
+use forge_packs::model::tool_serve::Reads;
 use forge_sdk::types::{
     DiagFile, FileDiagnostics, Findings, LanguageClients, Match, RunningServer, ServerEntry, ServerError, ServerLaunch,
     TypeServer,
@@ -23,7 +24,7 @@ use forge_services::policy::{SUPERVISION, WAITS};
 use forge_services::server::{Fingerprint, Place};
 use forge_services::start::{Starter, Wanted};
 use forge_services::types::client::{self, Holder, TypesClient};
-use forge_services::types::config::{Language, Launched, TypesConfig};
+use forge_services::types::config::{Launched, ToolServer, TypesConfig};
 use forge_services::types::service::{HostWorld, LanguageCode, fingerprint, serve};
 use forge_services::{ServiceError, control};
 
@@ -223,19 +224,23 @@ impl TypeServer for Gone {
     fn warm(&mut self, _: &Path) {}
 }
 
-/// A unit's configuration with one language, `synthetic`, whose server the code `synthetic` starts.
-fn one_language(root: &Path) -> TypesConfig {
+fn synthetic() -> ToolId {
+    ToolId::parse("synthetic").expect("a tool id")
+}
+
+/// A unit's configuration with one server, of the tool `synthetic`, which the code `synthetic` starts.
+fn one_server(root: &Path) -> TypesConfig {
     let launched = Launched {
         command: vec!["synthetic".to_owned()],
         code: Some("synthetic".to_owned()),
         env: BTreeMap::new(),
-        server: ServerEntry { name: "synthetic".to_owned(), language_ids: BTreeMap::new(), capabilities: None },
+        server: ServerEntry { name: "synthetic".to_owned(), reads: Reads::default() },
         settings: serde_json::Value::Null,
         initialization: serde_json::Value::Null,
         uninstalled: None,
     };
-    let language = Language {
-        tool: ToolId::parse("synthetic").expect("a tool id"),
+    let server = ToolServer {
+        tool: synthetic(),
         label: "the synthetic server".to_owned(),
         launch: Ok(launched),
         lazy: false,
@@ -246,7 +251,7 @@ fn one_language(root: &Path) -> TypesConfig {
         root: root.to_path_buf(),
         unit: String::new(),
         folder: String::new(),
-        languages: BTreeMap::from([("synthetic".to_owned(), language)]),
+        servers: BTreeMap::from([(synthetic(), server)]),
         environment: Globs::default(),
         files: Vec::new(),
         fingerprint: Fingerprint::of(&serde_json::json!("unit")),
@@ -272,9 +277,9 @@ fn s06_118_b_a_language_s_server_that_gave_up_in_a_session_is_started_again_in_a
         }
         let client = TypesClient::new(&socket, "", WAITS);
         // each question finds the server gone; the answer says whether it was started again
-        let ask = || format!("{:?}", client.diagnostics("synthetic", &[]));
+        let ask = || format!("{:?}", client.diagnostics(&synthetic(), &[]));
         client.register("one").expect("registered");
-        client.load(&one_language(&root)).expect("loaded");
+        client.load(&one_server(&root)).expect("loaded");
         (0..SUPERVISION.restart_limit).for_each(|_| drop(ask()));
         let gave_up = (ask(), started());
         // the same session, at each of its Stops

@@ -16,6 +16,7 @@ pub mod service;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use forge_core::ids::ToolId;
 use forge_sdk::types::{Asked, DiagFile, Diagnostic, Match, ServedFile, Verdict};
 use serde::{Deserialize, Serialize};
 
@@ -67,24 +68,22 @@ pub enum Request {
     },
     /// The verdict of each match of rules with a `where` (04.27).
     Types {
-        /// The language (`language_server.language`).
-        lang: String,
+        /// The tool whose server is asked (06.157).
+        tool: ToolId,
         /// The matches.
         matches: Vec<Match>,
     },
     /// The errors a change added to files, against their base copies.
     Diagnostics {
-        /// The language.
-        lang: String,
+        /// The tool.
+        tool: ToolId,
         /// The files.
         files: Vec<DiagFile>,
     },
     /// The diagnostics a served operation asks (06.155), its overlay's files read as their texts (06.156).
     Served {
-        /// The slot of the server: its language's, or for a server without code its tool's.
-        slot: String,
-        /// The server the operation names (`served.by`): the slot's must be it.
-        by: String,
+        /// The tool.
+        tool: ToolId,
         /// What it asks.
         #[serde(default)]
         asked: Asked,
@@ -98,7 +97,7 @@ pub enum Request {
     Relay {
         /// A language of an MCP server (06.133).
         language: String,
-        /// What that server runs with, as the client's starter prepared it: its one language.
+        /// What that server runs with, as the client's starter prepared it: its one server.
         config: Box<config::TypesConfig>,
     },
 }
@@ -109,10 +108,10 @@ pub enum Request {
 pub enum Failure {
     /// The request could not be read (06.127).
     Unreadable,
-    /// The language's server failed or did not start.
+    /// The tool's server failed or did not start.
     Failed,
-    /// The service is not configured for the language.
-    UnknownLanguage,
+    /// The service has no server of the tool.
+    NoServer,
     /// No starter handed the service the unit (06.124): the next starter loads it.
     NotLoaded,
     /// The service is stopping.
@@ -130,11 +129,11 @@ pub struct Status {
     pub unit: String,
     /// What it runs with.
     pub fingerprint: Fingerprint,
-    /// The servers running, by language: name and version (`ty 0.0.86`).
+    /// The servers running, by tool: name and version (`ty 0.0.86`).
     pub servers: BTreeMap<String, String>,
-    /// Languages whose server could not start (or gave up), with why.
+    /// The tools whose server could not start (or gave up), with why.
     pub failed: BTreeMap<String, String>,
-    /// Languages whose project is still loading.
+    /// The tools whose server is still loading the project.
     pub loading: Vec<String>,
     /// How many sessions are registered.
     pub sessions: usize,

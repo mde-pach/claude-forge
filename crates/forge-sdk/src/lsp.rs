@@ -8,7 +8,6 @@ use std::path::{Path, PathBuf};
 
 use forge_core::file_uri::{path_of, uri};
 use forge_packs::model::support::ServedAsk;
-use forge_packs::model::tool_serve;
 use serde_json::{Value, json};
 
 use crate::position::Pos;
@@ -29,8 +28,7 @@ pub struct Lsp {
 }
 
 impl Lsp {
-    /// Starts and initializes the server `launch` resolved: initialized with its entry's `capabilities`, its
-    /// `workspace/configuration` answered by section from the launch's settings.
+    /// Starts and initializes the server `launch` resolved, its `workspace/configuration` answered by section from the launch's settings.
     pub fn start(launch: &ServerLaunch, clients: &dyn LanguageClients) -> Result<Lsp, ServerError> {
         let server = &launch.server;
         let name = server.name.clone();
@@ -43,7 +41,7 @@ impl Lsp {
             "workspaceFolders": [wire.folder()],
             "capabilities": {
                 "general": {"positionEncodings": ["utf-16"]},
-                "textDocument": server.capabilities.clone().unwrap_or_else(|| json!({})),
+                "textDocument": capabilities(),
                 "workspace": {"configuration": true, "workspaceFolders": true},
             },
         });
@@ -84,7 +82,7 @@ impl Lsp {
         let v = self.versions.get(&u).map_or(0, |(v, _)| *v) + 1;
         self.versions.insert(u.clone(), (v, hash(text)));
         if v == 1 {
-            let language = language_id(&self.server, file);
+            let language = language_id(&self.server, (&self.root.0, file));
             self.conn.notify(
                 "textDocument/didOpen",
                 json!({"textDocument": {"uri": u, "languageId": language, "version": v, "text": text}}),
@@ -336,9 +334,24 @@ pub fn absolute(root: &Path, asked: &Asked) -> (Vec<PathBuf>, Vec<(PathBuf, Stri
     (files, asked.overlay.iter().map(|o| (root.join(&o.path), o.text.clone())).collect())
 }
 
-/// The language id of `path` by its extension, from a server entry's `language_ids`; empty for a file it does not read.
-pub fn language_id(server: &ServerEntry, path: &Path) -> String {
-    tool_serve::language_id(&server.language_ids, path).unwrap_or_default().to_owned()
+/// What Forge reads of a document: the same for every server, which answers what it can of it.
+fn capabilities() -> Value {
+    json!({
+        "definition": {"linkSupport": true},
+        "diagnostic": {"tagSupport": {"valueSet": [2]}},
+        "documentSymbol": {"hierarchicalDocumentSymbolSupport": true},
+        "formatting": {},
+        "hover": {"contentFormat": ["markdown", "plaintext"]},
+        "inlayHint": {},
+        "references": {},
+        "typeDefinition": {"linkSupport": true},
+        "typeHierarchy": {},
+    })
+}
+
+/// The protocol's name of the language of `path`, a file of the repository at `root`; empty for one it does not read.
+pub fn language_id<'s>(server: &'s ServerEntry, (root, path): (&Path, &Path)) -> &'s str {
+    server.reads.language_id(&path.strip_prefix(root).unwrap_or(path).to_string_lossy()).unwrap_or_default()
 }
 
 /// A value as a list (`null`: none; one value: itself).

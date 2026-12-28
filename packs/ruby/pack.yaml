@@ -7,4 +7,4 @@ norms:
   - text: |
       The project's gems are managed with Bundler: a gem is added with `bundle add <gem>`, and tools run with `bundle exec <tool>`.
     when:
-      facts: {ruby.pm: bundler}
+      facts: {ruby.pm: bundle}

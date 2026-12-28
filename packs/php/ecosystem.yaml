@@ -7,17 +7,17 @@ ecosystems:
       - replace: ['[@#]\S+', '']
       # a branch (`2.x-dev`), which npm would read as versions, is none
       - keep: '^(?!.*\d\.x-dev)'
-      - replace: ['(^|[\s|,<>=~^!])v(?=\d)', '$1']
+      - replace: ['(^|[\s|,<>=~^!])v(?=\d)', '${1}']
       # a fourth number, in a version alone, is left out: 1.2.3.4
-      - replace: ['^(\d+\.\d+\.\d+)(?:\.\d+)+$', '$1']
+      - replace: ['^(\d+\.\d+\.\d+)(?:\.\d+)+$', '${1}']
       - replace: ['\s*\|\|?\s*', ' || ']
       - replace: ['\s*,\s*', ' ']
-      - replace: ['([<>=~^])\s+', '$1']
+      - replace: ['([<>=~^])\s+', '${1}']
       # `~` lets the last number written grow: of two, the minor
-      - replace: ['~(\d+)\.(\d+)(?=\s|$)', '>=$1.$2.0 $1.x']
+      - replace: ['~(\d+)\.(\d+)(?=\s|$)', '>=${1}.${2}.0 ${1}.x']
       # what is left out of a version is 0, never "any" as npm reads it, but in `1.0 - 2.0`, which both read alike
-      - replace: ['(^|(?<!-)\s|[<>=])(\d+)(?=\s(?!-)|$)', '$1$2.0.0']
-      - replace: ['(^|(?<!-)\s|[<>=])(\d+\.\d+)(?=\s(?!-)|$)', '$1$2.0']
+      - replace: ['(^|(?<!-)\s|[<>=])(\d+)(?=\s(?!-)|$)', '${1}${2}.0.0']
+      - replace: ['(^|(?<!-)\s|[<>=])(\d+\.\d+)(?=\s(?!-)|$)', '${1}${2}.0']
     test_manifest:
       file: composer.json
       start: |
@@ -30,6 +30,8 @@ ecosystems:
       holds: [autoload.php]
       folder: vendor
       bin: bin
+      # what Composer 2 installed, `require-dev` included
+      package_manifest: {files: composer/installed.json, read: {key: packages.*}}
 facts:
   php.pm: none
 signals:
@@ -39,8 +41,6 @@ managers:
   composer:
     ecosystem: composer
     says: "This project uses Composer: `composer require <vendor>/<package>` (`--dev` for tooling)."
-    add: composer require
-    sync: composer install
     exec: composer exec
     manifest: composer.json
     locks:

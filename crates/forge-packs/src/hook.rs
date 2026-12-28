@@ -311,7 +311,7 @@ impl Catalog {
             programs: e.environment.as_ref().and_then(|env| {
                 Some(Programs {
                     folder: env.folder.clone()?,
-                    bin: env.bin.clone(),
+                    bin: env.bin.clone()?,
                     manifest: e.package_manifest.as_ref().map(|m| m.file.clone()),
                 })
             }),

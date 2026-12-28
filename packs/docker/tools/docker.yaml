@@ -40,5 +40,4 @@ operations:
     args:
       2.24.7: [compose, config, --quiet, --no-interpolate, "{args}"]
       2.35.0: [compose, config, --quiet, --no-interpolate, --no-env-resolution, "{args}"]
-usage: {exit: [1, 16], pattern: "^unknown (shorthand )?flag: |^invalid argument .+ flag|^flag needs an argument"}
-errors: {stream: stderr}
+usage: {exit: [1, 16], matches: "^unknown (shorthand )?flag: |^invalid argument .+ flag|^flag needs an argument"}

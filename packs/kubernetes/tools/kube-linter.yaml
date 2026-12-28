@@ -23,12 +23,12 @@ operations:
         # its document. "Object 'Kind' is missing" is YAML that is no manifest: nothing to say.
         - '^Warning: failed to load object from (?P<path>.*?): failed to decode: (?P<message>yaml: .*?): yaml: '
         - '^Warning: failed to load object from (?P<path>.*?): failed to decode: (?P<message>json: .*)$'
-      message:
+      says:
         by: code
         cases: {"": "kube-linter cannot read an object of this file: {message}", "*": "{code}: {message} ({object})"}
       exits: {ok: [0], found: [1]}
-usage: {exit: [1], pattern: "^Error: (unknown (shorthand )?flag|unknown command|invalid argument|invalid format)"}
-errors: {stream: stderr, lines: '^Error: '}
+usage: {exit: [1], matches: "^Error: (unknown (shorthand )?flag|unknown command|invalid argument|invalid format)"}
+errors: '^Error: '
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 pin:
@@ -39,5 +39,4 @@ pin:
     Linux-aarch64: {file: kube-linter-linux_arm64.tar.gz, sha256: 802e1b09eabd08f6f0a060a6b8ab2bf7bc7e6bf4f673bb2692303704c84b3e22}
     Darwin-arm64: {file: kube-linter-darwin_arm64.tar.gz, sha256: 6e3443a8ff8625a9fc31a38682c783988d7559018f7ff707a4f8c77c18c92f14}
     Darwin-x86_64: {file: kube-linter-darwin.tar.gz, sha256: c62e8af3c9df2557c7a3922119ea1b35597794737d1ccad493f63a0d66e7b8fc}
-# on the agent's PATH only where the project uses it itself (06.101): a project that configures kube-linter
-on_path_when: {files: [.kube-linter.yaml, .kube-linter.yml]}
+config: {files: [.kube-linter.yaml, .kube-linter.yml]}

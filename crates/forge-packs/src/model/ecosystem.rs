@@ -13,10 +13,12 @@ use crate::ids::{EcosystemId, FactName, LanguageId, SourceName, ToolId};
 use crate::model::code::{CodeRef, kind};
 use crate::model::condition::{Condition, EvalTime, Run};
 use crate::model::environment::{Environment, LaunchHole, PackageManifest, Way};
-use crate::model::reading::PackageRead;
-use crate::model::steps::Step;
-use crate::model::values::{DataFormat, Globs};
+use crate::model::reading::{PackageRead, blocks, read_lines, unix};
+use crate::model::steps::{Part, Step};
+use crate::model::support::OperationOf;
+use crate::model::values::{DataFormat, Globs, Pattern};
 use forge_core::holes;
+use forge_core::keypath::KeyPath;
 
 /// An ecosystem (spec 03).
 #[derive(Debug, Clone)]
@@ -33,12 +35,14 @@ pub struct Ecosystem {
     pub manager: Option<FactName>,
     /// The package a project initializer is.
     pub create: Option<Create>,
-    /// The manifest an installed package carries.
+    /// The manifest an installed package carries, in the folder that has its name.
     pub package_manifest: Option<PackageManifest>,
+    /// The files of an environment that say what is installed in it.
+    pub listed: Option<Listing>,
     /// The project's installed environment.
     pub environment: Option<Environment>,
-    /// The command installing a rule test project's packages into its environment's `folder` (04.83).
-    pub test_install: Option<Vec<String>>,
+    /// The operation installing a rule test project's packages into its environment's `folder` (04.83).
+    pub test_install: Option<OperationOf>,
     /// Its code readying an environment linked whole into a copy (08.44); without it, a copy's environment is rebuilt
     /// from links to its packages.
     pub prepare: Option<CodeRef<kind::Prepare>>,
@@ -46,6 +50,25 @@ pub struct Ecosystem {
     pub probe: Option<CodeRef<kind::Probe>>,
     /// How a rule test's project declares its packages (`tests.deps`, 04.83).
     pub test_manifest: Option<TestManifest>,
+}
+
+/// The files of an environment that say what is installed in it.
+#[derive(Debug, Clone)]
+pub struct Listing {
+    /// The files, from the environment's folder.
+    pub files: Vec<Glob>,
+    /// How they parse: the format of their names (03.59); as a text without a key to read.
+    pub format: DataFormat,
+    /// What reads the packages in them.
+    pub read: Vec<PackageRead<CodeRef<kind::Form>>>,
+}
+
+impl Ecosystem {
+    /// Whether what is installed is read as a whole, by its code or in the files that list it; else each package is looked
+    /// for by its name.
+    pub fn lists_installed(&self) -> bool {
+        self.modules.is_some() || self.listed.is_some()
+    }
 }
 
 /// How an ecosystem writes package names, versions and ranges.
@@ -183,11 +206,11 @@ pub struct Manager {
     pub ecosystem: EcosystemId,
     /// Why another way is refused (`{other}`, the command that is not the manager).
     pub says: Template<OtherHole>,
-    /// The command that adds packages.
+    /// The command that adds packages, as its command file says it.
     pub add: Option<String>,
     /// The option of `add` that takes a requirements file (`-r`).
     pub requirements: Option<String>,
-    /// The command that installs the project.
+    /// The command that installs the project, as its command file says it.
     pub sync: Option<String>,
     /// How it runs a package's command.
     pub exec: Option<String>,
@@ -232,38 +255,25 @@ pub struct Fact {
 }
 
 impl Fact {
-    /// Every value it can take: its `otherwise` and each signal's value (03.8). A `source` signal adds none.
+    /// Every value it can take: its `otherwise` and each signal's (03.8).
     pub fn values(&self) -> Vec<&str> {
         let mut out = vec![self.otherwise.as_str()];
         for s in &self.signals {
-            if let SignalValue::Value(v) = &s.value
-                && !out.contains(&v.as_str())
-            {
-                out.push(v);
+            if !out.contains(&s.value.as_str()) {
+                out.push(&s.value);
             }
         }
         out
     }
 }
 
-/// What a signal gives.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SignalValue {
-    /// This value.
-    Value(String),
-    /// The first package the named dependency source declares that is one of the fact's values (03.36).
-    Source(SourceName),
-}
-
 /// A ranked signal of a fact.
 #[derive(Debug, Clone)]
 pub struct Signal {
-    /// What it gives.
-    pub value: SignalValue,
+    /// The value it gives.
+    pub value: String,
     /// Where it holds (run site: may read the machine; may name facts).
     pub when: Condition<Run>,
-    /// Where the unit's manifests are looked for (`in`).
-    pub places: crate::model::values::Places,
 }
 
 /// A dependency source (spec 03).
@@ -286,16 +296,16 @@ pub struct DepSource {
 /// A lock file (spec 03).
 #[derive(Debug, Clone)]
 pub struct Lock {
-    /// The ecosystem.
+    /// The ecosystem of the packages it holds.
     pub ecosystem: EcosystemId,
-    /// The value of the ecosystem's manager fact that writes it.
+    /// The package manager that writes it: a value of its ecosystem's manager fact.
     pub manager: String,
-    /// The file name at the project root.
-    pub file: String,
+    /// Its names at the project root, the first the one a missing lock is said by.
+    pub files: Vec<Glob>,
     /// The command that creates and updates it, on the one its manager writes where there is none.
     pub made_by: Option<String>,
-    /// The manifest it derives from, a file name.
-    pub manifest: String,
+    /// The names of the manifest it is made from.
+    pub manifest: Vec<Glob>,
     /// How it parses: the format of its name (03.59); as a text without a key to read.
     pub format: DataFormat,
     /// What reads its versions; nothing: none is read from it.
@@ -319,21 +329,56 @@ pub struct EnvEntry {
     pub runs_on: Option<ToolId>,
 }
 
-/// One workspace declaration (spec 03 `workspaces.members`): a file of a project root, the key listing its packages.
+/// One workspace declaration (spec 03 `workspaces.members`): the files of a project root, and what lists its members.
 #[derive(Debug, Clone)]
 pub struct Members {
-    /// The file, relative to the project root.
-    pub file: String,
-    /// How it parses: the format of its name (03.59).
+    /// The files, relative to the project root.
+    pub files: Vec<Glob>,
+    /// How they parse: the format of their names (03.59); as a text where lines are read.
     pub format: DataFormat,
-    /// The key path of the list.
-    pub key: forge_core::keypath::KeyPath,
+    /// Where the members are.
+    pub list: MemberList,
     /// Whether its globs remove packages instead of adding them.
     pub exclude: bool,
-    /// The globs when the file is there and the key is not.
+    /// The members when the file is there and names none.
     pub default: Option<Vec<String>>,
-    /// The manifests of the packages it lists: the `packages` beside it, else those of the nearest pack above.
+    /// The manifests of the packages it lists: the `units` beside it, else those of the nearest pack above.
     pub of: Vec<String>,
+}
+
+/// Where a file lists the members of a project root.
+#[derive(Debug, Clone)]
+pub enum MemberList {
+    /// At a key.
+    Key(KeyPath),
+    /// On the lines of a text, or of its parts: the group `path` is a member's directory, or a glob.
+    Lines {
+        /// The parts read; all of it without.
+        within: Option<Part>,
+        /// The forms of a member.
+        lines: Vec<Pattern>,
+    },
+}
+
+impl MemberList {
+    /// The members `doc` names, as it writes them; `None`: it has no list.
+    pub fn of(&self, doc: &serde_json::Value) -> Option<Vec<String>> {
+        match self {
+            MemberList::Key(key) => match key.value(doc)? {
+                serde_json::Value::Array(members) => {
+                    Some(members.iter().filter_map(|m| m.as_str().map(str::to_owned)).collect())
+                }
+                _ => None,
+            },
+            MemberList::Lines { within, lines } => {
+                let text = &*unix(doc.as_str()?);
+                let parts = blocks(text, within.as_ref()).into_iter();
+                let read = parts.flat_map(|part| read_lines(lines, text, part, |_| None)).flat_map(|(_, found)| found);
+                let members: Vec<String> = read.filter_map(|mut fields| fields.remove("path")).collect();
+                (!members.is_empty()).then_some(members)
+            }
+        }
+    }
 }
 
 /// A language (spec 03).
@@ -341,6 +386,8 @@ pub struct Members {
 pub struct Language {
     /// The files of the language.
     pub files: Globs,
+    /// The name the language server protocol gives a file, by its extension; without one, the name of the language.
+    pub ids: BTreeMap<String, String>,
     /// What starts a line that is only a comment (03.58).
     pub comments: Vec<String>,
     /// The grammar parsing it, known to this Forge.

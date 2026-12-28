@@ -4,7 +4,7 @@
 //! it again, the MCP handshake is replayed and the calls in flight are answered with an error (06.140). The server
 //! stops with its session (Claude Code closing stdin).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_core::json_template::{Given, JsonTemplate};
@@ -125,9 +125,10 @@ pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
 /// repository. Each word is quoted for `sh`. Both get the tool's `env`; its home (`home_variable`) is a folder of this
 /// machine and stays out of the shared file. The one place the MCP launch command is written.
 pub fn entry(tool: &Tool, catalog: &Catalog) -> Value {
-    // it pins a package whose installer has `run_once` (checked at load)
+    // it has a pin, and a package's installer has `run_once` (checked at load)
     let once = tool.pin.as_ref().and_then(|pin| {
-        let PinSource::Package(package) = &pin.source else { return None };
+        // a download is run where it is installed, by its name
+        let PinSource::Package(package) = &pin.source else { return Some(vec![pin.program.clone()]) };
         let installer = catalog.installer(&package.ecosystem)?.pin.as_ref()?.installer.as_ref()?;
         let word = |h: &PackageHole| h.value(&package.name, &pin.version, &pin.program).into();
         Some(installer.run_once.as_ref()?.iter().map(|w| w.fill(word)).collect::<Vec<String>>())
@@ -142,7 +143,8 @@ pub fn entry(tool: &Tool, catalog: &Catalog) -> Value {
     );
     let mut entry = json!({"command": "sh", "args": ["-c", command], "alwaysLoad": true});
     if !tool.env.is_empty() {
-        entry["env"] = json!(tool.env);
+        let set = tool.env.iter().filter_map(|(name, value)| Some((name, value.as_ref()?)));
+        entry["env"] = json!(set.collect::<BTreeMap<_, _>>());
     }
     entry
 }
