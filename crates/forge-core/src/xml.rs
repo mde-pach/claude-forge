@@ -24,7 +24,7 @@ const DEPTH: usize = 128;
 fn other_encoding(text: &str) -> Option<&str> {
     let declared = text.trim_start_matches('\u{feff}').strip_prefix("<?xml")?.split_once("?>")?.0;
     let named = declared.split_once("encoding")?.1.split(['"', '\'']).nth(1)?;
-    (!named.eq_ignore_ascii_case("utf-8")).then_some(named)
+    (!["utf-8", "utf8"].iter().any(|utf_8| named.eq_ignore_ascii_case(utf_8))).then_some(named)
 }
 
 /// The tree of `text`; the error says why it is not XML, and where.

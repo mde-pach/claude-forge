@@ -152,8 +152,8 @@ fn zstd(mut packed: &[u8]) -> io::Result<Vec<u8>> {
 /// Takes a regular file of an archive by its last path component.
 type Keep<'a> = dyn FnMut(&str, &mut dyn Read) -> io::Result<()> + 'a;
 
-fn tar_files(read: impl Read, keep: &mut Keep<'_>) -> Result<(), ArchiveError> {
-    let mut tar = tar::Archive::new(read);
+fn tar_files(mut read: impl Read, keep: &mut Keep<'_>) -> Result<(), ArchiveError> {
+    let mut tar = tar::Archive::new(&mut read);
     for entry in tar.entries()? {
         let mut entry = entry?;
         if !entry.header().entry_type().is_file() {
@@ -164,6 +164,8 @@ fn tar_files(read: impl Read, keep: &mut Keep<'_>) -> Result<(), ArchiveError> {
             keep(base, &mut entry)?;
         }
     }
+    // the archive ends before its file does, whose last bytes say that it is whole
+    io::copy(&mut read, &mut io::sink())?;
     Ok(())
 }
 

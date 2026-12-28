@@ -788,7 +788,7 @@ Key path: dot-separated names, `*`, `**`, `"re:<regex>"`, `{a,b}`, each with any
 filter keeps the maps where the key path `k` reaches the value `v`, or with `!=` those where it does not, for want of a value
 too; filters alone, without a name, are on the value itself (`[state=gone].state`). A name is quoted (`tool."ruff.lint"`) when it is empty, has a space at either end, starts
 with `re:`, or holds any of `. | * " [ ] { } , =` or `\`; inside the quotes `\"` is `"`, `\\` is `\` and `\:` is `:`
-(`"re\:x"` is the name `re:x`). A `"re:<regex>"` keeps its own escapes as they are. Forge writes a key
+(`"re\:x"` is the name `re:x`). So is a name in a filter (`["a.b"=x]`). A `"re:<regex>"` keeps its own escapes as they are. Forge writes a key
 path this way, so what it writes reads back as the same key. A name met on a list
 reads each item's, and a number is the item at that index; `*` on a list is each item. Where one key is meant (the `key` of a table of `settings`, a path of a
 setup's `set`, 05.110), a key path is names only. A TOML inline table is a table.

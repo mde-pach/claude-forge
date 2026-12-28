@@ -7,6 +7,7 @@
 use std::borrow::Cow;
 
 use forge_core::archive::{ArchiveError, extract, is_read};
+use forge_core::fs::is_same_place;
 use forge_core::glob::{Dialect, Filling, Glob, GlobTemplate, Globs, literal_path};
 use forge_core::ini::{self, Ini, IniError};
 use forge_core::json_edit::JsonDoc;
@@ -16,7 +17,7 @@ use forge_core::pattern::{self, Pattern, Replacement};
 use forge_core::shell::expand_braces;
 use forge_core::template::{Hole, Template, one_of};
 use forge_core::version::{DepVersion, PinError, Version, VersionRange, lock_pin};
-use forge_core::{duration, failure, file_uri, jsonc, lines, properties, toml_doc, yaml, yaml_edit};
+use forge_core::{duration, failure, file_uri, jsonc, lines, properties, toml_doc, xml, yaml, yaml_edit};
 use proptest::prelude::*;
 use rstest::rstest;
 use serde_json::{Value, json};
@@ -170,6 +171,7 @@ fn doc() -> Value {
         "tool": {"ruff": {"line-length": 100, "select": ["E", "F"]}, "a.b": 1},
         "items": [{"name": "x", "v": 1}, {"name": "y", "v": 2}],
         "deps": {"requests": "2", "pytest": "8"},
+        "packs": [{"a.b": 1, "v": "one"}, {"c]=[d": 2, "v": "two"}],
     })
 }
 
@@ -182,6 +184,9 @@ fn doc() -> Value {
 #[case::first_alternative_there("tool.black|tool.ruff.select", Some(json!(["E", "F"])))]
 #[case::name_on_a_list("items.name", Some(json!("x")))]
 #[case::filter_eq("items[name=y].v", Some(json!(2)))]
+#[case::filter_on_a_quoted_name("packs[\"a.b\"=1].v", Some(json!("one")))]
+#[case::filter_on_a_name_with_its_signs("packs[\"c]=[d\"=2].v", Some(json!("two")))]
+#[case::filter_indexes_a_quoted_name("packs[\"a.b\"=*].v", Some(json!(["one"])))]
 #[case::star_is_a_list("deps.*", Some(json!(["8", "2"])))]
 #[case::set_names_its_keys("deps.{requests}", Some(json!("2")))]
 #[case::regex(r#"deps."re:^py""#, Some(json!(["8"])))]
@@ -1367,6 +1372,58 @@ fn s06_88_d_an_asset_is_read_whole_or_refused() {
     assert!(!is_read("tool-1.2.tar.bz2") && is_read("tool-1.2") && is_read("tool.txz"));
     let refused = extract(&asset, "tool.7z", &["tool"], dir.path());
     assert!(matches!(refused, Err(ArchiveError::Form(_))), "{refused:?}");
+}
+
+/// A tarball ends where its archive does, not where its compressed file does: what is cut or added after it is seen.
+#[rstest]
+#[case::xz("tool.tar.xz")]
+#[case::gzip("tool.tar.gz")]
+fn s06_88_e_a_tarball_is_read_to_the_end_of_its_file(#[case] name: &str) {
+    let bytes = if name.ends_with("xz") {
+        TAR_XZ.to_vec()
+    } else {
+        let mut tar = lzma_rust2::XzReader::new(TAR_XZ, true);
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        std::io::copy(&mut tar, &mut gz).expect("compressed");
+        gz.finish().expect("compressed")
+    };
+    let dir = tempfile::tempdir().expect("a directory");
+    let asset = dir.path().join(name);
+    let unpacked = |bytes: &[u8]| {
+        std::fs::write(&asset, bytes).expect("written");
+        extract(&asset, name, &["tool"], dir.path())
+    };
+    unpacked(&bytes).expect("unpacked");
+    for wrong in [unpacked(&bytes[..bytes.len() - 8]), unpacked(&[&bytes[..], b"not of it"].concat())] {
+        assert!(matches!(wrong, Err(ArchiveError::Io(_))), "{wrong:?}");
+    }
+}
+
+/// Where a file would be written is its folder and its name, whatever a link there names (06.89).
+#[test]
+fn s06_89_a_place_is_known_without_following_the_link_at_its_end() {
+    let dir = tempfile::tempdir().expect("a directory");
+    let at = |path: &str| dir.path().join(path);
+    std::fs::create_dir_all(at("lib")).expect("made");
+    std::fs::create_dir_all(at("bin")).expect("made");
+    std::fs::write(at("lib/x"), "x").expect("written");
+    std::fs::write(at("lib/y"), "y").expect("written");
+    std::os::unix::fs::symlink("../lib/x", at("bin/x")).expect("linked");
+    std::fs::hard_link(at("lib/y"), at("bin/y")).expect("linked");
+    std::os::unix::fs::symlink("bin", at("programs")).expect("linked");
+    assert!(!is_same_place(&at("lib/x"), &at("bin/x")) && !is_same_place(&at("lib/y"), &at("bin/y")));
+    for same in ["bin/x", "./bin/x", "lib/../bin/x", "programs/x"] {
+        assert!(is_same_place(&at(same), &at("bin/x")), "{same}");
+    }
+    assert!(!is_same_place(&at("bin/none"), &at("bin/none")), "nothing is there");
+}
+
+#[test]
+fn s06_76_h_utf8_is_one_name_of_utf_8() {
+    for name in ["UTF-8", "utf8", "UTF8"] {
+        let text = format!("<?xml version=\"1.0\" encoding=\"{name}\"?><a b=\"\u{fffd}\"/>");
+        assert_eq!(xml::parse(&text), Ok(json!({"a": {"@b": "\u{fffd}"}})));
+    }
 }
 
 #[test]

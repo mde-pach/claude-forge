@@ -439,19 +439,31 @@ pub fn escape(segment: &str) -> String {
     segment.replace('~', "~0").replace('/', "~1")
 }
 
-/// `s` split on `sep` outside quotes (where `\` escapes the next character), braces and brackets.
-fn split_top(s: &str, sep: char) -> Vec<&str> {
-    let mut out = Vec::new();
-    let (mut start, mut depth) = (0, 0i32);
+/// The characters of `s` outside quotes, where `\` escapes the next one, each with where it is.
+fn outside_quotes(s: &str) -> impl DoubleEndedIterator<Item = (usize, char)> {
     let (mut quote, mut escaped) = (false, false);
-    for (i, c) in s.char_indices() {
+    let outside = s.char_indices().filter(move |(_, c)| {
+        let was = quote;
         match c {
             _ if escaped => escaped = false,
             '\\' if quote => escaped = true,
             '"' => quote = !quote,
-            '{' | '[' if !quote => depth += 1,
-            '}' | ']' if !quote => depth -= 1,
-            c if c == sep && !quote && depth == 0 => {
+            _ => {}
+        }
+        !was && !quote
+    });
+    outside.collect::<Vec<_>>().into_iter()
+}
+
+/// `s` split on `sep` outside quotes (where `\` escapes the next character), braces and brackets.
+fn split_top(s: &str, sep: char) -> Vec<&str> {
+    let mut out = Vec::new();
+    let (mut start, mut depth) = (0, 0i32);
+    for (i, c) in outside_quotes(s) {
+        match c {
+            '{' | '[' => depth += 1,
+            '}' | ']' => depth -= 1,
+            c if c == sep && depth == 0 => {
                 out.push(&s[start..i]);
                 start = i + c.len_utf8();
             }
@@ -465,12 +477,16 @@ fn split_top(s: &str, sep: char) -> Vec<&str> {
 fn seg(part: &str) -> Result<Seg, String> {
     let mut body = part.trim();
     let mut filters = Vec::new();
-    while let Some((rest, f)) = body.strip_suffix(']').and_then(|p| p.rsplit_once('[')) {
-        let (k, v) =
-            f.split_once('=').ok_or_else(|| format!("filter [{f}] is [key=value], [key!=value] or [key=*]"))?;
+    while let Some(held) = body.strip_suffix(']')
+        && let Some((open, _)) = outside_quotes(held).rfind(|(_, c)| *c == '[')
+    {
+        let (rest, f) = (&held[..open], &held[open + 1..]);
+        let is = outside_quotes(f).find(|(_, c)| *c == '=');
+        let (is, _) = is.ok_or_else(|| format!("filter [{f}] is [key=value], [key!=value] or [key=*]"))?;
+        let (k, v) = (&f[..is], &f[is + 1..]);
         let not = k.strip_suffix('!');
         let filter = if v == "*" && not.is_none() {
-            Filter::Index(k.to_owned())
+            Filter::Index(unquote(k).unwrap_or_else(|| k.to_owned()))
         } else {
             let key = KeyPath::parse(not.unwrap_or(k))?;
             Filter::Is { key, value: v.trim_matches('"').to_owned(), not: not.is_some() }
@@ -525,6 +541,18 @@ fn unquote(quoted: &str) -> Option<String> {
     }
 }
 
+/// Whether `segs` reach the text `value` in `doc`.
+fn reaches(doc: &Value, segs: &[Seg], value: &str) -> bool {
+    match (segs, doc) {
+        ([], Value::String(s)) => s == value,
+        ([], _) => text(doc) == value,
+        ([Seg { sel: Sel::Name(name), filters }, rest @ ..], Value::Object(o)) if filters.is_empty() => {
+            o.get(name).is_some_and(|v| reaches(v, rest, value))
+        }
+        _ => walk(doc, segs).iter().any(|m| text(m.value) == value),
+    }
+}
+
 fn walk<'v>(doc: &'v Value, segs: &[Seg]) -> Vec<Match<'v>> {
     let mut cur = vec![Match { caps: Vec::new(), keys: Vec::new(), key: None, place: Segments::default(), value: doc }];
     for s in segs {
@@ -558,6 +586,8 @@ fn item<'v>(m: &Match<'_>, i: usize, value: &'v Value) -> Match<'v> {
 }
 
 fn step<'v>(m: &Match<'v>, s: &Seg) -> Vec<Match<'v>> {
+    // of a long list, only what the filters keep is made a match
+    let kept = |v: &Value| !v.is_object() || s.filters.iter().all(|f| f.holds(v));
     match (&s.sel, m.value) {
         (Sel::Itself, _) => vec![m.clone()],
         (Sel::Below, _) => {
@@ -572,10 +602,13 @@ fn step<'v>(m: &Match<'v>, s: &Seg) -> Vec<Match<'v>> {
             }
             a.iter().enumerate().filter_map(|(i, x)| Some(with(&item(m, i, x), n, None, x.get(n)?))).collect()
         }
-        (Sel::Any, Value::Object(o)) => o.iter().map(|(k, v)| found_under(m, k, k, v)).collect(),
+        (Sel::Any, Value::Object(o)) => {
+            o.iter().filter(|(_, v)| kept(v)).map(|(k, v)| found_under(m, k, k, v)).collect()
+        }
         (Sel::Any, Value::Array(a)) => a
             .iter()
             .enumerate()
+            .filter(|(_, v)| kept(v))
             .map(|(i, v)| {
                 let t = if v.is_object() || v.is_array() { i.to_string() } else { text(v) };
                 Match { place: m.place.child(&i.to_string()), ..with(m, &t, Some(&t), v) }
@@ -621,13 +654,18 @@ impl Filter {
         }
     }
 
+    /// Whether the map `v` is one it keeps.
+    fn holds(&self, v: &Value) -> bool {
+        match self {
+            Filter::Is { key, value, not } => key.alts.iter().any(|alt| reaches(v, &alt.segs, value)) != *not,
+            Filter::Index(_) => true,
+        }
+    }
+
     /// The matches the map `m` gives.
     fn keep<'v>(&self, m: Match<'v>) -> Vec<Match<'v>> {
         match self {
-            Filter::Is { key, value, not } => {
-                let is = key.alts.iter().flat_map(|alt| walk(m.value, &alt.segs)).any(|x| text(x.value) == *value);
-                (is != *not).then_some(m).into_iter().collect()
-            }
+            Filter::Is { .. } => self.holds(m.value).then_some(m).into_iter().collect(),
             Filter::Index(k) => {
                 let values: Vec<String> = match m.value.get(k) {
                     Some(Value::Array(a)) => a.iter().map(text).collect(),

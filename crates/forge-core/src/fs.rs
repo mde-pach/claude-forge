@@ -514,10 +514,12 @@ impl Identity {
     }
 }
 
-/// Whether `a` and `b` are one file, whatever their paths.
-pub fn is_same_file(a: &Path, b: &Path) -> bool {
-    let id = |path: &Path| fs::metadata(path).ok().map(|m| (m.dev(), m.ino()));
-    id(a).is_some_and(|a| Some(a) == id(b))
+/// Whether `a` and `b`, where something is, are one place to write at, whatever their paths: one folder and one entry of
+/// it, a link there being that entry and not what it names.
+pub fn is_same_place(a: &Path, b: &Path) -> bool {
+    let id = |m: fs::Metadata| (m.dev(), m.ino());
+    let place = |path: &Path| Some((id(fs::metadata(path.parent()?).ok()?), id(fs::symlink_metadata(path).ok()?)));
+    place(a).is_some_and(|a| Some(a) == place(b))
 }
 
 /// Whether `path` is a regular file with an execute bit.

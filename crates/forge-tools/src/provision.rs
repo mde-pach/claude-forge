@@ -18,7 +18,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use forge_core::archive::ArchiveError;
-use forge_core::fs::{Lock, LockError, Mode, WriteError, is_executable, is_same_file, write_atomic};
+use forge_core::fs::{Lock, LockError, Mode, WriteError, is_executable, is_same_place, write_atomic};
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::{EcosystemId, ReleaseVersion, ToolId};
 use forge_core::output::{Note, NoteKind};
@@ -534,7 +534,7 @@ impl<'w> Provisioner<'w> {
                 let there = pin.programs.iter().map(|p| (p, installing.built(p))).filter(|(_, built)| built.exists());
                 for (program, built) in there {
                     let launcher = dir.join(LAUNCHERS).join(program);
-                    if is_same_file(&built, &launcher) {
+                    if is_same_place(&built, &launcher) {
                         let _ = fs::remove_dir_all(dir);
                         return Err(failed(format!(
                             "it puts {program} in {LAUNCHERS}/, where its launcher goes: `installer.program` is in another folder"
