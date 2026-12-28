@@ -622,6 +622,24 @@ fn s06_133_a_an_lsp_client_is_answered_by_the_server_the_type_service_runs_for_t
 }
 
 #[test]
+fn s06_133_d_an_lsp_client_that_leaves_ends_its_relay_whatever_the_service_is_doing() {
+    let p = typed_project();
+    let mut serve = p.serve(["types"]);
+    serve.types_socket();
+    let root = p.root().canonicalize().expect("test setup");
+    let mut lsp = p.forge_cmd().args(["serve", "lsp", "python_ty"]).lsp();
+    lsp.initialize(&root);
+    let service = serve.running().pid();
+
+    // a service that answers nobody now
+    assert!(send_signal(service, Signal::STOP), "the service runs");
+    let ended = lsp.ends_once_closed(5);
+    send_signal(service, Signal::CONT);
+
+    assert!(ended, "the relay outlived its client");
+}
+
+#[test]
 fn s06_137_a_restarted_server_is_shown_the_documents_its_clients_have_open() {
     let p = typed_project();
     let mut serve = p.serve(["types"]);

@@ -304,6 +304,11 @@ pub fn relay(socket: &Path, language: &str, config: TypesConfig) -> Result<(), S
     let req =
         Addressed { unit: None, request: Request::Relay { language: language.to_owned(), config: Box::new(config) } };
     Framing::Line.write(&mut to_service, &serde_json::json!(req).to_string()).map_err(unavailable)?;
+    // read from the first: a client that leaves ends the relay, whatever the service is doing
+    std::thread::spawn(move || {
+        pump(std::io::stdin().lock(), &to_service);
+        let _ = to_service.shutdown(std::net::Shutdown::Both);
+    });
     let mut from_service = BufReader::new(stream);
     let mut line = String::new();
     from_service.read_line(&mut line).map_err(unavailable)?;
@@ -312,10 +317,6 @@ pub fn relay(socket: &Path, language: &str, config: TypesConfig) -> Result<(), S
     if let Some(why) = answer.error {
         return Err(ServiceError::Unavailable(why));
     }
-    std::thread::spawn(move || {
-        pump(std::io::stdin().lock(), &to_service);
-        let _ = to_service.shutdown(std::net::Shutdown::Write);
-    });
     pump(from_service, std::io::stdout().lock());
     Ok(())
 }

@@ -916,7 +916,8 @@ ordered, and the first one there is is used.
   MCP server's `languages` gives `<language>` (06.139). A client is served
   whether or not a rule asks for that server: its `relay` hands the service the server's configuration, prepared as a
   unit's (06.124). The service keeps it beside the units', so a later `load` never drops it, and a unit whose server is
-  the same shares the instance; one no unit asks starts only when a client is relayed to it.
+  the same shares the instance; one no unit asks starts only when a client is relayed to it. The process ends when its
+  client closes its stdin or is gone, without waiting for the service.
 - **06.134** A client's `initialize` starts the server when it does not run, and gets the server's `initialize` answer;
   the server was initialized by the service, with what Forge reads of a document as its capabilities, the same for every server, and its entry's `initialization_options` and `configuration`. A
   client's `initialized`, `shutdown`, `exit` and `$/cancelRequest` are not passed on.

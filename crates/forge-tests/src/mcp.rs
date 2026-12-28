@@ -26,7 +26,7 @@ impl Mcp {
     /// Sends one message.
     #[track_caller]
     pub fn send(&mut self, message: &Value) {
-        writeln!(self.0.input, "{message}").expect("the server reads its stdin");
+        writeln!(self.0.input(), "{message}").expect("the server reads its stdin");
     }
 
     /// The next message, waited for up to `secs`.
