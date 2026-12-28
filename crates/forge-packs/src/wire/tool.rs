@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use forge_core::template::Template;
 use forge_core::version::Version;
 use indexmap::IndexMap;
 use schemars::JsonSchema;
@@ -12,7 +13,7 @@ use super::condition::Condition;
 use crate::fields::{part, some_of_text};
 use crate::ids::{OpName, ToolId};
 use crate::model::package::Package;
-use crate::model::support::{Asked, Operation, Source, Usage};
+use crate::model::support::{Asked, EnvHole, Operation, Source, Usage};
 use crate::model::tool_audit::ExampleConfig;
 use crate::model::tool_config::Config;
 use crate::model::tool_pin::{Installer, PinFile};
@@ -57,9 +58,10 @@ pub(crate) struct ToolFile {
     #[schemars(with = "Option<String>")]
     pub(crate) errors: Option<Pattern>,
     /// Environment variables for its runs; `null` takes one away, which `.mcp.json` cannot say to a teammate without
-    /// Forge.
+    /// Forge. `${NAME}` is the machine's own variable: a secret is written so. `{home}` is the folder of the MCP server
+    /// it is on this machine, and stays out of `.mcp.json`.
     #[schemars(extend("minProperties" = 1))]
-    pub(crate) env: Option<IndexMap<String, Option<String>>>,
+    pub(crate) env: Option<IndexMap<String, Option<Template<EnvHole>>>>,
     /// The codes each release added, under their name of today.
     #[serde(default)]
     #[schemars(with = "Option<BTreeMap<String, Vec<String>>>")]

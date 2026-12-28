@@ -20,16 +20,15 @@ use crate::model::tool_ops::ValueHole;
 use forge_core::holes;
 
 holes! {
-    /// What an MCP server's project files name.
+    /// What an MCP server's files name.
     pub McpFileHole in program {
         /// The repository's name, as JSON.
         Name,
         /// The ids of the languages that hold, as a JSON list.
         Languages,
-    }
-    /// What a language's entry in an MCP server's settings names.
-    pub CommandHole {
-        /// The command of Forge's language server, a list of words.
+        /// The id of a language that holds: its line is given once for each.
+        Language,
+        /// The command of Forge's language server for the line's language, a JSON list of words.
         Command,
     }
 }
@@ -202,11 +201,9 @@ pub struct Mcp<W = Condition<AtRun>> {
     /// Its arguments.
     #[serde(default)]
     pub args: Vec<String>,
-    /// The variable naming its home, the folder of its settings and of what it keeps: one of Forge's cache.
-    pub home_variable: Option<String>,
-    /// Its settings file, in its home.
-    pub settings: Option<McpSettings>,
-    /// The files it needs in the repository, by path.
+    /// The files it needs, by path: in the repository, or in `{home}`, its own folder on this machine, where they are
+    /// written before each start. A line naming `{language}` is written once for each language the project has, one
+    /// naming `{command}` for those Forge has a server for.
     #[serde(default)]
     pub files: IndexMap<String, Template<McpFileHole>>,
     /// The folders it writes in the repository while it runs, which git ignores.
@@ -223,6 +220,21 @@ pub struct Mcp<W = Condition<AtRun>> {
     pub conflicting_plugins: Vec<String>,
 }
 
+/// What the path of a file in the server's own folder starts with.
+const HOME: &str = "{home}/";
+
+impl<W> Mcp<W> {
+    /// Its files in the repository, by path.
+    pub fn project_files(&self) -> impl Iterator<Item = (&str, &Template<McpFileHole>)> {
+        self.files.iter().filter(|(path, _)| !path.starts_with(HOME)).map(|(path, text)| (path.as_str(), text))
+    }
+
+    /// Its files in its own folder on this machine, by path there.
+    pub fn home_files(&self) -> impl Iterator<Item = (&str, &Template<McpFileHole>)> {
+        self.files.iter().filter_map(|(path, text)| Some((path.strip_prefix(HOME)?, text)))
+    }
+}
+
 /// A language an MCP server can read.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -233,29 +245,6 @@ pub struct McpLanguage<W = Condition<AtRun>> {
     /// The tool whose `language_server` Forge gives it. Absent: it uses its own.
     #[schemars(with = "Option<String>")]
     pub server: Option<ToolId>,
-}
-
-/// An MCP server's settings file.
-#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct McpSettings {
-    /// Its name.
-    pub file: String,
-    /// Keys Forge writes when the file has none.
-    #[serde(default)]
-    pub default: IndexMap<String, Value>,
-    /// Keys Forge writes each time the server starts, with an entry for each language Forge has a server for.
-    #[serde(default)]
-    pub set: IndexMap<String, PerLanguage>,
-}
-
-/// A map with one entry for each language Forge has a server for, by its id.
-#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct PerLanguage {
-    /// The entry of one language.
-    #[serde(rename = "{language}")]
-    pub entry: IndexMap<String, JsonTemplate<CommandHole>>,
 }
 
 /// An MCP server's tools, as the agent sees them.

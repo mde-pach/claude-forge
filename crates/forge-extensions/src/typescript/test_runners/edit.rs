@@ -95,7 +95,7 @@ fn code_runner(text: Option<&str>, edit: &Edits, load: Option<&str>, order: Orde
         let created = edit.created.as_ref()?;
         let items = members(edit, load, order)?;
         created.holes().next()?;
-        let text = created.fill_lines(&items, |CreatedHole::Members, item| format!("{item},").into());
+        let text = created.fill_lines(&items, |CreatedHole::Members, item| Some(format!("{},", item?).into()));
         return Some(RunnerEdit { text, load: Load::of(load), order });
     };
     let word = |w: &str| Pattern::new(&format!(r"\b{}\b", escape(w))).is_ok_and(|r| r.is_match(t));

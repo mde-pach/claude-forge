@@ -200,7 +200,7 @@ fn project_sections(f: &Found, id: &ToolId, written: &mut serde_json::Value, ctx
     let Some(written) = written.as_object_mut() else { return };
     for section in ["pin", "on_path", "installer", "language_server", "mcp"] {
         let said = match section {
-            "language_server" => written.contains_key(section),
+            "language_server" | "mcp" => written.contains_key(section),
             _ => written.shift_remove(section).is_some(),
         };
         if !said {
@@ -255,6 +255,11 @@ fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
         check_language_server(serves, &value_names(w.values.as_ref()), (&file, &f.owner), ctx);
     }
     let mcp = w.mcp.take().map(|m| mcp(m, &file, ctx));
+    let homes = w.env.iter().flatten().filter(|(_, v)| v.as_ref().is_some_and(|v| v.holes().next().is_some()));
+    for (name, _) in homes.filter(|_| mcp.is_none()) {
+        let why = "`{home}` is the folder of an MCP server, and this tool is none (`mcp`, 06.44)";
+        ctx.issues.error(&file, ptr("/env", name), why);
+    }
     let requires = (w.requires.iter().flat_map(OneOrMany::as_slice).enumerate())
         .filter_map(|(i, n)| {
             let at = ptr("/requires", i);

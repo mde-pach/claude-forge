@@ -125,6 +125,14 @@ impl Invocation {
         self
     }
 
+    /// Sets each of `variables` in the child's environment, or removes it where it has no value.
+    pub fn variables<'v>(self, variables: impl IntoIterator<Item = (&'v String, &'v Option<String>)>) -> Invocation {
+        variables.into_iter().fold(self, |inv, (name, value)| match value {
+            Some(value) => inv.env(name, value),
+            None => inv.env_remove(name),
+        })
+    }
+
     /// Feeds these bytes on standard input.
     pub fn stdin(mut self, bytes: impl Into<Vec<u8>>) -> Invocation {
         self.stdin = Stdin::Bytes(bytes.into());
@@ -255,6 +263,11 @@ impl Proc {
     /// A runner whose children inherit `env`.
     pub fn new(env: &Env) -> Proc {
         Proc { env: env.clone(), running: Arc::default() }
+    }
+
+    /// The variables its children inherit.
+    pub fn inherited(&self) -> &Env {
+        &self.env
     }
 
     /// Kills the process group of every child [`Proc::run`] is waiting for (an interrupt, 08.38).

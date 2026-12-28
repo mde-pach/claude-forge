@@ -8,6 +8,8 @@ label: Serena
 source: [project, pinned]
 package: pypi:serena-agent
 pin: {version: 2.1.0}
+# Its home: its machine configuration, the servers it downloads, its logs.
+env: {SERENA_HOME: "{home}"}
 
 mcp:
   # One tool per operation, Serena's context for Claude Code, and no dashboard or window.
@@ -62,18 +64,14 @@ mcp:
       activation_command:
       activation_command_timeout: 180.0
     .serena/.gitignore: "/cache\n/project.local.yml\n"
+    # Written before each start: which of Forge's language servers Serena is given. A line naming `{command}` is written
+    # once for each language whose server can run here; without one, the empty map Serena wants.
+    "{home}/serena_config.yml": |
+      projects: []
+      ls_specific_settings: {
+        {language}: {ls_base_cmd: {command}, ls_args: []},
+      }
   state: [.serena/cache]
-
-  # Serena's home: its machine configuration, the servers it downloads, its logs. Serena reads a
-  # server's command only from its machine configuration: a project it does not trust (Forge trusts
-  # none) cannot choose what Serena runs.
-  home_variable: SERENA_HOME
-  settings:
-    file: serena_config.yml
-    default: {projects: []}
-    set:
-      ls_specific_settings:
-        "{language}": {ls_base_cmd: "{command}", ls_args: []}
 
   # A tool not listed (its notes and instructions, a rename across files, a newer Serena's) may read
   # or change the files it names, so what protects them from either holds; every tool that only reads

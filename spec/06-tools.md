@@ -394,9 +394,11 @@ ordered, and the first one there is is used.
   extension, goes through one runner. The runner constructs the same environment and applies the same rules for usage
   errors and exit statuses everywhere. A run of an operation a running server answers is asked of it there (06.155).
 - **06.44** An invocation runs with `NO_COLOR=1`. Its environment also sets the variables in the tool's `env`, and has not those
-  whose value there is `null`.
+  whose value there is `null`. In a value, `{home}` is the folder on this machine of the MCP server the tool is (06.138; any
+  other tool is refused at load), and `${NAME}` the variable of that name Forge was started with: a secret is
+  written so, never as itself. A value naming a variable that is not set takes its own away.
   Nothing else in the environment differs from what Forge read at startup, except the search path
-  (06.23). A server the tool's file declares is started with the same variables.
+  (06.23). A server the tool's file declares, a language server or an MCP server, is started with the same variables.
 - **06.45** When the tool declares a personal layer argument (`config.flag`) and a personal layer file applies to
   the invocation's directory (06.66), every invocation appends that argument with the layer's path.
 - **06.46** Every tool output that Forge reads has its terminal escape sequences removed first (CSI colours and cursor
@@ -929,14 +931,16 @@ ordered, and the first one there is is used.
 #### MCP servers
 
 - **06.138** `forge serve mcp <server>` starts the MCP server the bundled tool `<server>` is (`mcp`): its executable,
-  then its `args`, in the repository's folder, its home `<cache>/servers/<tool>/home/` named by `home_variable`. It
+  then its `args`, in the repository's folder, with the tool's `env` (06.44). Its own folder on this machine, `{home}`, is
+  `<cache>/servers/<tool>/home/`. It
   installs the pin first: `forge serve` runs under `full-report`, whose downloads are `allowed` (06.96). An `mcp` of a
   tool without a pin, or whose pin is a package whose ecosystem's installer has no `run_once`, is refused at load: a machine
   without Forge could not run it (10.32). A pin that is a download is run there by its program's name.
-- **06.139** Before each start of the server, `forge serve mcp` writes the server's settings file in its home
-  (`settings`): the keys of `default` it lacks, and those of `set`, with an entry for each language that holds and whose
-  `server` can run here, its `{command}` being `forge serve lsp <language>`. The rest of the file stays as the server
-  wrote it. A `server` that cannot run, or whose tool the project replaced (06.5), is a note, and the MCP server uses
+- **06.139** Before each start of the server, `forge serve mcp` writes those of its `files` that are in `{home}`, whole:
+  what the server added to one goes. In a file, a line naming `{language}` is written once for each language that holds,
+  and one naming `{command}` once for each whose `server` can run here, `{command}` being `forge serve lsp <language>` as a
+  JSON list. `{command}` is refused at load in a file of the repository, which is everyone's, and `{name}` in one of
+  `{home}`, which every repository shares. A `server` that cannot run, or whose tool the project replaced (06.5), is a note, and the MCP server uses
   its own.
 - **06.140** `forge serve mcp` passes lines through between Claude Code and the server. When the server exits during
   the session, it starts it again (06.114), replays the MCP handshake, and answers the calls in flight with an
@@ -974,7 +978,7 @@ ordered, and the first one there is is used.
 | `preferred` | map tool → `{guide, sources}` | The tool Forge prefers to this one for the same job, and the move to it (05.107). |
 | `usage` | map | How it says that its command line is wrong (06.47). Absent: nothing it prints says so. |
 | `errors` | regex | The lines that say why it failed (06.73). Absent: the last ones it prints. |
-| `env` | map | Variables set for every invocation; `null` takes one away (06.44). |
+| `env` | map | Variables set for every invocation; `null` takes one away; `${NAME}`, `{home}` (06.44). |
 | `codes` | map release → list of codes | The codes each release added, under their name of today (06.52). |
 | `renamed` | map release → {old name: new name} | The codes each release renamed (06.54). |
 | `config` | map, by release | Where the project configures the tool, and how the settings its rules need are written there (06.159). |
@@ -1209,10 +1213,8 @@ language_server:
 |---|---|
 | `args` | Its arguments. It starts in the repository's folder. |
 | `languages` | Absent: it is set up wherever its pack is active. `{<id>: {when, server?}}`: the languages it can read, by the id it gives them; `when`, where the project has it (06.141); `server`, the tool whose `language_server` Forge gives it (06.139), absent: its own. |
-| `files` | `{<path>: <text>}`: its files in the repository (10.33). |
+| `files` | `{<path>: <text>}`: its files, in the repository (10.33) or in its own folder on this machine (`{home}/<path>`, 06.139). |
 | `state` | The folders it writes in the repository while it runs (10.33). |
-| `home_variable` | The variable naming its home, a folder of Forge's cache (06.138). |
-| `settings` | Its settings file in its home: `file`, its name; `default`, keys written when the file has none; `set`, keys written each time, each `{"{language}": {<key>: <value>}}`, one entry for each language Forge has a server for (06.139). |
 | `tools` | Its tools as the agent sees them (06.142): `path_inputs`, `read`, `edit`, `refused: [{tools, says}]`. |
 | `conflicting_plugins` | The Claude Code plugins that would give the agent a second one (10.35). |
 
@@ -1243,8 +1245,9 @@ is refused at load (06.38).
 | operation `not_ready[].says` | `{tool}`, `{file}`, `{dir}`, `{why}` | the tool, the file of a run on one file, the run's directory, why it failed (06.73) |
 | `installer.run_once` | `{package}`, `{version}`, `{program}` | the package, the pin, the name of its executable (10.32) |
 | `language_server.servers[]` `args`, `configuration`, `initialization_options` | `{<name>}`, the values of 06.150, `{personal_layer}` | the server's `files` and the tool's values (06.152) |
+| `env` | `{home}` | the folder on this machine of the MCP server the tool is (06.44); `${NAME}` is the machine's variable |
 | `mcp.files` | `{name}`, `{languages}` | the repository's name and the languages that hold, as JSON (10.32) |
-| `mcp.settings.set` | `{command}` | the language server's command, a list |
+| | `{language}`, `{command}` | a language that holds, and the command of Forge's language server for it as JSON: their line is written once for each (06.139) |
 
 ### Type service requests
 

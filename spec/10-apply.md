@@ -159,11 +159,12 @@ chapter 06.
   line `command -v claude-forge >/dev/null 2>&1 && exec claude-forge serve mcp <server>; exec <run_once> <args>`:
   `<run_once>` is what runs the tool's pinned package without Forge, as the installer of its ecosystem says
   (`run_once`, chapter 06), or, for a pin that is a download, its program's name, and `<args>` the server's `args`, each word quoted for `sh` when it needs it. A tool with an `env`
-  (06.44) has what it sets in the entry too (`"env"`), so that the server runs with it where Forge is not installed; its
-  `home_variable` names a folder of one machine and stays out. `{name}` in one of its `files` is, as a JSON string, the name
+  (06.44) has what it sets in the entry too (`"env"`), so that the server runs with it where Forge is not installed: a
+  `${NAME}` as it is written, which Claude Code replaces by the machine's variable. A value that names `{home}` is a
+  folder of one machine and stays out. `{name}` in one of its `files` is, as a JSON string, the name
   the file there already holds, else the repository's: the last part of its remote's address (`origin`, else the first
   one), else the directory of its main working tree, never that of a linked one; and `{languages}` is the JSON list of the languages that hold (06.141).
-- **10.33** The server's project files (`files`) are owned shared files; the directories of its `state` are recorded
+- **10.33** The server's files in the repository (`files`) are owned shared files; the directories of its `state` are recorded
   as runtime.
   Each file is below a dot directory of the repository (10.56): a tool file naming another place is rejected at load.
 - **10.34** With `--settings-local`, no `.mcp.json` entry is written, and apply says the server is not set up.

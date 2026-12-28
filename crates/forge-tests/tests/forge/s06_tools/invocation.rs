@@ -17,6 +17,25 @@ fn s06_44_an_invocation_gets_no_color_and_the_tools_env() {
 }
 
 #[test]
+fn s06_44_b_a_variable_is_the_machines_or_is_taken_away() {
+    let p = Project::new();
+    let shown = "env | grep ^GG_ | grep -v ^GG_SECRET | sort | tr '\\n' ' '; echo";
+    let mut tool = gg_out(shown, Some(message_findings()));
+    tool["env"] =
+        json!({"GG_TOKEN": "t-${GG_SECRET}", "GG_LESS": "x${GG_ABSENT}", "GG_GONE": null, "GG_TEXT": "{a} $b"});
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
+    p.env("GG_SECRET", "s3").env("GG_LESS", "inherited").env("GG_GONE", "inherited");
+
+    let run = p.check_all();
+
+    assert_eq!(
+        finding_tuples(&run, RULE),
+        vec![(String::new(), 0, "GG_TEXT={a} $b GG_TOKEN=t-s3".to_string())],
+        "{run:?}"
+    );
+}
+
+#[test]
 fn s06_45_an_invocation_passes_the_personal_layer_argument() {
     let p = Project::new();
     let mut tool =

@@ -18,7 +18,7 @@ pub fn prepared(
     (root, unit): (&Path, &str),
 ) -> BTreeMap<String, String> {
     let text = |p: &Prepared| match p {
-        Prepared::Text(t) => t.fill_lines(codes, |_, code| code.as_str().into()),
+        Prepared::Text(t) => t.fill_lines(codes, |_, code| Some(code?.as_str().into())),
         Prepared::Data(d) => d.text.clone(),
         Prepared::Kept(KeptBlocks { keep }) => {
             let config = crate::config::location(tool, root, unit);
