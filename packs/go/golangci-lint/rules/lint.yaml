@@ -2,7 +2,6 @@ description: The Go packages a change touches pass golangci-lint, with the proje
 scope: {files: ["**/*.go", "!**/testdata/**"]}
 enforce:
   - run: golangci-lint/lint
-    phase: lint
     on_files: {run: golangci-lint/lint-packages}
 fix: {run: golangci-lint/fix}
 tests:

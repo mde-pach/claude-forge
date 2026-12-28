@@ -2,8 +2,7 @@ description: "Workflows pass actionlint: expression type errors, unknown with: i
 scope: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml"]}
 enforce:
   - run: actionlint/lint
-    phase: lint
-    when_changed: [".github/workflows/**", ".github/actionlint.yaml", ".github/actionlint.yml"]
+    when_changed: [.github/actionlint.yaml, .github/actionlint.yml]
 tests:
   fails:
     - head: {".github/actionlint.yaml": "self-hosted-runner: [\n"}

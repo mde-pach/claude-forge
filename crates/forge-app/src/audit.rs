@@ -358,16 +358,8 @@ impl<'c> Auditor<'_, 'c> {
         let tool = &s.t.tool;
         let out = AuditStatus::of_outcome(outcome)?;
         let Some(findings) = &bound.decl().findings else { return Err(AuditStatus::unreadable(tool, &out.both())) };
-        let ctx = ReadContext {
-            tool,
-            root: self.root,
-            copies: &[],
-            scratch: None,
-            dir: (!dir.is_empty()).then_some(dir),
-            file: None,
-            errors: bound.spec().errors.as_ref(),
-        };
-        let mut hits = match forge_tools::read::read(bound.decl(), findings, &out, &ctx) {
+        let ctx = ReadContext { dir: (!dir.is_empty()).then_some(dir), ..ReadContext::of(bound, self.root) };
+        let mut hits = match forge_tools::read::read(findings, &out, &ctx) {
             ReadOutcome::Hits(hits) => hits,
             ReadOutcome::Skipped(note) => return Err(AuditStatus::Skipped(note.text)),
             ReadOutcome::Unread if findings.in_json() => return Err(AuditStatus::unreadable(tool, &out.both())),

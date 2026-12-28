@@ -842,14 +842,6 @@ fn s04_4_an_entry_has_exactly_one_kind_and_no_unknown_field() {
     p.assert_refused_at("acme/rules/marker.yaml", "/enforce/0/colour");
 }
 #[test]
-fn s04_13_unmet_without_a_machine_fact_when_is_refused() {
-    let p = Load::new();
-    let mut rule = marker_rule();
-    rule["unmet"] = json!("never says anything");
-    p.pack(&Pack::new("acme").rule("marker", rule));
-    p.assert_refused_at("acme/rules/marker.yaml", "/unmet");
-}
-#[test]
 fn s04_20_review_is_accepted_only_with_test_edits() {
     let p = Load::new();
     let mut rule = marker_rule();
@@ -880,12 +872,12 @@ fn s04_68_an_action_is_exactly_one_kind() {
     ));
 }
 
-/// What stands beside `run` is of a tool's operation or of Forge's own code, and `tools` of a shell command.
+/// What stands beside `run` is of a tool's operation or of Forge's own code, and `findings` of a shell command.
 #[rstest]
 #[case::with_of_an_operation(json!({"run": "ruff/lint", "args": ["."], "with": {"a": 1}}), "with", "forge/<name>")]
 #[case::args_of_code(json!({"run": "forge/lock-sync", "args": ["."]}), "args", "a tool's operation")]
 #[case::codes_of_code(json!({"run": "forge/lock-sync", "codes": ["E1"]}), "codes", "a tool's operation")]
-#[case::tools_of_an_operation(json!({"shell": "true", "on_files": {"run": "ruff/lint", "tools": ["uv"]}}), "on_files", "shell")]
+#[case::findings_of_an_operation(json!({"shell": "true", "on_files": {"run": "ruff/lint", "findings": {"gnu": true}}}), "on_files", "shell")]
 #[case::a_field_of_none(json!({"run": "ruff/lint", "args": ["."], "colour": "red"}), "colour", "not a field")]
 #[case::no_name(json!({"run": "ruff"}), "run", "does not match")]
 #[case::the_fields_under_the_key(json!({"run": {"phase": "lint", "whole": {"shell": "true"}}}), "run", "string")]
@@ -894,14 +886,11 @@ fn s04_68_b_an_action(#[case] mut action: Value, #[case] at: &str, #[case] says:
     refused(action, at, says);
 }
 
-/// What an action does not act on where it stands is refused there: a fix's findings are not judged, a filter gives a text.
+/// What an action does not act on where it stands is refused there: a fix's findings are not judged.
 #[rstest]
 #[case::new_ones_of_a_fix(json!({"fix": {"run": "ruff/fix", "only_new": true}}), "/fix/only_new", "not a field")]
 #[case::new_files_of_a_fix(json!({"fix": {"run": "ruff/fix", "new_file": "advice"}}), "/fix/new_file", "not a field")]
 #[case::codes_of_a_fix(json!({"fix": {"run": "ruff/fix", "codes": ["E1"]}}), "/fix/codes", "not told the codes")]
-#[case::args_of_a_filter(json!({"format_stdin": {"run": "ruff/format", "args": ["x"]}}), "/enforce/0/format_stdin/args", "not a field")]
-#[case::code_as_a_filter(json!({"format_stdin": {"run": "forge/lock-sync"}}), "/enforce/0/format_stdin/run", "formats no text")]
-#[case::another_operation(json!({"format_stdin": {"run": "ruff/lint"}}), "/enforce/0/format_stdin/run", "formats no text")]
 #[case::new_ones_of_a_shell_command(json!({"on_files": {"shell": "true {files}", "only_new": true}}), "/enforce/0/on_files", "run")]
 #[case::new_files_alone(json!({"on_files": {"run": "ruff/lint", "new_file": "advice"}}), "/enforce/0/on_files", "only_new")]
 fn s04_68_c_what_does_nothing_in_a_place(#[case] given: Value, #[case] at: &str, #[case] says: &str) {
@@ -916,17 +905,25 @@ fn s04_68_c_what_does_nothing_in_a_place(#[case] given: Value, #[case] at: &str,
     assert!(issue.to_string().contains(says), "{says:?} is not said: {issue}");
 }
 
-#[test]
-fn s04_69_a_files_action_must_receive_files() {
-    in_file("acme/rules/lint.yaml", "/enforce/0/on_files").refuses(&Pack::new("acme").rule(
-        "lint",
-        rule_with(
-            "No files placeholder.",
-            json!({"shell": "true", "phase": "lint", "on_files": {"shell": "true"}}),
-            "x\n",
-        ),
-    ));
+#[rstest]
+#[case::no_file_named(json!({"shell": "true", "on_files": {"shell": "true"}}), "on_files/shell", "{files}")]
+#[case::the_one_file_of_a_run(json!({"shell": "cat {file}"}), "shell", "in_each: file")]
+#[case::code_given_all_its_files(json!({"run": "forge/lock-sync", "in_each": "file"}), "in_each", "Forge's own code")]
+#[case::each_file_of_none(json!({"run": "ruff/list-files", "in_each": "file"}), "in_each", "given no files")]
+#[case::each_directory_of_one_file(json!({"run": "ruff/settings", "in_each": "directory"}), "in_each", "takes one file")]
+#[case::a_part_of_no_document(json!({"shell": "true", "findings": {"lines": ["^(?P<path>.*)$"], "fields": {"at": "x"}}}), "findings/fields", "json")]
+fn s04_75_what_a_run_is_given(#[case] action: Value, #[case] at: &str, #[case] says: &str) {
+    refused(action, at, says);
 }
+
+#[rstest]
+#[case::a_linter(json!({"format": "mypy"}), "format", "no formatter")]
+#[case::no_tool(json!({"format": "no-such-tool"}), "format", "no-such-tool")]
+#[case::other_words(json!({"format": "ruff", "args": ["x"]}), "args", "is not a field")]
+fn s04_79_a_format_entry_names_a_formatter(#[case] entry: Value, #[case] at: &str, #[case] says: &str) {
+    refused(entry, at, says);
+}
+
 #[test]
 fn s04_71_an_extension_must_be_a_check_bound_in_a_composed_pack() {
     in_file("acme/rules/ext.yaml", "/enforce/0/run").refuses(
@@ -1601,12 +1598,6 @@ fn s04_65_b_every_refusal_of_an_entry_is_said() {
     for at in ["files/0", "files/1", "content", "needs/0/files/0", "says"] {
         p.assert_refused_at("acme/rules/many.yaml", &format!("/enforce/0/{at}"));
     }
-}
-
-#[test]
-fn s04_76_when_changed_excludes_nothing() {
-    let run = json!({"shell": "true", "phase": "lint", "when_changed": ["*.lock", "!b.lock"]});
-    refused(run, "when_changed", "!b.lock");
 }
 
 #[rstest]

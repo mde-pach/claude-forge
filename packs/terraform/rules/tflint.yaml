@@ -2,7 +2,6 @@ description: "Changed modules pass tflint's terraform ruleset (recommended prese
 scope: {files: ["**/*.tf", "**/*.tofu"]}
 enforce:
   - run: forge/tflint
-    phase: lint
 tests:
   match:
     - files: {infra/main.tf: "terraform {\n  required_version = \">= 1.9\"\n}\n\nvariable \"name\" {}\n\nresource \"terraform_data\" \"build\" {\n  input = var.name\n}\n"}

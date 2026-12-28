@@ -11,7 +11,7 @@ use crate::policy::PhaseMode;
 /// Applies a rule's fix (04.78–04.81, 08.39): its job is made only where the run policy applies fixes.
 pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
     let before = snapshot(exec.root, &job.files);
-    let p = perform(exec, job, &fix.apply, &job.files, exec.policy.default_timeout);
+    let p = perform(exec, job, &fix.apply, &job.files);
     // 04.81: after an edit, what the fix still reports is the rule's lint result, when it `reports`
     let reports = (fix.reports && exec.policy.phase_mode == PhaseMode::AfterEdit && matches!(p.ended, Ended::Read(_)))
         .then(|| Reported { performed: p.clone(), left: snapshot(exec.root, &job.files) });
@@ -27,7 +27,7 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
             String::new()
         }
     };
-    Done { notes, reports, ..applied(exec, job, before, &fixed_codes(exec, &fix.apply, &output)) }
+    Done { notes, reports, ..applied(exec, job, before, &fixed_codes(exec, &fix.apply.action, &output)) }
 }
 
 /// What a fix that applied `what` did: the files that no longer hold what they did `before`, said as advice (04.80).

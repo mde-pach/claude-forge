@@ -4,7 +4,6 @@ enforce:
   - run: osv-scanner/scan
     only_new: true
     new_file: advice
-    phase: lint
 tests:
   fails:
     - files: {"package-lock.json": "{\"name\": \n"}

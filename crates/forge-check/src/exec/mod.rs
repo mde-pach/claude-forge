@@ -5,7 +5,6 @@
 pub(crate) mod action;
 pub(crate) mod astgrep;
 pub(crate) mod files;
-pub(crate) mod filter;
 pub(crate) mod pattern;
 pub(crate) mod records;
 pub(crate) mod settings;
@@ -25,7 +24,7 @@ use forge_packs::Catalog;
 use forge_packs::ids::PackId;
 use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
-use forge_packs::model::items::{Action, AstGrep, Fix, Rule, RunCheck, ToolCheck};
+use forge_packs::model::items::{AstGrep, Fix, Rule, RunCheck, Runs, ToolCheck};
 use forge_packs::model::settings::Settings;
 use serde_json::Value;
 
@@ -164,6 +163,17 @@ impl Exec<'_> {
         self.scratch.join("calls").join(moment).join(name(what)).join(name(&format!("/{unit}")))
     }
 
+    /// The same directory, made empty.
+    pub(crate) fn emptied_dir(&self, what: &str, unit: &str) -> std::io::Result<PathBuf> {
+        let dir = self.scratch_dir(what, unit);
+        match std::fs::remove_dir_all(&dir) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+            _ => {}
+        }
+        std::fs::create_dir_all(&dir)?;
+        Ok(dir)
+    }
+
     /// Whether the run judges the whole project.
     pub(crate) fn whole(&self) -> bool {
         matches!(self.coverage, Coverage::Whole(_))
@@ -196,8 +206,8 @@ pub(crate) enum ActionMode {
 }
 
 impl ActionMode {
-    /// The action a `run` job of this mode runs.
-    pub(crate) fn action(self, check: &RunCheck) -> &Action {
+    /// What a `run` job of this mode runs.
+    pub(crate) fn runs(self, check: &RunCheck) -> &Runs {
         match self {
             ActionMode::Whole => &check.whole,
             ActionMode::Files => check.files_action(),
@@ -292,6 +302,14 @@ impl ProjectPlace {
     /// Its directory, repository-relative.
     pub(crate) fn dir(&self) -> String {
         self.unit.repo_path(&self.sub)
+    }
+}
+
+impl Job<'_> {
+    /// The message of a finding that comes without one: what the entry says, else the rule.
+    pub(crate) fn says(&self) -> &str {
+        let entry = if let Work::Run { check, .. } = self.work { check.says.as_deref() } else { None };
+        entry.unwrap_or(&self.rule.description)
     }
 }
 

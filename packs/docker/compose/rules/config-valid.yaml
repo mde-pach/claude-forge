@@ -2,8 +2,7 @@ description: "The root compose file is valid (docker compose config --quiet --no
 scope: {files: ["@compose"]}
 enforce:
   - shell: '[ -z "$(ls compose.yaml compose.yml docker-compose.yaml docker-compose.yml 2>/dev/null)" ] || {op:docker/validate}'
-    phase: lint
-    when_changed: ["@compose", "**/.env.example"]
+    when_changed: ["**/.env.example"]
 tests:
   match:
     - files: {compose.yaml: "services:\n  db:\n    image: postgres:17\n    ports: 5432\n"}

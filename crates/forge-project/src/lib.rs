@@ -80,8 +80,8 @@ pub mod packs {
         /// Rules, policies, setups, catalogues and their parts.
         pub mod items {
             pub use forge_packs::model::items::{
-                Action, CallsStep, Capability, Catalogue, CatalogueCase, Enforcement, Level, Phase, Policy, PolicyCase,
-                Rule, RuleCase, Setup, Severity, ToolCheck, type_tools,
+                Action, CallsStep, Capability, Catalogue, CatalogueCase, Enforcement, Executable, Level, Phase, Policy,
+                PolicyCase, Rule, RuleCase, Setup, Severity, ToolCheck, type_tools,
             };
         }
 
@@ -128,7 +128,7 @@ pub mod model {
         AcceptBy, Audience, Binding, By, Cause, Decisions, Effect, EnforcementHere, FactValue, Gate, Inactive,
         Inactivity, Judge, NotInEffect, PackState, PerUnit, PersonSays, Placement, Places, Plan, PlannedItem,
         PlannedRule, ProjectFacts, ProjectSays, Reason, RuleInUnit, ScopePath, Truth, UnitId, UnitScope, Units,
-        Verdict, Where, declarations_in, is_forges_own, listed_in, named_in, normalise,
+        Verdict, Where, atom_text, declarations_in, is_forges_own, listed_in, named_in, normalise,
     };
 
     /// What run atoms read from this machine.

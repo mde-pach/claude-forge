@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Mutex;
 
-use forge_project::packs::model::items::{Rule, RuleCase};
+use forge_project::packs::model::items::{Executable, Rule, RuleCase};
 use forge_tools::audit::Expect;
 
 use super::install::tested;
@@ -87,9 +87,11 @@ impl RuleCases<'_> {
         index: usize,
         case: &RuleCase,
     ) -> Result<Prepared<'r>, String> {
-        let (mut head, mut files) = match case {
-            RuleCase::Text { path, text } => (BTreeMap::new(), BTreeMap::from([(path.clone(), text.clone())])),
-            RuleCase::Fixture { head, files } => (head.clone(), files.clone()),
+        let (mut head, mut files, executable) = match case {
+            RuleCase::Text { path, text } => {
+                (BTreeMap::new(), BTreeMap::from([(path.clone(), text.clone())]), Executable::default())
+            }
+            RuleCase::Fixture { head, files, executable } => (head.clone(), files.clone(), executable.clone()),
         };
         let own = |m: &BTreeMap<String, String>| m.keys().any(|k| k == PROJECT_FILE || k.starts_with(".forge/"));
         let fresh = own(&head) || own(&files);
@@ -102,7 +104,7 @@ impl RuleCases<'_> {
         key.sort();
         key.extend(installed.iter().map(|i| i.at.display().to_string()));
         let shared = (!fresh).then(|| format!("{language}\0{}", key.join("\0")));
-        Ok(Prepared { rule, expect, index, head, files, installed, shared })
+        Ok(Prepared { rule, expect, index, head, files, executable, installed, shared })
     }
 
     /// The cases of one repository, in sequence: each case's files written, run and removed; the type services

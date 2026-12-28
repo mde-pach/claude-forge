@@ -491,7 +491,7 @@ Unknown fields are refused.
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `description` | string, one line | yes | Agent-facing: what one entry is and where they live. |
-| `scope` | `{language, files?}` | yes | As a rule's (04.5–04.8); `language` is required. |
+| `scope` | `{language, files?, content?, key?, equals? \| matches?}` | yes | As a rule's (04.5–04.8); `language` is required. |
 | `entry.rule` | ast-grep rule object | yes | What one entry is (04.21); its `$NAME` names the entry. |
 | `entry.constraints` | map: metavariable → rule object | no | ast-grep's `constraints` on the rule's metavariables. |
 | `entry.utils` | map: name → rule object | no | ast-grep's `utils`: rules the rule uses by name. |

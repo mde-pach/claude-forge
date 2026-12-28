@@ -105,13 +105,13 @@ holds pack settings. `.forge/personal/forge.yaml` holds one person's own decisio
 
 ### Accept
 
-- **07.29** An accept entry names `rule` (a rule id, never a pack id), `reason` (required, non-empty), and `file`, `text`
-  or both; an entry with neither is refused: `give file, text or both`.
-- **07.30** An entry holds for a finding when `rule` is the finding's rule, `file` (a glob, repository-relative)
-  matches the finding's path, and `text` equals the finding's message, with or without its `path:line ` prefix,
+- **07.29** An accept entry names `rule` (a rule id, never a pack id), `reason` (required, non-empty), and `files`, `text`
+  or both; an entry with neither is refused: `give files, text or both`.
+- **07.30** An entry holds for a finding when `rule` is the finding's rule, `files` (globs, repository-relative)
+  match the finding's path, and `text` equals the finding's message, with or without its `path:line ` prefix,
   leading and trailing whitespace aside. A multi-line finding is matched by its whole message.
-- **07.31** A finding about several files (a count; its location and related locations, 11.1) is held by a `file`
-  only when every one of its paths matches; a finding with no path is never held by an entry with `file`.
+- **07.31** A finding about several files (a count; its location and related locations, 11.1) is held by `files`
+  only when every one of its paths matches; a finding with no path is never held by an entry with `files`.
 - **07.32** A held finding is dropped from the run: it neither fails its phase nor appears as advice, and the later
   phases run. `forge explain <rule>` and `forge status` show each entry with its reason (11.21, chapter 11 Formats).
 - **07.33** An entry with only `file` holds every finding of its rule in those files until it is removed; a rule to
@@ -144,7 +144,7 @@ decisions:
   typescript/biome: personal
 accept:
   - rule: python/ruff
-    file: "scripts/legacy/**"
+    files: "scripts/legacy/**"
     reason: "kept as it was imported; rewritten next quarter"
 roles:
   python-migrations: {set: ["db/migrations/**"]}
@@ -160,8 +160,8 @@ settings:
 | decision | `project` \| `personal` \| `{off: string}` | — | `off`'s string is the reason, non-empty. |
 | `accept` | list of accept entries | no | Findings set aside (07.29). |
 | `accept[].rule` | rule id | yes | The finding's rule. |
-| `accept[].file` | glob | one of `file`, `text` | The finding's repository-relative path. |
-| `accept[].text` | string | one of `file`, `text` | The finding's message. |
+| `accept[].files` | glob, or a list | one of `files`, `text` | The finding's repository-relative path. |
+| `accept[].text` | string | one of `files`, `text` | The finding's message. |
 | `accept[].reason` | string, non-empty | yes | Why it is accepted. |
 | `roles` | map: role name → role change | no | File role changes (07.34). |
 | role change | `{add: [glob]}` \| `{set: [glob]}` | — | At least one glob. |

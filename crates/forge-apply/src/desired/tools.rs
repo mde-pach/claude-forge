@@ -201,7 +201,7 @@ pub(crate) fn artifacts(
         let too_new = std::cell::RefCell::new(std::collections::BTreeMap::<String, String>::new());
         let rename = |code: &str| match versions.get(&spec.id) {
             None => Some(code.to_owned()),
-            Some(v) => match forge_tools::ops::code_on_release(spec, code, v) {
+            Some(v) => match forge_tools::ops::code_on_release(spec, code, Some(v)) {
                 Ok(name) => Some(name),
                 Err(_) => {
                     let since = spec.codes.since(code).map(ToString::to_string).unwrap_or_default();

@@ -16,7 +16,7 @@ use forge_services::types::client::TypesClient;
 use forge_tools::audit::Expect;
 use forge_tools::config::IncludeEdit;
 
-use super::files::write_files;
+use super::files::{mark_executable, write_files};
 use super::install::link_environments;
 use super::project::case_config;
 use super::{Prepared, RuleCases, Shared};
@@ -111,6 +111,7 @@ impl RuleCases<'_> {
         next.extend(files.iter().map(|(k, v)| (k.clone(), v.clone())));
         self.clear(repository, case, &next).map_err(io)?;
         write_files(dir, &committed).map_err(io)?;
+        mark_executable(dir, &committed, &case.executable.head).map_err(io)?;
         git.run(&["add", "-A"]).map_err(|e| e.to_string())?;
         // A file the case adds that the previous case left in place (same text, kept for the type services) is
         // the change's, never the head's.
@@ -121,6 +122,7 @@ impl RuleCases<'_> {
         }
         commit(git, false)?;
         write_files(dir, &files).map_err(io)?;
+        mark_executable(dir, &files, &case.executable.files).map_err(io)?;
         link_environments(dir, &case.installed).map_err(io)?;
         Ok((committed, files))
     }

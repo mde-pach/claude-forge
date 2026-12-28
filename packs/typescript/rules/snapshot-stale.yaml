@@ -7,7 +7,6 @@ scope:
 severity: advice
 enforce:
   - run: forge/snapshot-stale
-    phase: lint
 tests:
   match:
     - head:

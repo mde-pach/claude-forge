@@ -164,8 +164,7 @@ fn s03_9_a_plan_time_false_deactivates_and_unknown_keeps() {
 fn s03_10_a_run_judges_the_remaining_run_atoms() {
     let p = Project::new();
     p.pack(&facts_pack());
-    let mut rule = marker_when(json!({"facts": {"acme.mode": "on"}}));
-    rule["unmet"] = json!("set ACME_MODE to check text files");
+    let rule = marker_when(json!({"facts": {"acme.mode": "on"}}));
     p.pack(&Pack::new("acme").rule("marker", rule));
     p.file("a.txt", "MARK\n");
 
@@ -173,7 +172,7 @@ fn s03_10_a_run_judges_the_remaining_run_atoms() {
     skipped.no_finding("acme/marker");
     assert!(
         skipped.notes().iter().any(|n| n["about"] == "acme/marker"
-            && n["text"].as_str().is_some_and(|t| t.contains("skipped: set ACME_MODE to check text files"))),
+            && n["text"].as_str().is_some_and(|t| t.contains("skipped: facts acme.mode = on: off"))),
         "{skipped:?}"
     );
     skipped.not_ran("acme/marker");

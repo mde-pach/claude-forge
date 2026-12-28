@@ -3,8 +3,6 @@ scope: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml", ".github/
 enforce:
   - run: zizmor/lint
     codes: [unpinned-uses, template-injection, dangerous-triggers, excessive-permissions, artipacked, cache-poisoning, github-env, insecure-commands, overprovisioned-secrets, unredacted-secrets, secrets-inherit, bot-conditions, obfuscation, unsound-condition, unsound-contains, unsound-ternary, hardcoded-container-credentials, unpinned-images, ref-version-mismatch, archived-uses, typosquat-uses, use-trusted-publishing, dependabot-cooldown, dependabot-execution]
-    phase: lint
-    when_changed: [".github/workflows/**", ".github/actions/**", "action.yml", "action.yaml", ".github/dependabot.yml", ".github/dependabot.yaml"]
 tests:
   fails:
     - head: {".github/zizmor.yml": "rules: [\n"}

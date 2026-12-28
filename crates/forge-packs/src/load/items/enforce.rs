@@ -1,20 +1,18 @@
-//! A rule's enforcements by kind (spec 04): `ast-grep`, `grep`, `tool` and `run`.
+//! A rule's enforcements by kind (spec 04): `ast-grep`, `tool`, `run`, `shell` and `format`.
 
-use std::time::Duration;
-
-use forge_core::duration;
-
-use super::action::{filter, judging};
+use super::action::judging;
 use super::compile::Compile;
 use super::{Here, RELATED_KEY, patterns};
-use crate::ids::{EcosystemId, ToolId};
-use crate::issues::{FileRef, ptr};
+use crate::ids::{DataName, EcosystemId, ToolId};
+use crate::issues::ptr;
 use crate::load::Ctx;
 use crate::model::ast::AstRule;
-use crate::model::condition::Site;
-use crate::model::items::{Action, AstGrep, FilesVia, RunCheck, Scope, ToolCheck};
-use crate::model::support::Tool;
-use crate::model::values::Polarity;
+use crate::model::file_set::RelatedRule;
+use crate::model::items::{Action, AstGrep, Phase, RunCheck, Runs, Scope, Takes, ToolCheck};
+use crate::model::support::{Formats, Tool};
+use crate::model::values::FilePatterns;
+use crate::wire::OneOrMany;
+use crate::wire::file_test::DataRef;
 use crate::wire::rule as wr;
 
 /// An `ast-grep` enforcement: its rule is compiled for the grammar of its language, else the scope's, once the grammars
@@ -111,78 +109,77 @@ pub(super) fn tool_check(t: &wr::ToolEnforcement, p: &str, here: &Here<'_>, ctx:
     })
 }
 
-/// A `run` enforcement: its actions, file lists, `when`, and which files its `on_files` action gets (04.129).
-pub(super) fn run_check(r: &wr::Run, p: String, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<RunCheck> {
-    let file = here.file;
-    let whole = judging(&r.whole, here, &p, ctx);
-    let on_files = r.on_files.as_ref().and_then(|a| judging(a, here, &ptr(&p, "on_files"), ctx));
-    let format_stdin = r.format_stdin.as_ref().and_then(|a| filter(a, here, &ptr(&p, "format_stdin"), ctx));
-    let when_changed = patterns(r.when_changed.as_ref(), file, ptr(&p, "when_changed"), ctx);
-    if let Some(e) = when_changed.entries().iter().find(|e| e.polarity() == Polarity::Exclude) {
-        let written = e.written();
-        ctx.issues.error(file, ptr(&p, "when_changed"), format!("{written}: when_changed excludes nothing (04.76)"));
-    }
-    let config_files = patterns(r.config_files.as_ref(), file, ptr(&p, "config_files"), ctx);
-    let when = ctx.run(r.when.as_ref(), file, ptr(&p, "when"), Site::Enforcement);
-    let timeout = match r.timeout.as_deref().map(|text| timeout(text).ok_or(text)).transpose() {
-        Ok(timeout) => timeout,
-        Err(text) => {
-            let why = format!("{text} is no duration from 1s to 10m (04.76)");
-            ctx.issues.error(file, ptr(&p, "timeout"), why);
-            None
+/// A `run` or `shell` entry (04.68): what it runs, on which files, and what makes it due.
+pub(super) fn run_check(w: &wr::Run, p: &str, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<RunCheck> {
+    let whole = judging(&w.whole, here, p, ctx);
+    let on_files = w.on_files.as_ref().map(|a| {
+        let p = ptr(p, "on_files");
+        let runs = judging(a, here, &p, ctx)?;
+        // 04.69: a tool that is given no files finds what changed itself
+        if matches!(&runs.action, Action::Shell(script) if !script.takes_files()) {
+            ctx.issues.error(here.file, ptr(&p, "shell"), "a shell command on some files names them: {files} (04.69)");
+            return None;
         }
+        Some(runs)
+    });
+    let files_via = w.files_via.as_ref().map(|via| related(via, ptr(p, "files_via"), here, ctx));
+    let watched = w.when_changed.as_ref().map(OneOrMany::as_slice).unwrap_or_default();
+    let when_changed = patterns(watched, here.file, ptr(p, "when_changed"), ctx);
+    let of = Compile { file: here.file, ctx }.entry_files(&w.entry, &[], p);
+    let whole = whole?;
+    let on_files = match on_files {
+        Some(runs) => {
+            let runs = runs?;
+            Some(Runs { timeout: runs.timeout.or(whole.timeout), ..runs })
+        }
+        None => None,
     };
-    let files_via = files_via(r.files_via.as_ref(), on_files.as_ref(), ptr(&p, "files_via"), file, ctx);
     Some(RunCheck {
-        phase: r.phase,
-        whole: whole?,
+        of: of?,
+        says: w.entry.says.clone(),
+        phase: w.phase.unwrap_or(Phase::Lint),
+        whole,
         on_files,
-        format_stdin,
+        files_via: files_via.flatten(),
         when_changed,
-        config_files,
-        timeout,
-        when,
-        files_via,
-        fail_on_warnings: r.fail_on_warnings.is_some(),
+        formats: None,
     })
 }
 
-/// The time a `run` may take, within what an enforcement may ask (04.76).
-fn timeout(text: &str) -> Option<Duration> {
-    duration::parse(text).filter(|d| (Duration::from_secs(1)..=Duration::from_secs(600)).contains(d))
+/// A `format` entry (04.76): the operations its tool says check, and write, the form of files.
+pub(super) fn format_check(w: &wr::Format, p: &str, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<RunCheck> {
+    let of = Compile { file: here.file, ctx }.entry_files(&w.entry, &[], p);
+    let at = ptr(p, "format");
+    let tool = ctx.resolve::<ToolId>(&w.format, here.file, at.clone())?;
+    // a tool whose own file has issues is reported there
+    let spec = here.env.tools.get(&tool)?;
+    let runs = |formats: Formats| {
+        let op = spec.formats(formats)?.clone();
+        Some(Runs::of(Action::Tool { tool: tool.clone(), op, args: Vec::new(), takes: Takes::default() }))
+    };
+    let Some(whole) = runs(Formats::Check) else {
+        let why = format!("{tool} is no formatter: no operation of its file says `formats: check` (04.76)");
+        ctx.issues.error(here.file, at, why);
+        return None;
+    };
+    Some(RunCheck {
+        of: of?,
+        says: w.entry.says.clone(),
+        phase: w.phase.unwrap_or(Phase::Format),
+        whole,
+        on_files: runs(Formats::Write),
+        files_via: None,
+        when_changed: FilePatterns::default(),
+        formats: Some(tool),
+    })
 }
 
-/// A run's `files_via` (04.129): the data whose related-file rules map the changes (a file whose rules do not read is
-/// reported with the data), or the tool itself, whose operation `on_files` then is.
-fn files_via(
-    via: Option<&wr::FilesVia>,
-    on_files: Option<&Action>,
-    p: String,
-    file: &FileRef,
-    ctx: &mut Ctx<'_>,
-) -> FilesVia {
-    match via {
-        None => FilesVia::Changed,
-        Some(wr::FilesVia::Data(data)) => {
-            let Some(entry) = ctx.data_entry(&format!("{data}.{RELATED_KEY}"), file, ptr(&p, "data")) else {
-                return FilesVia::Changed;
-            };
-            let name = entry.data().clone();
-            ctx.related_data.insert(name.clone());
-            let rules = ctx
-                .names
-                .data
-                .get(&name)
-                .and_then(|entries| entries.get(RELATED_KEY))
-                .and_then(|v| serde_json::from_value(v.clone()).ok())
-                .unwrap_or_default();
-            FilesVia::Data(name, rules)
-        }
-        Some(wr::FilesVia::Tool) => {
-            if !matches!(on_files, Some(Action::Tool { .. })) {
-                ctx.issues.error(file, p, "files_via: tool needs a tool's operation as on_files (04.129)");
-            }
-            FilesVia::Tool
-        }
-    }
+/// The data of a `files_via` (04.129) and its rules; those that do not read are reported with the data.
+fn related(via: &DataRef, p: String, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<(DataName, Vec<RelatedRule>)> {
+    let entry = ctx.data_entry(&format!("{}.{RELATED_KEY}", via.data), here.file, ptr(&p, "data"))?;
+    let name = entry.data().clone();
+    ctx.related_data.insert(name.clone());
+    let rules = ctx.names.data.get(&name).and_then(|entries| entries.get(RELATED_KEY));
+    let rules = rules.and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
+    Some((name, rules))
 }

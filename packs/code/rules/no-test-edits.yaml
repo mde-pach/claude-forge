@@ -6,7 +6,6 @@ scope:
   files: ['@python-tests', '@ts-tests', '**/__mocks__/**', '**/test-utils.*', '**/test-helpers.*', '**/vitest.setup.*', '**/jest.setup.*', '**/*.test.*', '**/*_test.*', '**/*.spec.*', '**/*_spec.*', '@e2e-tests', '**/*-test.*', '**/test-*.*', '**/test/**', '**/__tests__/**']
 enforce:
   - run: forge/test-edits
-    phase: lint
 tests:
   match:
     - head: {tests/test_cart.py: "def test_total():\n    assert total([40, 60]) == 100\n"}

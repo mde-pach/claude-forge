@@ -1,10 +1,11 @@
 //! Catalogues (spec 05): scope, entry rule, reach, tests.
 
-use super::{Env, patterns};
+use super::Env;
+use super::rule::reads;
 use crate::ids::CatalogueId;
 use crate::load::{Ctx, Found};
 use crate::model::ast::NAME;
-use crate::model::items::{Catalogue, Scope, ScopeFiles, Scratch};
+use crate::model::items::Catalogue;
 use crate::wire::catalogue as wk;
 
 pub(super) fn catalogue(
@@ -15,12 +16,8 @@ pub(super) fn catalogue(
     ctx: &mut Ctx<'_>,
 ) -> Option<Catalogue> {
     let file = &f.file.file;
-    let language = ctx.resolve(&w.scope.language, file, "/scope/language".into());
-    let files = match w.scope.files {
-        Some(list) => ScopeFiles::Matching(patterns(Some(&list.into_vec()), file, "/scope/files".into(), ctx)),
-        None => ScopeFiles::All,
-    };
-    let Some(grammar) = language.as_ref().and_then(|l| env.grammars.get(l).cloned().flatten()) else {
+    let scope = reads(Some(&w.scope), file, ctx);
+    let Some(grammar) = scope.language.as_ref().and_then(|l| env.grammars.get(l).cloned().flatten()) else {
         ctx.issues.error(file, "/scope/language", "a catalogue needs a language with a grammar (05.96)");
         return None;
     };
@@ -33,7 +30,7 @@ pub(super) fn catalogue(
         id,
         provenance: f.provenance(),
         description: w.description,
-        scope: Scope { language, files, scratch: Scratch::Repository, unformatted: false },
+        scope,
         entry,
         reach: w.reach,
         tests: w.tests,

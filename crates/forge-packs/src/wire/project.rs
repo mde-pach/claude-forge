@@ -5,6 +5,8 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::fields::OneOrMany;
+
 /// The project's configuration: pack selection, decisions, accepted findings, role changes, pack settings.
 #[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -27,10 +29,10 @@ pub(crate) struct Packs {
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-/// `file`, `text` or both: the loader says so when neither is given (07.29).
+/// `files`, `text` or both: the loader says so when neither is given (07.29).
 pub(crate) struct Accept {
     pub(crate) rule: String,
-    pub(crate) file: Option<String>,
+    pub(crate) files: Option<OneOrMany<String>>,
     pub(crate) text: Option<String>,
     #[schemars(length(min = 1))]
     pub(crate) reason: String,

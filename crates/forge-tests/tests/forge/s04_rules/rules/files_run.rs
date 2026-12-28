@@ -702,6 +702,195 @@ fn s04_76_when_changed_makes_a_run_due_and_timeout_is_bounded() {
     }
 }
 
+/// A rule with `enforce` alone over every file.
+fn one_entry(enforce: Value) -> Value {
+    rule_with("The notes are tidy.", enforce, "x\n")
+}
+
+#[test]
+fn s04_67_a_run_is_about_the_files_of_its_entry() {
+    let p = Project::new();
+    let every = r#"for f in notes/a.md notes/b.txt; do echo "$f:1 found"; done; echo about nothing; exit 1"#;
+    p.pack(&Pack::new("acme").rule("notes", one_entry(json!({"shell": every, "files": "**/*.md"}))));
+    p.file("notes/a.md", "a\n").file("notes/b.txt", "b\n").commit("base");
+
+    // what it finds in another file is no finding of it
+    assert_eq!(p.check().finding_paths("acme/notes"), ["notes/a.md"]);
+
+    // and a change to another file does not make it due
+    p.file("notes/b.txt", "b2\n").stage_all();
+    p.check_changed().not_ran("acme/notes");
+    p.file("notes/a.md", "a2\n").stage_all();
+    p.check_changed().ran("acme/notes");
+}
+
+#[test]
+fn s04_7_b_a_scope_says_what_its_files_hold() {
+    let p = Project::new();
+    let ruled = |scope: Value| {
+        let mut rule = one_entry(json!({"grep": "MARK"}));
+        rule["scope"] = scope;
+        rule
+    };
+    p.pack(
+        &Pack::new("acme")
+            .rule("content", ruled(json!({"files": ["**/*.txt"], "content": "^kind: note"})))
+            .rule("key", ruled(json!({"files": ["**/*.json"], "key": "kind", "equals": "note"}))),
+    );
+    p.file("a.txt", "kind: note\nMARK\n").file("b.txt", "MARK\n");
+    p.file("a.json", r#"{"kind": "note", "x": "MARK"}"#).file("b.json", r#"{"kind": "task", "x": "MARK"}"#);
+
+    let run = p.check();
+
+    assert_eq!(run.finding_paths("acme/content"), ["a.txt"], "{run:?}");
+    assert_eq!(run.finding_paths("acme/key"), ["a.json"], "{run:?}");
+
+    // a deleted file is asked of the text it had
+    let mut kept = ruled(json!({"files": ["**/*.txt"], "content": "^kind: note"}));
+    kept["enforce"] = json!([{"change": "deleted", "forbidden": true}]);
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule("kept", kept));
+    p.file("a.txt", "kind: note\n").file("b.txt", "MARK\n").commit("base");
+    p.remove("a.txt").remove("b.txt").stage_all();
+    assert_eq!(p.check_changed().finding_paths("acme/kept"), ["a.txt"]);
+
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule("key", ruled(json!({"files": ["**/*.none"], "key": "kind"}))));
+    p.assert_refused_at("acme/rules/key.yaml", "/scope/files/0");
+}
+
+#[test]
+fn s04_74_c_a_shell_command_says_how_its_findings_are_read() {
+    let p = Project::new();
+    let findings = json!({
+        "json": "items.*",
+        "fields": {"path": "file", "line": "at", "level": "level", "message": "text"},
+        "levels": {"high": "blocks", "low": "advises"},
+    });
+    let printed = r#"{"items": [{"file": "a.txt", "at": 2, "level": "high", "text": "first"}, {"file": "a.txt", "at": 1, "level": "low"}]}"#;
+    let entry = |then: &str| {
+        one_entry(json!({"shell": format!("echo '{printed}'; {then}"), "findings": findings, "says": "tidy it"}))
+    };
+    p.pack(
+        &Pack::new("acme")
+            .rule("found", entry("exit 1"))
+            .rule("breaks", entry("echo no licence >&2; exit 3"))
+            .rule("skips", one_entry(json!({"shell": "echo no licence; exit 77", "findings": findings}))),
+    );
+    p.file("a.txt", "x\ny\n");
+
+    let run = p.check();
+
+    let found: Vec<_> = finding_rows(&run, "acme/found");
+    assert_eq!(
+        found,
+        [(1, "advice".to_owned(), "tidy it".to_owned()), (2, "error".to_owned(), "first".to_owned())],
+        "{run:?}"
+    );
+    run.no_finding("acme/breaks").has_note_with("forge-failure", "the shell command could not run");
+    run.no_finding("acme/skips").has_note_with("not-enforced", "skipped: no licence");
+}
+
+/// Each finding of `rule`: its line, its severity, its message; by line.
+fn finding_rows(run: &forge_tests::Run, rule: &str) -> Vec<(u64, String, String)> {
+    let text = |f: &Value, key: &str| f[key].as_str().unwrap_or_default().to_owned();
+    let findings = run.findings_of(rule);
+    let mut rows: Vec<_> = findings
+        .iter()
+        .map(|f| (f["line"].as_u64().unwrap_or_default(), text(f, "severity"), text(f, "message")))
+        .collect();
+    rows.sort();
+    rows
+}
+
+#[test]
+fn s04_75_a_shell_command_runs_in_each_file_directory_or_project() {
+    let p = Project::new();
+    let entry = |shell: &str, each: &str| {
+        let mut rule = one_entry(json!({"shell": shell, "in_each": each}));
+        rule["scope"] = json!({"files": ["**/*.txt"]});
+        rule
+    };
+    let ls = "echo $(basename \"$PWD\"): {files}; exit 1";
+    p.pack(
+        &Pack::new("acme")
+            .rule("file", entry("grep -q MARK {file} || exit 0; echo marked; exit 1", "file"))
+            .rule("directory", entry(ls, "directory"))
+            .rule("project", entry(ls, "module.cfg"))
+            .rule("folder", entry(ls, "app/")),
+    );
+    p.file("a/module.cfg", "").file("a/one.txt", "MARK\n").file("a/sub/two.txt", "x\n");
+    p.file("a/deep/module.cfg", "").file("a/deep/three.txt", "MARK\n").file("b/app/four.txt", "x\n");
+
+    let run = p.check();
+
+    // a finding that names no path is about the file of its run, or says the directory
+    let at = |rule: &str| {
+        let mut out = run.finding_messages(rule);
+        out.sort();
+        out
+    };
+    assert_eq!(run.finding_paths("acme/file"), ["a/deep/three.txt", "a/one.txt"], "{run:?}");
+    assert_eq!(
+        at("acme/directory"),
+        ["a/deep: deep: three.txt", "a/sub: sub: two.txt", "a: a: one.txt", "b/app: app: four.txt"],
+        "{run:?}"
+    );
+    // each project has the files no project below it holds; `app/` is a project by its folder
+    assert_eq!(at("acme/project"), ["a: one.txt sub/two.txt", "deep: three.txt"], "{run:?}");
+    assert_eq!(at("acme/folder"), ["b: app/four.txt"], "{run:?}");
+}
+
+/// A project whose `api` is a unit, with a rule running a tool configured by the key `tool.gg` of `shared.toml`.
+fn configured_above() -> Project {
+    // git runs an alias at the top of a repository, and where it was started in the copy of the base
+    let raised = "cat shared.toml ../shared.toml 2>/dev/null | grep -q 'level = 2'";
+    let script = format!("{raised} && printf 'api/a.txt:1:found\\n'; true");
+    let mut tool = forge_tests::gg::gg_out(&script, Some(forge_tests::gg::out_findings()));
+    tool["config"] = json!({"files": [{"files": "shared.toml", "key": "tool.gg"}]});
+    let mut rule = forge_tests::gg::run_rule("gg", "out");
+    rule["when"] = json!({"files": ["pyproject.toml"]});
+    rule["enforce"][0]["when_changed"] = json!(["shared.toml"]);
+    let p = Project::new();
+    p.pack(&Pack::new("acme").tool("gg", tool).rule("read", rule));
+    p.file("shared.toml", "[tool.gg]\nlevel = 1\n\n[tool.other]\nlevel = 1\n");
+    p.file("api/pyproject.toml", &pyproject("api")).file("api/a.txt", "x\n").commit("base");
+    p
+}
+
+#[test]
+fn s04_76_c_the_configuration_a_tool_reads_is_watched_wherever_it_is() {
+    let p = configured_above();
+
+    // what changed is another tool's
+    p.file("shared.toml", "[tool.gg]\nlevel = 1\n\n[tool.other]\nlevel = 2\n").stage_all();
+    p.check_changed().not_ran("acme/read");
+
+    p.file("shared.toml", "[tool.gg]\nlevel = 2\n\n[tool.other]\nlevel = 1\n").stage_all();
+    p.check_changed().ran("acme/read");
+
+    // not after an edit: the end of the turn says it
+    let p = configured_above();
+    p.apply();
+    let s = p.session().started().prompted("raise the level");
+    s.write_through("shared.toml", "[tool.gg]\nlevel = 2\n").batch.context_lacks("found");
+    s.stop().blocks("found");
+}
+
+#[test]
+fn s04_76_d_a_configuration_above_a_member_has_its_queries_read_again() {
+    let p = Project::new();
+    p.file(".sqlfluff", "[sqlfluff]\ndialect = postgres\n");
+    p.file("api/pyproject.toml", "[project]\nname = \"api\"\nversion = \"0\"\ndependencies = [\"sqlfluff\"]\n");
+    p.file("api/queries/orders.sql", "SELECT 1\n").commit("base");
+
+    p.file(".sqlfluff", "[sqlfluff]\ndialect = sqlite\n").stage(&[".sqlfluff"]);
+
+    // sqlfluff is not installed: a run that is due says so
+    let run = p.check_changed();
+    assert!(run.notes().iter().any(|n| n["about"] == "sql/sqlfluff"), "{run:?}");
+}
+
 #[test]
 fn s04_77_base_branch_refuses_fixes() {
     let p = Project::new();

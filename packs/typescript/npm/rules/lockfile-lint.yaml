@@ -2,8 +2,6 @@ description: package-lock.json (or npm-shrinkwrap.json) resolves every package f
 scope: {files: [package-lock.json, npm-shrinkwrap.json]}
 enforce:
   - run: lockfile-lint/lint
-    phase: lint
-    when_changed: [package-lock.json, npm-shrinkwrap.json]
 tests:
   fails:
     - files: {"package-lock.json": "{\"name\": \n"}

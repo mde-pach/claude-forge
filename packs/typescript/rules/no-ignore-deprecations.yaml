@@ -2,8 +2,6 @@ description: No "ignoreDeprecations" in tsconfig files. TypeScript 7 removes the
 scope: {files: ["tsconfig*.json", "**/tsconfig*.json"]}
 enforce:
   - shell: "! grep -n '\"ignoreDeprecations\"' /dev/null $(git ls-files -co --exclude-standard '*tsconfig*.json')"
-    phase: lint
-    when_changed: ["tsconfig*.json", "**/tsconfig*.json"]
 tests:
   match:
     - files: {tsconfig.json: '{"compilerOptions": {"ignoreDeprecations": "6.0", "strict": true}}'}

@@ -211,7 +211,7 @@ Each kind's file has these fields; the chapter named defines them, with those of
 
 | Kind | Fields | Defined in |
 |---|---|---|
-| `rules/<name>.yaml` | `description` (required), `scope`, `when` (run time), `unmet`, `severity`, `enforce` (required), `fix`, `hint`, `review`, `tools`, `tests`, `replaces` | chapter 04 |
+| `rules/<name>.yaml` | `description` (required), `scope`, `when` (run time), `severity`, `enforce` (required), `fix`, `hint`, `review`, `tools`, `tests`, `replaces` | chapter 04 |
 | `policies/<name>.yaml` | `description` (required), `when` (plan time), at least one of `deny`, `ask`, `sandbox`, `review`, `let`, `tests`, `replaces` | chapter 04 |
 | `capabilities/<name>.yaml` | `description` (required), `when` (plan time), `relevant`, `threshold`, `deliver`, `text`, `yields_to`, `replaces` | chapter 05 |
 | `catalogues/<name>.yaml` | `description` (required), `scope`, `entry`, `reach`, `tests`, `replaces` | chapter 05 |

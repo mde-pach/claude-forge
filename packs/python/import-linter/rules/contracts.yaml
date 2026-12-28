@@ -2,7 +2,6 @@ description: "The change keeps the import-linter contracts the project declares 
 scope: {files: ["**/*.py", ".importlinter", "setup.cfg", "pyproject.toml"]}
 enforce:
   - run: forge/import-linter
-    phase: lint
 tests:
   match:
     # the lowest layer now imports the highest

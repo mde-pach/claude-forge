@@ -3,7 +3,6 @@ scope: {language: python}
 enforce:
   - shell: test "$({op:alembic/heads} | wc -l)" -le 1
     phase: migration
-    when_changed: ["@alembic-migrations"]
 tests:
   match:
     - head:

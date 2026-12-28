@@ -3,7 +3,6 @@ scope: {files: [".github/dependabot.yml", ".github/dependabot.yaml"]}
 enforce:
   - run: check-jsonschema/schema
     args: [vendor.dependabot]
-    phase: lint
 tests:
   match:
     - files: {.github/dependabot.yml: "version: 2\nupdates:\n  - package-ecosystem: pip\n    directory: /\n"}

@@ -137,6 +137,15 @@ impl Location {
         Ok(found.map(|m| (self.part(m.place), m.value)))
     }
 
+    /// Every value at its key in `text`, this place's file; `None`: it is not the tool's.
+    pub fn settings(&self, text: Option<&str>) -> Result<Option<Vec<Value>>, String> {
+        let Some(text) = text else { return Ok(None) };
+        let Some(key) = &self.key else { return Ok(Some(vec![Value::String(text.to_owned())])) };
+        let format = self.format.ok_or_else(|| format!("{} has no format", self.file))?;
+        let found: Vec<Value> = key.matches(&format.parse(text)?).into_iter().map(|m| m.value).collect();
+        Ok((self.always || !found.is_empty()).then_some(found))
+    }
+
     /// The settings `text`, this place's file, holds here ([`Location::held`]).
     pub fn read(&self, text: &str) -> Result<Option<Value>, String> {
         Ok(self.held(text)?.map(|(_, settings)| settings))

@@ -3,7 +3,6 @@ description: "A change leaves no Python code unused, wherever it is: no unused i
 scope: {language: python, files: ['**', "!**/*.pyi", "!@alembic-migrations", "!@django-migrations", "!@gunicorn-config", "!**/docs/conf.py"]}
 enforce:
   - run: forge/condor
-    phase: lint
 tests:
   match:
     # a new unused import, where no other rule reports it

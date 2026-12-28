@@ -455,7 +455,7 @@ chapter that restates a term uses this definition.
 - **Run policy**: everything a run may do, fixed by its trigger in one table (08.6) (08).
 - **Run report**: the output of one `forge check`: its run status, findings, notes and what ran (11).
 - **Run result**: a run's run status, findings, notes and rule runs (08).
-- **Run scratch directory**: `<state>/<repo-id>/runs/<run-id>/`, a run's own directory (`{tmp}`, its tool
+- **Run scratch directory**: `<state>/<repo-id>/runs/<run-id>/`, a run's own directory (`{scratch}`, its tool
   resolutions), removed when the run ends (08).
 - **Run status**: `pass`, `fail`, `advice-only` or `not-run` (08).
 - **Runtime**: the pinned interpreter an installer runs on (06).

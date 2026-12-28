@@ -3,7 +3,6 @@ scope: {files: ["**/*.{py,pyi,ts,tsx,mts,cts,js,jsx,mjs,cjs}", "!@python-tests",
 severity: advice
 enforce:
   - run: forge/docs-mentions
-    phase: lint
 tests:
   match:
     - head:

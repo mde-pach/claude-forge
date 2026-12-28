@@ -115,7 +115,7 @@ impl FilePattern {
     }
 }
 
-/// A file-pattern list: globs and `@role` entries, `!` excluding (rule scopes, `when_changed`, `config_files`, file
+/// A file-pattern list: globs and `@role` entries, `!` excluding (rule scopes, `when_changed`, file
 /// sets, call matchers' `files`). Compiled once, at load: a glob that does not compile or a role name that does not
 /// parse is refused there, and the loader refuses a role that is not loaded ([`FilePatterns::roles`]).
 #[derive(Debug, Clone, Default, Deserialize)]

@@ -2,7 +2,6 @@ description: Ruby files pass RuboCop, with the project's cops and exclusions.
 scope: {language: ruby}
 enforce:
   - run: rubocop/lint
-    phase: lint
     on_files: {run: rubocop/lint}
 fix: {run: rubocop/fix}
 tests:

@@ -3,7 +3,6 @@ scope: {files: ["**/pyproject.toml", "**/requirements*.txt", "**/requirements/*.
 enforce:
   - run: forge/new-deps
     with: {ecosystem: pypi, cooldown: 3d}
-    phase: lint
 tests:
   match:
     - head: {pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\ndependencies = [\n    \"httpx>=0.28\",\n]\n"}

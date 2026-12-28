@@ -297,6 +297,11 @@ impl Operation {
         self.stdin || self.formats == Some(Formats::Stdin)
     }
 
+    /// What it runs once in each of: a file where it takes one.
+    pub fn runs_in_each(&self) -> Option<&InEach> {
+        self.in_each.as_ref().or_else(|| self.takes_a_file().then_some(&InEach::File))
+    }
+
     /// Whether it runs in each directory of its files, once.
     pub fn in_each_directory(&self) -> bool {
         self.in_each == Some(InEach::Directory)
@@ -468,6 +473,11 @@ impl Tool {
     /// Why a run of it failed, as its output says (06.73).
     pub fn failure(&self, stdout: &str, stderr: &str) -> String {
         failure(self.errors.as_ref(), stdout, stderr)
+    }
+
+    /// The operation that is this part of formatting (`formats`, 06.148).
+    pub fn formats(&self, part: Formats) -> Option<&OpName> {
+        self.operations.iter().find(|(_, op)| op.formats == Some(part)).map(|(name, _)| name)
     }
 
     /// Whether a running server answers its operation `op` (06.155).

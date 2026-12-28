@@ -3,8 +3,6 @@ scope: {files: ["**/package.json"]}
 enforce:
   - run: forge/new-deps
     with: {ecosystem: npm, cooldown: 3d}
-    phase: lint
-    when_changed: ["**/package.json"]
 tests:
   match:
     - head: {package.json: "{\n  \"name\": \"shop\",\n  \"dependencies\": {\n    \"express\": \"^5.1.0\"\n  }\n}\n"}

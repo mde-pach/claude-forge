@@ -6,7 +6,7 @@
 audits the configuration of, and may run as a server. A tool is one file, `tools/<tool>.yaml`, in the pack of that
 tool (chapter 02). Its **tool id** is the file stem. A tool file is made of **sections**: `source`, `releases`, `operations`,
 `codes`, `config`, `audit`, `pin`, `language_server`, `mcp`. Each section is optional, but `source` is
-required. A file that has no `releases` describes a tool that Forge finds and reports but does not drive.
+required. A file that has no `releases` describes a tool that Forge finds and never asks for its version.
 
 **Command model.** What the guard knows about a command line beyond the shell: its options, its subcommands, and what
 each one does. A command model is one file, `commands/<cmd>.yaml`. Its **command name** is the file stem. A command
@@ -965,7 +965,7 @@ ordered, and the first one there is is used.
 | `package` | `<ecosystem>:<name>`, or a list | The tool's package, without a version (`npm:@redocly/cli`): a `project` entry uses it (06.18, 06.20), and so do `version.from: package` and the pin. Of several, the project's is the first it has, Forge's the first. |
 | `substitutes` | list | Tools that stand in for this one (06.26). |
 | `version` | map | How the version is read. |
-| `releases` | map | The releases it covers, what was read about them, and the moves between them. Without it, the tool is found and reported but not driven. |
+| `releases` | map | The releases it covers, what was read about them, and the moves between them. Without it, the tool is found and reported, never asked for its version; its operations, if any, are the same on every release (`python`). |
 | `operations` | map op → declaration | Required with `releases`. |
 | `requires` | list of package | What it works with, each with its versions (chapter 02, Package): `pypi:python >=3.0.0`. A project declaring another version of one puts the tool outside its span (06.158). |
 | `preferred` | map tool → `{guide, sources}` | The tool Forge prefers to this one for the same job, and the move to it (05.107). |

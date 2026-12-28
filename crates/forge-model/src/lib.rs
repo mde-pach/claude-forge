@@ -40,7 +40,7 @@ pub use deps::{
     Declaration, Dependency, RootLock, UnitDeps, declarations_in, listed_in, merged, named_in, normalise, reads_file,
 };
 pub use error::FactsError;
-pub use eval::{EnvSeen, Judge, KeyFound, Moment, PerUnit, PlanState, Reason, Seen, Truth, Verdict};
+pub use eval::{EnvSeen, Judge, KeyFound, Moment, PerUnit, PlanState, Reason, Seen, Truth, Verdict, atom_text};
 pub use facts::{FactOrigin, FactValue, ProjectFacts};
 pub use files::{FactNote, RepoFiles, is_forges_own};
 pub use memory::LineAnswer;

@@ -17,9 +17,8 @@ scope: {language: python}
 enforce:
   - run: ruff/lint
     args: [.]
-    phase: lint
     on_files: {run: ruff/lint}
-    config_files: ["**/pyproject.toml"]
+    when_changed: ["**/pyproject.toml"]
 fix: {run: ruff/fix}
 tests:
   match:

@@ -176,7 +176,7 @@ impl<'a> Accepts<'a> {
 /// The accept entry that holds one finding, as the person writes it in `forge.yaml` (11.29).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AcceptBy {
-    /// `file:` its one file.
+    /// `files:` its one file.
     File(String),
     /// `text:` its message: a finding about no file, or about several.
     Text(String),
@@ -195,10 +195,10 @@ impl AcceptBy {
     }
 }
 
-/// A `file:` glob holds a finding whose every path (its location's and its related locations') it matches, and never
+/// The globs of `files:` hold a finding whose every path (its location's and its related locations') they match, and never
 /// one with no path (07.31); a text holds the finding whose message it equals, alone or after its `path:line` prefix.
 fn holds(a: &Accept, finding: &Finding) -> bool {
-    let file = |g: &forge_packs::model::values::Globs| {
+    let files = |g: &forge_packs::model::values::Globs| {
         let mut paths = finding.paths().peekable();
         paths.peek().is_some() && paths.all(|p| g.is_match(p))
     };
@@ -207,5 +207,5 @@ fn holds(a: &Accept, finding: &Finding) -> bool {
         let message = finding.message.trim();
         t == message || finding.location.as_ref().is_some_and(|l| t == format!("{l} {message}"))
     };
-    a.file.as_ref().is_none_or(file) && a.text.as_deref().is_none_or(text)
+    a.files.as_ref().is_none_or(files) && a.text.as_deref().is_none_or(text)
 }

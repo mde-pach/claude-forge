@@ -224,8 +224,8 @@ fn lint(items: &Items, ctx: &mut Ctx<'_>) {
     }
 }
 
-fn patterns(list: Option<&Vec<String>>, file: &FileRef, pointer: String, ctx: &mut Ctx<'_>) -> FilePatterns {
-    match globs::patterns(list.map(Vec::as_slice).unwrap_or_default(), &ctx.names.roles) {
+fn patterns(list: &[String], file: &FileRef, pointer: String, ctx: &mut Ctx<'_>) -> FilePatterns {
+    match globs::patterns(list, &ctx.names.roles) {
         Ok(p) => p,
         Err(e) => {
             ctx.issues.error(file, ptr(&pointer, e.index), e.why);

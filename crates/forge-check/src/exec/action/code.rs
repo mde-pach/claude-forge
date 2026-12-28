@@ -114,7 +114,7 @@ fn new_dependencies(exec: &Exec<'_>, dir: &str, change: &Change) -> Vec<NewDepen
 /// The response of a function or extension, as the run reads it (08.58–08.60).
 fn response(exec: &Exec<'_>, job: &Job<'_>, r: ActionResponse) -> Performed {
     let notes = r.notes;
-    let at = |p: &str| repo_path(exec, job, p);
+    let at = |p: &str| repo_path(exec, &job.unit.dir, p);
     let keyed = match r.attribution {
         Attribution::OnlyNew => {
             let keys = r.candidates.iter().map(|c| c.same.as_ref().map(|same| same.key.clone())).collect();

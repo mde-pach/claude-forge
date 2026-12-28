@@ -13,7 +13,8 @@ use std::fmt;
 
 use forge_packs::ids::{FactName, PackId, RuleId};
 use forge_packs::model::condition::{Atom, Condition, EvalTime, Node, Time};
-use forge_packs::model::values::Places;
+use forge_packs::model::file_test::FileTest;
+use forge_packs::model::values::{LiteralPath, Places};
 use serde_json::Value;
 
 use crate::facts::{FactOrigin, FactValue, ProjectFacts};
@@ -89,6 +90,16 @@ impl<'c> Verdict<'c> {
         out
     }
 
+    /// Its deciding atoms, in one line (03.11): `<atom>: <what was seen>; …`.
+    pub fn because(&self) -> String {
+        let atoms = self.deciding().into_iter().filter_map(|decides| match &decides.reason {
+            Reason::Atom { atom, seen } => Some(format!("{}: {seen}", atom_text(atom))),
+            _ => None,
+        });
+        let parts: Vec<String> = atoms.collect();
+        if parts.is_empty() { "its condition".to_owned() } else { parts.join("; ") }
+    }
+
     fn collect_deciding<'s>(&'s self, out: &mut Vec<&'s Verdict<'c>>) {
         match &self.reason {
             Reason::Atom { .. } => out.push(self),
@@ -100,6 +111,34 @@ impl<'c> Verdict<'c> {
             }
         }
     }
+}
+
+/// An atom with its argument, as written in a condition (03.11): `files [never.flag]`, `env ACME_X`.
+pub fn atom_text(atom: &Atom) -> String {
+    fn list<T: std::fmt::Display>(items: impl IntoIterator<Item = T>) -> String {
+        format!("[{}]", items.into_iter().map(|i| i.to_string()).collect::<Vec<_>>().join(", "))
+    }
+    fn held(test: &FileTest) -> String {
+        let content = test.content.iter().map(|c| format!(" {c}/"));
+        let key = test.key.iter().flat_map(|k| &k.keys).map(|key| format!(" {key}"));
+        content.chain(key).collect()
+    }
+    let arg = match atom {
+        Atom::Files { files, holds, .. } => format!("{}{}", list(files.patterns()), held(holds)),
+        Atom::LocalFiles { files, holds, .. } => {
+            format!("{}{}", list(files.iter().map(LiteralPath::as_str)), held(holds))
+        }
+        Atom::Dep { packages, .. } => packages.iter().map(|on| on.package.to_string()).collect::<Vec<_>>().join(" | "),
+        Atom::Fact { fact, values, .. } => format!("{fact} = {}", values.join(" | ")),
+        Atom::Packs(p) => list(p),
+        Atom::Rules(r) => list(r),
+        Atom::Configured(t) => list(t),
+        Atom::Env { var, matches } => format!("{var} /{matches}/"),
+        Atom::Environment(e) => e.to_string(),
+        Atom::Installed { packages, .. } => list(packages),
+        Atom::Unit(k) => list(k),
+    };
+    format!("{} {arg}", atom.kind().as_str())
 }
 
 /// What an atom observed in its unit. Never the value of an environment variable, which may be a secret.

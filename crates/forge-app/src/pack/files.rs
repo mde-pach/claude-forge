@@ -1,7 +1,7 @@
 //! A case repository's files: written, and what the previous case left removed; a policy's or a catalogue's case
 //! project.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use forge_project::packs::Catalog;
@@ -26,6 +26,22 @@ pub(super) fn write_files(dir: &Path, files: &BTreeMap<String, String>) -> std::
     Ok(())
 }
 
+/// Marks each of `files`, written under `dir`, as git marks it: executable when it is one of `marked`, else not.
+pub(super) fn mark_executable(
+    dir: &Path,
+    files: &BTreeMap<String, String>,
+    marked: &BTreeSet<String>,
+) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt as _;
+    for rel in files.keys() {
+        let (path, mode) = (dir.join(rel), if marked.contains(rel) { 0o755 } else { 0o644 });
+        if std::fs::metadata(&path)?.permissions().mode() & 0o777 != mode {
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode))?;
+        }
+    }
+    Ok(())
+}
+
 /// A policy's or a catalogue's case (04.126, 05.106): its files written under `dir`, each executable (a case's file
 /// stands for a program as well as a source), and the project of that directory over the test's catalog.
 pub(super) fn case_project<'c>(
@@ -34,13 +50,11 @@ pub(super) fn case_project<'c>(
     dir: &Path,
     files: &BTreeMap<String, String>,
 ) -> Result<Project<'c>, String> {
-    use std::os::unix::fs::PermissionsExt as _;
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     write_files(dir, files).map_err(|e| e.to_string())?;
-    for rel in files.keys() {
-        std::fs::set_permissions(dir.join(rel), std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
-    }
-    let written = files.keys().cloned().collect();
+    let written: BTreeSet<String> = files.keys().cloned().collect();
+    mark_executable(dir, files, &written).map_err(|e| e.to_string())?;
+    let written = written.into_iter().collect();
     Project::written_case(ctx.world, ctx.registry, catalog, dir, written).map_err(|e| e.to_string())
 }
 

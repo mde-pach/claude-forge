@@ -102,15 +102,13 @@ impl PackTools<'_> {
         // the base copies the call gives stand at their own paths too (06.77)
         let copy_dirs: Vec<_> = std::iter::once(copies).chain(call.base.clone()).collect();
         let ctx = ReadContext {
-            tool: &tool,
-            root: &read_root,
             copies: &copy_dirs,
             scratch: Some(&work),
             dir: read_dir,
             file: call.files.first().filter(|_| decl.takes_a_file()).map(String::as_str),
-            errors: bound.spec().errors.as_ref(),
+            ..ReadContext::of(bound, &read_root)
         };
-        let hits = match crate::read::read(decl, findings, &out, &ctx) {
+        let hits = match crate::read::read(findings, &out, &ctx) {
             ReadOutcome::Hits(h) => h,
             ReadOutcome::Unread => return Err(failure(format!("not checked: {tool} failed ({})", reason()))),
             ReadOutcome::Skipped(note) => return Err(SdkError::ToolUnavailable(note)),

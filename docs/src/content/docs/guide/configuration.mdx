@@ -20,7 +20,7 @@ decisions:
   typescript/biome: personal
 accept:
   - rule: python/ruff
-    file: "scripts/legacy/**"
+    files: "scripts/legacy/**"
     reason: "kept as it was imported; rewritten next quarter"
 roles:
   django-migrations: {set: ["db/migrations/**"]}
@@ -89,7 +89,7 @@ When a rule is right in general and wrong in one place, accept its findings ther
 ```yaml
 accept:
   - rule: python/ruff
-    file: "scripts/legacy/**"
+    files: "scripts/legacy/**"
     reason: "kept as it was imported; rewritten next quarter"
   - rule: python/no-stub
     text: "src/api.py:12 Function body is a placeholder"

@@ -9,11 +9,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::{AgentNames, ToolId};
 use forge_core::version::{Version, VersionRange};
+use forge_packs::Catalog;
 use forge_packs::ids::{Decidable, PackId, RoleName, RuleId};
 use forge_packs::model::condition::{Condition, Plan as PlanTime, Run, Time};
-use forge_packs::model::items::{
-    Action, Capability, Catalogue, Enforcement, Level, Norm, Pack, Phase, Policy, Rule, Setup,
-};
+use forge_packs::model::items::{Action, Capability, Catalogue, Enforcement, Level, Norm, Pack, Policy, Rule, Setup};
 use forge_packs::model::support::Tool;
 use forge_packs::model::{Owner, Provenance};
 pub use scope::{SavedScope, ScopePath, UnitScope};
@@ -242,6 +241,14 @@ impl<'c> RuleInUnit<'c> {
         (matches!(at, ScopePath::Repository(_)) || self.unit == UnitId::ROOT) && self.scope.contains(facts, at)
     }
 
+    /// Each formatter an entry in effect here runs (`format`), with the files it writes.
+    pub fn formatted<'x>(&'x self, catalog: &'x Catalog) -> impl Iterator<Item = (&'c ToolId, UnitScope<'c>)> + 'x {
+        self.enforcements.iter().filter(|e| e.in_effect()).filter_map(|e| {
+            let run = e.enforcement.run()?;
+            Some((run.formats.as_ref()?, self.scope.narrowed(&run.of, catalog)))
+        })
+    }
+
     /// The verdict of `rule`'s condition here when it is left to the run (03.10), as `judge` ([`Plan::judge_at_run`])
     /// decides it; `None` when nothing of it is left: it holds.
     pub fn at_run(&self, rule: &'c Rule, judge: &Judge<'_, 'c>) -> Option<Verdict<'c>> {
@@ -376,7 +383,7 @@ impl<'f, 'c> Plan<'f, 'c> {
                 r.units = placer.rule_units(r);
             }
         }
-        leave_formatted(&mut rules);
+        leave_formatted(&mut rules, catalog);
         for r in rules.values() {
             if let Some(at) = r.placement.at()
                 && r.binding.binds_project()
@@ -735,16 +742,11 @@ fn configured_tools(facts: &ProjectFacts<'_>, tools: &dyn ToolConfigs) -> BTreeM
 }
 
 /// 04.132: an `unformatted` rule's scope in a unit leaves out the files of each formatter rule (one with a `format`
-/// run in effect there) active in that unit.
-fn leave_formatted<'c>(rules: &mut BTreeMap<RuleId, PlannedRule<'c>>) {
-    let formats = |ru: &RuleInUnit<'c>| {
-        ru.enforcements
-            .iter()
-            .any(|h| h.in_effect() && matches!(h.enforcement, Enforcement::Run(r) if r.phase == Phase::Format))
-    };
+/// entry in effect there) active in that unit.
+fn leave_formatted<'c>(rules: &mut BTreeMap<RuleId, PlannedRule<'c>>, catalog: &Catalog) {
     let mut formatters: BTreeMap<UnitId, Vec<UnitScope<'c>>> = BTreeMap::new();
-    for ru in rules.values().flat_map(|r| &r.units).filter(|ru| formats(ru)) {
-        formatters.entry(ru.unit).or_default().push(ru.scope.clone());
+    for ru in rules.values().flat_map(|r| &r.units) {
+        formatters.entry(ru.unit).or_default().extend(ru.formatted(catalog).map(|(_, scope)| scope));
     }
     for ru in rules.values_mut().filter(|r| r.rule.scope.unformatted).flat_map(|r| r.units.iter_mut()) {
         ru.scope.leave_formatted(formatters.get(&ru.unit).cloned().unwrap_or_default());

@@ -41,9 +41,9 @@ pub enum PersonalDecision {
 pub struct Accept {
     /// The rule.
     pub rule: RuleId,
-    /// Findings in files matching the glob; absent: any file.
-    pub file: Option<Globs>,
-    /// Findings with this message; absent: any message. `file`, `text` or both are given (07.29).
+    /// Findings in these files; absent: any file.
+    pub files: Option<Globs>,
+    /// Findings with this message; absent: any message. `files`, `text` or both are given (07.29).
     pub text: Option<String>,
     /// Why.
     pub reason: String,

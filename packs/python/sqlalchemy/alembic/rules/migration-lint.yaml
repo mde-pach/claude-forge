@@ -5,7 +5,6 @@ enforce:
     with: {revisions: heads}
     phase: migration
     on_files: {run: forge/squawk-alembic}
-    when_changed: ["@alembic-migrations"]
 tests:
   match:
     - head:

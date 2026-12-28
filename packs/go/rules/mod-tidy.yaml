@@ -3,7 +3,7 @@ scope: {files: ["**/go.mod", "**/go.sum", "!**/testdata/**"]}
 enforce:
   - run: go/tidy-check
     phase: codegen
-    when_changed: ["**/*.go", "**/go.mod", "**/go.sum"]
+    when_changed: ["**/*.go"]
 tests:
   match:
     # an import go.mod does not list

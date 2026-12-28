@@ -57,8 +57,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.2** `description` is one line (no newline, no tab); it is the text the agent reads with each finding of the
   rule that has no message of its own.
 - **04.3** A rule has at least one enforcement; a rule file with an empty or missing `enforce` is refused.
-- **04.4** An enforcement entry has exactly one check: `ast-grep`, `grep`, `installs`, `tool`, `run`, `shell`, `check`,
-  `forbidden`, `needs` or `beside`; what says more of it stands beside it. An entry with none or two is refused, and an
+- **04.4** An enforcement entry has exactly one check: `ast-grep`, `grep`, `installs`, `tool`, `run`, `shell`, `format`,
+  `check`, `forbidden`, `needs` or `beside`; what says more of it stands beside it. An entry with none or two is refused, and an
   unknown field anywhere in a rule is refused. A rule may have several entries of one kind. An entry is about the files
   of the rule's scope, or those of them its own file set names (04.57), beside its check; a `tool` entry has no file
   set: its codes are switched on for the scope. `says`, on an entry, is its message; left out, the rule's description.
@@ -70,12 +70,13 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   loaded pack declares is refused at load.
 - **04.7** `scope.files` globs are relative to each unit the rule is active in; a file is in scope when it matches one
   entry and no `!` entry. `@<role>` stands for the role's files there (chapter 03), `@<role>/<glob>` for those of them the
-  glob matches; a role with no files there matches nothing.
+  glob matches; a role with no files there matches nothing. `content`, and `key` with `equals` or `matches`, say what the
+  files hold (03.38); a deleted file is asked of the text it had. A catalogue's scope says the same (05.95).
 - **04.8** A `scope.files` glob starting with `/` is anchored at the repository root and never matches a file outside
   the repository; a glob not anchored matches a file outside the repository by its absolute path.
 - **04.9** A rule judges scratch files (chapter 09) only with `scope.outside_repository: true`.
-- **04.132** With `scope.unformatted: true`, a rule judges only the files that no formatter rule (one with a `format`
-  run in effect) active in the same unit judges: what a formatter owns is the formatter's to keep.
+- **04.132** With `scope.unformatted: true`, a rule judges only the files that no `format` entry in effect in the same
+  unit has: what a formatter owns is the formatter's to keep.
 - **04.10** A finding about a file out of the rule's scope is dropped (chapter 08, disposition `out-of-scope`).
 
 #### When
@@ -84,8 +85,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   `when` holds.
 - **04.12** A `when` evaluated at run time (it has a run atom or a machine fact, chapter 03) is evaluated when the
   rule is about to run, on this machine; the rule stays in the plan, and a run where it does not hold skips the rule
-  (chapter 08) with the note `skipped: <unmet>` when the rule gives `unmet`, else silently.
-- **04.13** `unmet` without a `when` evaluated at run time (04.12) is refused at load.
+  (chapter 08) with the note `skipped: <condition>: <what was seen>`, of the conditions that decide it.
+
 
 #### Severity, hint and review
 
@@ -310,18 +311,19 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.66** What compares with the base (`needs`, `beside` but for `git_ignored`, `forbidden` with `change`) does not apply
   in the full report. The findings are taken as they are (chapter 08, origin `self-attributed`), a place once.
 
-#### Run enforcements: `run`, `shell`
+#### Run enforcements: `run`, `shell`, `format`
 
 - **04.67** A run enforcement is an action with a `phase` (`format`, `lint`, `codegen`, `typecheck`, `migration`,
-  `test`), run on the whole project; `on_files` is the action run on the changed files instead (chapter 08 chooses).
+  `test`; left out, `lint`), run on the whole project; `on_files` is the action run on the changed files instead (chapter
+  08 chooses). It is about the entry's files (04.4): it is given those, is due for those, and what it finds in another
+  file is not a finding of it.
 - **04.68** An action is exactly one of `run: <tool>/<operation>` (a tool operation, chapter 06), `run: forge/<name>`
-  (Forge's own code) and `shell` (a shell command), what it takes beside it: `args`, `codes`, `only_new` and
-  `new_file` are of a tool's operation, `with` of Forge's own code, `tools` of a shell command; one beside another is
+  (Forge's own code) and `shell` (a shell command), with what it takes beside it: `args`, `codes`, `only_new` and
+  `new_file` are of a tool's operation, `with` of Forge's own code, `findings` of a shell command; one beside another is
   refused at load, and so is one that does nothing where the action stands: a `fix` has no `only_new` nor `new_file`,
-  and `codes` only where its operation is told them (`prepares`, 06.72) or its result is the lint's (04.81); `format_stdin` is a tool's operation that `formats`
-  (06.148), with nothing beside it, or a shell command.
-- **04.69** An `on_files` action must be able to receive files: an operation whose definition takes files, Forge's own
-  code (files are in its request), or a shell command holding `{files}`; otherwise refused at load.
+  and `codes` only where its operation is told them (`prepares`, 06.72) or its result is the lint's (04.81).
+- **04.69** A shell command of `on_files` holds `{files}`, or `{file}` with `in_each: file`; otherwise refused at load.
+  An operation that takes no files is run as it is: the tool finds what changed itself.
 - **04.70** A tool operation runs through the tool table (chapter 06); its output is read by the operation's `findings`, each
   carrying its location, code and severity. The action may take only the findings of some `codes` (06.72), a list or
   the data entry that lists them, and `only_new` ones (06.83), what is then new about a file the base did not have being an error or, with
@@ -338,36 +340,47 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   so in a note (`git ignores <lock>: each clone has its own, so it is not judged`); `test-edits` (tests in files of
   roles marked `tests` that existed at the turn's start and were changed or removed without approval, the tests found
   by the `test-blocks` data, 03.63; it also drives the test-edit ask, 09.50).
-- **04.73** A shell command runs with `sh -c`, from the unit's directory, with each tool of `tools` (resolved by the
-  tool table) on its PATH; it receives Forge's values only through placeholders, expanded and shell-quoted:
-  `{files}`, `{file}` (format_stdin), `{base}` (a directory holding each changed file's base copy), `{tmp}` (the
-  run scratch directory, 08.63), `{state_dir}` (the rule's own state directory, kept across runs, 04.131),
+- **04.73** A shell command runs with `sh -c`, from the directory of its run (the unit's, or what `in_each` says, 04.75);
+  it receives Forge's values only through placeholders, expanded and shell-quoted, paths relative to that directory:
+  `{files}` (the run's files; of the whole project, those of the rule), `{file}` (with `in_each: file`), `{base}` (a
+  directory holding each changed file's base copy), `{scratch}` (the folder of this run, empty at first and removed after
+  it, 08.63), `{state_dir}` (the rule's own state directory, kept across runs, 04.131),
   `{role:<name>}` (the role's files, newline-separated), `{fact:<name>}` (the unit's fact), `{setting.<key>}` (the
   value of `<key>` in the rule's pack's settings, 07.35; empty when unset; a key the pack's `settings` Shape does not
-  declare is refused at load), `{op:<tool>/<op>}` (the operation's resolved command line). No environment variable
+  declare is refused at load), `{op:<tool>/<op>}` (the operation's resolved command line, the one way to a tool of a tool
+  file). No environment variable
   passes Forge's context. A run with no change has no base copy: a command naming `{base}` is skipped there, with a
   `not-enforced` note. Any other brace is the command's own (`awk '{print}'`, `{a,b}`, `HEAD^{commit}`, `${name}`), but
   one near a placeholder is refused at load: a name of three letters or more with one letter added, left out or two
   neighbours swapped (`{filez}`, `{rol:sources}`). `\{files}` writes `{files}`. The same holds
   wherever Forge fills a text of another language: an operation's template, a hook manager's block, an MCP server's
   file, a test's or an example's file, an install line.
-- **04.74** A shell command's output is read as lines `path:line[:col] message`, and lines `path: message` about a
-  whole file where `path` is a file of the unit; a path is made the repository's as 06.77 says; each line naming no
-  location ends the finding before it; exit 0 with no finding is a pass. Its exit statuses are
-  04.130's.
-- **04.76** `when_changed` (globs, `@role`) makes the run due when a changed file matches, even with no changed
-  file in scope; in a rule with no scope, only then (08.22); `config_files` (lint only) adds the tool's configuration files it lints to the run's files;
-  `fail_on_warnings: true` counts warnings as errors; `timeout` is a duration from `1s` to `10m` (absent: `5m`, 08.6); `format_stdin` (format and lint
-  only) is the formatter as a filter on `{file}`; `files_via` maps the run's files to those the files action
-  gets (04.129); `when` is a Condition on this enforcement alone.
+- **04.74** A shell command's output is read as its `findings` say, as a tool operation's are (06.75–06.79), its `exits`
+  being those of 04.130 where it gives none. Without `findings`, it is read as lines `path:line[:col] message`, and lines
+  `path: message` about a whole file where `path` is a file there; a path is made the repository's as 06.77 says; each line
+  naming no location ends the finding before it. Exit 0 with no finding is a pass. A finding without a message says the
+  entry's `says`, else the rule's description.
+- **04.75** `in_each` runs an action once in each of: `file` (its files, `{file}`), `directory` (the directories of its
+  files, each given its own), or the directories that hold this file or folder (`go.mod`, `app/`), as 08.72 says, each given
+  the files no such directory below it holds. A finding that names no path is about the file of its run, or says the
+  directory before its message. Beside a tool's operation it stands for the operation's own (06.168). Refused at load:
+  beside Forge's own code, which has all its files at once; `file` or `directory` beside an operation that takes no files;
+  anything but `file` beside one that takes one file.
+- **04.76** `when_changed` (globs, `@role`) makes the run due, whole, when one of these files outside the entry's changed:
+  a file below the unit, those of its members included (or of the repository, for a glob starting with `/`), or the
+  configuration its tool reads for the unit, now or at the base, wherever it is (06.56). Of a file several tools share, only a change at the key of this one
+  counts (`config.files`). It does so at the end of a turn and in a check, never after an edit. `timeout` is a duration
+  from `1s` to `10m` (absent: `5m`, 08.6); `files_via` maps the run's files to those the files action gets (04.129).
+- **04.79** `format: <tool>` runs the operations the tool's file marks (`formats`, 06.148): the one that checks on the
+  whole project, the one that writes on the changed files, and the one that reads standard input for the lines a change
+  added (08.13). A tool without one that checks is refused at load. Its phase, left out, is `format`.
 - **04.77** `base: branch` makes the enforcement's change the branch's (chapter 08); a rule with one and a `fix` is
   refused.
-- **04.129** `files_via: {data: <name>}` maps each of the run's files through the `related` entry of the data
+- **04.129** `files_via: {data: <name>}`, beside `on_files`, maps each of the run's files through the `related` entry of the data
   `<name>` (`data/<name>.yaml`, Formats); a data name that is not loaded, or whose data has no `related` entry or a
   malformed one, is rejected at load. A file takes the first rule of the entry whose `named` matches its path or its name, and is replaced by the files its
   `related` templates name that exist (a template with a wildcard: the project's files it matches); a file no rule
-  names is dropped. `files_via: tool` gives the files action no file: the tool finds the change's files itself; it
-  is accepted only when the files action is a tool operation. A run whose mapping leaves no file runs nothing.
+  names is dropped. A run whose mapping leaves no file runs nothing.
 - **04.130** A shell command's exit status: 0 is a pass (04.74), 1 reports its findings (04.74; none read: its output
   is one finding), 77 skips the enforcement for this run with the note `skipped: <the first non-empty line of its
   stdout>` (a `not-enforced` note, chapter 11); any other status is the `forge-failure` note `the shell
@@ -392,7 +405,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   enforcements without `settings`; a rule whose `when` is evaluated at run time (04.12).
   A missing `tests` otherwise is refused at load.
 - **04.83** A test case is a fixture `{head, files}`: `head` committed first, `files` written over it as the change;
-  `files` names each path. A plain-text case (a string) is allowed only when the rule's scope is
+  `files` names each path, its value the file's text, or `{text, executable: true}` for one git marks executable. A plain-text case (a string) is allowed only when the rule's scope is
   one literal path (a single glob without `*`, `?`, `[` or `{`): it is that file's text. A text case of any other
   rule is refused at load. `tests.deps` lists the packages (chapter 02), each at one version (`pypi:django 6.1.2`), that the case's project
   declares, every package its rule's and packs' conditions need: they are declared
@@ -626,9 +639,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 | Field | Type | Meaning |
 |---|---|---|
 | `description` | string, one line | required |
-| `scope` | `{language?, files?, outside_repository?, unformatted?}` | 04.5–04.10, 04.132 |
+| `scope` | `{language?, files?, content?, key?, equals? \| matches?, outside_repository?, unformatted?}`, at least one | 04.5–04.10, 04.132 |
 | `when` | Condition | chapter 03 |
-| `unmet` | string, one line | 04.12 |
 | `severity` | `error` \| `advice` \| `advice-in-turn` | default `error` |
 | `enforce` | list of enforcement entries | at least one |
 | `fix` | fix | 04.78 |
@@ -804,24 +816,31 @@ can say is in 04.60.
 | `new_file` | with `only_new`: `advice`: one about a file the base did not have is advice |
 | `with` | with `forge/<name>`: what the code is given |
 | `shell` | instead of `run`: a shell command (04.73) |
-| `tools` | with `shell`: the tools on its PATH |
+| `findings` | with `shell`: how what it prints is read (04.74), as an operation's (chapter 06) |
+| `in_each` | `file` \| `directory` \| a file or folder (04.75) |
+| `timeout` | duration (`settings` above), `1s` to `10m`; absent: `5m` (chapter 08's run policy) |
 
 ### `run`, `shell` as an enforcement
 
 | Field | Meaning |
 |---|---|
 | the action | its fields (Actions), beside the others: the whole action, required |
-| `phase` | required |
-| `on_files` | action given the run's files |
-| `when_changed` | globs, `@role` |
-| `config_files` | globs, `@role` (`lint` only) |
-| `fail_on_warnings` | `true` |
-| `timeout` | duration (`settings` above), `1s` to `10m`; absent: `5m` (chapter 08's run policy) |
-| `format_stdin` | `run`, a tool's operation that `formats`, or `shell` holding `{file}`, with `tools` (`format`, `lint` only) (04.68) |
-| `files_via` | `{data: <data name>}` \| `tool` (04.129) |
-| `when` | Condition |
+| the files of the entry | `files`, `language` and what they hold (04.4, 04.57) |
+| `says` | the message of a finding without one |
+| `phase` | default `lint` |
+| `on_files` | action given the run's files; its `timeout`, left out, is the entry's |
+| `files_via` | with `on_files`: `{data: <data name>}` (04.129) |
+| `when_changed` | globs, `@role` (04.76) |
 
-Shell placeholders: `{files}`, `{file}`, `{base}`, `{tmp}`, `{state_dir}`, `{role:<name>}`, `{fact:<name>}`,
+### `format`
+
+| Field | Meaning |
+|---|---|
+| `format` | the tool (04.79) |
+| the files of the entry, `says` | as above |
+| `phase` | default `format` |
+
+Shell placeholders: `{files}`, `{file}`, `{base}`, `{scratch}`, `{state_dir}`, `{role:<name>}`, `{fact:<name>}`,
 `{setting.<key>}`, `{op:<tool>/<op>}` (04.73). Exit statuses: 0 pass, 1 findings, 77 skip (04.130).
 
 `data/<name>.yaml` (read by `files_via: {data: <name>}`): `related: [{named: [glob], related: [template]}]`, rules in
@@ -838,7 +857,7 @@ order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `
 | Field | Meaning |
 |---|---|
 | `fails` | rules: `[{head?, files, says}]`, cases where the rule's tool fails, and what its failure says (04.83, 06.73) |
-| `match`, `no_match` | lists of cases. Rules: `{head?, files}` (a fixture: `files` at least one path → text); where the rule's scope is one literal path only, a string (that file's text) (04.83). Policies: a call as a text, `{command, files}`, `{calls}` (04.126) |
+| `match`, `no_match` | lists of cases. Rules: `{head?, files}` (a fixture: `files` at least one path → text or `{text, executable: true}`); where the rule's scope is one literal path only, a string (that file's text) (04.83). Policies: a call as a text, `{command, files}`, `{calls}` (04.126) |
 | `deps` | list of package, each at one version: `npm:typescript 5.9.3` (04.83) |
 
 ### `policies/<name>.yaml`

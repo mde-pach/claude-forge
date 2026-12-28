@@ -1,10 +1,7 @@
 description: Python imports are sorted with the project's isort (isort --check-only; a changed file is written with isort).
 scope: {language: python}
 enforce:
-  - run: isort/format-check
-    phase: format
-    on_files: {run: isort/format-files}
-    format_stdin: {run: isort/format}
+  - format: isort
 tests:
   match:
     - files:

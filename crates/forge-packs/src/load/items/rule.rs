@@ -1,19 +1,21 @@
 //! A rule file (spec 04): its scope, actions, enforcements, fix and tests.
 
-use super::action::{action, declared};
-use super::enforce::{ast_grep, run_check, tool_check};
+use super::action::{declared, runs};
+use super::enforce::{ast_grep, format_check, run_check, tool_check};
 use super::grep::grep;
 use super::settings::settings;
 use super::{Env, Here, SetupRef, patterns};
 use crate::ids::{RuleId, ToolId};
 use crate::issues::{FileRef, ptr};
-use crate::load::{Ctx, Found};
+use crate::load::cond::At;
+use crate::load::{Ctx, Found, file_test};
 use crate::model::condition::Site;
 use crate::model::items::{
-    Action, Enforcement, Fix, Phase, Rule, RuleCase, RuleTests, Scope, ScopeFiles, Scratch, Takes,
+    Action, Enforcement, Executable, Fix, Phase, Rule, RuleCase, RuleTests, Scope, ScopeFiles, Scratch, Takes,
 };
 use crate::model::tool_findings::Prepared;
 use crate::model::values::{FilePattern, Polarity};
+use crate::wire::OneOrMany;
 use crate::wire::rule as wr;
 
 /// A rule file: its scope, `when`, enforcements, fix and hint, each converted by its own function below; the
@@ -49,7 +51,6 @@ pub(super) fn rule(
         description: w.description,
         scope,
         when,
-        unmet: w.unmet,
         severity: w.severity.unwrap_or_default(),
         enforce,
         fix,
@@ -68,16 +69,30 @@ pub(super) fn rule(
     rule
 }
 
-/// A rule's `scope`: its language, files and whether it judges scratch files.
-fn scope(s: Option<&wr::Scope>, file: &FileRef, ctx: &mut Ctx<'_>) -> Scope {
-    let language = s.and_then(|s| s.language.as_deref()).and_then(|l| ctx.resolve(l, file, "/scope/language".into()));
-    let files = match s.and_then(|s| s.files.as_ref()) {
-        Some(list) => ScopeFiles::Matching(patterns(Some(list), file, "/scope/files".into(), ctx)),
+/// A rule's `scope`.
+fn scope(w: Option<&wr::Scope>, file: &FileRef, ctx: &mut Ctx<'_>) -> Scope {
+    let scope = reads(w.map(|w| &w.reads), file, ctx);
+    let scratch =
+        if w.is_some_and(|w| w.outside_repository.is_some()) { Scratch::Included } else { Scratch::Repository };
+    Scope { scratch, unformatted: w.is_some_and(|w| w.unformatted.is_some()), ..scope }
+}
+
+/// The files a `scope` reads, a rule's or a catalogue's.
+pub(super) fn reads(w: Option<&wr::Reads>, file: &FileRef, ctx: &mut Ctx<'_>) -> Scope {
+    let none = wr::Reads::default();
+    let w = w.unwrap_or(&none);
+    let language = w.language.as_deref().and_then(|l| ctx.resolve(l, file, "/scope/language".into()));
+    let files = w.files.as_ref().map(OneOrMany::as_slice);
+    let at = At { file, pointer: "/scope".to_owned(), site: () };
+    let holds = file_test::held(&w.held, &at, &mut ctx.names, &mut ctx.issues).unwrap_or_default();
+    if let (Some(files), Some(_)) = (files, &holds.key) {
+        file_test::with_format(files, &at.sub("files"), &ctx.names, &mut ctx.issues);
+    }
+    let files = match files {
+        Some(list) => ScopeFiles::Matching(patterns(list, file, "/scope/files".into(), ctx)),
         None => ScopeFiles::All,
     };
-    let scratch = if s.and_then(|s| s.outside_repository).is_some() { Scratch::Included } else { Scratch::Repository };
-    let unformatted = s.and_then(|s| s.unformatted).is_some();
-    Scope { language, files, scratch, unformatted }
+    Scope { language, files, holds, scratch: Scratch::Repository, unformatted: false }
 }
 
 /// One enforcement, by its kind.
@@ -97,7 +112,8 @@ fn enforcement(
         wr::Enforcement::Files(f) => {
             super::files::files(f, &p, here.file, ctx).map(|f| Enforcement::Files(Box::new(f)))
         }
-        wr::Enforcement::Run(r) => run_check(r, p, here, ctx).map(|r| Enforcement::Run(Box::new(r))),
+        wr::Enforcement::Run(r) => run_check(r, &p, here, ctx).map(|r| Enforcement::Run(Box::new(r))),
+        wr::Enforcement::Format(f) => format_check(f, &p, here, ctx).map(|r| Enforcement::Run(Box::new(r))),
     }
 }
 
@@ -117,14 +133,15 @@ fn stand_ins_stand_in(enforce: &[wr::Enforcement], file: &FileRef, ctx: &mut Ctx
 
 /// A rule's `fix` (04.78): none when its action does not resolve.
 fn fix(fx: &wr::Action, enforce: &[Enforcement], here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<Fix> {
-    let mut apply = action(fx, here, "/fix", ctx)?;
+    let mut apply = runs(fx, here, "/fix", ctx)?;
     let mut reports = false;
-    if let Action::Tool { tool, op, takes, .. } = &mut apply
+    if let Action::Tool { tool, op, takes, .. } = &mut apply.action
         && let Some(does) = declared(tool, op, here)
     {
         // its result is the lint's, what is new taken as there (04.81)
         let lint = enforce.iter().filter_map(Enforcement::run).filter(|r| r.phase == Phase::Lint);
-        if let Some(Action::Tool { tool: lints, takes: lint, .. }) = lint.filter_map(|r| r.on_files.as_ref()).next()
+        let lint = lint.filter_map(|r| r.on_files.as_ref()).next();
+        if let Some(Action::Tool { tool: lints, takes: lint, .. }) = lint.map(|runs| &runs.action)
             && lints == tool
             && does.findings.is_some()
         {
@@ -158,41 +175,37 @@ fn literal_path(scope: &Scope) -> Option<String> {
 
 fn rule_tests(t: &wr::RuleTests, scope: &Scope, file: &FileRef, ctx: &mut Ctx<'_>) -> RuleTests {
     let literal = literal_path(scope);
-    let mut case = |list: &str, i: usize, c: &wr::Case| -> Option<RuleCase> {
-        let text = |text: &String, ctx: &mut Ctx<'_>| match &literal {
-            Some(path) => Some(RuleCase::Text { path: path.clone(), text: text.clone() }),
-            None => {
-                ctx.issues.error(
-                    file,
-                    format!("/tests/{list}/{i}"),
-                    "a text case is written at the rule's scope when it is one literal path; give a fixture {files: {<path>: <text>}} (04.83)",
-                );
-                None
-            }
-        };
-        match c {
-            wr::Case::Text(t) => text(t, ctx),
-            wr::Case::Fixture { head, files } => Some(RuleCase::Fixture {
-                head: head.clone().unwrap_or_default().into_iter().collect(),
-                files: files.clone().into_iter().collect(),
-            }),
+    let mut case = |list: &str, i: usize, c: &wr::Case| match (c, &literal) {
+        (wr::Case::Files(w), _) => Some(fixture(w.head.as_ref(), &w.files)),
+        (wr::Case::Text(text), Some(path)) => Some(RuleCase::Text { path: path.clone(), text: text.clone() }),
+        (wr::Case::Text(_), None) => {
+            let why = "a text case is written at the rule's scope when it is one literal path; \
+                       give files {files: {<path>: <text>}} (04.83)";
+            ctx.issues.error(file, format!("/tests/{list}/{i}"), why);
+            None
         }
     };
     let matching = t.match_.iter().flatten().enumerate().filter_map(|(i, c)| case("match", i, c)).collect();
     let not_matching = t.no_match.iter().flatten().enumerate().filter_map(|(i, c)| case("no_match", i, c)).collect();
     let deps = t.deps.clone().unwrap_or_default();
     ctx.test_packages(&deps, "/tests/deps", file);
-    let failing = t
-        .fails
-        .iter()
-        .flatten()
-        .map(|f| {
-            let case = RuleCase::Fixture {
-                head: f.head.clone().unwrap_or_default().into_iter().collect(),
-                files: f.files.clone().into_iter().collect(),
-            };
-            (case, f.says.clone())
-        })
-        .collect();
+    let failing = t.fails.iter().flatten().map(|f| (fixture(f.head.as_ref(), &f.files), f.says.clone())).collect();
     RuleTests { matching, not_matching, failing, deps }
+}
+
+/// The files of a case.
+fn fixture(head: Option<&wr::CaseFiles>, files: &wr::CaseFiles) -> RuleCase {
+    let texts = |files: Option<&wr::CaseFiles>| {
+        let text = |file: &wr::CaseFile| match file {
+            wr::CaseFile::Text(text) => text.clone(),
+            wr::CaseFile::Executable(file) => file.text.clone(),
+        };
+        files.into_iter().flatten().map(|(path, file)| (path.clone(), text(file))).collect()
+    };
+    let executable = |files: Option<&wr::CaseFiles>| {
+        let marked = files.into_iter().flatten().filter(|(_, file)| matches!(file, wr::CaseFile::Executable(_)));
+        marked.map(|(path, _)| path.clone()).collect()
+    };
+    let marked = Executable { head: executable(head), files: executable(Some(files)) };
+    RuleCase::Fixture { head: texts(head), files: texts(Some(files)), executable: marked }
 }

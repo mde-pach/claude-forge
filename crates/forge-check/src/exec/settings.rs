@@ -24,8 +24,9 @@ use forge_core::template::Template;
 use forge_packs::model::file_set::EntryFiles;
 use forge_packs::model::items::ScopeFiles;
 use forge_packs::model::settings::{Check, Place, Places, SettingHole, SettingWord, Settings, Test};
+use forge_packs::model::support::Tool;
 use forge_packs::model::values::{DataFormat, FilePatterns};
-use forge_tools::config::{self, Location, ProjectFiles};
+use forge_tools::config::{self, FoundConfig, Location, ProjectFiles};
 
 use self::hit::{Hit, line, texts_at};
 use self::tree::{Loaded, Side, SideFiles, Tree};
@@ -84,9 +85,37 @@ pub(crate) fn config_changed(
     coverage: &Coverage,
     dir: &str,
 ) -> bool {
-    let Some(tool) = settings.unit_config() else { return false };
-    let read = |side| config::location(tools.catalog().tool(tool)?, &SideFiles { root, coverage, side }, dir);
-    [Side::Now, Side::Base].into_iter().filter_map(read).any(|found| coverage.is_changed(&found.file))
+    let tool = settings.unit_config().and_then(|tool| tools.catalog().tool(tool));
+    tool.is_some_and(|tool| configs(tool, (root, coverage), dir).any(|found| coverage.is_changed(&found.file)))
+}
+
+/// The configurations `tool` reads for the unit at `dir`, now and at the base (06.56).
+pub(crate) fn configs(
+    tool: &Tool,
+    (root, coverage): (&Path, &Coverage),
+    dir: &str,
+) -> impl Iterator<Item = FoundConfig> {
+    let read = move |side| config::location(tool, &SideFiles { root, coverage, side }, dir);
+    [Side::Now, Side::Base].into_iter().filter_map(read)
+}
+
+/// Whether what changed of the file at `path` is of `tool` (04.76): anything, but in a file its `config` names a key of
+/// alone, what is at that key.
+pub(crate) fn is_of(tool: &Tool, (root, coverage): (&Path, &Coverage), path: &str) -> bool {
+    let places: Vec<&Location> =
+        tool.config.iter().flat_map(|c| &c.files).filter(|l| l.anywhere.is_match(path)).collect();
+    if places.is_empty() || places.iter().any(|l| l.key.is_none()) {
+        return true;
+    }
+    let at = |side| {
+        let text = SideFiles { root, coverage, side }.text(path);
+        places.iter().map(|l| l.settings(text.as_deref())).collect::<Result<Vec<_>, _>>()
+    };
+    match (at(Side::Now), at(Side::Base)) {
+        (Ok(now), Ok(was)) => now != was,
+        // what does not parse is not known to be another tool's
+        _ => true,
+    }
 }
 
 /// A file whose settings are read.

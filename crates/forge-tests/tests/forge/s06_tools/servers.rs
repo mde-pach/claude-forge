@@ -468,7 +468,7 @@ fn s06_51_a_a_shell_command_naming_an_operation_its_server_answers_is_refused_at
     let lint = json!({
         "description": "The files pass ruff.",
         "scope": {"files": ["**/*.py"]},
-        "enforce": [{"shell": "{op:ruff/lint} .", "tools": ["ruff"], "phase": "lint"}],
+        "enforce": [{"shell": "{op:ruff/lint} .", "phase": "lint"}],
         "tests": {"match": [{"files": {"x.py": "import os\n"}}]},
     });
     p.pack(&Pack::new("t").rule("lint", lint));
@@ -497,7 +497,7 @@ fn s06_126_e_a_check_of_a_tool_enforcement_alone_starts_the_server_of_the_run_it
 #[test]
 fn s06_155_f_formatting_is_asked_of_the_server() {
     // python/format: the whole run checks every file's formatting (format-check), a commit run formats the staged
-    // files (format-files) and the base copies it compares with (format_stdin); ruff's server formats each text
+    // files (format-files) and the base copies it compares with (format); ruff's server formats each text
     let p = ruff_project(&[]);
     p.file("b.py", "Y=2\n").commit("unformatted");
     let log = p.debug_log();

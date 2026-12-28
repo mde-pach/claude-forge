@@ -5,7 +5,7 @@ use std::path::Path;
 
 use forge_core::output::{Note, NoteKind};
 use forge_model::Places as _;
-use forge_packs::model::items::{Action, BaseRef, Enforcement, FilesVia, RunCheck};
+use forge_packs::model::items::{Action, BaseRef, Enforcement, RunCheck};
 use forge_packs::model::support::RoleMarker;
 use forge_sdk::action::BaseRun;
 
@@ -218,7 +218,7 @@ fn comparable(before: Done, job: &Job<'_>) -> Result<Done, String> {
 /// of its language was edited in place. One the change added or deleted cannot be shown: the server reads the disk
 /// for which modules exist.
 fn shown(exec: &Exec<'_>, mode: ActionMode, check: &RunCheck, change: &crate::change::Change) -> bool {
-    let Action::Tool { tool, op, .. } = mode.action(check) else {
+    let Action::Tool { tool, op, .. } = &mode.runs(check).action else {
         return false;
     };
     let Some(spec) = exec.tools.catalog().tool(tool) else {
@@ -246,7 +246,7 @@ fn uncompared(change: &crate::change::Change, job: &Job<'_>, done: &mut Done, wh
     let Work::Run { check, mode, .. } = job.work else {
         return;
     };
-    let counts = match mode.action(check) {
+    let counts = match &mode.runs(check).action {
         Action::Function { .. } | Action::Extension { .. } => "only what is about the changed files counts",
         Action::Tool { .. } | Action::Shell(_) => "all of it counts",
     };
@@ -279,7 +279,7 @@ pub(super) fn mapped_are_the_changes(job: &Job<'_>, done: &mut Done) {
     let Work::Run { check, mode: ActionMode::Files, .. } = job.work else {
         return;
     };
-    if !matches!(check.files_via, FilesVia::Data(..)) {
+    if check.files_via.is_none() {
         return;
     }
     let RuleRun::Ran(Ran::Found(cands) | Ran::TimedOut(cands)) = &mut done.run else {
@@ -313,7 +313,7 @@ fn compared(comparison: BaseComparison, f: &forge_core::output::Finding) -> Stri
 /// reads the unit and sees they are not there, and judges the same places (a deleted or added file's directory); a
 /// tool operation or shell is given only files that exist.
 fn keeps_absent(check: &RunCheck, mode: ActionMode) -> bool {
-    matches!(mode.action(check), Action::Function { .. } | Action::Extension { .. })
+    matches!(mode.runs(check).action, Action::Function { .. } | Action::Extension { .. })
 }
 
 /// A base tree, made once per run when a comparison first needs it.

@@ -135,7 +135,7 @@ report of `forge check`, the exit codes, and every command and flag.
   rule's findings, `<rule> (<n>)`, a message several findings share said once with each place below it as
   `- <path>:<line>`; then the other notes.
 - **11.29** When the commit check fails, its text (not `--json`) ends with the accept entry that would set aside
-  each failing finding, ready to paste into `forge.yaml`: `{rule: <id>, file: "<path>", reason: "<why>"}` (a
+  each failing finding, ready to paste into `forge.yaml`: `{rule: <id>, files: "<path>", reason: "<why>"}` (a
   character of the path that means something in a glob written as itself, `app/[[]slug[]]/page.tsx`), or
   `{rule: <id>, text: "<message>", reason: "<why>"}` for a finding with no path or about several files (07.31); under `accept:` where `forge.yaml` is
   absent or has no `accept`, else as the entries alone.
@@ -268,7 +268,7 @@ In this order, as text heading and JSON key:
 | `undecided` | `Undecided:` | item ids |
 | `personal` | `Personal:` | items left to each person, each with `taken`, or `off` and its reason (07.21) |
 | `off` | `Off:` and `<id>: <reason>` | item ids with reasons |
-| `accepted` | `Accepted:` and `<rule> (<file, text or both>): <reason>` | the accept entries of `forge.yaml`, each with its reason (07.29) |
+| `accepted` | `Accepted:` and `<rule> (<files, text or both>): <reason>` | the accept entries of `forge.yaml`, each with its reason (07.29) |
 | `not_applicable` | `Not applicable here:` and `<id>: <why>` | active rules whose run-time condition does not hold here, with the condition's reason; the rules of active packs set aside because the project's version of a tool is outside Forge's span, with 06.158's reason |
 | `capabilities` | `Capabilities (<selector state>):` and one line per capability | `selector` (`on` or why not), each active capability's `id`, `delivery`, `selected`, `decided`, `loaded`; inactive ones with `why` |
 | `catalogues` | `Catalogues:` and `<id> (<reach>): <n> entries` | each active catalogue's `id`, `reach`, `entries` (05.105) |
@@ -303,7 +303,7 @@ unit's repository-relative directory, `""` for the root.
 | `undecided` | list of item ids |
 | `personal` | list of `{"id": str, "taken": bool, "off"?: str}` (`off`: why this person leaves it out, 07.21) |
 | `off` | list of `{"id": str, "why": str}` |
-| `accepted` | list of `{"rule": str, "file"?: str, "text"?: str, "reason": str}` |
+| `accepted` | list of `{"rule": str, "files"?: str, "text"?: str, "reason": str}` |
 | `not_applicable` | list of `{"id": str, "why": str}` |
 | `capabilities` | `{"selector": str, "active": [{"id": str, "delivery": "inject" \| "on-demand", "selected": int, "decided": int, "loaded": int}], "inactive": [{"id": str, "why": str}]}` |
 | `catalogues` | `[{"id": str, "reach": "project" \| "inherited", "entries": int}]` |

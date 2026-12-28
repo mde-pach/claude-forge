@@ -495,16 +495,20 @@ fn s08_11_a_ratchet_counts_the_base_copy_from_the_base_commit() {
     );
 }
 
-/// A committed project whose requirements.txt is `head`, formatted on stdin by the shell command `filter`.
+/// A committed project whose requirements.txt is `head`, formatted on stdin by a tool that runs the shell command `filter`.
 fn formatted_requirements(filter: &str, head: &str) -> Project {
     let format = json!({
         "description": "The requirements are formatted.",
         "scope": {"files": ["requirements.txt"]},
-        "enforce": [{"shell": "! grep -qs BROKEN requirements.txt", "phase": "format", "format_stdin": {"shell": format!(": {{file}}; {filter}")}}],
+        "enforce": [{"format": "fmt"}],
         "tests": {"match": [file_case("requirements.txt", "BROKEN==1\n")]}
     });
     let p = Project::new();
-    p.pack(&Pack::new("t").rule("format", format));
+    let mut tool = gg_op("check", "! grep -qs BROKEN requirements.txt", None);
+    tool["operations"]["check"]["formats"] = json!("check");
+    let words = ["-c", &format!("alias.fmt=!{filter}; :"), "fmt", "{file}"];
+    tool["operations"]["fmt"] = json!({"formats": "stdin", "args": words});
+    p.pack(&Pack::new("t").tool("fmt", tool).rule("format", format));
     p.file("requirements.txt", head).file("style.txt", "as written\n").commit("init");
     p
 }

@@ -2,7 +2,6 @@ description: "Entity changes come with a migration: once the migrations have run
 scope: {language: typescript}
 when:
   facts: {db.host: local}
-unmet: no local database
 enforce:
   - shell: '{op:mikro-orm/migrate} && {op:mikro-orm/migrations-check}'
     phase: migration

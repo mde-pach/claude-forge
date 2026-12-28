@@ -5,6 +5,7 @@ use forge_core::keypath::Segments;
 use forge_core::template::{Hole, Template, means};
 
 use crate::ids::{FactName, OpName, RoleName, ToolId};
+use crate::model::tool_findings::Findings;
 
 /// A placeholder of a shell command (04.73).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,8 +16,8 @@ pub enum ShellHole {
     File,
     /// `{base}`: the base copies of the unit.
     Base,
-    /// `{tmp}`: the run's scratch directory.
-    Tmp,
+    /// `{scratch}`: the folder of this run, empty at first and removed after it.
+    Scratch,
     /// `{state_dir}`: the rule's state directory (04.131).
     StateDir,
     /// `{role:<name>}`: the role's files, one per line.
@@ -37,7 +38,7 @@ impl Hole for ShellHole {
             "files" => ShellHole::Files,
             "file" => ShellHole::File,
             "base" => ShellHole::Base,
-            "tmp" => ShellHole::Tmp,
+            "scratch" => ShellHole::Scratch,
             "state_dir" => ShellHole::StateDir,
             _ => {
                 if let Some(role) = name.strip_prefix("role:") {
@@ -50,7 +51,7 @@ impl Hole for ShellHole {
                     let (tool, op) = op.split_once('/').ok_or("an operation is {op:<tool>/<op>}")?;
                     ShellHole::Op(ToolId::parse(tool).map_err(said)?, OpName::parse(op).map_err(said)?)
                 } else {
-                    return Err("only {files}, {file}, {base}, {tmp}, {state_dir}, {role:<name>}, {fact:<name>}, \
+                    return Err("only {files}, {file}, {base}, {scratch}, {state_dir}, {role:<name>}, {fact:<name>}, \
                                 {setting.<key>} and {op:<tool>/<op>} can stand here (04.73)"
                         .to_owned());
                 }
@@ -69,7 +70,7 @@ impl Hole for ShellHole {
 }
 
 /// The placeholders that are one name.
-const PLAIN: [&str; 5] = ["files", "file", "base", "tmp", "state_dir"];
+const PLAIN: [&str; 5] = ["files", "file", "base", "scratch", "state_dir"];
 /// What starts the others.
 const PREFIXES: [&str; 4] = ["role:", "fact:", "setting.", "op:"];
 
@@ -84,16 +85,21 @@ fn misspelt_prefix(name: &str) -> bool {
 pub struct Script {
     /// What `sh -c` runs, once filled.
     pub text: Template<ShellHole>,
-    /// The tools put on its PATH.
-    pub path: Vec<ToolId>,
+    /// How what it prints is read; `None`: as lines `path:line: message` (04.74).
+    pub findings: Option<Box<Findings>>,
 }
 
 impl Script {
-    /// Every tool it runs: those on its PATH, then those of its `{op:<tool>/<op>}`.
+    /// Every tool it runs: those of its `{op:<tool>/<op>}`.
     pub(crate) fn tools(&self) -> impl Iterator<Item = &ToolId> {
-        self.path.iter().chain(self.text.holes().filter_map(|h| match h {
+        self.text.holes().filter_map(|h| match h {
             ShellHole::Op(tool, _) => Some(tool),
             _ => None,
-        }))
+        })
+    }
+
+    /// Whether it names the files of its run: all of them, or the one of a run in each.
+    pub fn takes_files(&self) -> bool {
+        self.text.holes().any(|hole| matches!(hole, ShellHole::Files | ShellHole::File))
     }
 }

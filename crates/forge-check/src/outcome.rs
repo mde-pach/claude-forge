@@ -40,8 +40,8 @@ pub struct Candidate {
 pub enum Skip {
     /// Its tool cannot run here: the tool table's note (06.29), said about the rule (06.30).
     Unavailable(Note),
-    /// Its rule's machine-fact `when` does not hold; the rule's `unmet` text, if it has one (04.12).
-    Unmet(Option<String>),
+    /// Its rule's condition does not hold on this machine: which one, and what was seen (04.12).
+    Unmet(String),
     /// The run's budget ran out before it finished.
     BudgetSpent(Duration),
     /// Its action could not start.
@@ -61,14 +61,13 @@ pub enum Skip {
 }
 
 impl Skip {
-    /// The note it gives about `rule` (08.29). A run records it unless [`Skip::is_silent`]; the type service's absence
-    /// is recorded once per reason for every rule it skips ([`untyped`]).
+    /// The note it gives about `rule` (08.29). The type service's absence is
+    /// recorded once per reason for every rule it skips ([`untyped`]).
     pub fn note(&self, rule: &RuleId) -> Note {
         let note = |kind, text: String| Note::new(kind, text).about(rule);
         match self {
             Skip::Unavailable(n) => n.clone().about(rule),
-            Skip::Unmet(None) => note(NoteKind::NotEnforced, "skipped: its condition does not hold".to_owned()),
-            Skip::Unmet(Some(text)) | Skip::ByAction(text) => note(NoteKind::NotEnforced, format!("skipped: {text}")),
+            Skip::Unmet(text) | Skip::ByAction(text) => note(NoteKind::NotEnforced, format!("skipped: {text}")),
             Skip::BudgetSpent(after) => not_checked(
                 NoteKind::ForgeFailure,
                 &format!("the run's time budget ran out after {}s, before this check finished", after.as_secs()),
@@ -82,11 +81,6 @@ impl Skip {
             Skip::Lacks(packages) => note(NoteKind::NotEnforced, format!("not enforced: {}", lacks(packages))),
             Skip::Unserved(why) => forge_tools::ops::unserved_note(why).about(rule),
         }
-    }
-
-    /// Whether the run records no note for it: an unmet machine-fact `when` without `unmet` (04.12).
-    pub fn is_silent(&self) -> bool {
-        matches!(self, Skip::Unmet(None))
     }
 }
 
