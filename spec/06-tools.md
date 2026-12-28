@@ -953,8 +953,8 @@ ordered, and the first one there is is used.
   and a `listed_by` with `workspace/diagnostic` are refused at load.
 - **06.174** `textDocument/diagnostic` takes what a server announces by itself (`textDocument/publishDiagnostics`) as the
   answer, where the server's `initialize` answer has no `diagnosticProvider`: the last announcement for the file since its
-  text was shown, of that version when it names one. One without a finding is taken once the server has said nothing for half a
-  second: it may announce what it has read so far. A server that registers `textDocument/diagnostic` after its start
+  text was shown, of that version when it names one. It is taken, with findings or without, once the server's work has ended
+  and it has said nothing for half a second: it may announce first what it has read or found so far. A server that registers `textDocument/diagnostic` after its start
   (`client/registerCapability`) is asked. A server that asks to know of saves is told that the text is the one on disk
   (`textDocument/didSave`). While a server says that it works (`$/progress`), but for what it says of Forge's own question, no
   file is called clean, whether files or the whole repository are asked: its end is waited for, and what was asked meanwhile is

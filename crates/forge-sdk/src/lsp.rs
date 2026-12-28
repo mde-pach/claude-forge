@@ -308,7 +308,7 @@ impl Lsp {
     }
 
     /// Each file's diagnostics: asked of it, or, of a server that is not asked them, those it announces for the text
-    /// it was shown. That it has none is taken once it is quiet: it may announce what it has read so far (06.174).
+    /// it was shown, taken once it is quiet: it may announce first what it has read or found so far (06.174).
     fn asked(&self, files: &[PathBuf], wait: &Wait<'_>) -> Result<Vec<ServedFile>, ServerError> {
         let served = |f: &PathBuf, items: Vec<Value>| ServedFile { path: f.clone(), items, formatted: None };
         if self.info["capabilities"]["diagnosticProvider"].is_null() {
@@ -317,7 +317,7 @@ impl Lsp {
                 let of = |f: &PathBuf| {
                     let shown = self.versions.get(&uri(f)).map(|(version, _)| *version);
                     let (read, items) = said.announced.get(&path_of(&uri(f)))?;
-                    let last = (read.is_none() || *read >= shown) && (quiet || !items.is_empty());
+                    let last = quiet && (read.is_none() || *read >= shown);
                     last.then(|| served(f, items.clone()))
                 };
                 if said.asked { Some(None) } else { files.iter().map(of).collect::<Option<Vec<_>>>().map(Some) }
