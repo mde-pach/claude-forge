@@ -1568,6 +1568,110 @@ fn s06_125_c_typescript_7_is_served_without_a_javascript_runtime() {
     run.has_finding_at("t/no-get-year", "a.ts");
 }
 
+/// Runs `act` beside the type service of `p`, with what its ty finds in the whole project when asked.
+fn asked_of_ty(p: &Project, act: impl Fn(&dyn Fn() -> Vec<String>)) {
+    let mut serve = p.serve(["types"]);
+    let sock = serve.loaded();
+    act(&|| served_codes(&ask_socket(&sock, &[r#"{"op":"served","tool":"ty"}"#])[0]));
+    serve.stop();
+}
+
+const RETURNS_INT: &str = "def f() -> int:\n    return 1\n";
+const RETURNS_WRONG: &str = "def f() -> int:\n    return ''\n";
+const RETURNS_STR: &str = "def f() -> str:\n    return ''\n";
+const IMPORTS_A: &str = "from a import f\n\nx: int = f()\n";
+
+#[test]
+fn s06_128_e_servers_start_again_when_the_last_known_history_is_gone() {
+    let p = ty_project(&[("a.py", RETURNS_INT), ("b.py", IMPORTS_A)]);
+    p.commit("init");
+    asked_of_ty(&p, |found| {
+        assert!(found().is_empty(), "all is right at first");
+        p.remove(".git").git(["init", "-q"]);
+        p.file("a.py", RETURNS_WRONG).commit("another history");
+        assert_eq!(found(), ["a.py invalid-explicit-return"], "what changed cannot be known");
+        p.file("a.py", RETURNS_INT);
+        assert!(found().is_empty(), "known again since");
+    });
+}
+
+#[test]
+fn s06_128_f_servers_know_the_files_a_first_commit_brings_from_elsewhere() {
+    let p = ty_project(&[("a.py", RETURNS_INT)]);
+    p.commit("elsewhere");
+    p.git(["branch", "elsewhere"]);
+    p.git(["checkout", "-q", "--orphan", "here"]);
+    p.git(["rm", "-qf", "--cached", "a.py"]);
+    p.remove("a.py").file("b.py", IMPORTS_A);
+    asked_of_ty(&p, |found| {
+        assert_eq!(found(), ["b.py import-not-found"], "before");
+        p.git(["checkout", "-qf", "elsewhere"]);
+        assert!(found().is_empty(), "with the files of the first commit");
+    });
+}
+
+#[test]
+fn s06_128_g_a_link_that_leads_elsewhere_is_another_file() {
+    let p = ty_project(&[("real.py", RETURNS_INT), ("other.py", RETURNS_STR)]);
+    p.file("b.py", &IMPORTS_A.replace(" a ", " link "));
+    let lead = |to: &str| {
+        let _ = fs::remove_file(p.path("link.py"));
+        std::os::unix::fs::symlink(to, p.path("link.py")).expect("a link");
+    };
+    lead("real.py");
+    p.commit("init");
+    asked_of_ty(&p, |found| {
+        assert!(found().is_empty(), "an int at first");
+        lead("other.py");
+        assert_eq!(found(), ["b.py invalid-assignment"], "the other file's");
+        lead("real.py");
+        assert!(found().is_empty(), "as before");
+    });
+}
+
+#[test]
+fn s06_128_h_a_file_renamed_by_case_alone_is_gone_under_its_old_name() {
+    let importer = |module: &str| IMPORTS_A.replace(" a ", &format!(" {module} "));
+    let p = ty_project(&[("Up.py", RETURNS_INT), ("b.py", &importer("Up")), ("low.py", RETURNS_INT)]);
+    p.file("c.py", &importer("Low")).commit("init");
+    asked_of_ty(&p, |found| {
+        assert_eq!(found(), ["c.py import-not-found"], "one name is wrong at first");
+        p.git(["mv", "low.py", "Low.py"]);
+        assert!(found().is_empty(), "put right");
+        p.git(["mv", "Up.py", "up.py"]);
+        assert_eq!(found(), ["b.py import-not-found"], "the other made wrong");
+        p.commit("renamed");
+        assert_eq!(found(), ["b.py import-not-found"], "committed");
+    });
+}
+
+#[test]
+fn s06_128_i_a_package_that_comes_or_goes_in_the_environment_starts_its_servers_again() {
+    let p = ty_project(&[("b.py", "from dep import f\n\nx: int = f()\n"), (".gitignore", ".venv/\n")]);
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\"held\"]\n");
+    p.commit("init");
+    p.uv(["venv", "-q", ".venv"]).run().success();
+    let lib = fs::read_dir(p.path(".venv/lib")).expect("an environment").flatten().next().expect("its Python");
+    let site = format!(".venv/lib/{}/site-packages", lib.file_name().to_string_lossy());
+    let install = |name: &str, version: &str, text: &str| {
+        p.file(&format!("{site}/{name}/__init__.py"), text).file(&format!("{site}/{name}/py.typed"), "");
+        let metadata = format!("Name: {name}\nVersion: {version}\n");
+        p.file(&format!("{site}/{name}-{version}.dist-info/METADATA"), &metadata);
+    };
+    let known = |found: &dyn Fn() -> Vec<String>| {
+        assert_eq!(found(), ["b.py import-not-found"], "before");
+        install("dep", "1", RETURNS_INT);
+        assert!(found().is_empty(), "installed");
+        p.remove(&format!("{site}/dep-1.dist-info"));
+        install("dep", "2", RETURNS_STR);
+        assert_eq!(found(), ["b.py invalid-assignment"], "upgraded");
+        p.remove(&format!("{site}/dep")).remove(&format!("{site}/dep-2.dist-info"));
+        assert_eq!(found(), ["b.py import-not-found"], "removed");
+    };
+    install("held", "1", "");
+    asked_of_ty(&p, known);
+}
+
 /// tsserver (5) and the native compiler's server (7).
 #[rstest::rstest]
 #[case::tsserver("5.9.3")]

@@ -61,7 +61,7 @@ enum Job {
     Session(String),
     /// Files changed on disk (06.128).
     Changed(Arc<[FileChange]>),
-    /// The type environment of a unit it serves changed: its server starts again (06.128).
+    /// The type environment of a unit it serves changed, or what did cannot be known: its server starts again (06.128).
     Reset,
     /// A unit now wants its server at once, not only for a relayed client (06.125): it starts.
     Start,
@@ -141,7 +141,7 @@ impl Service<'_> {
                 true
             }
             Job::Reset => {
-                self.log.line("the type environment changed: restarting the server");
+                self.log.line("its environment changed, or what changed cannot be known: restarting the server");
                 self.end();
                 self.start_wanted();
                 true

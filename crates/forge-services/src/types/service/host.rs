@@ -282,7 +282,15 @@ impl<'scope, 'env> Host<'scope, 'env> {
     /// Runs `unit` with `config`, unless it already runs with its fingerprint (06.124): the instances no unit uses
     /// any more stop, and those it uses now start.
     fn load(&mut self, unit: &str, mut config: TypesConfig) {
-        if self.units.get(unit).is_some_and(|c| c.fingerprint == config.fingerprint) {
+        if let Some(runs) = self.units.get_mut(unit).filter(|c| c.fingerprint == config.fingerprint) {
+            if runs.packages != config.packages {
+                runs.packages = config.packages;
+                // from now on, a change of the new ones is one
+                self.look();
+                for key in self.keys(unit) {
+                    self.send(&key, Job::Reset);
+                }
+            }
             return;
         }
         config.unit = unit.to_owned();
@@ -368,27 +376,31 @@ impl<'scope, 'env> Host<'scope, 'env> {
         Instance { jobs, state, lazy }
     }
 
-    /// Before a question: every instance is told what changed on disk since the last look (06.128), but a unit's
-    /// changed `type_environment` file restarts that unit's servers.
+    /// Before a question: every instance is told what changed on disk since the last look (06.128); a unit's servers
+    /// start again when its environment changed, every one when what changed cannot be known.
     fn look(&mut self) {
         self.looked = Some(Instant::now());
-        let changes: Arc<[_]> = match self.disk.look() {
-            Ok(changes) if changes.is_empty() => return,
-            Ok(changes) => changes.into(),
-            Err(e) => return self.log.line(&format!("what changed on disk is not known: {e}")),
+        let changes = self.disk.look().unwrap_or_else(|e| {
+            self.log.line(&format!("what changed on disk is not known yet: {e}"));
+            Some(Vec::new())
+        });
+        let configs = || self.units.values().chain(self.clients.values());
+        let installed = self.disk.installed(configs().flat_map(|c| &c.packages));
+        let paths = || changes.iter().flatten().filter_map(|c| c.path.strip_prefix(&self.shared.root).ok());
+        let again = |c: &&TypesConfig| {
+            changes.is_none()
+                || c.packages.iter().any(|folder| installed.contains(folder))
+                || paths().any(|p| c.environment.is_match(&p.to_string_lossy()))
         };
-        let of_environment = |config: &TypesConfig| {
-            let mut paths = changes.iter().filter_map(|c| c.path.strip_prefix(&self.shared.root).ok());
-            paths.any(|p| config.environment.is_match(&p.to_string_lossy()))
-        };
-        let mut reset: BTreeSet<Fingerprint> = BTreeSet::new();
-        for config in self.configs() {
-            if of_environment(config) {
-                reset.extend(config.servers.values().map(|l| l.key.clone()));
-            }
-        }
+        let reset: BTreeSet<&Fingerprint> =
+            configs().filter(again).flat_map(|c| c.servers.values().map(|l| &l.key)).collect();
+        let changes: Arc<[_]> = changes.iter().flatten().cloned().collect();
         for (key, instance) in &self.instances {
-            let job = if reset.contains(key) { Job::Reset } else { Job::Changed(changes.clone()) };
+            let job = match () {
+                () if reset.contains(key) => Job::Reset,
+                () if changes.is_empty() => continue,
+                () => Job::Changed(changes.clone()),
+            };
             let _ = instance.jobs.send(job);
         }
     }

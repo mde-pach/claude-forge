@@ -19,7 +19,7 @@ use forge_services::types::client::{self, Held, Holder};
 use forge_services::types::config::{self as types_config, TypesConfig, TypesInput};
 use forge_services::{ServeTarget, ServiceError};
 use forge_tools::serve::Places;
-use forge_tools::unit::UnitView;
+use forge_tools::unit::{EnvironmentRecord, UnitView};
 use serde_json::json;
 
 use crate::check::Checker;
@@ -144,6 +144,7 @@ impl<'c> Checker<'_, 'c> {
             lazy,
             places: self.places(dir),
             environment_files: self.environment_files(dir),
+            packages: self.units.at(dir).environments().iter().flat_map(EnvironmentRecord::packages).collect(),
             files: unit.files().iter().filter_map(|f| unit.path_of(f)).collect(),
         })
     }

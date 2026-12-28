@@ -895,15 +895,23 @@ ordered, and the first one there is is used.
   requests. An unreadable request gets `{"error": "unreadable request: …"}`. Requests are listed in the Formats
   section.
 - **06.128** Before each question to a server (a rule's, a code question; a relayed client's request, 06.133, when the
-  last look is more than a second old, as a client sends hundreds in a row), the type service looks what changed on disk since it last looked, whoever changed it (an edit, a command, a checkout, a
-  person), and tells every running server each file by what happened to it: created, edited or deleted. An LSP server
-  is told in one `workspace/didChangeWatchedFiles`; a document it was shown is shown again as it is, or closed when it
-  is gone, and one a client has open stays as the client has it (06.136). One `git status` says what differs from HEAD:
-  only those files, and those that differ between two HEADs, are looked at, by what the file system says of them
-  (03.65), so no question reads the repository and a file git ignores is not looked at. When git fails, the log says
-  so, and the next look says what changed. A changed file of a role marked `type_environment` (03.51) of a unit
-  restarts that unit's servers instead, with the configuration its last `load` handed (a configuration the change
-  alters reaches the service at the next starter's `load`, 06.124).
+  last look is more than a second old, as a client sends hundreds in a row), the type service looks what changed on
+  disk since it last looked, whoever changed it (an edit, a command, a checkout, a person), and tells every running
+  server each file by what happened to it: created, edited or deleted (one renamed by case alone is one gone and one
+  that came). An LSP server is told in one `workspace/didChangeWatchedFiles`; a document it was shown is shown again as
+  it is, or closed when it is gone, and one a client has open stays as the client has it (06.136). One `git status`
+  says what differs from HEAD: only those files, and those that differ between two HEADs, are looked at, by what the
+  file system says of them (03.65), so no question reads the repository. A link is the file at its own path, changed
+  when it leads elsewhere. When `git status` fails, the log says so, and the next look says what changed.
+  These restart servers instead, with the configuration their unit's last `load` handed (a configuration the change
+  alters reaches the service at the next starter's `load`, 06.124): a changed file of a role marked `type_environment`
+  (03.51) of a unit, that unit's; a package that came to or went from a folder the unit's environments (03.66) have
+  their packages in, which the folder's own identity says (03.65), that unit's; and what changed being unknown, because
+  the last HEAD is gone with its history or there was none and there is one now, all of them.
+  Not seen until the servers start again: a file git ignores, other than those packages (a generated module); a package
+  installed in a folder that is not, or not yet at the last `load`, an environment of the unit (03.67: one that holds
+  nothing the unit declares); the edited target of a link, for what names it by the link's path; a file renamed by case
+  alone without git (`mv`); and what changes inside a submodule or another nested repository.
 - **06.129** SessionEnd unregisters its session. The last session to leave the type service stops it.
 - **06.132** A type service question that times out while its language is loading is `loading`. After an edit this is
   silent. At Stop and in `forge check` it is a note.

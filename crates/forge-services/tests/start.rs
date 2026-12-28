@@ -253,6 +253,7 @@ fn one_server(root: &Path) -> TypesConfig {
         folder: String::new(),
         servers: BTreeMap::from([(synthetic(), server)]),
         environment: Globs::default(),
+        packages: Vec::new(),
         files: Vec::new(),
         fingerprint: Fingerprint::of(&serde_json::json!("unit")),
     }
