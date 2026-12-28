@@ -226,6 +226,11 @@ fn closed(conn: &UnixStream) -> bool {
     matches!(recv(conn, &mut [0u8; 1], flags), Ok((0, _)))
 }
 
+/// The answer of a service that is stopping.
+fn stopped() -> Response {
+    Response { stopping: true, ..Response::failed(Failure::Stopping, "the type service is stopping") }
+}
+
 /// Answers on the connection's thread what needs no server; hands the rest to the service, telling it when the
 /// asker on `conn` stops waiting (06.162).
 fn answer(
@@ -240,7 +245,13 @@ fn answer(
     match req {
         Request::Ping => Response { status: shared.status(unit.as_deref()), stopping, ..Response::default() },
         Request::Register { session, .. } => {
-            if shared.sessions.lock().is_ok_and(|mut s| s.insert(session.clone())) {
+            // the service ends holding the sessions, none left: registered, it stays, or says it stops
+            let new = match shared.sessions.lock() {
+                Ok(_) if shared.stopping.load(Ordering::SeqCst) => return stopped(),
+                Ok(mut sessions) => sessions.insert(session.clone()),
+                Err(_) => false,
+            };
+            if new {
                 let _ = jobs.send(HostJob::Session(session));
             }
             Response { status: shared.status(None), stopping, ..Response::default() }
@@ -248,14 +259,11 @@ fn answer(
         Request::Unregister { session } => {
             let last = shared.sessions.lock().is_ok_and(|mut s| s.remove(&session) && s.is_empty());
             if last {
-                shared.stopping.store(true, Ordering::SeqCst);
                 let _ = jobs.send(HostJob::LastSessionLeft);
             }
             Response { status: shared.status(None), stopping: last || stopping, ..Response::default() }
         }
         req => {
-            let stopped =
-                || Response { stopping: true, ..Response::failed(Failure::Stopping, "the type service is stopping") };
             let (tx, rx) = mpsc::channel();
             let gone = Arc::new(AtomicBool::new(false));
             if jobs.send(HostJob::Ask(unit, req, tx, gone.clone())).is_err() {

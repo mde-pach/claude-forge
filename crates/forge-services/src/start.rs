@@ -78,16 +78,27 @@ pub fn record(home: &Home, place: &Place) -> StateFile<Option<Supervisor>> {
     StateFile::new(home, place.record.clone()).waiting(SUPERVISION.lock_wait())
 }
 
-/// Records that the server answering with `fingerprint` ended on its own (stopped, idle, orphaned): `absent`, its
-/// restarts and notes kept. A record another server's starter changed since is left as it is.
-pub fn save_ended(home: &Home, place: &Place, fingerprint: &Fingerprint, clock: &Clock) {
-    let _ = record(home, place).update(|rec| {
-        if let Some(sup) = rec.as_mut()
+/// Records that the server answering with `fingerprint` ended as it should (asked to stop, left, idle, orphaned):
+/// `absent`, its restarts and notes kept. A record another server's starter changed since is left as it is. `ends`
+/// runs under the record's lock, waited for `wait`, and says whether the server ends: a starter finds it running, or
+/// ended and recorded so, never in between (06.118).
+pub fn record_end(
+    home: &Home,
+    place: &Place,
+    (fingerprint, clock): (&Fingerprint, &Clock),
+    wait: Duration,
+    ends: impl FnOnce() -> bool,
+) -> Result<bool, StateError> {
+    record(home, place).waiting(wait).update(|rec| {
+        let ended = ends();
+        if ended
+            && let Some(sup) = rec.as_mut()
             && sup.state == (State::Ready { fingerprint: fingerprint.clone() })
         {
             sup.step(Event::Stopped, clock.since_epoch());
         }
-    });
+        ended
+    })
 }
 
 /// A starter performing a server's effects.

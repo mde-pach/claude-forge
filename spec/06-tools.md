@@ -761,7 +761,7 @@ ordered, and the first one there is is used.
   | `ready` | exits unexpectedly | `starting` (a restart) |
   | any | restarts exceed the restart limit within its window | `gave-up` |
   | `gave-up` | asked for by a session it did not give up in (06.118) | `absent` |
-  | `ready` | idle limit reached, or its repository or socket is gone | `absent` |
+  | `ready` | asked to stop, its last session left, idle limit reached, or its repository or socket is gone | `absent` |
 
 - **06.115** Starters of the same server are serialised by the lock of its supervision record
   (`<state>/<repo-id>/.<server>.supervision.json.lock`, chapter 12), held while the starter changes the record and
@@ -781,7 +781,9 @@ ordered, and the first one there is is used.
   | retry after `failed` | 30 s |
   | idle stop | 30 min without a request or a client; an MCP server also stops with its session |
 
-- **06.118** Each restart and each `gave-up` gives a note (`machine`). A server that gave up is not started again in that
+- **06.118** Each restart and each `gave-up` gives a note (`machine`). A service that ends on its own (06.129) says so in one
+  step, under its record's lock: its socket goes and its record is `absent` before its servers stop, so a starter never
+  takes its end for a crash. A server that gave up is not started again in that
   session. Another session starts it again: its record names the sessions it gave up in, and a session that registers
   with the type service (06.126) does the same for the language servers it runs. The restarts still count within their
   window, so a server that keeps crashing gives up there at its next crash. A server's notes are part of its state: there is no separate note store, and `forge status` shows them in

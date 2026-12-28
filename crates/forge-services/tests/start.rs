@@ -19,10 +19,11 @@ use forge_sdk::types::{
     DiagFile, FileDiagnostics, Findings, LanguageClients, Match, RunningServer, ServerEntry, ServerError, ServerLaunch,
     TypeServer,
 };
-use forge_services::lifecycle::State;
+use forge_services::lifecycle::{Event, State, Supervisor};
 use forge_services::policy::{SUPERVISION, WAITS};
 use forge_services::server::{Fingerprint, Place};
-use forge_services::start::{Starter, Wanted};
+use forge_services::start::{Starter, Wanted, record};
+use forge_services::types::Request;
 use forge_services::types::client::{self, Holder, TypesClient};
 use forge_services::types::config::{Launched, ToolServer, TypesConfig};
 use forge_services::types::service::{HostWorld, LanguageCode, fingerprint, serve};
@@ -189,29 +190,44 @@ fn s06_118_a_a_type_service_that_gave_up_in_a_session_is_started_again_in_anothe
 #[derive(Debug, Default)]
 struct Crashing(AtomicUsize);
 
-impl LanguageCode for Crashing {
+/// A language's `type-service` code whose server takes this long to stop.
+#[derive(Debug)]
+struct SlowToStop(Duration);
+
+impl LanguageCode for SlowToStop {
     fn start(&self, _: &str, _: &ServerLaunch, _: &dyn LanguageClients) -> Result<Box<dyn TypeServer>, ServerError> {
-        self.0.fetch_add(1, Ordering::SeqCst);
-        Ok(Box::new(Gone))
+        Ok(Box::new(Synthetic { alive: true, stops_in: self.0 }))
     }
 }
 
-/// A server that exited.
-#[derive(Debug)]
-struct Gone;
+impl LanguageCode for Crashing {
+    fn start(&self, _: &str, _: &ServerLaunch, _: &dyn LanguageClients) -> Result<Box<dyn TypeServer>, ServerError> {
+        self.0.fetch_add(1, Ordering::SeqCst);
+        Ok(Box::new(Synthetic { alive: false, stops_in: Duration::ZERO }))
+    }
+}
 
-impl RunningServer for Gone {
+/// A server that answers no question.
+#[derive(Debug)]
+struct Synthetic {
+    alive: bool,
+    stops_in: Duration,
+}
+
+impl RunningServer for Synthetic {
     fn describe(&self) -> String {
         "synthetic".to_owned()
     }
     fn alive(&self) -> bool {
-        false
+        self.alive
     }
-    fn stop(&mut self) {}
+    fn stop(&mut self) {
+        std::thread::sleep(self.stops_in);
+    }
     fn changed(&mut self, _: &Path) {}
 }
 
-impl TypeServer for Gone {
+impl TypeServer for Synthetic {
     fn find(&mut self, _: &[Match]) -> Result<Findings, ServerError> {
         Err(ServerError::Failed("gone".to_owned()))
     }
@@ -222,6 +238,15 @@ impl TypeServer for Gone {
         '.'
     }
     fn warm(&mut self, _: &Path) {}
+}
+
+/// Waits until the service on `socket` answers.
+fn came_up(socket: &Path) {
+    let until = Instant::now() + Duration::from_secs(10);
+    while control::ping(socket, WAITS.ping).is_err() {
+        assert!(Instant::now() < until, "the service did not come up");
+        std::thread::sleep(WAITS.poll);
+    }
 }
 
 fn synthetic() -> ToolId {
@@ -270,11 +295,7 @@ fn s06_118_b_a_language_s_server_that_gave_up_in_a_session_is_started_again_in_a
 
     std::thread::scope(|s| {
         let service = s.spawn(|| serve(&place, HostWorld { world: &world, code: &code }));
-        let up = Instant::now() + Duration::from_secs(10);
-        while control::ping(&socket, WAITS.ping).is_err() {
-            assert!(Instant::now() < up, "the service did not come up");
-            std::thread::sleep(WAITS.poll);
-        }
+        came_up(&socket);
         let client = TypesClient::new(&socket, "", WAITS);
         // each question finds the server gone; the answer says whether it was started again
         let ask = || format!("{:?}", client.diagnostics(&synthetic(), &[]));
@@ -295,5 +316,49 @@ fn s06_118_b_a_language_s_server_that_gave_up_in_a_session_is_started_again_in_a
         assert_eq!(gave_up.1, limit);
         assert_eq!(same.1, limit, "started again in the session it gave up in: {same:?}");
         assert_eq!(new.1, limit + 1, "not started again in a new session: {new:?}");
+    });
+}
+
+#[test]
+#[expect(clippy::disallowed_methods, reason = "the service's and the starter's own test, as forge-project does")]
+fn s06_118_c_a_service_whose_last_session_left_is_no_crash_to_who_starts_it_while_its_servers_stop() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (world, root) = world(dir.path());
+    let place = place(&world, &root);
+    let socket = place.socket.clone();
+    let next = dir.path().join("forge");
+    slow_server(&next, &socket, &wanted(&root), 0.0);
+    let starter = Starter::of(&world, &next);
+    let fingerprint = fingerprint(&root);
+    let asked = Wanted { label: "the type service", fingerprint: &fingerprint, session: None };
+    let mut started = Supervisor::new("the type service");
+    started.step(Event::Answering(fingerprint.clone()), world.clock.since_epoch());
+    record(&world.home, &place).write(&Some(started)).expect("the record of its start");
+    let code = SlowToStop(Duration::from_secs(1));
+
+    std::thread::scope(|s| {
+        let service = s.spawn(|| serve(&place, HostWorld { world: &world, code: &code }));
+        came_up(&socket);
+        let client = TypesClient::new(&socket, "", WAITS);
+        client.register("one").expect("registered");
+        client.load(&one_server(&root)).expect("loaded");
+        client.ask(&Request::Unregister { session: "one".to_owned() }).expect("left");
+        let mut found = Vec::new();
+        while !service.is_finished() {
+            found.push(starter.ensure(&place, asked).expect("one answers"));
+        }
+        service.join().expect("the service").expect("it ended");
+
+        let said: Vec<_> = found.iter().flat_map(|r| &r.notes).collect();
+        assert!(said.is_empty(), "{said:?}");
+        let status = starter.status(&place);
+        assert!(status.notes.is_empty(), "{status:?}");
+        assert!(matches!(status.state, Some(State::Ready { .. })), "the next one runs on: {status:?}");
+        let recorded = record(&world.home, &place).read().expect("a record").state;
+        assert!(
+            matches!(recorded, State::Ready { .. }),
+            "the ended service changed its successor's record: {recorded:?}"
+        );
+        control::stop(&socket, WAITS.question, WAITS.socket_gone, WAITS.poll).expect("stopped");
     });
 }
