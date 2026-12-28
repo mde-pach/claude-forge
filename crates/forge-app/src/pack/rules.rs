@@ -121,8 +121,7 @@ impl RuleCases<'_> {
                 return;
             }
         };
-        let mut shared =
-            Shared { repository, previous: BTreeMap::new(), typed: Default::default(), socket: None, ready: false };
+        let mut shared = Shared { repository, typed: Default::default(), socket: None, ready: false };
         for case in group {
             if self.started.closed() {
                 break;

@@ -16,8 +16,8 @@ use forge_core::world::env::Env;
 use forge_core::world::home::RepoId;
 use forge_packs::model::tool_serve::Reads;
 use forge_sdk::types::{
-    DiagFile, FileDiagnostics, Findings, LanguageClients, Match, RunningServer, ServerEntry, ServerError, ServerLaunch,
-    TypeServer,
+    DiagFile, FileChange, FileDiagnostics, Findings, LanguageClients, Match, RunningServer, ServerEntry, ServerError,
+    ServerLaunch, TypeServer,
 };
 use forge_services::lifecycle::State;
 use forge_services::policy::{SUPERVISION, WAITS};
@@ -208,7 +208,7 @@ impl RunningServer for Gone {
         false
     }
     fn stop(&mut self) {}
-    fn changed(&mut self, _: &Path) {}
+    fn changed(&mut self, _: &[FileChange]) {}
 }
 
 impl TypeServer for Gone {

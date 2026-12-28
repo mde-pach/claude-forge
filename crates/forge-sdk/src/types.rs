@@ -286,6 +286,26 @@ pub enum ServerError {
     Failed(String),
 }
 
+/// What happened to a file on disk.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Change {
+    /// It was not there.
+    Created,
+    /// It is another.
+    Edited,
+    /// It is gone.
+    Deleted,
+}
+
+/// A file that changed on disk.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileChange {
+    /// The file, absolute.
+    pub path: PathBuf,
+    /// What happened to it.
+    pub change: Change,
+}
+
 /// A running language server, whatever asks it: its lifecycle, one for every protocol and caller.
 pub trait RunningServer: Send {
     /// The server's name and version (`ty 0.0.86`).
@@ -294,8 +314,8 @@ pub trait RunningServer: Send {
     fn alive(&self) -> bool;
     /// Stops it.
     fn stop(&mut self);
-    /// A file changed on disk, or went (06.128): one it was shown is shown again as it is, or closed when it is gone.
-    fn changed(&mut self, path: &Path);
+    /// Files changed on disk (06.128): one it was shown is shown again as it is, or closed when it is gone.
+    fn changed(&mut self, changes: &[FileChange]);
     /// Its LSP connection, when it speaks LSP: what the type service relays an editor's client to (06.133).
     fn relay(&mut self) -> Option<&mut crate::lsp::Lsp> {
         None

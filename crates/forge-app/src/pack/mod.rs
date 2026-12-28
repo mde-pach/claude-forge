@@ -171,11 +171,10 @@ struct Prepared<'r> {
     shared: Option<String>,
 }
 
-/// One case repository, as its cases share it: where it is, the files the last case left, the type services'
-/// units, whether the repository exists.
+/// One case repository, as its cases share it: where it is, the type services' units, whether the
+/// repository exists.
 struct Shared {
     repository: Repository,
-    previous: BTreeMap<String, String>,
     typed: BTreeSet<String>,
     /// The repository's type service socket, as its Project's runtime places it.
     socket: Option<PathBuf>,

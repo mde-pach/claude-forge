@@ -1,7 +1,7 @@
 //! What git holds of a path: at a revision, as it would check it out (08.11), and in the working tree, by an id that is
 //! the same while the content is. A symbolic link's content is its text on both sides (08.70).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::fs::File;
 
@@ -97,6 +97,17 @@ impl GitRepo {
             rest = content.get(end + 1..).unwrap_or_default();
         }
         Ok(found)
+    }
+
+    /// Those of `paths` that `rev` has.
+    pub fn held_at(&self, rev: &str, paths: &[String]) -> Result<BTreeSet<String>, GitError> {
+        let mut held = BTreeSet::new();
+        for chunk in paths.chunks(PATHS_A_CALL) {
+            let mut args = vec!["--literal-pathspecs", "ls-tree", "-z", "--name-only", rev, "--"];
+            args.extend(chunk.iter().map(String::as_str));
+            held.extend(split_nul(&self.run(&args)?));
+        }
+        Ok(held)
     }
 
     /// What identifies the content of each of `paths` in the working tree; the files' by one process.

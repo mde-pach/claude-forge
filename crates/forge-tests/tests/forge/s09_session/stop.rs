@@ -198,3 +198,27 @@ fn s09_29_b_stop_loads_every_type_unit_so_a_members_where_question_is_answered()
 
     r.blocks("No upper() on strings");
 }
+
+#[test]
+fn s09_29_c_a_type_error_of_the_session_is_said_at_stop_and_by_a_check() {
+    let bad = |name: &str| format!("def {name}() -> int:\n    return ''\n");
+    let p = ty_project(&[("a.py", "def f() -> int:\n    return 1\n"), ("b.py", "from a import f\n\nx: int = f()\n")]);
+    p.commit_applied();
+    let s = p.session();
+    s.session_start("startup");
+    s.prompt("write");
+    // the server has read the files before any changes
+    p.check_all().no_finding("t/types");
+
+    s.write_through("a.py", &bad("f"));
+    s.stop().blocks("a.py:2 ");
+    p.stage(&["a.py"]).check_changed().has_finding_at("t/types", "a.py");
+    p.check_all().has_finding_at("t/types", "a.py");
+    s.write_through("a.py", "def f() -> int:\n    return 2\n");
+    s.stop().context_lacks("a.py");
+    s.bash_through("printf 'x: int = \"one\"\\n' > new.py");
+    s.stop().blocks("new.py:1 ");
+    s.bash_through("rm a.py new.py");
+    s.stop().blocks("b.py:1 ");
+    s.session_end("other");
+}

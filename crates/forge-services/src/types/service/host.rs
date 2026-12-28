@@ -14,6 +14,7 @@ use forge_core::world::World;
 use serde_json::json;
 
 use super::connections::{HostJob, InstanceState, Shared, UnitView, accept};
+use super::disk::Disk;
 use super::relay::Relays;
 use super::{Job, LanguageCode, Service};
 use crate::error::ServiceError;
@@ -67,6 +68,7 @@ pub fn serve(place: &Place, world: HostWorld<'_>) -> Result<(), ServiceError> {
             scope,
             shared: shared.clone(),
             world,
+            disk: Disk::new(world.world.git.repo(root)),
             units: BTreeMap::new(),
             clients: BTreeMap::new(),
             instances: BTreeMap::new(),
@@ -95,6 +97,8 @@ struct Host<'scope, 'env> {
     scope: &'scope Scope<'scope, 'env>,
     shared: Arc<Shared>,
     world: HostWorld<'env>,
+    /// The files as every instance knows them.
+    disk: Disk,
     /// Each unit's configuration, as its starter handed it.
     units: BTreeMap<String, TypesConfig>,
     /// What each language LSP clients are relayed for runs with, as their starter handed it (06.133): beside the
@@ -187,6 +191,9 @@ impl<'scope, 'env> Host<'scope, 'env> {
                 true
             }
             HostJob::Relay(client, msg) => {
+                if msg.get("id").is_some() && msg.get("method").is_some() {
+                    self.look();
+                }
                 if let Some(instance) = self.relayed.get(&client).and_then(|k| self.instances.get(k)) {
                     let _ = instance.jobs.send(Job::Relay(client, msg));
                 }
@@ -208,10 +215,6 @@ impl<'scope, 'env> Host<'scope, 'env> {
             Request::Load { config } => {
                 self.load(unit, *config.clone());
                 return Some(Response { status: self.shared.status(Some(unit)), ..Response::default() });
-            }
-            Request::Changed { paths } => {
-                self.changed(paths);
-                return Some(Response::default());
             }
             Request::Restart => {
                 for key in self.keys(unit) {
@@ -240,6 +243,7 @@ impl<'scope, 'env> Host<'scope, 'env> {
                 }
             },
         };
+        self.look();
         if self.send(&key, Job::Ask(req, tx.clone(), gone)) {
             None
         } else {
@@ -305,6 +309,8 @@ impl<'scope, 'env> Host<'scope, 'env> {
             self.instances.remove(&key);
             self.relayed.retain(|_, k| *k != key);
         }
+        // a server started now reads the files as they are
+        self.look();
         for (key, config) in wanted {
             if let Some(instance) = self.instances.get_mut(&key) {
                 if instance.lazy && !config.server.lazy && instance.jobs.send(Job::Start).is_ok() {
@@ -358,21 +364,26 @@ impl<'scope, 'env> Host<'scope, 'env> {
         Instance { jobs, state, lazy }
     }
 
-    /// Files changed (06.128): a unit's `type_environment` file restarts that unit's servers; a source file is
-    /// re-sent to every instance.
-    fn changed(&mut self, paths: &[String]) {
+    /// Before a question: every instance is told what changed on disk since the last look (06.128), but a unit's
+    /// changed `type_environment` file restarts that unit's servers.
+    fn look(&mut self) {
+        let changes: Arc<[_]> = match self.disk.look() {
+            Ok(changes) if changes.is_empty() => return,
+            Ok(changes) => changes.into(),
+            Err(e) => return self.log.line(&format!("what changed on disk is not known: {e}")),
+        };
+        let of_environment = |config: &TypesConfig| {
+            let mut paths = changes.iter().filter_map(|c| c.path.strip_prefix(&self.shared.root).ok());
+            paths.any(|p| config.environment.is_match(&p.to_string_lossy()))
+        };
         let mut reset: BTreeSet<Fingerprint> = BTreeSet::new();
         for config in self.configs() {
-            if paths.iter().any(|p| config.environment.is_match(p)) {
+            if of_environment(config) {
                 reset.extend(config.servers.values().map(|l| l.key.clone()));
             }
         }
         for (key, instance) in &self.instances {
-            let job = if reset.contains(key) {
-                Job::Reset
-            } else {
-                Job::Ask(Request::Changed { paths: paths.to_vec() }, mpsc::channel().0, Arc::default())
-            };
+            let job = if reset.contains(key) { Job::Reset } else { Job::Changed(changes.clone()) };
             let _ = instance.jobs.send(job);
         }
     }

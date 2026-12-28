@@ -13,8 +13,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
+use forge_core::file_uri::path_of;
 use forge_core::output::Note;
-use forge_sdk::types::{LanguageClients, ServerError, ServerLaunch, TypeServer, verdicts};
+use forge_sdk::types::{FileChange, LanguageClients, ServerError, ServerLaunch, TypeServer, verdicts};
 
 use super::config::Instanced;
 use super::{Failure, Request, Response, added};
@@ -27,6 +28,7 @@ use connections::{InstanceState, Shared};
 use relay::{Out, Relays};
 
 mod connections;
+mod disk;
 mod docs;
 mod host;
 mod relay;
@@ -57,6 +59,8 @@ enum Job {
     RelayGone(u64),
     /// A session registered: a server that gave up in others is started again when it is next asked (06.118).
     Session(String),
+    /// Files changed on disk (06.128).
+    Changed(Arc<[FileChange]>),
     /// The type environment of a unit it serves changed: its server starts again (06.128).
     Reset,
     /// A unit now wants its server at once, not only for a relayed client (06.125): it starts.
@@ -130,6 +134,10 @@ impl Service<'_> {
             Job::Session(session) => {
                 self.supervisor.step(Event::Session(session), self.now());
                 self.publish();
+                true
+            }
+            Job::Changed(changes) => {
+                self.changed(&changes);
                 true
             }
             Job::Reset => {
@@ -268,10 +276,6 @@ impl Service<'_> {
             {
                 Response::failed(Failure::Failed, "its asker stopped waiting")
             }
-            Request::Changed { paths } => {
-                self.changed(&paths);
-                Response::default()
-            }
             Request::Restart => {
                 self.end();
                 Response::default()
@@ -310,11 +314,18 @@ impl Service<'_> {
         r
     }
 
-    /// Source files changed (06.128): each is re-sent to the server when it reads it.
-    fn changed(&mut self, paths: &[String]) {
-        let (Some(server), Ok(launched)) = (self.server.as_mut(), &self.config.server.launch) else { return };
-        for p in paths.iter().filter(|p| launched.server.reads.language_id(p).is_some()) {
-            server.changed(&self.config.root.join(p));
+    /// Files changed on disk (06.128): the server is told, and goes on seeing the documents its clients have open as
+    /// they have them.
+    fn changed(&mut self, changes: &[FileChange]) {
+        let Some(server) = &mut self.server else { return };
+        server.changed(changes);
+        if let Some(lsp) = server.relay() {
+            for (uri, text) in self.relays.open() {
+                let file = path_of(uri);
+                if changes.iter().any(|c| c.path == file) {
+                    lsp.show(&file, text);
+                }
+            }
         }
     }
 }

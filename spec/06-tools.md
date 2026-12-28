@@ -894,10 +894,16 @@ ordered, and the first one there is is used.
 - **06.127** The type service answers one JSON object per line on each connection, and a connection may carry several
   requests. An unreadable request gets `{"error": "unreadable request: …"}`. Requests are listed in the Formats
   section.
-- **06.128** A changed file of a role marked `type_environment` (03.51) of a unit restarts that unit's servers, with
-  the configuration its last `load` handed (a configuration the change alters reaches the service at the next
-  starter's `load`, 06.124). A changed source file is only re-sent to them; one
-  that is gone is closed.
+- **06.128** Before each question to a server (a rule's, a code question, a relayed client's request, 06.133), the
+  type service looks what changed on disk since it last looked, whoever changed it (an edit, a command, a checkout, a
+  person), and tells every running server each file by what happened to it: created, edited or deleted. An LSP server
+  is told in one `workspace/didChangeWatchedFiles`; a document it was shown is shown again as it is, or closed when it
+  is gone, and one a client has open stays as the client has it (06.136). One `git status` says what differs from HEAD:
+  only those files, and those that differ between two HEADs, are looked at, by what the file system says of them
+  (03.65), so no question reads the repository and a file git ignores is not looked at. When git fails, the log says
+  so, and the next look says what changed. A changed file of a role marked `type_environment` (03.51) of a unit
+  restarts that unit's servers instead, with the configuration its last `load` handed (a configuration the change
+  alters reaches the service at the next starter's `load`, 06.124).
 - **06.129** SessionEnd unregisters its session. The last session to leave the type service stops it.
 - **06.132** A type service question that times out while its language is loading is `loading`. After an edit this is
   silent. At Stop and in `forge check` it is a note.
@@ -1320,7 +1326,6 @@ is refused at load (06.38).
 | `ping` | | `status`: pid, root, `unit` (repository-relative), fingerprint, running servers with versions, by tool, those that failed and why, those that load, session count, notes (06.118); without `unit`, the service's own fingerprint and all its servers |
 | `load` | `config`: the unit's configuration, as its starter prepared it | `status` of the unit, replaced when its fingerprint was another (06.124) |
 | `register`, `unregister` | `session`; `register` also `held: true` (the session leaves when this connection closes, 06.126) | `status`; `stopping: true` when the last session left |
-| `changed` | `paths` | nothing (06.128) |
 | `types` | `tool`, `matches` | `verdicts`: `holds` \| `fails` \| `unchecked`, with `why` |
 | `diagnostics` | `tool`, `files` (path, base copy) | `diagnostics`: the errors that the change added |
 | `served` | `tool` (06.157), `asked`: `ask` (the LSP method; absent: `workspace/diagnostic`), `files` (repository-relative or absolute), `overlay` (path, text) | `served`: each file (absolute) with its LSP diagnostics, or asked its formatting its formatted text where it differs, the overlay's files read as their texts (06.155, 06.156) |

@@ -37,6 +37,13 @@ pub(super) struct Relays {
     docs: Docs,
 }
 
+impl Relays {
+    /// Each document the clients have open: its URI and text.
+    pub(super) fn open(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.docs.all()
+    }
+}
+
 fn send(out: &Out, msg: &Value) -> bool {
     out.lock().is_ok_and(|mut o| Framing::Frame.write(&mut *o, &msg.to_string()).is_ok())
 }

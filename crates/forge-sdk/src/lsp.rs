@@ -15,9 +15,9 @@ use serde_json::{Value, json};
 
 use crate::position::Pos;
 use crate::types::{
-    Asked, DiagFile, DiagSeverity, Diagnostic, FileDiagnostics, Findings, Incoming, JsonRpc, LanguageClients,
-    LanguageConnection, Listener, Match, Pending, RunningServer, ServedFile, ServerEntry, ServerError, ServerLaunch,
-    TypeServer, Wire,
+    Asked, Change, DiagFile, DiagSeverity, Diagnostic, FileChange, FileDiagnostics, Findings, Incoming, JsonRpc,
+    LanguageClients, LanguageConnection, Listener, Match, Pending, RunningServer, ServedFile, ServerEntry, ServerError,
+    ServerLaunch, TypeServer, Wire,
 };
 
 /// What a server says by itself (06.174).
@@ -235,12 +235,6 @@ impl Lsp {
         self.versions.contains_key(&uri(file))
     }
 
-    /// A file it was not shown changed on disk, or went.
-    fn changed_on_disk(&self, file: &Path) {
-        let kind = if file.exists() { 2 } else { 3 };
-        self.conn.notify("workspace/didChangeWatchedFiles", json!({"changes": [{"uri": uri(file), "type": kind}]}));
-    }
-
     /// The diagnostics `ask` gives (06.155): every file's (`workspace/diagnostic`), or `files`' (absolute) one by
     /// one (`textDocument/diagnostic`); each of `overlay`'s files (absolute) read as its text, then as it was again
     /// after (06.156). A file asked one by one is a document, so it is shown as on disk and stays shown, as in an
@@ -430,17 +424,22 @@ impl RunningServer for Lsp {
         self.conn.stop();
     }
 
-    fn changed(&mut self, path: &Path) {
-        match (self.is_open(path), path.exists()) {
-            (true, true) => {
-                let _ = self.sync(path);
+    fn changed(&mut self, changes: &[FileChange]) {
+        for file in changes.iter().map(|c| &c.path) {
+            if self.is_open(file) && self.sync(file).is_err() {
+                self.close(file);
             }
-            (true, false) => {
-                self.close(path);
-                self.changed_on_disk(path);
-            }
-            (false, _) => self.changed_on_disk(path),
         }
+        let event = |c: &FileChange| {
+            let kind = match c.change {
+                Change::Created => 1,
+                Change::Edited => 2,
+                Change::Deleted => 3,
+            };
+            json!({"uri": uri(&c.path), "type": kind})
+        };
+        let changes: Vec<Value> = changes.iter().map(event).collect();
+        self.conn.notify("workspace/didChangeWatchedFiles", json!({"changes": changes}));
     }
 
     fn relay(&mut self) -> Option<&mut Lsp> {

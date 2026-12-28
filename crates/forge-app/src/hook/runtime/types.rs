@@ -1,7 +1,7 @@
-//! The type service as the session uses it (09.29, 09.39, 09.66–09.68, 09.102): its one starter launched detached at
+//! The type service as the session uses it (09.29, 09.66–09.68, 09.102): its one starter launched detached at
 //! SessionStart and at Stop (it starts the service when none answers, registers the session and loads every type
-//! unit of the plan), then waited for within the hook's budget, which never bounds the start; told the files a new
-//! turn found changed, asked after an edit (never started then), and left at SessionEnd.
+//! unit of the plan), then waited for within the hook's budget, which never bounds the start; asked after
+//! an edit (never started then), and left at SessionEnd.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -36,8 +36,7 @@ fn client(live: &Live<'_>, unit: &str, waits: Waits) -> Option<TypesClient> {
     live.stages.project().runtime(live.ctx.exe).types_client(unit, waits)
 }
 
-/// Tells the type service what `effect` says: the session registered and its units loaded, files changed, the
-/// session gone.
+/// Tells the type service what `effect` says: the session registered and its units loaded, or gone.
 pub(super) fn tell(live: &Live<'_>, effect: &TypesEffect, notes: &mut Vec<Note>) {
     let Some(project) = &live.scope.project else {
         return;
@@ -47,12 +46,6 @@ pub(super) fn tell(live: &Live<'_>, effect: &TypesEffect, notes: &mut Vec<Note>)
         TypesEffect::Start => {
             if let Some(note) = start(live, project, session) {
                 forge_core::output::record(notes, note);
-            }
-        }
-        TypesEffect::Changed(paths) => {
-            let used = live.snapshot().is_ok_and(|s| !s.type_units.is_empty());
-            if let Some(client) = client(live, "", HOOK_WAITS).filter(|_| used) {
-                let _ = client.changed(paths);
             }
         }
         TypesEffect::Unregister => {

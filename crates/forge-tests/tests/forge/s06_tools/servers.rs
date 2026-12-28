@@ -305,6 +305,50 @@ fn s06_127_the_type_service_answers_one_json_line_per_request() {
     assert!(answers[1].to_string().contains("pid"), "{answers:#?}");
 }
 
+/// The diagnostics in a `served` answer: `<file> <code>`, sorted.
+fn served_codes(answer: &serde_json::Value) -> Vec<String> {
+    let mut found = Vec::new();
+    for file in answer["served"].as_array().unwrap_or_else(|| panic!("no answer: {answer:#}")) {
+        let name = file["path"].as_str().and_then(|p| p.rsplit('/').next()).unwrap_or_default();
+        let items = file["items"].as_array().into_iter().flatten();
+        found.extend(items.map(|d| format!("{name} {}", d["code"].as_str().unwrap_or_default())));
+    }
+    found.sort();
+    found
+}
+
+#[test]
+fn s06_128_b_what_changed_on_disk_is_known_before_each_question() {
+    let (good, bad) = ("def f() -> int:\n    return 1\n", "def f() -> int:\n    return ''\n");
+    let importer = "from a import f\n\nx: int = f()\n";
+    let p = ty_project(&[("a.py", good), ("b.py", importer)]);
+    p.commit("init");
+    let mut serve = p.serve(["types"]);
+    let sock = serve.loaded();
+    let found = || served_codes(&ask_socket(&sock, &[r#"{"op":"served","tool":"ty"}"#])[0]);
+    assert!(found().is_empty(), "all is right at first");
+
+    p.file("a.py", bad);
+    assert_eq!(found(), ["a.py invalid-explicit-return"], "an edited file");
+    p.file("a.py", good);
+    assert!(found().is_empty(), "the same file, edited again");
+    p.file("new.py", bad);
+    assert_eq!(found(), ["new.py invalid-explicit-return"], "a new file");
+    p.file("staged.py", good).git(["add", "staged.py"]);
+    p.file("staged.py", bad);
+    assert_eq!(found(), ["new.py invalid-explicit-return", "staged.py invalid-explicit-return"], "a new file, staged");
+    p.git(["rm", "-qf", "staged.py"]);
+    p.commit("new");
+    assert_eq!(found(), ["new.py invalid-explicit-return"], "a commit changes no file");
+    p.remove("a.py");
+    assert_eq!(found(), ["b.py import-not-found", "new.py invalid-explicit-return"], "a file that is gone");
+    p.git(["checkout", "-q", "HEAD~1"]);
+    assert_eq!(found(), ["b.py import-not-found"], "another commit, without the new file");
+    p.git(["checkout", "-q", "--", "a.py"]);
+    assert!(found().is_empty(), "a file that is back");
+    serve.stop();
+}
+
 #[test]
 fn s06_128_a_file_that_is_gone_is_closed_so_no_question_sees_it_any_more() {
     let p = typed_project();
@@ -317,9 +361,9 @@ fn s06_128_a_file_that_is_gone_is_closed_so_no_question_sees_it_any_more() {
     assert_eq!(before[1]["diagnostics"], json!([]), "{before:#?}");
 
     fs::remove_file(p.path("lib.py")).expect("lib.py goes");
-    let after = ask_socket(&sock, &[r#"{"op":"changed","paths":["lib.py"]}"#, &errors("b.py")]);
+    let after = ask_socket(&sock, &[&errors("b.py")]);
 
-    assert_eq!(after[1]["diagnostics"][0]["code"], "import-not-found", "{after:#?}");
+    assert_eq!(after[0]["diagnostics"][0]["code"], "import-not-found", "{after:#?}");
     serve.stop();
 }
 
@@ -349,23 +393,8 @@ fn s06_155_a_the_service_answers_every_files_diagnostics_with_files_read_as_othe
 
     let answers = ask_socket(&sock, &[broken, plain]);
 
-    let of = |a: &serde_json::Value| -> Vec<String> {
-        a["served"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .flat_map(|f| {
-                let path = f["path"].as_str().unwrap_or_default().rsplit('/').next().unwrap_or_default().to_owned();
-                f["items"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .map(move |d| format!("{path} {}", d["code"].as_str().unwrap_or_default()))
-            })
-            .collect()
-    };
-    assert_eq!(of(&answers[0]), ["b.py invalid-assignment"], "{answers:#?}");
-    assert!(of(&answers[1]).is_empty(), "the files are as they are again after: {answers:#?}");
+    assert_eq!(served_codes(&answers[0]), ["b.py invalid-assignment"], "{answers:#?}");
+    assert!(served_codes(&answers[1]).is_empty(), "the files are as they are again after: {answers:#?}");
 }
 
 #[test]
@@ -637,6 +666,28 @@ fn s06_133_d_an_lsp_client_that_leaves_ends_its_relay_whatever_the_service_is_do
     send_signal(service, Signal::CONT);
 
     assert!(ended, "the relay outlived its client");
+}
+
+#[test]
+fn s06_128_d_a_document_a_client_has_open_stays_as_it_has_it_when_the_file_changes() {
+    let p = typed_project();
+    let mut serve = p.serve(["types"]);
+    serve.types_socket();
+    let root = p.root().canonicalize().expect("test setup");
+    let uri = |name: &str| format!("file://{}/{name}", root.display());
+    let mut lsp = p.forge_cmd().args(["serve", "lsp", "python_ty"]).lsp();
+    lsp.initialize(&root);
+    open_with_an_error(&mut lsp, &uri("app.py"));
+    let mut ask = |name: &str| {
+        let report = lsp.request("textDocument/diagnostic", json!({"textDocument": {"uri": uri(name)}}), 60);
+        says_the_error(&report)
+    };
+    assert!(ask("app.py"));
+
+    p.file("app.py", "x: int = 2\n").file("other.py", "x: int = 'a'\n");
+
+    assert!(ask("other.py"), "a client's question is answered with the files as they are");
+    assert!(ask("app.py"), "the client's text, not the file's");
 }
 
 #[test]
@@ -1515,6 +1566,39 @@ fn s06_125_c_typescript_7_is_served_without_a_javascript_runtime() {
     let run = p.check_all();
 
     run.has_finding_at("t/no-get-year", "a.ts");
+}
+
+/// tsserver (5) and the native compiler's server (7).
+#[rstest::rstest]
+#[case::tsserver("5.9.3")]
+#[case::native("7.0.2")]
+fn s06_128_c_typescripts_server_knows_what_changed_during_the_session(#[case] typescript: &str) {
+    let p = typescript_project(typescript);
+    on_path(&p, "bun", "bun", &pinned("bun"));
+    p.pack(&Pack::new("t").rule("no-get-year", no_date_method("getYear")));
+    p.file("made.ts", "export const made = () => 1;\n");
+    p.file("b.ts", "import { made } from './made';\n\nexport const y = made().getYear();\n").commit_applied();
+    let s = p.session();
+    s.session_start("startup");
+    s.prompt("go");
+    let found = |when: &str, expected: &[&str]| {
+        let run = p.check_all();
+        let at: Vec<_> = run.findings_of("t/no-get-year").iter().map(|f| f["path"].clone()).collect();
+        assert_eq!(at, expected, "{when}: {run:?}");
+    };
+    found("a number at first", &[]);
+
+    // the type in b.ts is what another file says
+    p.file("made.ts", "export const made = () => new Date();\n");
+    found("an edited file", &["b.ts"]);
+    p.file("made.ts", "export const made = () => 1;\n");
+    found("edited again", &[]);
+    p.file("late.ts", "export const late = () => new Date();\n");
+    p.file("b.ts", "import { late } from './late';\n\nexport const y = late().getYear();\n");
+    found("a new file", &["b.ts"]);
+    p.remove("late.ts");
+    found("nothing says any more what a file that is gone gave", &[]);
+    s.session_end("other");
 }
 
 /// A `typescript` of version 7 in `p`, whose compiler packages are those of `platforms`, each one a program that is no
