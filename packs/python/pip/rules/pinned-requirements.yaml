@@ -3,7 +3,6 @@ scope: {files: ["**/requirements*.txt", "**/requirements/*.txt"]}
 enforce:
   # the file's own convention: its base copy pins every entry, or the change creates it
   - run: forge/pinned-requirements
-    phase: lint
 tests:
   match:
     - files: {requirements.txt: "requests\n"}

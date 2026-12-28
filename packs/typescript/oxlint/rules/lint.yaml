@@ -3,9 +3,7 @@ scope: {language: typescript}
 enforce:
   - run: oxlint/lint
     args: ["."]
-    phase: lint
     on_files: {run: oxlint/lint}
-    fail_on_warnings: true
 tests:
   fails:
     - head: {".oxlintrc.json": "{\"rules\": \n"}

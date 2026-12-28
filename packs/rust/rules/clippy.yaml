@@ -2,8 +2,7 @@ description: The workspace passes Clippy, with the lint levels of its Cargo.toml
 scope: {language: rust}
 enforce:
   - run: cargo/clippy
-    phase: lint
-    when_changed: ["**/*.rs", "**/Cargo.toml", "**/clippy.toml", "**/.clippy.toml"]
+    when_changed: ["**/Cargo.toml", "**/clippy.toml", "**/.clippy.toml"]
 tests:
   match:
     # a warning alone: cargo exits 0

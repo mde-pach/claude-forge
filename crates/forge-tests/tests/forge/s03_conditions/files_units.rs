@@ -127,7 +127,7 @@ fn s03_18_b_a_run_and_a_file_set_take_the_files_a_scope_does() {
         let entry = json!({"files": files, "change": change, "needs": needs, "says": "{files}: not noted"});
         files_rule("Changes are noted.", entry)
     };
-    let shell = json!({"shell": "echo ran; exit 1", "phase": "lint", "when_changed": ["**/*.cfg"]});
+    let shell = json!({"shell": "echo ran; exit 1", "phase": "lint", "files": "**/*.cfg"});
     let watch = rule_with("Watches.", shell, "x\n");
     let p = Project::new();
     p.pack(

@@ -3,7 +3,6 @@ scope: {files: ["@python-tests", "@ts-tests"]}
 severity: advice
 enforce:
   - run: forge/testcontainers-advice
-    phase: lint
 tests:
   match:
     - head:

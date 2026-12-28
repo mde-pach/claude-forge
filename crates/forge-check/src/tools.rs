@@ -50,7 +50,7 @@ impl<'w> ToolBench<'w> {
     /// `unit`, or could not say.
     pub(crate) fn codes(&self, (root, unit): (&Path, &str), call: &OpCall, inputs: &OpInputs) -> Option<Vec<String>> {
         let bound = self.bind(unit, call).ok()?;
-        let key = format!("codes|{}|{}|{}", bound.resolved().tool, bound.op(), bound.version());
+        let key = format!("codes|{}|{}|{:?}", bound.resolved().tool, bound.op(), bound.version());
         if let Some(kept) = self.table.versions().answer(&key) {
             return Some(kept.lines().map(str::to_owned).collect());
         }

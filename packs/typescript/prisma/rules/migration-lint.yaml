@@ -4,7 +4,6 @@ enforce:
   - shell: "{op:squawk/lint} $(git ls-files -co --exclude-standard 'prisma/migrations/*/migration.sql' | sort | tail -n 1)"
     phase: migration
     on_files: {run: squawk/lint, codes: {data: squawk.blocking}}
-    when_changed: ["prisma/migrations/**"]
 tests:
   match:
     - files: {prisma/migrations/20261020000000_rename/migration.sql: "ALTER TABLE \"User\" RENAME COLUMN \"email\" TO \"mail\";\n"}

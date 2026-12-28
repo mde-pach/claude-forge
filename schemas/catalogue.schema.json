@@ -7,7 +7,11 @@
       "pattern": "^[^\\n\\t]+$"
     },
     "scope": {
-      "$ref": "#/$defs/Scope"
+      "$ref": "#/$defs/Reads",
+      "description": "The files read.",
+      "required": [
+        "language"
+      ]
     },
     "entry": {
       "$ref": "#/$defs/Search",
@@ -44,12 +48,16 @@
   "title": "CatalogueFile",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
-    "Scope": {
+    "Reads": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "language": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The files of this language."
         },
         "files": {
           "anyOf": [
@@ -59,13 +67,49 @@
             {
               "type": "null"
             }
+          ],
+          "description": "The files that match; beside `language`, of those. A glob is relative to the unit, or to the repository when it\nstarts with `/`; `@role` is the files of a role, `@role/**/*.sql` those of them that match; `!` takes out."
+        },
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Content"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The text of the file holds it."
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
+        },
+        "equals": {
+          "description": "Beside `key`: the value.",
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
           ]
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
         }
       },
-      "required": [
-        "language"
-      ],
-      "description": "The files a catalogue reads: one language, and optionally globs and `@role`s as a rule's scope (04.5–04.8)."
+      "description": "The files something reads: all that is written here holds for each."
     },
     "OneOrMany": {
       "anyOf": [
@@ -80,6 +124,54 @@
         }
       ],
       "description": "One value or a list of them."
+    },
+    "Content": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/DataRef"
+        },
+        {
+          "$ref": "#/$defs/FirstLines"
+        }
+      ],
+      "description": "What the text of a file holds: a regular expression read on the whole of it (`^` and `$` are the ends of a line), one\na data entry holds, or one looked for in the first lines."
+    },
+    "DataRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "description": "A value kept in a data file, `<data>.<key>`."
+    },
+    "FirstLines": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "first_lines": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "description": "How many lines are read."
+        },
+        "matches": {
+          "type": "string",
+          "description": "The expression."
+        }
+      },
+      "required": [
+        "first_lines",
+        "matches"
+      ],
+      "description": "An expression looked for in the first lines of a text."
     },
     "Search": {
       "type": "object",

@@ -1,6 +1,7 @@
 //! The jobs of a run (08.22, 08.27–08.29): the rules it takes, each rule's units and its gate there.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use forge_model::{EnforcementHere, Judge, Places as _, RuleInUnit, UnitId};
 use forge_packs::model::items::{Action, Enforcement, Phase, Rule, Scratch as ScopeScratch, Severity as RuleSeverity};
@@ -41,14 +42,14 @@ impl<'c> Check<'_, '_, 'c> {
                     rule: pr.rule,
                     ru,
                     files: self.files_in_scope(ru, coverage),
-                    deleted: self.deleted_in_scope(ru, coverage),
+                    deleted: self.deleted_in_scope(ru, exec.root, coverage),
                     data: self.unit_data((&mut held, &judge), pr.rule, ru.unit),
                     codes: codes.clone(),
                     gate,
                 };
                 out.extend(self.fix_job(policy, &unit));
                 for (i, here) in ru.enforcements.iter().enumerate() {
-                    let at = EnforcementAt { exec, branch, judge: &judge, part: Part::Enforcement(i) };
+                    let at = EnforcementAt { exec, branch, part: Part::Enforcement(i) };
                     out.extend(self.rewrite_job(&unit, exec, here));
                     out.extend(self.enforcement_job(&unit, here, &at));
                 }
@@ -95,10 +96,10 @@ impl<'c> Check<'_, '_, 'c> {
         unit.files().iter().filter_map(|f| unit.path_of(f)).filter(judged).collect()
     }
 
-    /// The files of a coverage's change deleted in the rule's scope in this unit.
-    pub(super) fn deleted_in_scope(&self, ru: &RuleInUnit<'c>, coverage: &Coverage) -> Vec<String> {
-        let facts = self.facts();
-        coverage.change().map(|c| c.deleted().filter(|p| ru.judges(facts, p)).cloned().collect()).unwrap_or_default()
+    /// The files of a coverage's change deleted in the rule's scope in this unit, by the text they had.
+    pub(super) fn deleted_in_scope(&self, ru: &RuleInUnit<'c>, root: &Path, coverage: &Coverage) -> Vec<String> {
+        let (facts, Some(change)) = (self.facts(), coverage.change()) else { return Vec::new() };
+        change.deleted().filter(|p| coverage.judged_by(ru, facts, root, p)).cloned().collect()
     }
 }
 
@@ -123,7 +124,7 @@ fn scratch_run_codes(policy: &RunPolicy, rule: &Rule, scratch: &ScratchChecks<'_
 /// The tool a rule's `lint` run enforcement runs, if it has one (08.26).
 fn scratch_lint_tool(rule: &Rule) -> Option<&forge_core::ids::ToolId> {
     rule.enforce.iter().filter_map(Enforcement::run).filter(|r| r.phase == Phase::Lint).find_map(|r| {
-        match r.files_action() {
+        match &r.files_action().action {
             Action::Tool { tool, .. } => Some(tool),
             Action::Shell(_) | Action::Function { .. } | Action::Extension { .. } => None,
         }
@@ -132,5 +133,5 @@ fn scratch_lint_tool(rule: &Rule) -> Option<&forge_core::ids::ToolId> {
 
 /// Why the rule's jobs in a unit are skipped: its `when`, left to the run, does not hold there.
 fn gate<'c>(judge: &Judge<'_, 'c>, rule: &'c Rule, ru: &RuleInUnit<'c>) -> Option<Skip> {
-    ru.at_run(rule, judge).filter(|v| !v.holds()).map(|_| Skip::Unmet(rule.unmet.clone()))
+    ru.at_run(rule, judge).filter(|v| !v.holds()).map(|v| Skip::Unmet(v.because()))
 }

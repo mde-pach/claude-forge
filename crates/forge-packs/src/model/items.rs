@@ -1,6 +1,6 @@
 //! Packs and the items they hold that the plan decides: rules, policies, capabilities, setups (spec 02, 04, 05).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use forge_core::keypath::Segments;
@@ -18,7 +18,8 @@ use crate::model::ast::AstRule;
 use crate::model::code::{Builtin, BuiltinRef, CodeRef, Reads, kind};
 use crate::model::condition::{Condition, Plan, Run};
 use crate::model::ecosystem::Language;
-use crate::model::file_set::EntryFiles;
+use crate::model::file_set::{EntryFiles, RelatedRule};
+use crate::model::file_test::FileTest;
 use crate::model::files::FilesCheck;
 use crate::model::grep::Grep;
 use crate::model::guard::Judges;
@@ -26,6 +27,7 @@ use crate::model::package::PackageOf;
 use crate::model::settings::Settings;
 use crate::model::setup::{ActionHole, AddLines, SetValues, WhyHole};
 use crate::model::shell::Script;
+use crate::model::support::InEach;
 use crate::model::values::FilePatterns;
 use forge_core::duration;
 
@@ -164,6 +166,8 @@ pub struct Scope {
     pub language: Option<LanguageId>,
     /// Which files.
     pub files: ScopeFiles,
+    /// What a file holds.
+    pub holds: FileTest,
     /// Whether scratch files count.
     pub scratch: Scratch,
     /// Only the files no formatter rule active in the unit judges (`unformatted: true`, 04.132).
@@ -283,17 +287,6 @@ pub enum BaseRef {
     Branch,
 }
 
-/// Which files a run's `on_files` action gets (04.129).
-#[derive(Debug, Clone)]
-pub enum FilesVia {
-    /// The run's files themselves.
-    Changed,
-    /// The run's files mapped through the `related` entry of this data, read into its rules.
-    Data(DataName, Vec<crate::model::file_set::RelatedRule>),
-    /// None: the tool finds the change's files itself.
-    Tool,
-}
-
 /// Which of a tool operation's findings a rule takes, and as what.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Takes {
@@ -379,40 +372,78 @@ impl Action {
     }
 }
 
-/// A `run` enforcement.
+/// An action, and how it runs.
+#[derive(Debug, Clone)]
+pub struct Runs {
+    /// What runs.
+    pub action: Action,
+    /// Where the rule has it run, once in each; `None`: as the operation it is says.
+    pub in_each: Option<InEach>,
+    /// Its own time limit; `None`: the run policy's.
+    pub timeout: Option<Duration>,
+}
+
+impl Runs {
+    /// `action`, run as it says itself.
+    pub(crate) fn of(action: Action) -> Runs {
+        Runs { action, in_each: None, timeout: None }
+    }
+
+    /// What it runs once in each of: as the rule says, else its operation, as its tool in `catalog` declares it.
+    pub fn in_each<'x>(&'x self, catalog: &'x crate::Catalog) -> Option<&'x InEach> {
+        let of_operation = || match &self.action {
+            Action::Tool { tool, op, .. } => catalog.tool(tool)?.operations.get(op)?.runs_in_each(),
+            _ => None,
+        };
+        self.in_each.as_ref().or_else(of_operation)
+    }
+
+    /// Whether it is given the rule's files where it is given no others (06.71): it reads files and its own arguments
+    /// name none.
+    pub fn takes_the_rules_files(&self, catalog: &crate::Catalog) -> bool {
+        match &self.action {
+            Action::Tool { tool, op, args, .. } => {
+                let op = catalog.tool(tool).and_then(|t| t.operations.get(op));
+                op.is_some_and(|op| op.reads_the_rules_files(args))
+            }
+            Action::Shell(script) => {
+                script.takes_files() || matches!(self.in_each, Some(InEach::File | InEach::Directory))
+            }
+            Action::Function { .. } | Action::Extension { .. } => false,
+        }
+    }
+}
+
+/// A `run`, `shell` or `format` enforcement.
 #[derive(Debug, Clone)]
 pub struct RunCheck {
+    /// The files it is about.
+    pub of: EntryFiles,
+    /// The message of a finding without one; `None`: the rule's description.
+    pub says: Option<String>,
     /// Its phase.
     pub phase: Phase,
     /// What runs on the whole project.
-    pub whole: Action,
+    pub whole: Runs,
     /// What runs on the changed files, if it can.
-    pub on_files: Option<Action>,
-    /// What runs to format from stdin.
-    pub format_stdin: Option<Action>,
-    /// Files whose change triggers it; empty: any change in scope.
+    pub on_files: Option<Runs>,
+    /// The data whose `related` entry says which files a changed one stands for in `on_files`, and its rules (04.129).
+    pub files_via: Option<(DataName, Vec<RelatedRule>)>,
+    /// The files outside the scope whose change makes it due, whole (04.76).
     pub when_changed: FilePatterns,
-    /// Configuration files whose change triggers a whole run.
-    pub config_files: FilePatterns,
-    /// Its own time limit; `None`: the run policy's.
-    pub timeout: Option<Duration>,
-    /// Where it runs, at run time.
-    pub when: Condition<Run>,
-    /// Which files its `on_files` action gets.
-    pub files_via: FilesVia,
-    /// Warnings fail it too (`fail_on_warnings: true`).
-    pub fail_on_warnings: bool,
+    /// The formatter it is (`format`), whose operations it runs.
+    pub formats: Option<ToolId>,
 }
 
 impl RunCheck {
-    /// The action run on the changed files: its files action, else its whole action.
-    pub fn files_action(&self) -> &Action {
+    /// What runs on the changed files: `on_files`, else the whole action.
+    pub fn files_action(&self) -> &Runs {
         self.on_files.as_ref().unwrap_or(&self.whole)
     }
 
-    /// Its actions: the whole action, then `on_files` and `format_stdin` where given.
+    /// Its actions: the whole action, then that of `on_files`.
     pub fn actions(&self) -> impl Iterator<Item = &Action> {
-        std::iter::once(&self.whole).chain(&self.on_files).chain(&self.format_stdin)
+        std::iter::once(&self.whole).chain(&self.on_files).map(|runs| &runs.action)
     }
 }
 
@@ -467,7 +498,7 @@ impl Enforcement {
             Enforcement::AstGrep(a) => a.mode.is_some(),
             Enforcement::Settings(s) => s.compares_with_base(),
             Enforcement::Files(f) => f.compares_with_base(),
-            Enforcement::Run(r) => r.whole.reads_a_change(),
+            Enforcement::Run(r) => r.whole.action.reads_a_change(),
             Enforcement::Tool(_) => false,
         }) || self.of().is_some_and(|of| !of.set.change.is_empty())
     }
@@ -498,7 +529,8 @@ impl Enforcement {
             Enforcement::Grep(g) => Some(&g.of),
             Enforcement::Settings(s) => Some(&s.of),
             Enforcement::Files(f) => Some(&f.of),
-            Enforcement::Run(_) | Enforcement::Tool(_) => None,
+            Enforcement::Run(r) => Some(&r.of),
+            Enforcement::Tool(_) => None,
         }
     }
 
@@ -539,7 +571,7 @@ impl Enforcement {
         self.run().is_some_and(|r| r.phase == phase)
     }
 
-    /// The actions it runs: a run's (the whole action, `on_files`, `format_stdin`); none for the others.
+    /// The actions it runs: a run's (the whole action, `on_files`); none for the others.
     pub fn actions(&self) -> impl Iterator<Item = &Action> {
         self.run().into_iter().flat_map(RunCheck::actions)
     }
@@ -580,11 +612,6 @@ impl Enforcement {
         matches!(self, Enforcement::AstGrep(a) if a.stand_in)
     }
 
-    /// Its own run-time condition (a `run`'s `when`).
-    pub fn when(&self) -> Option<&Condition<Run>> {
-        self.run().map(|r| &r.when)
-    }
-
     /// What it compares against, when it says (`files`).
     pub fn base(&self) -> Option<BaseRef> {
         match self {
@@ -596,7 +623,7 @@ impl Enforcement {
     /// Whether it reads its unit's data: `settings`, `files`, or a run whose `files_via` maps through data.
     pub fn reads_unit_data(&self) -> bool {
         matches!(self, Enforcement::Settings(_) | Enforcement::Files(_))
-            || self.run().is_some_and(|r| matches!(r.files_via, FilesVia::Data(..)))
+            || self.run().is_some_and(|r| r.files_via.is_some())
     }
 }
 
@@ -629,7 +656,7 @@ impl Step {
 #[derive(Debug, Clone)]
 pub struct Fix {
     /// What applies it.
-    pub apply: Action,
+    pub apply: Runs,
     /// Its result is the rule's lint result after an edit: its operation has `findings`, and the rule's lint on files is
     /// the same tool's (04.81).
     pub reports: bool,
@@ -651,7 +678,18 @@ pub enum RuleCase {
         head: BTreeMap<String, String>,
         /// Files written over them.
         files: BTreeMap<String, String>,
+        /// Those git marks executable.
+        executable: Executable,
     },
+}
+
+/// The files of a test case that git marks executable.
+#[derive(Debug, Clone, Default)]
+pub struct Executable {
+    /// Of those committed first.
+    pub head: BTreeSet<String>,
+    /// Of those written over them.
+    pub files: BTreeSet<String>,
 }
 
 /// A rule's tests.
@@ -680,8 +718,6 @@ pub struct Rule {
     pub scope: Scope,
     /// Where it applies, at run time.
     pub when: Condition<Run>,
-    /// What is said where `when` does not hold; `None`: nothing.
-    pub unmet: Option<String>,
     /// How bad its findings are.
     pub severity: Severity,
     /// Its enforcements, never empty.
@@ -704,7 +740,7 @@ impl Rule {
     /// Every tool it runs: its enforcements', its fix's.
     pub fn tools_run(&self) -> impl Iterator<Item = &ToolId> {
         let enforced = self.enforce.iter().flat_map(Enforcement::tools);
-        enforced.chain(self.fix.iter().flat_map(|f| f.apply.tools()))
+        enforced.chain(self.fix.iter().flat_map(|f| f.apply.action.tools()))
     }
 
     /// Every tool it runs or is about: those it runs, and its `tools` (06.158).
@@ -714,7 +750,7 @@ impl Rule {
 
     /// Every action it runs: its `run` enforcements' and its fix's.
     pub fn actions(&self) -> impl Iterator<Item = &Action> {
-        self.enforce.iter().flat_map(Enforcement::actions).chain(self.fix.iter().map(|f| &f.apply))
+        self.enforce.iter().flat_map(Enforcement::actions).chain(self.fix.iter().map(|f| &f.apply.action))
     }
 }
 

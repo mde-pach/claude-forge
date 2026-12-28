@@ -1,9 +1,9 @@
 description: "vendor/ holds the modules go.mod asks for; `go mod vendor` updates it."
 when: {files: [vendor/modules.txt]}
+scope: {files: ["**/go.mod", "**/vendor/modules.txt"]}
 enforce:
   - run: go/vendor-check
     phase: codegen
-    when_changed: ["**/go.mod", "**/vendor/modules.txt"]
 tests:
   match:
     - head:

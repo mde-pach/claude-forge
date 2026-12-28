@@ -2,7 +2,6 @@ description: "TOML files read as TOML: no syntax error and no key defined twice.
 scope: {files: ["**/*.toml"]}
 enforce:
   - run: taplo/check
-    phase: lint
 tests:
   match:
     - files: {config.toml: "name = \"app\"\nname = \"other\"\n"}

@@ -124,13 +124,13 @@ fn s08_22_a_run_is_due_for_a_changed_file_in_scope_or_when_changed() {
 fn legacy_config_rule() -> Value {
     json!({
         "description": "No legacy.cfg.",
-        "enforce": [{"shell": "[ ! -f legacy.cfg ] || { printf 'legacy.cfg: legacy config, move what it sets\\n'; false; }", "phase": "lint", "when_changed": ["legacy.cfg"]}],
+        "enforce": [{"shell": "[ ! -f legacy.cfg ] || { printf 'legacy.cfg: legacy config, move what it sets\\n'; false; }", "phase": "lint", "files": "legacy.cfg"}],
         "tests": {"match": [file_case("legacy.cfg", "x\n")]},
     })
 }
 
 #[test]
-fn s08_22_d_a_rule_without_scope_is_due_only_when_its_when_changed_files_change() {
+fn s08_22_d_an_entry_with_files_is_due_only_when_one_changes() {
     let p = grep_project(&[("legacy", legacy_config_rule())]);
     p.file("app.txt", "x\n").file("legacy.cfg", "x\n").commit("init");
     p.file("app.txt", "y\n").stage(&["app.txt"]);
@@ -158,7 +158,7 @@ fn s08_22_f_a_whole_file_finding_about_an_untouched_file_is_dropped_after_an_edi
     // due on any text file (its scope), it reports a file the edit did not touch, as `path: message` (04.74)
     let mut rule = legacy_config_rule();
     rule["scope"] = json!({"files": ["**/*.txt", "legacy.cfg"]});
-    rule["enforce"][0].as_object_mut().map(|r| r.remove("when_changed"));
+    rule["enforce"][0].as_object_mut().map(|r| r.remove("files"));
     let p = grep_project(&[("legacy", rule)]);
     p.file("app.txt", "x\n").file("legacy.cfg", "x\n").commit("init");
     p.apply();
@@ -204,8 +204,12 @@ fn s08_22_g_in_the_full_report_a_pattern_with_no_file_to_read_passed_nothing() {
 
 /// The rule `t/no-todo`, due for text files and `gg.cfg`, whose operation reads the text files alone.
 fn reads_the_texts() -> Project {
+    reads("*.txt")
+}
+
+fn reads(what: &str) -> Project {
     let mut tool = gg_out("printf 'app.txt:1:found\\n'", Some(out_findings()));
-    tool["operations"]["out"]["reads"] = json!(["*.txt"]);
+    tool["operations"]["out"]["reads"] = json!([what]);
     tool["operations"]["out"]["in_each"] = json!("directory");
     let mut rule = run_rule("gg", "out");
     rule["enforce"][0]["when_changed"] = json!(["**/*.txt", "gg.cfg"]);
@@ -217,17 +221,17 @@ fn reads_the_texts() -> Project {
 
 #[test]
 fn s08_22_h_an_operation_with_nothing_to_read_has_not_run_and_a_change_that_wanted_it_says_so() {
-    let p = reads_the_texts();
+    // it reads none of the rule's files
+    let p = reads("*.md");
 
-    // nothing here is the rule's
     let all = p.check_all();
-    p.file("gg.cfg", "x\n").stage(&["gg.cfg"]);
+    p.file("app.txt", "x\n").stage(&["app.txt"]);
     let changed = p.check_changed();
 
     all.success().not_ran(RULE);
     assert_eq!(note_texts(&all, "not-enforced"), Vec::<String>::new(), "{all:?}");
     changed.success().not_ran(RULE);
-    assert_note_starts(&changed, "not-enforced", "not checked: gg/out reads *.txt, and the change holds none");
+    assert_note_starts(&changed, "not-enforced", "not checked: gg/out reads *.md, and the change holds none");
 }
 
 #[test]
@@ -249,7 +253,7 @@ fn s08_23_b_a_changed_config_file_has_every_file_of_the_rule_read() {
     rule["scope"] = json!({"files": ["**/*.txt"]});
     rule["enforce"][0]["phase"] = json!("lint");
     rule["enforce"][0]["on_files"] = json!({"run": "gg/out"});
-    rule["enforce"][0]["config_files"] = json!(["gg.cfg"]);
+    rule["enforce"][0]["when_changed"] = json!(["gg.cfg"]);
     p.rule("reads", rule);
     p.file("app.txt", "x\n").commit("a text file");
     p.file("gg.cfg", "x\n").stage(&["gg.cfg"]);
@@ -260,13 +264,13 @@ fn s08_23_b_a_changed_config_file_has_every_file_of_the_rule_read() {
 #[test]
 fn s08_23_c_a_changed_config_file_says_nothing_where_the_rule_has_no_file() {
     let p = Project::new();
-    let pyproject = |more: &str| {
+    let pyproject = |dialect: &str| {
         format!(
-            "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"sqlfluff\"{more}]\n\n[tool.sqlfluff.core]\ndialect = \"postgres\"\n"
+            "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"sqlfluff\"]\n\n[tool.sqlfluff.core]\ndialect = \"{dialect}\"\n"
         )
     };
-    p.file("pyproject.toml", &pyproject("")).commit("init");
-    p.file("pyproject.toml", &pyproject(", \"six\"")).stage(&["pyproject.toml"]);
+    p.file("pyproject.toml", &pyproject("postgres")).commit("init");
+    p.file("pyproject.toml", &pyproject("sqlite")).stage(&["pyproject.toml"]);
     // sqlfluff is not installed: a run that is due says so
     let said = || {
         let run = p.check_changed();
@@ -276,7 +280,7 @@ fn s08_23_c_a_changed_config_file_says_nothing_where_the_rule_has_no_file() {
     assert!(!said(), "{:?}", p.check_changed());
 
     p.file("queries/orders.sql", "SELECT 1\n").commit("a query");
-    p.file("pyproject.toml", &pyproject("")).stage(&["pyproject.toml"]);
+    p.file("pyproject.toml", &pyproject("postgres")).stage(&["pyproject.toml"]);
     assert!(said(), "{:?}", p.check_changed());
 }
 
@@ -1187,13 +1191,19 @@ fn s08_62_the_exit_code_follows_the_run_status() {
 
 #[test]
 fn s08_63_each_run_has_a_scratch_directory_removed_when_it_ends() {
-    let p = one_rule(shell_rule("lint", &or_broken(r#"printf '%s' "{tmp}" > "$HOME/run-tmp"; test -d "{tmp}""#)));
+    let p = one_rule(shell_rule(
+        "lint",
+        &or_broken(
+            r#"printf '%s' {scratch} > "$HOME/run-tmp"; test -d {scratch} && ls {scratch} | grep . ; touch {scratch}/left"#,
+        ),
+    ));
     p.file("app.txt", "x\n");
 
     let run = p.check_all();
 
     run.success();
-    let tmp = std::path::PathBuf::from(fs::read_to_string(p.home().join("run-tmp")).expect("the action wrote {tmp}"));
+    let tmp =
+        std::path::PathBuf::from(fs::read_to_string(p.home().join("run-tmp")).expect("the action wrote {scratch}"));
     assert!(tmp.starts_with(p.repo_state().join("runs")), "{}", tmp.display());
     assert!(!tmp.exists(), "{} is removed", tmp.display());
 }

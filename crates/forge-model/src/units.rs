@@ -238,14 +238,21 @@ fn skipped(eco: &EcosystemIndex, files: &RepoFiles, dir: &str) -> bool {
         })
 }
 
-/// 03.76: the directories of the projects of a kind of package, sorted: each one holding `manifest` that is no
+/// 03.76: the directories of the projects of a kind of package, sorted: each one holding `manifest`, a file or a folder
+/// (`app/`), that is no
 /// member of the workspace of such a project above it. Units are not asked: a directory a workspace excludes, or does
 /// not name, is a project here and no unit.
 pub(crate) fn projects(eco: &EcosystemIndex, files: &RepoFiles, manifest: &str) -> Result<Vec<String>, FactsError> {
     let members: Vec<Members> =
         eco.workspace_members.iter().filter(|m| m.of.iter().any(|of| of == manifest)).cloned().collect();
     let named: Vec<PathPattern> = PathPattern::named(manifest).into_iter().collect();
-    let mut dirs: Vec<&str> = files.matching(&named).into_iter().map(dir_of).collect();
+    let mut dirs: Vec<&str> = match manifest.strip_suffix('/') {
+        Some(folder) => {
+            let dirs = dirs_of(files.paths().iter().map(String::as_str)).into_iter();
+            dirs.filter(|d| name_of(d) == folder).map(dir_of).collect()
+        }
+        None => files.matching(&named).into_iter().map(dir_of).collect(),
+    };
     dirs.retain(|d| d.is_empty() || !skipped(eco, files, d));
     dirs.sort_by_key(|d| (d.split('/').count(), !d.is_empty(), *d));
     let mut found: BTreeMap<String, Option<Globs>> = BTreeMap::new();

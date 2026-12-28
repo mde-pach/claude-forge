@@ -3,8 +3,6 @@ scope: {files: ["@dockerfile"]}
 enforce:
   - run: hadolint/lint
     codes: [DL3020]
-    phase: lint
-    when_changed: ["@dockerfile"]
 tests:
   match:
     - files: {Dockerfile: "FROM python:3.13-slim\nWORKDIR /app\nADD app /app\nUSER app\n", .dockerignore: ".env*\n.git\n"}

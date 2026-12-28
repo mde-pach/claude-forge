@@ -1,8 +1,8 @@
 description: End-to-end tests pass.
+scope: {files: ["@e2e-tests", "playwright.config.*"]}
 enforce:
   - run: playwright/test
     phase: test
-    when_changed: ["@e2e-tests", "playwright.config.*"]
 tests:
   fails:
     - head: {"playwright.config.ts": "export default { testDir: \n"}

@@ -30,9 +30,7 @@ impl<'c> Check<'_, '_, 'c> {
             attribute(policy, coverage, &job, &mut done);
             if let RuleRun::Skipped(Skip::NeedsTypeService(why)) = &done.run {
                 untyped.entry(why.clone()).or_default().insert(job.rule.id.clone());
-            } else if let RuleRun::Skipped(skip) = &done.run
-                && !skip.is_silent()
-            {
+            } else if let RuleRun::Skipped(skip) = &done.run {
                 output.note(skip.note(&job.rule.id));
             }
             if let RuleRun::Ran(Ran::Failed(note)) = &done.run {

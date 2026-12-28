@@ -137,7 +137,7 @@ pub struct AcceptedLine {
     pub rule: String,
     /// The files it holds them in.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub file: Option<String>,
+    pub files: Option<String>,
     /// The message it holds.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,

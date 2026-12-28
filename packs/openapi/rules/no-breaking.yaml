@@ -4,8 +4,6 @@ severity: advice
 hint: Restore it, or ask the user to accept this change.
 enforce:
   - run: forge/openapi-breaking
-    phase: lint
-    when_changed: ["**/*.yaml", "**/*.yml", "**/*.json"]
 tests:
   match:
     - head: {api/openapi.yaml: "openapi: 3.1.0\ninfo: {title: Shop, version: 1.0.0}\npaths:\n  /orders:\n    get:\n      parameters:\n        - {name: status, in: query, schema: {type: string}}\n      responses:\n        \"200\": {description: OK}\n  /refunds:\n    post:\n      responses:\n        \"201\": {description: Created}\n"}

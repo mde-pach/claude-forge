@@ -112,10 +112,14 @@
         "rule": {
           "type": "string"
         },
-        "file": {
-          "type": [
-            "string",
-            "null"
+        "files": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "text": {
@@ -133,7 +137,21 @@
         "rule",
         "reason"
       ],
-      "description": "`file`, `text` or both: the loader says so when neither is given (07.29)."
+      "description": "`files`, `text` or both: the loader says so when neither is given (07.29)."
+    },
+    "OneOrMany": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
     },
     "RoleChange": {
       "type": "object",

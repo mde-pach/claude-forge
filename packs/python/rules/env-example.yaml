@@ -2,7 +2,6 @@ description: "A pydantic-settings field of a BaseSettings class in a changed fil
 scope: {language: python}
 enforce:
   - run: forge/env-example-py
-    phase: lint
 tests:
   match:
     - head:

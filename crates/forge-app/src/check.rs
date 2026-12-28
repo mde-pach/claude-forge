@@ -439,7 +439,7 @@ fn accept_suggestion(r: &RunResult, with_heading: bool) -> String {
     }
     for f in blocking(r) {
         let (key, value) = match AcceptBy::holding(f) {
-            AcceptBy::File(glob) => ("file", glob),
+            AcceptBy::File(glob) => ("files", glob),
             AcceptBy::Text(text) => ("text", text),
         };
         let _ = writeln!(out, "  - {{rule: {}, {key}: {}, reason: \"<why>\"}}", f.rule, serde_json::json!(value));

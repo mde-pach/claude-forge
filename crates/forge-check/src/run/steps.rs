@@ -136,7 +136,7 @@ impl<'c> Check<'_, '_, 'c> {
         for &i in indices {
             let job = &planned[i].job;
             if let Work::Run { check, mode: ActionMode::Whole, .. } = job.work
-                && matches!(check.whole, Action::Tool { .. } | Action::Extension { .. })
+                && matches!(check.whole.action, Action::Tool { .. } | Action::Extension { .. })
                 && matches!(job.places, Places::At(_))
             {
                 by_rule.entry((job.rule.id.clone(), job.part)).or_default().push(i);
@@ -161,7 +161,7 @@ impl<'c> Check<'_, '_, 'c> {
                     units.iter().filter(|d| under(&top, d) && !dirs.contains(d)).cloned().collect();
                 let Work::Run { check, .. } = planned[jobs[a]].job.work else { continue };
                 let files_only = !apart.is_empty()
-                    && matches!(check.whole, Action::Tool { .. })
+                    && matches!(check.whole.action, Action::Tool { .. })
                     && check.on_files.is_some()
                     && !crate::policy::traits(check.phase).alone;
                 if group.len() == 1 && apart.is_empty() {
@@ -280,7 +280,7 @@ fn runs_as(exec: &Exec<'_>, job: &Job<'_>) -> Option<String> {
             exec.tools.catalog().tool(tool).and_then(|s| forge_tools::config::location(s, exec.repo, &job.unit.dir));
         Some(format!("{}\0{config:?}", serde_json::to_string(&resolved).ok()?))
     };
-    match &check.whole {
+    match &check.whole.action {
         Action::Tool { tool, op, args, takes } => Some(format!("{op} {args:?} {takes:?}\0{}", tool_there(tool)?)),
         // an extension: each tool its code entry declares, as it would run here
         Action::Extension { code, with, tools, .. } if !tools.is_empty() => {

@@ -2,13 +2,15 @@ description: "package-lock.json matches the package.json files; a stale lock is 
 # a workspace member's lock is its project root's (03.23): judged there, with the members' manifests
 when:
   not: {unit: member}
+scope: {files: ["**/package.json", "package-lock.json", "npm-shrinkwrap.json"]}
 enforce:
   # Forge keeps the lock in sync (lock-sync relocks a stale one, 04.72), after the lint
   # stage's new-dependency checks
   - run: forge/lock-sync
     with: {tool: npm}
     phase: codegen
-    when_changed: ["**/package.json", "package-lock.json", "npm-shrinkwrap.json"]
+    # of its members, which are units of their own
+    when_changed: ["**/package.json"]
 tests:
   no_match:
     - head:

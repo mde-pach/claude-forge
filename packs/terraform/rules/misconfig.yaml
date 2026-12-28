@@ -3,7 +3,6 @@ scope: {files: ["**/*.tf", "**/*.tofu"]}
 enforce:
   - run: trivy/scan
     only_new: true
-    phase: lint
 tests:
   match:
     - head: {infra/network.tf: "resource \"aws_security_group\" \"web\" {\n  name        = \"web\"\n  description = \"Web servers\"\n}\n"}

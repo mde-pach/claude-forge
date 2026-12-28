@@ -189,13 +189,13 @@ fn s07_29_a_an_accept_entry_needs_a_file_or_a_text() {
 
     let run = p.forge(["check", "--all"]);
 
-    run.exit(2).stderr_has("forge: forge.yaml: /accept/0").stderr_has("give file, text or both");
+    run.exit(2).stderr_has("forge: forge.yaml: /accept/0").stderr_has("give files, text or both");
 }
 
 #[test]
 fn s07_29_b_an_accept_entry_names_a_rule_never_a_pack() {
     let p = project();
-    p.forge_yaml("accept:\n  - rule: t\n    file: \"app.txt\"\n    reason: \"kept\"\n");
+    p.forge_yaml("accept:\n  - rule: t\n    files: \"app.txt\"\n    reason: \"kept\"\n");
 
     let run = p.forge(["check", "--all"]);
 
@@ -222,7 +222,7 @@ fn accepted(accept: Value) -> Project {
 
 #[test]
 fn s07_30_a_a_file_glob_holds_the_findings_of_its_rule() {
-    let p = accepted(json!([{"rule": RULE, "file": "notes/**", "reason": "notes are drafts"}]));
+    let p = accepted(json!([{"rule": RULE, "files": "notes/**", "reason": "notes are drafts"}]));
 
     let run = p.check_all();
 
@@ -256,7 +256,7 @@ fn s07_31_a_finding_about_no_file_is_never_held_by_a_file_entry() {
             .rule("no-todo", run_rule("gg", "out")),
     );
     p.file("app.txt", "x\n");
-    p.forge_yaml(json!({"accept": [{"rule": RULE, "file": "**", "reason": "everything"}]}));
+    p.forge_yaml(json!({"accept": [{"rule": RULE, "files": "**", "reason": "everything"}]}));
 
     let run = p.check_all();
 
@@ -276,8 +276,8 @@ fn counted(accept: Value) -> Project {
 
 #[test]
 fn s07_31_b_a_count_is_held_only_when_every_one_of_its_paths_matches() {
-    let one = counted(json!([{"rule": RULE, "file": "app.txt", "reason": "kept"}]));
-    let both = counted(json!([{"rule": RULE, "file": "**/*.txt", "reason": "kept"}]));
+    let one = counted(json!([{"rule": RULE, "files": "app.txt", "reason": "kept"}]));
+    let both = counted(json!([{"rule": RULE, "files": "**/*.txt", "reason": "kept"}]));
 
     let (one, both) = (one.check_changed(), both.check_changed());
 
@@ -291,7 +291,7 @@ fn s07_32_a_held_finding_is_dropped_and_later_phases_run() {
     p.pack(&Pack::new("t").rule("no-todo", grep_rule("TODO")).rule("tests", shell_rule("test", CLEAN_SHELL)));
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "x\nTODO\n").stage(&["app.txt"]);
-    p.forge_yaml(json!({"accept": [{"rule": RULE, "file": "app.txt", "reason": "kept"}]}));
+    p.forge_yaml(json!({"accept": [{"rule": RULE, "files": "app.txt", "reason": "kept"}]}));
 
     let run = p.check_changed();
 
@@ -301,7 +301,7 @@ fn s07_32_a_held_finding_is_dropped_and_later_phases_run() {
 
 #[test]
 fn s07_33_a_file_entry_holds_every_finding_of_its_rule_in_those_files_only() {
-    let p = accepted(json!([{"rule": RULE, "file": "app.txt", "reason": "kept"}]));
+    let p = accepted(json!([{"rule": RULE, "files": "app.txt", "reason": "kept"}]));
 
     let run = p.check_all();
 
@@ -315,12 +315,12 @@ fn s07_33_a_file_entry_holds_every_finding_of_its_rule_in_those_files_only() {
 #[test]
 fn s07_32_b_explain_and_status_show_each_accept_entry_with_its_reason() {
     let p = accepted(json!([
-        {"rule": RULE, "file": "notes/**", "reason": "notes are drafts"},
-        {"rule": RULE, "file": "app.txt", "text": "TODO one is left", "reason": "kept for the demo"},
+        {"rule": RULE, "files": "notes/**", "reason": "notes are drafts"},
+        {"rule": RULE, "files": "app.txt", "text": "TODO one is left", "reason": "kept for the demo"},
     ]));
     let entries = json!([
-        {"rule": RULE, "file": "notes/**", "reason": "notes are drafts"},
-        {"rule": RULE, "file": "app.txt", "text": "TODO one is left", "reason": "kept for the demo"},
+        {"rule": RULE, "files": "notes/**", "reason": "notes are drafts"},
+        {"rule": RULE, "files": "app.txt", "text": "TODO one is left", "reason": "kept for the demo"},
     ]);
     let shown = format!(
         "Accepted:\n  {RULE} (notes/**): notes are drafts\n  {RULE} (app.txt, TODO one is left): kept for the demo\n"

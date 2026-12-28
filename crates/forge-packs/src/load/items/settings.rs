@@ -90,9 +90,9 @@ impl Compile<'_, '_> {
 
     /// The files checked whole, the entry's or else the rule's, are named, and each has a format.
     fn whole_files(&mut self, w: &ws::Settings, scope: Option<&wr::Scope>, p: &str) -> Option<()> {
-        let (list, pointer) = match (&w.entry.set.files, scope.and_then(|s| s.files.as_deref())) {
+        let (list, pointer) = match (&w.entry.set.files, scope.and_then(|s| s.reads.files.as_ref())) {
             (Some(own), _) => (own.as_slice(), ptr(p, "files")),
-            (None, Some(scope)) => (scope, "/scope/files".to_owned()),
+            (None, Some(scope)) => (scope.as_slice(), "/scope/files".to_owned()),
             (None, None) => {
                 return self.refused(p, "nothing says which files are checked: write files, or settings (04.50)");
             }

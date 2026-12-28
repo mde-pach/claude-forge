@@ -3,13 +3,15 @@ description: "yarn.lock matches the package.json files; a stale lock is updated 
 when:
   facts: {js.yarn: berry}
   not: {unit: member}
+scope: {files: ["**/package.json", "yarn.lock", ".yarnrc.yml"]}
 enforce:
   # Forge keeps the lock in sync (lock-sync relocks a stale one, 04.72), after the lint
   # stage's new-dependency checks
   - run: forge/lock-sync
     with: {tool: yarn}
     phase: codegen
-    when_changed: ["**/package.json", "yarn.lock", ".yarnrc.yml"]
+    # of its members, which are units of their own
+    when_changed: ["**/package.json"]
 tests:
   no_match:
     - head:

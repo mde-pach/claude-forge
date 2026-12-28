@@ -1,13 +1,13 @@
 description: The project passes astro check (types in .astro files).
 scope: {files: ["**/*.astro", "@ts-sources"]}
+# from Astro 3 the checker is a package of its own, and needs TypeScript beside it
+when:
+  any:
+    - dep: npm:astro <3.0.0
+    - all: [{dep: npm:@astrojs/check}, {dep: npm:typescript}]
 enforce:
   - run: astro/check
     phase: typecheck
-    # from Astro 3 the checker is a package of its own, and needs TypeScript beside it
-    when:
-      any:
-        - dep: npm:astro <3.0.0
-        - all: [{dep: npm:@astrojs/check}, {dep: npm:typescript}]
 tests:
   fails:
     - head: {"astro.config.mjs": "export default {\n"}

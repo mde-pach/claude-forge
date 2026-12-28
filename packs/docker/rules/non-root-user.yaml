@@ -2,8 +2,6 @@ description: "The final stage runs as a non-root USER, set in it or inherited fr
 scope: {files: ["@dockerfile"]}
 enforce:
   - run: forge/docker-nonroot
-    phase: lint
-    when_changed: ["@dockerfile"]
 tests:
   match:
     - files: {Dockerfile: "FROM python:3.13-slim\nCMD [\"python\"]\n", .dockerignore: ".env*\n.git\n"}

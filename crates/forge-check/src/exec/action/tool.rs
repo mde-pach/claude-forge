@@ -1,12 +1,11 @@
 //! A tool operation run for an action (04.67): bound for the unit, run once per file, per directory or on all the files
 //! it reads, the runs' readings added up.
 
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind};
-use forge_core::relpath::{dir_of, name_of};
+use forge_core::relpath::name_of;
 use forge_packs::ids::EcosystemId;
 use forge_packs::model::items::Takes;
 use forge_packs::model::support::{InEach, Operation};
@@ -16,18 +15,14 @@ use forge_tools::ops::code_on_release;
 use forge_tools::{BoundOp, OpCall};
 
 use super::once::One;
-use super::{Budget, Ended, Performed, Readout};
-use crate::exec::{Codes, Exec, Job, Places, ScratchCheck};
+use super::{Budget, Ended, Performed, Readout, groups};
+use crate::exec::{Codes, Exec, Job, ScratchCheck};
 use crate::outcome::Skip;
-
-/// The files of one run of an operation, and the directory it runs from, unit-relative (`""`: the unit's).
-type Group = (Vec<String>, String);
 
 pub(super) fn tool_op(
     exec: &Exec<'_>,
     job: &Job<'_>,
-    call: &OpCall,
-    takes: &Takes,
+    (call, takes, in_each): (&OpCall, &Takes, Option<&InEach>),
     budget: Budget<'_>,
 ) -> Result<Performed, Skip> {
     let Budget { files, timeout, own } = budget;
@@ -44,10 +39,10 @@ pub(super) fn tool_op(
     let mut notes: Vec<Note> = bound.resolved().notes.iter().map(about).collect();
     // 06.161: an operation that reads files, with none of them, has nothing to read; run with none, the tool would read
     // the whole tree itself or refuse the command
-    let Some(groups) = groups(job, call, bound.decl(), files) else {
+    let Some(files) = files_read(job, call, bound.decl(), files) else {
         return Ok(Performed { ended: Ended::NothingToRead, command: String::new(), notes });
     };
-    let runs: Vec<(Ended, String)> = groups
+    let runs: Vec<(Ended, String)> = groups(job, in_each, files)
         .into_iter()
         .map(|(group, sub)| {
             let one = One {
@@ -115,35 +110,17 @@ fn scratch_config(exec: &Exec<'_>, bound: &BoundOp, work: &std::path::Path) -> R
     Ok(Some(path))
 }
 
-/// The runs of `op` for the files it reads (06.71): one per file (`{file}`), one per directory (`in_each: directory`),
-/// else one. Those files are the ones `given`, else the rule's, unless the call's own arguments say what to read
+/// The files `op` is given (06.71): those `given`, else the rule's, unless the call's own arguments say what to read
 /// (`{args}`); of them, those `reads` names. `None`: it reads files and there is none.
-fn groups(job: &Job<'_>, call: &OpCall, op: &Operation, given: &[String]) -> Option<Vec<Group>> {
-    let pool = if !given.is_empty() {
-        given
-    } else if !op.reads_the_rules_files(&call.args) {
-        let at = if let Places::At(dir) = &job.places { dir.clone() } else { String::new() };
-        return Some(vec![(Vec::new(), at)]);
-    } else {
-        &job.files
+fn files_read(job: &Job<'_>, call: &OpCall, op: &Operation, given: &[String]) -> Option<Vec<String>> {
+    let pool = match given {
+        [] if !op.reads_the_rules_files(&call.args) => return Some(Vec::new()),
+        [] => job.files.as_slice(),
+        given => given,
     };
-    let name = |f: &str| name_of(f).to_owned();
-    let read = |f: &&String| op.reads.is_empty() || op.reads.iter().any(|g| g.is_match(&name(f)));
+    let read = |f: &&String| op.reads.is_empty() || op.reads.iter().any(|g| g.is_match(name_of(f)));
     let files: Vec<String> = pool.iter().filter(read).cloned().collect();
-    if files.is_empty() {
-        return None;
-    }
-    if op.takes_a_file() {
-        return Some(files.into_iter().map(|f| (vec![f], String::new())).collect());
-    }
-    if op.in_each != Some(InEach::Directory) {
-        return Some(vec![(files, String::new())]);
-    }
-    let mut dirs: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for f in files {
-        dirs.entry(dir_of(&job.unit.relative(&f)).to_owned()).or_default().push(f);
-    }
-    Some(dirs.into_iter().map(|(dir, files)| (files, dir)).collect())
+    (!files.is_empty()).then_some(files)
 }
 
 /// 08.45: a type check's import of a module (06.82) a declared dependency of its tool's ecosystem provides is

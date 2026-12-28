@@ -4,7 +4,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::keypath::Segments;
-use forge_core::template::Template;
 use serde_json::{Map, Value};
 
 use crate::ids::ToolId;
@@ -13,7 +12,6 @@ use crate::load::Ctx;
 use crate::model::code::Builtin;
 use crate::model::condition::{Condition, EvalTime, Run};
 use crate::model::items::BaseRef;
-use crate::model::shell::ShellHole;
 use crate::model::support::Tool;
 use crate::source::TreeFile;
 use crate::wire::Reader;
@@ -35,7 +33,6 @@ pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
         match e {
             wr::Enforcement::Tool(t) => tool_settings(t, &p, s, ctx),
             wr::Enforcement::Run(r) => {
-                files_action(r, &p, s, ctx);
                 served_ops(&r.whole.action, &p, s, ctx);
                 if let Some(on_files) = &r.on_files {
                     served_ops(&on_files.action, &ptr(&p, "on_files"), s, ctx);
@@ -45,6 +42,7 @@ pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
             wr::Enforcement::AstGrep(_)
             | wr::Enforcement::Grep(_)
             | wr::Enforcement::Files(_)
+            | wr::Enforcement::Format(_)
             | wr::Enforcement::Settings(_) => {}
         }
     }
@@ -53,13 +51,6 @@ pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
     }
     branch_and_fix(w, s.file, ctx);
     review(w, s.file, ctx);
-    if w.unmet.is_some() && s.when.time() != EvalTime::Run {
-        ctx.issues.error(
-            s.file,
-            "/unmet",
-            "unmet is given only with a when evaluated at run time: a run atom or a machine fact (04.13)",
-        );
-    }
     tests(w, s, ctx);
 }
 
@@ -104,37 +95,6 @@ fn leaf_paths(map: &Map<String, Value>, at: &mut Vec<String>, out: &mut Vec<Vec<
             _ => out.push(at.clone()),
         }
         at.pop();
-    }
-}
-
-/// 04.69: an `on_files` action can receive files.
-#[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-fn files_action(r: &wr::Run, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
-    let Some(wr::Judging { action, .. }) = &r.on_files else { return };
-    // `files_via: tool`: the tool selects the files itself.
-    if matches!(r.files_via, Some(wr::FilesVia::Tool)) {
-        return;
-    }
-    let receives = match &action.run {
-        Some(Call::Forge(_)) => true,
-        None => action.shell.as_ref().is_some_and(|text| {
-            Template::<ShellHole>::parse(text).is_ok_and(|t| t.holes().any(|h| *h == ShellHole::Files))
-        }),
-        Some(Call::Operation { tool, op }) => {
-            let decl = ToolId::parse(tool)
-                .ok()
-                .and_then(|id| s.tools.get(&id))
-                .and_then(|tool| tool.operations.iter().find(|(n, _)| n.as_str() == op));
-            // An undeclared operation is reported where it is named.
-            decl.is_none_or(|(_, op)| op.reads_files())
-        }
-    };
-    if !receives {
-        ctx.issues.error(
-            s.file,
-            ptr(p, "on_files"),
-            "on_files receives files: an operation taking files, forge/<name>, or a shell holding {files} (04.69)",
-        );
     }
 }
 

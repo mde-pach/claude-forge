@@ -2,8 +2,7 @@ description: "A name exported by a package entry point (package.json exports, ma
 scope: {language: typescript, files: ['**', "!@ts-tests", "!@e2e-tests"]}
 enforce:
   - run: forge/public-api-ts
-    phase: lint
-    when_changed: ["@ts-sources", "package.json"]
+    when_changed: [package.json]
 tests:
   match:
     - head:
@@ -64,5 +63,5 @@ tests:
         src/index.ts: "export * from \"./parse.js\";\n"
         src/parse.ts: "export function parseJson(text: string): unknown {\n  return JSON.parse(text);\n}\n"
       files:
-        forge.yaml: "accept:\n- rule: typescript/library/deprecation-shim\n  reason: removed in 2.0\n  file: src/parse.ts\n"
+        forge.yaml: "accept:\n- rule: typescript/library/deprecation-shim\n  reason: removed in 2.0\n  files: src/parse.ts\n"
         src/parse.ts: "export function parse(text: string): unknown {\n  return JSON.parse(text);\n}\n"

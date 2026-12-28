@@ -7,11 +7,11 @@ enforce:
       if ! grep -Eq 'better-auth/adapters/drizzle|better-auth/adapters/prisma|@better-auth/drizzle-adapter|@better-auth/prisma-adapter' "$cfg" && [ {fact:db.host} != local ]; then
         printf 'no local database (the Better Auth adapter of %s checks the live database)\n' "$cfg"; exit 77
       fi
-      {op:better-auth/schema-check} "$cfg" > {tmp}/better-auth.out 2>&1
+      {op:better-auth/schema-check} "$cfg" > {scratch}/better-auth.out 2>&1
       case $? in
         0) ;;
-        1) sed -n '/^[A-Za-z]* schema mismatch/,$p' {tmp}/better-auth.out | grep . || cat {tmp}/better-auth.out; printf 'Add the tables and fields above (generate them with the auth CLI or your ORM, then migrate).\n'; exit 1 ;;
-        *) printf 'the schema check could not run: %s\n' "$(grep . {tmp}/better-auth.out | tail -n 1)"; exit 77 ;;
+        1) sed -n '/^[A-Za-z]* schema mismatch/,$p' {scratch}/better-auth.out | grep . || cat {scratch}/better-auth.out; printf 'Add the tables and fields above (generate them with the auth CLI or your ORM, then migrate).\n'; exit 1 ;;
+        *) printf 'the schema check could not run: %s\n' "$(grep . {scratch}/better-auth.out | tail -n 1)"; exit 77 ;;
       esac
     phase: migration
     timeout: 3m

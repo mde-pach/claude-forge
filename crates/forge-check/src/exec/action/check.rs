@@ -8,6 +8,7 @@ use forge_packs::model::items::{Action, RunCheck};
 use forge_sdk::action::Attribution;
 
 use super::{Ended, Reading, Readout, perform, restore, rewritten, snapshot};
+use crate::exec::files::{Set, Tree};
 use crate::exec::{ActionMode, Done, Exec, Job, Voice};
 use crate::outcome::{Candidate, Origin, Ran, RuleRun, Skip};
 use crate::policy::{ByFile, PhaseTraits, Rewrites, traits};
@@ -21,11 +22,12 @@ pub(crate) fn excerpt(output: &str, lines: usize) -> String {
 /// Runs one action of a `run` enforcement and reads what it means (08.41–08.47).
 pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: ActionMode, voice: Voice) -> Done {
     // a shared run given its units' files (08.67) runs the files action on them
-    let action = match &job.shared {
+    let runs = match &job.shared {
         Some(s) if !s.files.is_empty() => check.files_action(),
-        _ => mode.action(check),
+        _ => mode.runs(check),
     };
-    // A whole tool operation or shell judges the unit itself; a function or extension is given the run's files
+    let action = &runs.action;
+    // A whole tool operation or shell judges the unit itself, or takes the rule's files; a function or extension is given the run's files
     // either way (08 Formats, action request `files`).
     let files: &[String] = match (mode, action) {
         (ActionMode::Whole, Action::Tool { .. } | Action::Shell(_)) => &[],
@@ -35,10 +37,19 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
     // A silent action keeps what it rewrites (08.24): which files it rewrote is said after a Bash edit (09.59).
     let keeps = !restores && voice == Voice::Silent && mode == ActionMode::Files;
     let before = if restores || keeps { snapshot(exec.root, files) } else { Vec::new() };
-    let performed = match &job.reported {
+    let mut performed = match &job.reported {
         Some(fixed) => fixed.clone(),
-        None => perform(exec, job, action, files, check.timeout.unwrap_or(exec.policy.default_timeout)),
+        None => perform(exec, job, runs, files),
     };
+    if let Ended::Read(r) = &mut performed.ended
+        && !check.of.is_every_file()
+    {
+        // of what it says of files, what is about the entry's
+        let tree = Tree::new(exec, job.rule, &job.unit);
+        let of = Set::of_the_scope(&tree, &check.of, &[]);
+        let ours = |f: &Finding| f.location.as_ref().is_none_or(|l| !of.take(vec![tree.path_of(&l.path)]).is_empty());
+        r.retain(ours);
+    }
     let judge = Judge { exec, job, check, mode, traits: traits(check.phase) };
     let restored = if restores { restore(exec.root, &before) } else { Vec::new() };
     let mut candidates: Vec<Candidate> = restored.iter().map(|p| judge.rewritten(p, &performed.command)).collect();
@@ -133,8 +144,7 @@ impl Judge<'_> {
 
     /// What a run that read its output means, after `candidates` (the files it rewrote).
     fn read(&self, done: &mut Done, mut candidates: Vec<Candidate>, r: Readout) -> RuleRun {
-        // `fail_on_warnings`: what it printed fails the run even at exit 0; a run that printed nothing is clean
-        let failed = r.status != 0 || (self.check.fail_on_warnings && !r.findings.is_empty());
+        let failed = r.status != 0;
         // 08.47: the unread failure of a phase not judged by file is one candidate, its header and excerpt, unless
         // its output starts with a location.
         let unlocated = self.traits.by_file == ByFile::No && r.findings.first().is_some_and(|f| f.location.is_none());
@@ -157,7 +167,7 @@ impl Judge<'_> {
                 let header = self.traits.header;
                 // a shell command's or pack code's exit and output are what the rule says; a tool's say it failed,
                 // unless a line of it is one of the tool's diagnostics (06.80)
-                let origin = match self.mode.action(self.check) {
+                let origin = match self.mode.runs(self.check).action {
                     Action::Tool { .. } if !unlocated => Origin::Failure,
                     _ if self.exec.whole() => Origin::WholeProject,
                     _ => Origin::Unlocated,

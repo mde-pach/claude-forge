@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use forge_core::fs::{Content, Held};
 use forge_core::world::git::{Diff, GitRepo, Listed};
-use forge_model::Places;
+use forge_model::{Places, ProjectFacts, RuleInUnit};
 use forge_sdk::action::LineRange;
 pub use forge_sdk::action::{Base, Change};
 
@@ -131,6 +131,13 @@ impl Coverage {
     /// Whether the change holds `path` (repository-relative); never in the whole project.
     pub fn is_changed(&self, path: &str) -> bool {
         self.change().is_some_and(|c| c.is_changed(path))
+    }
+
+    /// Whether a rule judges `path` in its unit; a file the change deleted, by the text it had.
+    pub(crate) fn judged_by(&self, rule: &RuleInUnit<'_>, facts: &ProjectFacts<'_>, root: &Path, path: &str) -> bool {
+        let deleted = |c: &&Change| c.is_changed(path) && !c.existing.contains(path);
+        let had = |c: &Change| rule.scope.held_by(facts, path, || c.text_at_base(root, path));
+        rule.judges(facts, path) && self.change().filter(deleted).is_none_or(had)
     }
 
     /// The text of `path` at the base ([`Change::text_at_base`]); in the whole project, its text now.

@@ -4,7 +4,6 @@ severity: advice
 enforce:
   - run: forge/kube-manifests
     with: {checks: [wildcard-in-rules, cluster-admin-role-binding]}
-    phase: lint
 tests:
   match:
     - files: {deploy/rbac.yaml: "apiVersion: rbac.authorization.k8s.io/v1\nkind: Role\nmetadata:\n  name: operator\nrules:\n  - apiGroups: [\"\"]\n    resources: [\"*\"]\n    verbs: [\"*\"]\n"}

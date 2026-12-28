@@ -3,7 +3,6 @@ description: "YAML files read as YAML: no syntax error and no key twice in a map
 scope: {files: ["**/*.yaml", "**/*.yml", "!**/templates/**"]}
 enforce:
   - run: yamllint/lint
-    phase: lint
 tests:
   match:
     - files: {config.yaml: "name: app\nname: other\n"}

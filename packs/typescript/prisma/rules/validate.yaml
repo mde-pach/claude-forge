@@ -1,8 +1,8 @@
 description: The Prisma schema is valid.
+scope: {files: [prisma/schema.prisma]}
 enforce:
   - run: prisma/validate
     phase: migration
-    when_changed: [prisma/schema.prisma]
 tests:
   fails:
     - head: {"prisma.config.ts": "export default {\n"}

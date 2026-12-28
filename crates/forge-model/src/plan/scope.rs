@@ -5,6 +5,8 @@ use forge_core::relpath::{join, name_of};
 use forge_packs::Catalog;
 use forge_packs::ids::RoleName;
 use forge_packs::model::ecosystem::Language;
+use forge_packs::model::file_set::EntryFiles;
+use forge_packs::model::file_test::FileTest;
 use forge_packs::model::items::{Scope, ScopeFiles};
 use forge_packs::model::values::{FilePattern, FilePatterns};
 use serde::{Deserialize, Serialize};
@@ -33,10 +35,10 @@ impl<'a> ScopePath<'a> {
 #[derive(Debug, Clone)]
 struct Held {
     dir: String,
-    /// Its language's file names; any file without one.
-    names: Option<Vec<PathPattern>>,
-    /// Its entries; every file of the unit without them.
-    entries: Option<FilePatterns>,
+    /// The file names of its language, and of the entry's it is narrowed to: a file has one of each.
+    names: Vec<Vec<PathPattern>>,
+    /// Its entries, and those of the entry it is narrowed to: a file is of each.
+    entries: Vec<FilePatterns>,
     /// With `unformatted`, what the formatter rules active in the unit hold: their files are out (04.132).
     formatted: Vec<Held>,
 }
@@ -52,8 +54,8 @@ impl Held {
         // A language's globs say which names are its files, hidden names included; reaching the file is the
         // scope's job (03.15/03.16).
         let named = |names: &Vec<PathPattern>| list_matches(names, |n| n.polarity, |n| n.glob.is_match(name_of(p)));
-        self.names.as_ref().is_none_or(named)
-            && self.entries.as_ref().is_none_or(|all| places.holds(all, &self.dir, path))
+        self.names.iter().all(named)
+            && self.entries.iter().all(|list| places.holds(list, &self.dir, path))
             && !self.formatted.iter().any(|f| f.contains(places, path))
     }
 }
@@ -64,23 +66,35 @@ pub struct UnitScope<'c> {
     unit: UnitId,
     language: Option<&'c Language>,
     held: Held,
+    /// What a file holds.
+    holds: &'c FileTest,
 }
 
 impl<'c> UnitScope<'c> {
     pub(super) fn compile(scope: &'c Scope, unit: UnitId, dir: &str, catalog: &'c Catalog) -> UnitScope<'c> {
         let language = scope.language.as_ref().and_then(|l| catalog.ecosystems().languages.get(l));
         let entries = match &scope.files {
-            ScopeFiles::All => None,
-            ScopeFiles::Matching(patterns) => Some(patterns.clone()),
+            ScopeFiles::All => Vec::new(),
+            ScopeFiles::Matching(patterns) => vec![patterns.clone()],
         };
-        let names = language.map(|l| PathPattern::of(&l.files, By::Name));
+        let names = language.map(|l| PathPattern::of(&l.files, By::Name)).into_iter().collect();
         let held = Held { dir: dir.to_owned(), names, entries, formatted: Vec::new() };
-        UnitScope { unit, language, held }
+        UnitScope { unit, language, held, holds: &scope.holds }
     }
 
     /// Leaves out the files these formatter scopes hold (04.132).
     pub(crate) fn leave_formatted(&mut self, formatters: Vec<UnitScope<'c>>) {
         self.held.formatted = formatters.into_iter().map(|f| f.held).collect();
+    }
+
+    /// The files of the scope an entry is about, by where they are.
+    #[must_use]
+    pub fn narrowed(&self, of: &EntryFiles, catalog: &Catalog) -> UnitScope<'c> {
+        let mut scope = self.clone();
+        let language = of.language.as_ref().and_then(|l| catalog.ecosystems().languages.get(l));
+        scope.held.names.extend(language.map(|l| PathPattern::of(&l.files, By::Name)));
+        scope.held.entries.extend(of.set.files.clone());
+        scope
     }
 
     /// `scope` in `unit` (a catalogue's, 05.95; a rule's are compiled by the plan).
@@ -95,7 +109,15 @@ impl<'c> UnitScope<'c> {
 
     /// Whether the rule judges `path` in this unit (04.5–04.8). A repository path must be one of this unit's.
     pub fn contains(&self, facts: &ProjectFacts<'c>, path: ScopePath<'_>) -> bool {
-        self.held.contains(facts, path)
+        let (ScopePath::Repository(p) | ScopePath::Outside(p)) = path;
+        self.held.contains(facts, path) && self.held_by(facts, p, || facts.files().text(p).map(|t| t.to_string()))
+    }
+
+    /// Whether the `text` of `path` holds what the scope asks of its files (04.7); without a text, it does: a file that is
+    /// not there any more is asked of the one it had, by who has it.
+    pub fn held_by(&self, facts: &ProjectFacts<'c>, path: &str, text: impl FnOnce() -> Option<String>) -> bool {
+        let format = || facts.catalog().engine().format_of(path).ok();
+        self.holds.is_empty() || text().is_none_or(|text| self.holds.holds(&text, &|| format()?.parse(&text).ok()))
     }
 
     /// The first file of the unit the rule judges, the question it answers recorded (09.20): while that file is there
@@ -109,14 +131,15 @@ impl<'c> UnitScope<'c> {
                 facts.files().contains(p);
             }
             None => {
-                let names = self.held.names.clone().unwrap_or_else(|| PathPattern::named("*").into_iter().collect());
+                let any = || PathPattern::named("*").into_iter().collect();
+                let names = self.held.names.first().cloned().unwrap_or_else(any);
                 facts.files().asked_files(&names, Some(&self.held.dir));
             }
         }
         first
     }
 
-    /// The scope as the session plan's snapshot keeps it.
+    /// The scope as the session plan's snapshot keeps it: by where its files are, whatever they hold.
     pub fn saved(&self) -> SavedScope {
         SavedScope::of(&self.held)
     }
@@ -154,9 +177,9 @@ impl<'c> UnitScope<'c> {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SavedScope {
     dir: String,
-    names: Option<Vec<String>>,
+    names: Vec<Vec<String>>,
     /// Each entry as written.
-    entries: Option<Vec<String>>,
+    entries: Vec<Vec<String>>,
     formatted: Vec<SavedScope>,
 }
 
@@ -164,19 +187,19 @@ impl SavedScope {
     fn of(held: &Held) -> SavedScope {
         SavedScope {
             dir: held.dir.clone(),
-            names: held.names.as_ref().map(|n| n.iter().map(ToString::to_string).collect()),
-            entries: held.entries.as_ref().map(|e| e.patterns().collect()),
+            names: held.names.iter().map(|n| n.iter().map(ToString::to_string).collect()).collect(),
+            entries: held.entries.iter().map(|e| e.patterns().collect()).collect(),
             formatted: held.formatted.iter().map(SavedScope::of).collect(),
         }
     }
 
     fn held(&self) -> Option<Held> {
-        let entries = |all: &Vec<String>| all.iter().cloned().map(FilePattern::try_from).collect::<Result<Vec<_>, _>>();
-        let entries = self.entries.as_ref().map(entries).transpose().ok()?;
+        let list = |list: &Vec<String>| list.iter().cloned().map(FilePattern::try_from).collect::<Result<Vec<_>, _>>();
+        let entries = self.entries.iter().map(list).collect::<Result<Vec<_>, _>>().ok()?;
         Some(Held {
             dir: self.dir.clone(),
-            names: self.names.as_ref().map(|n| PathPattern::read_all(n)).map_or(Some(None), |n| n.map(Some))?,
-            entries: entries.map(FilePatterns::from),
+            names: self.names.iter().map(|n| PathPattern::read_all(n)).collect::<Option<_>>()?,
+            entries: entries.into_iter().map(FilePatterns::from).collect(),
             formatted: self.formatted.iter().map(SavedScope::held).collect::<Option<_>>()?,
         })
     }

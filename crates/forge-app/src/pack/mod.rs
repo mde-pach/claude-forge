@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use forge_check::Trigger;
-use forge_project::packs::model::items::{Capability, Rule};
+use forge_project::packs::model::items::{Capability, Executable, Rule};
 use forge_project::packs::{Catalog, Issue, IssueLevel};
 use forge_project::{PackHost, Project, Repository};
 use forge_tools::ToolTable;
@@ -164,6 +164,7 @@ struct Prepared<'r> {
     index: usize,
     head: BTreeMap<String, String>,
     files: BTreeMap<String, String>,
+    executable: Executable,
     installed: Vec<Installed>,
     /// The repository it runs in: its language, declared packages and installs; `None`: a fresh one of its own
     /// (the case has its own `forge.yaml` or packs).

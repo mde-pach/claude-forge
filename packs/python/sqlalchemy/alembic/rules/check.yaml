@@ -2,8 +2,6 @@ description: Model changes come with a migration (alembic check passes).
 scope: {language: python}
 when:
   facts: {db.host: local}
-unmet: no local database
 enforce:
   - run: alembic/migrations-check
     phase: migration
-    when_changed: ["**/models/**", "**/models.py", "@alembic-migrations"]

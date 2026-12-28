@@ -14,7 +14,6 @@ enforce:
   - run: forge/prisma-drops
     phase: migration
     on_files: {run: forge/prisma-drops}
-    when_changed: ["@prisma-migrations"]
 tests:
   match:
     - files: {prisma/migrations/20261020000000_drop_legacy/migration.sql: "/*\n  Warnings:\n\n  - You are about to drop the column `legacyId` on the `User` table. All the data in the column will be lost.\n\n*/\n-- AlterTable\nALTER TABLE \"User\" DROP COLUMN \"legacyId\";\n"}

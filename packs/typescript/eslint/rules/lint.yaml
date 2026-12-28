@@ -3,9 +3,7 @@ scope: {language: typescript}
 enforce:
   - run: eslint/lint
     args: [.]
-    phase: lint
     on_files: {run: eslint/lint-files, only_new: true}
-    fail_on_warnings: true
 tests:
   match:
     - head: {eslint.config.mjs: "export default [{ rules: { \"no-unused-vars\": \"error\", \"no-console\": \"warn\" } }];\n"}

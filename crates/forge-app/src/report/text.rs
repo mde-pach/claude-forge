@@ -108,7 +108,7 @@ impl RuleLine {
 
 impl AcceptedLine {
     fn text(&self) -> String {
-        let held = [&self.file, &self.text].into_iter().flatten().cloned().collect::<Vec<_>>().join(", ");
+        let held = [&self.files, &self.text].into_iter().flatten().cloned().collect::<Vec<_>>().join(", ");
         format!("{} ({held}): {}", self.rule, self.reason)
     }
 }

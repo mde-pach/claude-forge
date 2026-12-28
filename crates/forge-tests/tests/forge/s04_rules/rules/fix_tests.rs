@@ -47,7 +47,6 @@ fn fixer(runs: &std::path::Path, findings: bool) -> Pack {
     tool["operations"]["out"]["args"].as_array_mut().expect("the words of out").push(json!("{files}"));
     let mut marks = fixable(json!({"run": "gg/fix"}));
     marks["enforce"][0]["on_files"] = json!({"run": "gg/out"});
-    marks["enforce"][0]["config_files"] = json!(["lint.cfg"]);
     marks["tests"]["match"] = json!([{"files": {"a.txt": "BAD\n"}}]);
     Pack::new("acme").tool("gg", tool).rule("marks", marks)
 }
@@ -83,17 +82,13 @@ fn s04_81_b_the_lint_runs_where_the_fix_did_not_have_the_last_word() {
     title["scope"]["files"] = json!(["titled/*.txt"]);
     title["tests"]["match"] = json!([{"files": {"titled/a.txt": "MARK\n"}}]);
     p.pack(&fixer(&runs, true).rule("title", title));
-    p.file("README.md", "x\n").file("lint.cfg", "a\n").commit("init");
+    p.file("README.md", "x\n").commit("init");
     p.apply();
     let ran = || std::fs::read_to_string(&runs).unwrap_or_default();
 
     // the file was rewritten after the fix read it: its lines moved
     p.session().write_through("titled/a.txt", "MARK\nBAD\n").batch.has_context("a.txt:3").context_lacks("a.txt:2");
     assert_eq!(ran(), "titled/a.txt\n");
-
-    // the config the lint also reads was written with it: the fix was not given it
-    p.session().bash_through("echo BAD > b.txt; echo b > lint.cfg").batch.has_context("b.txt:1");
-    assert_eq!(ran(), "titled/a.txt\nb.txt lint.cfg\n");
 }
 
 #[test]
@@ -117,6 +112,29 @@ fn s04_83_a_fixture_case_commits_head_then_writes_the_change() {
     let cases = run.json_lines();
     assert_eq!(cases.len(), 2, "{run:?}");
     assert!(cases.iter().all(|c| c["outcome"] == "pass"), "{run:?}");
+}
+
+#[test]
+fn s04_83_c_a_case_says_which_files_are_executable() {
+    let p = Project::new();
+    let script = json!({"text": "#!/bin/sh\n", "executable": true});
+    p.pack(&Pack::new("acme").rule(
+        "scripts",
+        json!({
+            "description": "A script is executable.",
+            "enforce": [{"files": "bin/*", "executable": true, "forbidden": true}],
+            "tests": {
+                "match": [{"files": {"bin/run": script}}, {"head": {"a.txt": "x\n"}, "files": {"bin/run": script}}],
+                // the case before wrote it executable
+                "no_match": [{"files": {"bin/run": "#!/bin/sh\n"}}, {"head": {"bin/run": script}, "files": {"bin/run": "#!/bin/sh\n"}}],
+            },
+        }),
+    ));
+
+    let run = p.pack_test(&["acme/scripts"]);
+
+    let cases = run.success().json_lines();
+    assert!(cases.len() == 4 && cases.iter().all(|c| c["outcome"] == "pass"), "{run:?}");
 }
 
 #[test]

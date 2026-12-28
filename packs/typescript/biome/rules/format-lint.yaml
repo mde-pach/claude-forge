@@ -2,10 +2,8 @@ description: TypeScript and JavaScript files, the Vue, Svelte, Astro and HTML te
 # biome ci . covers every file Biome supports; the changed files too (templates fully with html.experimentalFullSupportEnabled)
 scope: {files: ["@ts-sources", "**/*.{vue,svelte,astro,html,json,jsonc}"]}
 enforce:
-  - run: biome/ci
+  - format: biome
     phase: lint
-    on_files: {run: biome/fix}
-    format_stdin: {run: biome/format}
 tests:
   match: [files: {example.ts: "export const same = (a: number, b: number) => a == b;\n"}]
   no_match: [files: {example.ts: "export const same = (a: number, b: number) => a === b;\n"}]

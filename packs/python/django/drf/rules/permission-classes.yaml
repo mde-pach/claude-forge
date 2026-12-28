@@ -2,7 +2,6 @@ description: "Unless the settings Django runs with (DJANGO_SETTINGS_MODULE from 
 scope: {language: python, files: ['**', "!@django-migrations", "!**/tests/**", "!**/test_*.py"]}
 enforce:
   - run: forge/drf-permissions
-    phase: lint
     on_files: {run: forge/drf-permissions}
 tests:
   match:

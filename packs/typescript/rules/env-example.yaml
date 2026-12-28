@@ -2,7 +2,6 @@ description: "A key of a Zod env schema (t3-env createEnv, or z.object(...) pars
 scope: {language: typescript}
 enforce:
   - run: forge/env-example-ts
-    phase: lint
 tests:
   match:
     - head:

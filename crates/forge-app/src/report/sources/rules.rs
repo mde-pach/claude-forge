@@ -1,6 +1,7 @@
 //! The rules and policies sections, their audits, and what is not applicable here.
 
 use forge_core::ids::{RuleId, ToolId};
+use forge_project::model::atom_text;
 use forge_project::model::{
     Audience, Binding, Effect, EnforcementHere, Gate, Inactivity, NotInEffect, PersonSays, Placement, PlannedItem,
     PlannedRule, ProjectSays, Reason,
@@ -12,7 +13,7 @@ use forge_project::packs::model::items::{Enforcement, Policy};
 use forge_tools::UnitView as _;
 use forge_tools::audit::AuditStatus;
 
-use super::{Sources, atom_text, because, inactivity, seen_atoms};
+use super::{Sources, inactivity, seen_atoms};
 use crate::report::{AuditLine, Counts, EnforcementLine, RuleLine, WhyLine};
 
 impl Counts {
@@ -250,7 +251,7 @@ impl<'c> Sources<'_, 'c> {
         }
         for r in self.plan().rules().filter(|r| r.is_active()) {
             if let Some(v) = r.units.iter().filter_map(|ru| ru.at_run(r.rule, &judge)).find(|v| !v.holds()) {
-                out.push(WhyLine { id: r.rule.id.to_string(), why: because(&v) });
+                out.push(WhyLine { id: r.rule.id.to_string(), why: v.because() });
             }
         }
         out

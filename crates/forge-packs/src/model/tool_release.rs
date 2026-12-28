@@ -30,6 +30,11 @@ impl<T> ByRelease<T> {
         self.0.range(..=Some(release.clone())).next_back()?.1.as_ref()
     }
 
+    /// What holds from the first release on, whichever it is.
+    pub fn always(&self) -> Option<&T> {
+        self.0.get(&None)?.as_ref()
+    }
+
     /// Whether nothing is written, at any release.
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()

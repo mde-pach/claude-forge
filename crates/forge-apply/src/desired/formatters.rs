@@ -1,12 +1,10 @@
-//! The project's active formatters (10.13): a tool's formatting operation (`formats: stdin`, 06.148) that a rule
-//! binding everyone calls, in effect, in a unit, with the rule's scope there. The caller resolves each tool in its unit and hands
+//! The project's active formatters (10.13): a tool's formatting operation (`formats: stdin`, 06.148) that an entry
+//! (`format`) of a rule binding everyone has, in effect, in a unit, with the rule's scope there. The caller resolves each tool in its unit and hands
 //! forge-tools' [`forge_tools::format::Formatters`] the coverings; the diff formats through them.
 
 use forge_core::ids::ToolId;
 use forge_model::{Plan, ProjectFacts, ScopePath, UnitId, UnitScope};
-use forge_packs::ids::OpName;
-use forge_packs::model::items::{Action, Enforcement};
-use forge_tools::format::format_op;
+use forge_packs::model::support::Formats;
 
 /// One active formatter in one unit.
 pub struct ActiveFormatter<'p, 'c> {
@@ -14,7 +12,7 @@ pub struct ActiveFormatter<'p, 'c> {
     pub tool: ToolId,
     /// The unit it runs in.
     pub unit: UnitId,
-    scope: &'p UnitScope<'c>,
+    scope: UnitScope<'c>,
     facts: &'p ProjectFacts<'c>,
 }
 
@@ -25,31 +23,20 @@ impl ActiveFormatter<'_, '_> {
     }
 }
 
-/// The tool operations an enforcement's `run` actions call. A `tool` enforcement (codes switched on) calls none.
-fn called(e: &Enforcement) -> Vec<(&ToolId, &OpName)> {
-    e.actions()
-        .filter_map(|a| match a {
-            Action::Tool { tool, op, .. } => Some((tool, op)),
-            Action::Shell(_) | Action::Function { .. } | Action::Extension { .. } => None,
-        })
-        .collect()
-}
-
 /// The plan's active formatters, in rule order: shared bytes are formatted only by what binds everyone.
 pub fn formatters<'p, 'c>(plan: &'p Plan<'_, 'c>) -> Vec<ActiveFormatter<'p, 'c>> {
-    let catalog = plan.facts().catalog();
-    let is_format = |tool: &ToolId, op: &OpName| catalog.tool(tool).and_then(|s| format_op(s)) == Some(op);
+    let (facts, catalog) = (plan.facts(), plan.facts().catalog());
     let mut out = Vec::new();
-    for r in plan.rules().filter(|r| r.binding.binds_project()) {
-        for u in &r.units {
-            let calls = u.enforcements.iter().filter(|e| e.in_effect()).flat_map(|e| called(e.enforcement));
-            out.extend(calls.filter(|(tool, op)| is_format(tool, op)).map(|(tool, _)| ActiveFormatter {
-                tool: tool.clone(),
-                unit: u.unit,
-                scope: &u.scope,
-                facts: plan.facts(),
-            }));
-        }
+    for unit in plan.rules().filter(|r| r.binding.binds_project()).flat_map(|r| &r.units) {
+        // one that reads no standard input formats no bytes
+        let formats = |tool: &ToolId| catalog.tool(tool).is_some_and(|t| t.formats(Formats::Stdin).is_some());
+        let formatters = unit.formatted(catalog).filter(|(tool, _)| formats(tool));
+        out.extend(formatters.map(|(tool, scope)| ActiveFormatter {
+            tool: tool.clone(),
+            unit: unit.unit,
+            scope,
+            facts,
+        }));
     }
     out
 }

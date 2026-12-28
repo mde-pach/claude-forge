@@ -89,14 +89,14 @@ impl Parsing<'_> {
             self.issues.error(self.file, ptr(&pointer, "reason"), "the reason is empty");
             return;
         }
-        if entry.file.is_none() && entry.text.is_none() {
-            self.issues.error(self.file, pointer, "give file, text or both");
+        if entry.files.is_none() && entry.text.is_none() {
+            self.issues.error(self.file, pointer, "give files, text or both");
             return;
         }
         let Some(rule) = self.accepted_rule(ptr(&pointer, "rule"), &entry.rule) else { return };
-        match entry.file.map(|g| globs::files(&[g])).transpose() {
-            Ok(file) => self.out.accept.push(Accept { rule, file, text: entry.text, reason: entry.reason }),
-            Err(e) => self.issues.error(self.file, ptr(&pointer, "file"), e.why),
+        match entry.files.map(|g| globs::files(g.as_slice())).transpose() {
+            Ok(files) => self.out.accept.push(Accept { rule, files, text: entry.text, reason: entry.reason }),
+            Err(e) => self.issues.error(self.file, ptr(&pointer, "files"), e.why),
         }
     }
 

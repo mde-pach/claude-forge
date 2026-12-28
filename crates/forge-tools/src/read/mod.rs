@@ -12,8 +12,8 @@ use forge_core::ids::{RuleId, ToolId};
 use forge_core::output::{Finding, Location, Note, NoteKind, Position, Severity};
 use forge_core::pattern::{self, Fixed};
 use forge_packs::model::reading::{Fields, blocks, read_lines, unix};
-use forge_packs::model::support::{Operation, failure};
-use forge_packs::model::tool_findings::{Findings, NotReadyHole};
+use forge_packs::model::support::failure;
+use forge_packs::model::tool_findings::{Findings, NotReady, NotReadyHole};
 use forge_packs::model::values::Pattern;
 
 use crate::ops::BoundOp;
@@ -26,21 +26,27 @@ const SCHEME: &str = "file://";
 static GNU: Fixed =
     pattern::fixed(r"^(?P<path>[^\s:]+\.[^\s:]+):(?P<line>[0-9]+)(?::(?P<column>[0-9]+))?:?\s*(?P<message>.*)$");
 
-/// Reads one run of `op`, which says its `findings` (06.73–06.79): what its exit status means, then the findings of its
+/// Reads one run of what says its `findings` (06.73–06.79): what its exit status means, then the findings of its
 /// report, its output or its server's answer.
-pub fn read(op: &Operation, findings: &Findings, out: &ToolOutput, ctx: &ReadContext<'_>) -> ReadOutcome {
+pub fn read(findings: &Findings, out: &ToolOutput, ctx: &ReadContext<'_>) -> ReadOutcome {
     let status = out.code().unwrap_or(-1);
     let read = Reading { findings, status, ctx, prefixes: ctx.prefixes() };
     if let Some(answered) = &out.answered {
         return ReadOutcome::Hits(answered.iter().filter_map(|fields| read.hit(fields.clone(), "")).collect());
     }
     let ok = findings.exits.as_ref().map_or(status == 0, |e| e.ok.contains(&status));
-    let could_not = |kind: NoteKind, text: String| ReadOutcome::Skipped(Note::new(kind, text).about(ctx.tool));
+    let could_not = |kind: NoteKind, text: String| {
+        let note = Note::new(kind, text);
+        ReadOutcome::Skipped(match ctx.tool {
+            Some(tool) => note.about(tool),
+            None => note,
+        })
+    };
     let both = out.both();
     let why = || failure(ctx.errors, &out.stdout, &out.stderr);
-    if !ok && let Some(n) = op.not_ready.iter().find(|n| n.matches.is_match(&both)) {
+    if !ok && let Some(n) = ctx.not_ready.iter().find(|n| n.matches.is_match(&both)) {
         let says = n.says.fill(|h| match h {
-            NotReadyHole::Tool => ctx.tool.as_str().into(),
+            NotReadyHole::Tool => ctx.name().into(),
             NotReadyHole::File => ctx.file.unwrap_or_default().into(),
             NotReadyHole::Dir => ctx.dir.unwrap_or_default().into(),
             NotReadyHole::Why => why().into(),
@@ -59,7 +65,7 @@ pub fn read(op: &Operation, findings: &Findings, out: &ToolOutput, ctx: &ReadCon
         match read.all(&text) {
             Ok(hits) if ok || !hits.is_empty() => return ReadOutcome::Hits(hits),
             Err(why) if ok => {
-                let text = format!("not checked: {}'s report could not be read: {why}", ctx.tool);
+                let text = format!("not checked: {}'s report could not be read: {why}", ctx.name());
                 return could_not(NoteKind::ForgeFailure, text);
             }
             _ if findings.exits.is_none() => return ReadOutcome::Unread,
@@ -71,15 +77,15 @@ pub fn read(op: &Operation, findings: &Findings, out: &ToolOutput, ctx: &ReadCon
         (None, Some(dir)) => format!(" in {dir}"),
         (None, None) => String::new(),
     };
-    could_not(NoteKind::ForgeFailure, format!("not checked: {} could not run{at} (exit {status}: {})", ctx.tool, why()))
+    could_not(
+        NoteKind::ForgeFailure,
+        format!("not checked: {} could not run{at} (exit {status}: {})", ctx.name(), why()),
+    )
 }
 
 /// The codes the output of `bound`'s operation lists, as its `findings` read them; `None` when it could not say.
 pub fn codes(bound: &BoundOp, out: &ToolOutput, root: &Path) -> Option<Vec<String>> {
-    let tool = &bound.resolved().tool;
-    let errors = bound.spec().errors.as_ref();
-    let ctx = ReadContext { tool, root, copies: &[], scratch: None, dir: None, file: None, errors };
-    match read(bound.decl(), bound.decl().findings.as_deref()?, out, &ctx) {
+    match read(bound.decl().findings.as_deref()?, out, &ReadContext::of(bound, root)) {
         ReadOutcome::Hits(hits) => Some(hits.into_iter().filter_map(|h| h.code).collect()),
         ReadOutcome::Unread | ReadOutcome::Skipped(_) => None,
     }
@@ -223,8 +229,8 @@ pub enum ReadOutcome {
 /// What reading one run's output needs to know about the run.
 #[derive(Debug, Clone)]
 pub struct ReadContext<'a> {
-    /// The tool that ran (after substitution), for `{tool}` and the notes.
-    pub tool: &'a ToolId,
+    /// The tool that ran (after substitution), for `{tool}` and the notes; `None`: a rule's shell command.
+    pub tool: Option<&'a ToolId>,
     /// The repository root.
     pub root: &'a Path,
     /// Forge's copy and base directories (paths under them are the repository's).
@@ -237,9 +243,32 @@ pub struct ReadContext<'a> {
     pub file: Option<&'a str>,
     /// How the tool's failure reads (`errors`, 06.73).
     pub errors: Option<&'a Pattern>,
+    /// What says that it could not judge (`not_ready`).
+    pub not_ready: &'a [NotReady],
+}
+
+impl<'a> ReadContext<'a> {
+    /// What a run of `bound` over the repository at `root` says itself: made nowhere, of no file, until the caller says.
+    pub fn of(bound: &'a BoundOp, root: &'a Path) -> ReadContext<'a> {
+        ReadContext {
+            tool: Some(&bound.resolved().tool),
+            root,
+            copies: &[],
+            scratch: None,
+            dir: None,
+            file: None,
+            errors: bound.spec().errors.as_ref(),
+            not_ready: &bound.decl().not_ready,
+        }
+    }
 }
 
 impl ReadContext<'_> {
+    /// What ran, as a note names it.
+    fn name(&self) -> &str {
+        self.tool.map_or("the shell command", ToolId::as_str)
+    }
+
     /// The prefixes a tool prints before paths, longest first, each with whether it is the repository's.
     fn prefixes(&self) -> Vec<(String, bool)> {
         let mut out: Vec<(String, bool)> = Vec::new();

@@ -195,7 +195,7 @@ fn lines(l: &ws::AddLines, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -> Option
             ctx.issues.error(file, ptr(p, key), format!("`{key}` is empty (05.93)"));
         }
     }
-    let each = l.each.as_ref().map(|list| patterns(Some(&list.as_slice().to_vec()), file, ptr(p, "each"), ctx));
+    let each = l.each.as_ref().map(|list| patterns(list.as_slice(), file, ptr(p, "each"), ctx));
     if each.is_none() && l.file.as_slice().iter().any(|f| f.holes().next().is_some()) {
         ctx.issues.error(file, ptr(p, "file"), "{path} and {dir} are of the files `each` names (05.93)");
     }

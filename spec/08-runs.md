@@ -120,9 +120,9 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   link.
 - **08.12** Added lines are those `git diff --no-index -U0` reports against the base copy (Myers, git's slider
   heuristics, in process); a file absent from the base is added whole; an edited or moved line counts as added.
-- **08.13** Where a run in a file's scope has `format_stdin`, the base copy is also formatted with it, and a line counts
+- **08.13** Where a file is one of a `format` entry in effect whose tool formats its standard input (06.148), the base copy is also formatted with it, and a line counts
   as added only when added against both copies (a line equal to one added against the formatted copy counts, once);
-  when the filter is missing, fails or prints nothing, the plain comparison applies.
+  when the tool is missing, fails or prints nothing, the plain comparison applies.
 - **08.14** The base copy is formatted in each run, as the formatter is configured then; no formatted copy is kept from
   one run to the next.
 - **08.15** An enforcement with `base: branch` in a turn-end or commit run is due only when the run's own change
@@ -145,17 +145,15 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   Stop in the note of 09.72.
 - **08.21** The rule runs of one phase run concurrently, at most one per core; their results are taken in rule-id
   order, so the run result equals a sequential run's.
-- **08.22** In a change, a `run` enforcement is due when its scope holds a changed file, there or deleted (a deleted
-  file can break the files that used it), or with `when_changed` when a changed file matches it (even with none in
-  scope); a rule with no scope and a `when_changed` judges only the files `when_changed` names, so only their change
-  makes it due. A `settings` or `files` enforcement is due when its scope holds a changed file, there or deleted (a
+- **08.22** In a change, a `run` enforcement is due when one of its files changed (the entry's, of its scope, 04.67), there or
+  deleted (a deleted file can break the files that used it), or, but after an edit, when a file it watches did (`when_changed`, 04.76). A `settings` or `files` enforcement is due when its scope holds a changed file, there or deleted (a
   deleted file lost its settings); a pattern when it holds one there, a ratchet's deleted ones too. In the full report,
   every enforcement is due, a `run`, `settings` or `files` one even where its scope holds no file. What reads only the
   files it is given (a pattern, a fix, a files action, an operation reading files, 06.71) does not run without one, in the full report too: it passed
   nothing (08.32).
-- **08.23** In a change, a due `run` enforcement with `on_files` runs it on its changed files in scope, mapped
-  through `files_via` when given; otherwise it runs its whole action. When one of its `config_files` changed, it runs its
-  whole action, on every file its rule judges in the unit (an operation reading files is not due where there is none); after an edit, `on_files` with those `config_files` too.
+- **08.23** In a change, a due `run` enforcement with `on_files` runs it on its changed files, mapped
+  through `files_via` when given; otherwise it runs its whole action. When a file it watches changed (04.76), it runs its
+  whole action, on every file it judges in the unit (an operation reading files is not due where there is none).
 - **08.24** Phase traits:
 
 | Phase | Failure header | Diagnostics attributed by file | Findings only elsewhere | In after-edit runs | In scratch runs | Excerpt lines |
@@ -180,10 +178,10 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   the files of every unit it judges and seeing their listings and roles as the top unit's, and its tool runs (a run
   on the tree as it was at the base included) are that one call's. A shell command as whole action, which says something of
   its own unit, runs in each.
-- **08.72** An operation run in each project (06.168) runs in the projects its unit holds and in the one its unit is in: in
+- **08.72** An action run in each project (06.168, 04.75) runs in the projects its unit holds and in the one its unit is in: in
   the full report in all of them, on a change only in those of the files that make it due (08.22), a unit with none of
   them being not due. Units that are due for the same project share its one run. It runs from the project's directory, as the
-  unit holding it.
+  unit holding it, given the files no project below it holds.
 - **08.26** In an after-edit scratch run, a `lint` run enforcement runs only when its tool has codes in a scratch
   rule's `tool` enforcement, and only those codes' diagnostics, and one without a code (06.72), are candidates; it runs with Forge's configuration
   built from the scratch rules alone (chapter 06), whatever the project configures: a file outside the project is
@@ -199,7 +197,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   change does, against what was there before` (kind `not-applicable`).
 - **08.29** A rule run is `skipped`, never failing, with its note, when: its tool is unavailable (the reason's note,
   06.29); a change it is due for holds files, none of them one its operation reads (`not checked: <tool>/<op> reads
-  *.sql, and the change holds none`; nothing after an edit, or when the change only deleted files); its rule's machine-fact `when` does not hold (04.12); the budget ran out (`not
+  *.sql, and the change holds none`; nothing after an edit, or when the change only deleted files); its rule's `when`, evaluated at run time, does not hold (04.12); the budget ran out (`not
   checked: the run's time budget ran out after <n>s, before this check finished`); its action could not start (`not
   checked: the check could not start (<why>)`); its pattern does not compile (the `forge-failure` note `not checked:
   <why>`: Forge could not check it); the type service cannot answer its
@@ -359,7 +357,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.63** Each run gets its own run scratch directory, `<state>/<repo-id>/runs/<run-id>/` (`<run-id>` unique on the
   machine), created when the run starts and removed with its contents when the run ends, whatever its run status;
   what a killed run leaves is swept at a SessionStart (09.31).
-  It is `{tmp}` to shell actions (04.73).
+  A shell action's `{scratch}` is in it (04.73).
 
 ## Formats
 

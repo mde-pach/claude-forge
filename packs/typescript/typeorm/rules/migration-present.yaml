@@ -2,7 +2,6 @@ description: "Entity changes come with a migration: once the migrations have run
 scope: {language: typescript}
 when:
   facts: {db.host: local}
-unmet: no local database
 enforce:
   # the data source's CLI: typeorm for JavaScript; for TypeScript, ts-node's ESM or CommonJS one. The migrations run
   # first, so the check compares the entities with the schema they leave.
@@ -20,7 +19,7 @@ enforce:
       esac
       last() { printf '%s\n' "$1" | grep . | tail -n 1; }
       if ! out=$(migrate -d "$ds" 2>&1); then echo "not checked: migration:run -d $ds failed ($(last "$out"))"; exit 77; fi
-      out=$(generate -d "$ds" {tmp}/typeorm-check --check 2>&1) && exit 0
+      out=$(generate -d "$ds" {scratch}/typeorm-check --check 2>&1) && exit 0
       if printf '%s\n' "$out" | grep -q 'Unexpected changes in database schema were found'; then
         echo "The entities changed, but no migration has the change: generate one (migration:generate -d $ds <path>), review it and commit it."
         printf '%s\n' "$out"

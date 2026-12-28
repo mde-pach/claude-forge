@@ -4,8 +4,6 @@ enforce:
   - run: vitest/test
     phase: test
     on_files: {run: vitest/test-changed}
-    timeout: 5m
-    files_via: tool
 tests:
   fails:
     - head: {"vitest.config.ts": "export default {\n"}

@@ -132,7 +132,8 @@ impl<'a> Tree<'a> {
 
     /// Whether the rule judges `rel`.
     pub(super) fn in_scope(&self, rel: &str) -> bool {
-        self.rule.is_some_and(|ru| ru.judges(self.exec.engine.facts, &self.repo(rel)))
+        let (facts, path) = (self.exec.engine.facts, self.repo(rel));
+        self.rule.is_some_and(|ru| self.exec.coverage.judged_by(ru, facts, self.exec.root, &path))
     }
 
     /// Whether a file-pattern list judged in the unit holds `rel` (04.7, 04.57).

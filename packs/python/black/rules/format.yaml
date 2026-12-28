@@ -1,10 +1,7 @@
 description: Python files are formatted with the project's black (black --check; a changed file is written with black).
 scope: {language: python}
 enforce:
-  - run: black/format-check
-    phase: format
-    on_files: {run: black/format-files}
-    format_stdin: {run: black/format}
+  - format: black
 tests:
   fails:
     - head: {"pyproject.toml": "[tool.black]\nrequired-version = \"99\"\n"}

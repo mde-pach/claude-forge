@@ -4,8 +4,6 @@ severity: advice
 enforce:
   - run: hadolint/lint
     codes: [DL3009, DL3015, DL3042, DL3059]
-    phase: lint
-    when_changed: ["@dockerfile"]
 tests:
   match:
     - files: {Dockerfile: "FROM debian:13-slim\nRUN apt-get update && apt-get install -y curl\nUSER app\n", .dockerignore: ".env*\n.git\n"}

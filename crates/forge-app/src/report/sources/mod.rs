@@ -15,9 +15,7 @@ use forge_project::model::{
 use forge_project::packs::Origin;
 use forge_project::packs::ids::Decidable;
 use forge_project::packs::model::condition::Atom;
-use forge_project::packs::model::file_test::FileTest;
 use forge_project::packs::model::items::Level;
-use forge_project::packs::model::values::LiteralPath;
 use forge_tools::audit::AuditStatus;
 
 use super::{
@@ -50,20 +48,7 @@ pub(crate) fn inactivity(why: &Inactivity<'_>) -> String {
 
 /// Why a condition holds in no unit: the failing branch of its first.
 pub(crate) fn fails(per_unit: &PerUnit<'_>) -> String {
-    per_unit.first().map_or_else(|| "its condition does not hold".to_owned(), because)
-}
-
-/// A verdict's deciding atoms, in one line (03.11): `<atom>: <what was seen>; …`.
-pub(crate) fn because(v: &Verdict<'_>) -> String {
-    let parts: Vec<String> = v
-        .deciding()
-        .iter()
-        .filter_map(|d| match &d.reason {
-            Reason::Atom { atom, seen, .. } => Some(format!("{}: {seen}", atom_text(atom))),
-            _ => None,
-        })
-        .collect();
-    if parts.is_empty() { "its condition".to_owned() } else { parts.join("; ") }
+    per_unit.first().map_or_else(|| "its condition does not hold".to_owned(), Verdict::because)
 }
 
 /// Every atom of a verdict's tree with what it saw.
@@ -73,34 +58,6 @@ fn seen_atoms(v: &Verdict<'_>, out: &mut Vec<(*const Atom, String)>) {
         Reason::Not(child) => seen_atoms(child, out),
         Reason::All(children) | Reason::Any(children) => children.iter().for_each(|c| seen_atoms(c, out)),
     }
-}
-
-/// An atom with its argument, as written in a condition (03.11): `files [never.flag]`, `env ACME_X`.
-pub(crate) fn atom_text(atom: &Atom) -> String {
-    fn list<T: std::fmt::Display>(items: impl IntoIterator<Item = T>) -> String {
-        format!("[{}]", items.into_iter().map(|i| i.to_string()).collect::<Vec<_>>().join(", "))
-    }
-    fn held(test: &FileTest) -> String {
-        let content = test.content.iter().map(|c| format!(" {c}/"));
-        let key = test.key.iter().flat_map(|k| &k.keys).map(|key| format!(" {key}"));
-        content.chain(key).collect()
-    }
-    let arg = match atom {
-        Atom::Files { files, holds, .. } => format!("{}{}", list(files.patterns()), held(holds)),
-        Atom::LocalFiles { files, holds, .. } => {
-            format!("{}{}", list(files.iter().map(LiteralPath::as_str)), held(holds))
-        }
-        Atom::Dep { packages, .. } => packages.iter().map(|on| on.package.to_string()).collect::<Vec<_>>().join(" | "),
-        Atom::Fact { fact, values, .. } => format!("{fact} = {}", values.join(" | ")),
-        Atom::Packs(p) => list(p),
-        Atom::Rules(r) => list(r),
-        Atom::Configured(t) => list(t),
-        Atom::Env { var, matches } => format!("{var} /{matches}/"),
-        Atom::Environment(e) => e.to_string(),
-        Atom::Installed { packages, .. } => list(packages),
-        Atom::Unit(k) => list(k),
-    };
-    format!("{} {arg}", atom.kind().as_str())
 }
 
 impl<'c> Sources<'_, 'c> {
@@ -155,7 +112,7 @@ impl<'c> Sources<'_, 'c> {
             .iter()
             .map(|a| AcceptedLine {
                 rule: a.rule.to_string(),
-                file: a.file.as_ref().map(|g| g.patterns().collect::<Vec<_>>().join(", ")),
+                files: a.files.as_ref().map(|g| g.patterns().collect::<Vec<_>>().join(", ")),
                 text: a.text.clone(),
                 reason: a.reason.clone(),
             })
@@ -324,7 +281,7 @@ pub(crate) fn active_reasons(units: &forge_project::model::Units, cause: &Cause)
             .verdicts()
             .iter()
             .filter(|(_, v)| v.truth == Truth::True)
-            .map(|(u, v)| format!("when holds in {}: {}", units.get(*u), because(v)))
+            .map(|(u, v)| format!("when holds in {}: {}", units.get(*u), v.because()))
             .collect(),
     }
 }

@@ -132,10 +132,12 @@ fn s04_132_an_unformatted_scope_leaves_out_the_files_a_formatter_judges() {
     let formatter = json!({
         "description": "Code files are formatted.",
         "scope": {"files": ["**/*.code"]},
-        "enforce": [{"shell": "! grep -l 'x=1' {files}", "phase": "format"}],
+        "enforce": [{"format": "gg"}],
         "tests": {"match": [{"files": {"a.code": "x=1\n"}}]}
     });
-    p.pack(&Pack::new("acme").rule("everything", everything).rule("formatter", formatter));
+    let mut gg = forge_tests::gg::gg_out("! grep -rl x=1 --include=*.code .", None);
+    gg["operations"]["out"]["formats"] = json!("check");
+    p.pack(&Pack::new("acme").tool("gg", gg).rule("everything", everything).rule("formatter", formatter));
     p.file("notes.txt", "MARK\n").file("src/main.code", "MARK\n");
 
     let run = p.check();
@@ -176,29 +178,28 @@ fn s04_11_a_rule_is_active_where_its_pack_is_and_its_when_holds() {
 
 /// The condition's truth at run time is 03.10's and 03.32's; here, what a rule it skips says.
 #[test]
-fn s04_12_a_rule_a_machine_fact_skips_says_its_unmet_and_nothing_without_one() {
-    let mode_on = |unmet: Option<&str>| {
-        let mut rule = marker_rule();
-        rule["when"] = json!({"facts": {"acme.mode": "on"}});
-        if let Some(unmet) = unmet {
-            rule["unmet"] = json!(unmet);
-        }
-        rule
-    };
+fn s04_12_a_rule_a_machine_fact_skips_says_which_condition_does_not_hold() {
+    let mut rule = marker_rule();
+    rule["when"] = json!({"all": [{"files": ["a.txt"]}, {"facts": {"acme.mode": "on"}}]});
     let p = Project::new();
     p.pack(&facts_pack());
-    p.pack(&Pack::new("acme").rule("said", mode_on(Some("set ACME_MODE to check this"))).rule("silent", mode_on(None)));
+    p.pack(&Pack::new("acme").rule("said", rule));
     p.file("a.txt", "MARK\n");
 
     let run = p.check();
 
-    run.no_finding("acme/said").no_finding("acme/silent");
+    run.no_finding("acme/said");
     let notes: Vec<_> =
         run.notes().into_iter().filter(|n| n["text"].as_str().is_some_and(|t| t.contains("skipped:"))).collect();
     assert_eq!(notes.len(), 1, "{run:?}");
     assert_eq!(notes[0]["about"], "acme/said", "{run:?}");
-    assert!(notes[0]["text"].as_str().is_some_and(|t| t.contains("set ACME_MODE to check this")), "{run:?}");
-    p.check_with("ACME_MODE", "1").has_finding_at("acme/said", "a.txt").has_finding_at("acme/silent", "a.txt");
+    assert!(
+        notes[0]["text"]
+            .as_str()
+            .is_some_and(|t| t.contains("skipped: facts acme.mode = on: off") && !t.contains("a.txt")),
+        "{run:?}"
+    );
+    p.check_with("ACME_MODE", "1").has_finding_at("acme/said", "a.txt");
 }
 
 // ----- severity, hint and review -----

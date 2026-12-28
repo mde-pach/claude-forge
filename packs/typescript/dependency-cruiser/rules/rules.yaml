@@ -2,8 +2,6 @@ description: "The change keeps the import rules the project's dependency-cruiser
 scope: {files: ["@ts-sources", "**/*.vue", "**/*.svelte", "**/package.json", "**/tsconfig*.json", ".dependency-cruiser.js", ".dependency-cruiser.cjs", ".dependency-cruiser.mjs", ".dependency-cruiser.json"]}
 enforce:
   - run: forge/dependency-cruiser
-    phase: lint
-    when: {files: [.dependency-cruiser.json, .dependency-cruiser.js, .dependency-cruiser.cjs, .dependency-cruiser.mjs]}
 tests:
   fails:
     - head: {"package.json": "{\n  \"name\": \"app\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"devDependencies\": {\n    \"dependency-cruiser\": \"18.7.2\",\n    \"typescript\": \"5.9.3\"\n  }\n}\n", ".dependency-cruiser.cjs": "module.exports = {\n  forbidden: [\n", "tsconfig.json": "{\"compilerOptions\": {\"strict\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"es2022\"}, \"include\": [\"src\"]}\n", "src/db/client.ts": "export const db = { query: (sql: string): string[] => [sql] };\n", "src/services/users.ts": "import { db } from \"../db/client\";\n\nexport function users(): string[] {\n  return db.query(\"select name from users\");\n}\n", "src/ui/page.ts": "import { users } from \"../services/users\";\n\nexport function render(): string {\n  return users().join(\", \");\n}\n"}

@@ -3,7 +3,6 @@ scope: {language: python}
 replaces: [python/lint]
 enforce:
   - run: flake8/lint
-    phase: lint
 tests:
   match: [files: {example.py: "import os\n"}]
   no_match: [files: {example.py: "X = 1\n"}]

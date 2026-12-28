@@ -8,16 +8,18 @@ mod fix;
 mod once;
 mod tool;
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
 use forge_core::output::{Finding, Note, NoteKind};
-use forge_core::relpath::relative_to;
-use forge_packs::model::items::Action;
+use forge_core::relpath::{deepest, dir_of, join, relative_to};
+use forge_packs::model::items::{Action, Runs};
+use forge_packs::model::support::InEach;
 use forge_sdk::action::Attribution;
 use forge_tools::config::says::LayerSays;
 
-use super::{Exec, Job, Keyed, Places, shell};
+use super::{Exec, Job, Keyed, Places, ProjectPlace, shell};
 use crate::outcome::Skip;
 
 pub(crate) use self::check::{attribute_by_key, excerpt, run_check};
@@ -60,13 +62,15 @@ impl Ended {
                 r.notes.extend(more.notes);
                 Ended::Read(r)
             }
+            // one of the runs had nothing to read
+            (read @ Ended::Read(_), Ended::NothingToRead) => read,
             // what was read stands; what one of the runs could not check is said beside it
             (Ended::Read(mut r), Ended::Skipped(Skip::Unavailable(note)))
             | (Ended::Skipped(Skip::Unavailable(note)), Ended::Read(mut r)) => {
                 r.notes.push(note);
                 Ended::Read(r)
             }
-            (Ended::Read(_), other) => other,
+            (Ended::NothingToRead, other) | (Ended::Read(_), other) => other,
             (first, _) => first,
         }
     }
@@ -129,41 +133,53 @@ pub(crate) struct Performed {
 }
 
 impl Performed {
-    fn ended(ended: Ended) -> Performed {
+    pub(super) fn ended(ended: Ended) -> Performed {
         Performed { ended, command: String::new(), notes: Vec::new() }
     }
 
     /// This run, then the next project's.
-    fn then(mut self, next: Performed) -> Performed {
+    pub(super) fn then(mut self, next: Performed) -> Performed {
         self.notes.extend(next.notes);
         let command = if self.command.is_empty() { next.command } else { self.command };
         Performed { ended: self.ended.then(next.ended), command, notes: self.notes }
     }
 }
 
-/// Runs `action` for `job`, given `files` (repository-relative) when it takes some.
-pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[String], own: Duration) -> Performed {
+/// Runs what `runs` says for `job`, given `files` (repository-relative) when it takes some.
+pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, runs: &Runs, files: &[String]) -> Performed {
+    let own = runs.timeout.unwrap_or(exec.policy.default_timeout);
     let timeout = match exec.timeout(own) {
         Ok(t) => t,
         Err(skip) => return Performed::ended(Ended::Skipped(skip)),
     };
     if let Some(shared) = &job.shared {
-        return shared_run(exec, job, shared, action, own);
+        return shared_run(exec, job, shared, runs);
     }
     if let Places::Projects(projects) = &job.places {
-        let runs = projects.iter().map(|p| {
-            let one = Job { unit: p.unit.clone(), places: Places::At(p.sub.clone()), ..job.clone() };
-            perform(exec, &one, action, files, own)
+        // each project is given its own files alone: those no project below it holds
+        let dirs: Vec<String> = projects.iter().map(ProjectPlace::dir).collect();
+        let own = |files: &[String], dir: &String| -> Vec<String> {
+            files.iter().filter(|f| deepest(&dirs, f) == Some(dir)).cloned().collect()
+        };
+        let each = projects.iter().zip(&dirs).filter_map(|(p, dir)| {
+            let given = own(files, dir);
+            if given.is_empty() && !files.is_empty() {
+                return None;
+            }
+            let places = Places::At(p.sub.clone());
+            let one = Job { unit: p.unit.clone(), places, files: own(&job.files, dir), ..job.clone() };
+            Some(perform(exec, &one, runs, &given))
         });
-        return runs.reduce(Performed::then).unwrap_or_else(|| Performed::ended(Ended::NothingToRead));
+        return each.reduce(Performed::then).unwrap_or_else(|| Performed::ended(Ended::NothingToRead));
     }
     let budget = Budget { files, timeout, own };
-    let performed = match action {
+    let in_each = runs.in_each(exec.catalog);
+    let performed = match &runs.action {
         Action::Tool { tool, op, args, takes } => {
             let call = forge_tools::OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() };
-            tool::tool_op(exec, job, &call, takes, budget)
+            tool::tool_op(exec, job, (&call, takes, in_each), budget)
         }
-        Action::Shell(script) => shell::run(exec, job, script, budget),
+        Action::Shell(script) => shell::run(exec, job, (script, in_each), budget),
         Action::Function { function, with } => Ok(code::function(exec, job, function, with, budget)),
         Action::Extension { code, with, .. } => Ok(code::extension(exec, job, code, with, budget)),
     };
@@ -173,20 +189,14 @@ pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[
 /// A tool or extension run shared by several units (08.67): run once, from the shared directory, as its unit's
 /// job; each unit keeps the findings in its own files, and a finding naming no file stays with the unit it ran
 /// from.
-fn shared_run(
-    exec: &Exec<'_>,
-    job: &Job<'_>,
-    shared: &crate::exec::SharedRun,
-    action: &Action,
-    own: Duration,
-) -> Performed {
+fn shared_run(exec: &Exec<'_>, job: &Job<'_>, shared: &crate::exec::SharedRun, runs: &Runs) -> Performed {
     let key = format!("{}\0{}\0{:?}\0{}", exec.moment(), job.rule.id, job.part, shared.dir);
     let all = exec.shared.performed.get(key, || {
         // the run judges every unit's files: an operation reading the rule's files gets them all (08.67); a tool is given
         // them as arguments only where units under it run apart
-        let given = if matches!(action, Action::Tool { .. }) { &shared.files } else { &shared.judged };
+        let given = if matches!(runs.action, Action::Tool { .. }) { &shared.files } else { &shared.judged };
         let leader = Job { unit: shared.leader.clone(), shared: None, files: shared.judged.clone(), ..job.clone() };
-        perform(exec, &leader, action, given, own)
+        perform(exec, &leader, runs, given)
     });
     let mut own = all;
     if let Ended::Read(r) = &mut own.ended {
@@ -198,15 +208,34 @@ fn shared_run(
     own
 }
 
+/// The files of one run of an action, and the directory it runs from, unit-relative (`""`: the unit's).
+type Group = (Vec<String>, String);
+
+/// The runs of an action on `files`: one in each file or directory of them, else one, in the place of the job.
+pub(super) fn groups(job: &Job<'_>, in_each: Option<&InEach>, files: Vec<String>) -> Vec<Group> {
+    let at = if let Places::At(dir) = &job.places { dir.as_str() } else { "" };
+    match in_each {
+        Some(InEach::File) => files.into_iter().map(|f| (vec![f], at.to_owned())).collect(),
+        Some(InEach::Directory) => {
+            let mut dirs: BTreeMap<String, Vec<String>> = BTreeMap::new();
+            for f in files {
+                dirs.entry(dir_of(&job.unit.relative(&f)).to_owned()).or_default().push(f);
+            }
+            dirs.into_iter().map(|(dir, files)| (files, dir)).collect()
+        }
+        Some(InEach::Holding(_)) | None => vec![(files, at.to_owned())],
+    }
+}
+
 /// The `forge-failure` note of a rule run Forge could not finish (08.33, 08.60): about the rule, so its text never
 /// names it again.
 pub(crate) fn failure(job: &Job<'_>, text: String) -> Note {
     Note::new(NoteKind::ForgeFailure, text).about(&job.rule.id)
 }
 
-/// A path a tool printed, as the repository's: absolute ones under the tree made relative, relative ones joined to
-/// the unit (08.25); one outside the repository stays as printed (06.77).
-pub(super) fn repo_path(exec: &Exec<'_>, job: &Job<'_>, path: &str) -> String {
+/// A path an action printed, as the repository's: absolute ones under the tree made relative, relative ones joined to
+/// the directory it ran from, repository-relative (08.25); one outside the repository stays as printed (06.77).
+pub(super) fn repo_path(exec: &Exec<'_>, dir: &str, path: &str) -> String {
     let p = Path::new(path);
     if p.is_absolute() {
         return [exec.root, exec.repo]
@@ -214,7 +243,7 @@ pub(super) fn repo_path(exec: &Exec<'_>, job: &Job<'_>, path: &str) -> String {
             .find_map(|root| relative_to(root, p))
             .unwrap_or_else(|| path.to_owned());
     }
-    job.unit.repo_path(path)
+    join(dir, path).unwrap_or_else(|| path.to_owned())
 }
 
 /// What an action is given and how long it may take.

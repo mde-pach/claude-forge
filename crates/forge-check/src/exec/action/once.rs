@@ -34,8 +34,7 @@ pub(super) struct One<'b> {
     pub(super) config: Option<&'b Path>,
     pub(super) timeout: Duration,
     pub(super) own: Duration,
-    /// The directory it runs from, unit-relative (`""`: the unit's; `in_each: directory`: each directory, its files
-    /// named from there, 06 Formats, "Runs"; `in_each: <manifest>`: the project's).
+    /// The directory it runs from, unit-relative (`""`: the unit's).
     pub(super) sub: &'b str,
 }
 
@@ -120,15 +119,13 @@ impl One<'_> {
         // the copies stand at their unit-relative paths
         let copies: Vec<PathBuf> = std::iter::once(exec.root.to_path_buf()).chain(mirror).collect();
         let ctx = ReadContext {
-            tool: &self.bound.resolved().tool,
-            root: exec.repo,
             copies: &copies,
             scratch: Some(scratch),
             dir: Some(run_dir),
             file: files.first().filter(|_| op.takes_a_file()).map(String::as_str),
-            errors: self.bound.spec().errors.as_ref(),
+            ..ReadContext::of(self.bound, exec.repo)
         };
-        let mut hits = match forge_tools::read::read(op, findings, out, &ctx) {
+        let mut hits = match forge_tools::read::read(findings, out, &ctx) {
             ReadOutcome::Hits(hits) => hits,
             ReadOutcome::Unread => return Ended::Read(readout),
             ReadOutcome::Skipped(note) => return Ended::Skipped(Skip::Unavailable(note)),
@@ -179,6 +176,9 @@ impl One<'_> {
     /// A hit as the rule's finding.
     fn finding(&self, hit: &Hit) -> Finding {
         let mut f = hit.finding(self.job.rule.id.clone());
+        if f.message.is_empty() {
+            self.job.says().clone_into(&mut f.message);
+        }
         f.code = self.code(hit);
         f
     }

@@ -25,8 +25,7 @@ pub(super) fn case_config(rule: &Rule, own: Option<&str>) -> Result<String, Stri
         None => json!({}),
     };
     let obj = config.as_object_mut().ok_or_else(|| format!("{PROJECT_FILE}: not a mapping"))?;
-    let conditions = std::iter::once(&rule.when).chain(rule.enforce.iter().filter_map(|e| e.when()));
-    let named = conditions.flat_map(|w| w.affirmed_atoms()).filter_map(|a| match a {
+    let named = rule.when.affirmed_atoms().into_iter().filter_map(|a| match a {
         Atom::Packs(named) => Some(named.iter().map(ToString::to_string)),
         _ => None,
     });

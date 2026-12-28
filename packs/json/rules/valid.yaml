@@ -3,7 +3,6 @@ description: "JSON files read as JSON."
 scope: {files: ["**/*.json", "!**/tsconfig*.json", "!**/jsconfig*.json", "!.vscode/**", "!.devcontainer/**", "!**/.devcontainer.json"]}
 enforce:
   - run: check-jsonschema/parse
-    phase: lint
 tests:
   match:
     - files: {data/app.json: "{\"name\": \"app\",}\n"}

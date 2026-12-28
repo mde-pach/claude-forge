@@ -3,8 +3,6 @@ scope: {files: ["@dockerfile"]}
 enforce:
   - run: hadolint/lint
     codes: [DL4006]
-    phase: lint
-    when_changed: ["@dockerfile"]
 tests:
   match:
     - files: {Dockerfile: "FROM debian:13-slim\nRUN curl -fsSL https://example.com/key | gpg --dearmor -o /usr/share/keyrings/x.gpg\nUSER app\n", .dockerignore: ".env*\n.git\n"}

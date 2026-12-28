@@ -267,8 +267,6 @@ pub fn unserved_note(why: &str) -> Note {
 pub struct BoundOp {
     spec: Arc<Tool>,
     resolved: ResolvedTool,
-    /// The resolved version: every tool with operations is driven, so it has one.
-    version: Version,
     op: OpName,
     decl: Operation,
     template: Vec<Word>,
@@ -286,9 +284,10 @@ impl BoundOp {
         &self.resolved
     }
 
-    /// The version the operation is bound for.
-    pub fn version(&self) -> &Version {
-        &self.version
+    /// The version the operation is bound for; `None` for a tool whose file names no releases (`python`): it is never
+    /// asked for one, and its operations are the same on each.
+    pub fn version(&self) -> Option<&Version> {
+        self.resolved.version.as_ref()
     }
 
     /// The operation.
@@ -447,7 +446,7 @@ impl BoundOp {
         let line = both[start..].lines().next().unwrap_or_default();
         Some(UsageError {
             tool: self.resolved.tool.clone(),
-            version: self.version.clone(),
+            version: self.version()?.clone(),
             words: format!("{} {}", self.resolved.tool, self.words(inputs).join(" ")),
             line: line.to_owned(),
         })
@@ -485,10 +484,10 @@ fn bind_spec(spec: Arc<Tool>, resolved: ResolvedTool, call: &OpCall) -> Result<B
         .get(&call.op)
         .cloned()
         .ok_or_else(|| Refusal::NoOperation { tool: resolved.tool.clone(), op: call.op.clone() })?;
-    let version = resolved
-        .version
-        .clone()
-        .ok_or_else(|| Refusal::NoOperation { tool: resolved.tool.clone(), op: call.op.clone() })?;
+    let Some(version) = resolved.version.clone() else {
+        let template = decl.args.always().cloned().unwrap_or_default();
+        return Ok(BoundOp { spec, resolved, op: call.op.clone(), decl, template, args: call.args.clone() });
+    };
     if !spec.covers(&version) {
         // 06.36
         let covers = spec.oldest().cloned();
@@ -502,12 +501,13 @@ fn bind_spec(spec: Arc<Tool>, resolved: ResolvedTool, call: &OpCall) -> Result<B
         let need = need.map(|(from, end)| Box::new(((*from).clone(), end.cloned())));
         return Err(Refusal::Cannot { tool: resolved.tool.clone(), version, op: call.op.clone(), need });
     };
-    Ok(BoundOp { spec, resolved, version, op: call.op.clone(), decl, template, args: call.args.clone() })
+    Ok(BoundOp { spec, resolved, op: call.op.clone(), decl, template, args: call.args.clone() })
 }
 
 /// The name `version` uses for `code` ([`forge_packs::model::tool_release::Codes::name_on`]); refused with
 /// `code-too-new` before the release that added it (06.52, 06.54, 06.55).
-pub fn code_on_release(spec: &Tool, code: &str, version: &Version) -> Result<String, Refusal> {
+pub fn code_on_release(spec: &Tool, code: &str, version: Option<&Version>) -> Result<String, Refusal> {
+    let Some(version) = version else { return Ok(code.to_owned()) };
     match spec.codes.since(code).filter(|since| version < since) {
         Some(since) => Err(Refusal::CodeTooNew {
             tool: spec.id.clone(),

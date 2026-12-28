@@ -45,10 +45,10 @@ tests:
 
 const OFF_HERE: &str = r#"
 description: Only where a release file exists.
+when: {files: [release.cfg]}
 enforce:
   - shell: "exit 0"
     phase: lint
-    when: {files: [release.cfg]}
 tests:
   match: [{files: {a.txt: "x\n"}}]
 "#;
@@ -570,14 +570,17 @@ fn s11_29_a_failed_commit_check_ends_with_accept_entries() {
     let out = p.forge(["check", "--changed"]).stdout;
     let tail: Vec<&str> = out.lines().rev().take(3).collect();
     assert!(out.contains("\naccept:\n"), "{out}");
-    assert!(tail.iter().any(|l| l.contains("{rule: acme/no-todo, file: \"a.txt\", reason: ")), "{out}");
+    assert!(tail.iter().any(|l| l.contains("{rule: acme/no-todo, files: \"a.txt\", reason: ")), "{out}");
 
     let p = ready(&[todo_pack()]);
-    p.forge_yaml("accept:\n  - {rule: acme/no-todo, file: \"old.txt\", reason: legacy}\n").commit("accept");
+    p.forge_yaml("accept:\n  - {rule: acme/no-todo, files: \"old.txt\", reason: legacy}\n").commit("accept");
     p.file("a.txt", "TODO\n").stage_all();
     let out = p.forge(["check", "--changed"]).stdout;
     assert!(!out.contains("accept:"), "{out}");
-    assert!(out.lines().last().unwrap_or_default().contains("{rule: acme/no-todo, file: \"a.txt\", reason: "), "{out}");
+    assert!(
+        out.lines().last().unwrap_or_default().contains("{rule: acme/no-todo, files: \"a.txt\", reason: "),
+        "{out}"
+    );
 }
 
 #[test]
@@ -597,7 +600,7 @@ fn s11_29_b_the_accept_entry_holds_the_finding_it_is_given_for() {
     // …and no other
     p.file("app/s/a.txt", "TODO\n").stage_all();
     p.forge(["check", "--changed"]).exit(1);
-    assert!(entry.contains("file: "), "{entry}");
+    assert!(entry.contains("files: "), "{entry}");
 
     // a finding about several files is accepted by its text: one file's entry would not hold it
     let p = ready(&[Pack::new("acme").rule("hacks", NO_MORE_HACKS)]);

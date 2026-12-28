@@ -2,8 +2,7 @@ description: "A name that a module's __all__ listed in the base and no longer li
 scope: {language: python, files: ['**', "!**/tests/**", "!**/test_*.py", "!**/conftest.py"]}
 enforce:
   - run: forge/public-api-py
-    phase: lint
-    when_changed: ["**/*.py", "pyproject.toml"]
+    when_changed: [pyproject.toml]
 tests:
   match:
     - head: {src/acme/client.py: "__all__ = [\"connect\", \"Client\"]\n\n\nclass Client:\n    pass\n\n\ndef connect() -> Client:\n    return Client()\n"}
@@ -28,4 +27,4 @@ tests:
     - head: {src/acme/client.py: "__all__ = [\"Client\"]\n\n\nclass Client:\n    pass\n"}
       files: {src/acme/client.py: "import warnings\n\n__all__ = [\"AcmeClient\"]\n\n\nclass AcmeClient:\n    pass\n\n\nclass Client(AcmeClient):\n    def __init__(self) -> None:\n        warnings.warn(\"Client is renamed AcmeClient\", category=FutureWarning, stacklevel=2)\n        super().__init__()\n"}
     - head: {src/acme/client.py: "__all__ = [\"connect\"]\n\n\ndef connect() -> None:\n    pass\n"}
-      files: {forge.yaml: "accept:\n- rule: python/library/deprecation-shim\n  reason: removed in 2.0\n  file: src/acme/client.py\n", src/acme/client.py: "__all__ = [\"open_client\"]\n\n\ndef open_client() -> None:\n    pass\n"}
+      files: {forge.yaml: "accept:\n- rule: python/library/deprecation-shim\n  reason: removed in 2.0\n  files: src/acme/client.py\n", src/acme/client.py: "__all__ = [\"open_client\"]\n\n\ndef open_client() -> None:\n    pass\n"}

@@ -5,18 +5,12 @@
 
 use std::path::PathBuf;
 
-use forge_packs::ids::OpName;
-use forge_packs::model::support::{Formats, Tool};
+use forge_packs::model::support::Formats;
 
 use crate::ops::{OpCall, OpInputs, bind_resolved};
 use crate::resolve::ResolvedTool;
 use crate::runner::ToolRunner;
 use forge_packs::Catalog;
-
-/// The tool's operation that formats bytes (`formats: stdin`, 06.148), if it is a formatter.
-pub fn format_op(spec: &Tool) -> Option<&OpName> {
-    spec.operations.iter().find(|(_, o)| o.formats == Some(Formats::Stdin)).map(|(name, _)| name)
-}
 
 /// Writing bytes as the project's formatter would leave them.
 pub trait Format {
@@ -72,7 +66,7 @@ impl Format for Formatters<'_, '_> {
         let Some(c) = self.covering.iter().find(|c| (c.covers)(path)) else {
             return unchanged();
         };
-        let Some(op) = self.catalog.tool(&c.tool.tool).and_then(|s| format_op(s)).cloned() else {
+        let Some(op) = self.catalog.tool(&c.tool.tool).and_then(|s| s.formats(Formats::Stdin)).cloned() else {
             return unchanged();
         };
         let call = OpCall { tool: c.tool.tool.clone(), op, args: Vec::new() };
