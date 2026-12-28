@@ -1492,6 +1492,8 @@ fn s06_38_a_an_undeclared_placeholder_or_words_that_take_other_things_on_another
     "environment.interpeter"
 )]
 #[case("/audit", "nope", "/audit", "nope")]
+#[case("/operations/lint/program", "nope", "/operations/lint/program", "nope is none of the tool's `programs`")]
+#[case("/programs", json!(["git", "./gg"]), "/programs", "`source` names no `project`")]
 #[case("/audit", json!({"op": "nope"}), "/audit/op", "nope")]
 #[case("/config", json!({"files": ["gg.toml"], "shown_by": "nope"}), "/config/shown_by", "nope")]
 #[case("/config", json!({"files": ["gg.toml"], "extends": "extend", "on_when": "error",

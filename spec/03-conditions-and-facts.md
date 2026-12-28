@@ -66,7 +66,7 @@
 
 ### Units
 
-- **03.19** The units are the root and every workspace package: directories named by a workspace declaration of a project root (`workspaces.members`), and, under a root that declares none, each directory holding a manifest an ecosystem lists in `workspaces.units`. A declaration lists its members at a `key`, or on the `lines` of a text, whose group `path` is a member's directory or a glob; `.` is the root itself, and a list.
+- **03.19** The units are the root and every workspace package: directories named by a workspace declaration of a project root (`workspaces.members`), and, under a root that declares none, each directory holding a manifest an ecosystem lists in `workspaces.units`: a file, whose name can be a glob (`*.cabal`), or a folder (`cue.mod/`). A declaration lists its members at a `key`, or on the `lines` of a text, whose group `path` is a member's directory or a glob; `.` is the root itself, and a list.
 - **03.20** Under a project root that declares a workspace, a directory it does not name is not a unit.
 - **03.76** A project of a manifest (`Cargo.toml`) is a directory holding one, unless it is a member of the workspace
   that such a project above it declares (`workspaces.members` of the pack listing the manifest, or of a pack under it). A directory the

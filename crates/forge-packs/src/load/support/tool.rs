@@ -21,6 +21,9 @@ use crate::model::tool_release::Codes;
 use crate::model::tool_serve::{EVERY, LanguageServer, Reads};
 use crate::wire::{Kind, OneOrMany, tool as wt};
 
+/// How a program that is a file of the repository starts (06.171).
+const IN_REPOSITORY: &str = "./";
+
 /// A tool file read, before its sections are compiled.
 struct ReadTool {
     id: ToolId,
@@ -272,12 +275,20 @@ fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
     for (i, tool) in w.runs_on.iter().enumerate() {
         ctx.resolve::<ToolId>(tool.as_str(), &file, ptr("/runs_on", i));
     }
+    let written = w.programs.take().unwrap_or_else(|| vec![id.to_string()]);
+    let (in_repository, programs): (Vec<String>, Vec<String>) =
+        written.into_iter().partition(|p| p.starts_with(IN_REPOSITORY));
+    if !in_repository.is_empty() && !w.source.contains(&Source::Project) {
+        let why = "a program that starts with `./` is the project's: `source` names no `project` (06.171)";
+        ctx.issues.error(&file, "/programs", why);
+    }
     Tool {
         label: w.label.clone().unwrap_or_else(|| id.to_string()),
         provenance: f.provenance(),
         description: w.description.clone(),
         sources: w.source.clone(),
-        programs: w.programs.take().unwrap_or_else(|| vec![id.to_string()]),
+        programs,
+        in_repository,
         runs_on: std::mem::take(&mut w.runs_on),
         packages,
         substitutes,
@@ -432,7 +443,13 @@ fn compile_pin(
         tool: tool.clone(),
         version: pin.version.clone(),
         source,
-        program: w.programs.iter().flatten().next().cloned().unwrap_or_else(|| tool.to_string()),
+        program: w
+            .programs
+            .iter()
+            .flatten()
+            .find(|p| !p.starts_with(IN_REPOSITORY))
+            .cloned()
+            .unwrap_or_else(|| tool.to_string()),
         linked: pin.linked.clone(),
         installer: w.installer.clone(),
         only_declared: w.on_path.is_some(),

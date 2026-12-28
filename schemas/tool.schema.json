@@ -40,7 +40,7 @@
       "items": {
         "type": "string"
       },
-      "description": "The names its executable can have, the first found being run (in Forge's pin, the first); its id by default.",
+      "description": "The names its executable can have, the first found being run (in Forge's pin, the first); its id by default.\nOne that starts with `./` is a file of the repository, in the unit or the nearest directory above: `./gradlew`.",
       "minItems": 1
     },
     "runs_on": {
@@ -815,6 +815,13 @@
             }
           ],
           "description": "Its words, by release; what they name is what a caller gives it (`{1}`…, `{file}`, `{files}`, `{args}`). Left out\nwhere only its server can answer (`served`)."
+        },
+        "program": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Which of `programs` it runs (06.172); left out, the first."
         },
         "stdin": {
           "enum": [

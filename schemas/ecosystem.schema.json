@@ -1287,7 +1287,7 @@
           "items": {
             "type": "string"
           },
-          "description": "What makes the directory that holds it a unit: a file (`go.mod`), whose name can be a glob (`*.cabal`)."
+          "description": "What makes the directory that holds it a unit: a file (`go.mod`), whose name can be a glob (`*.cabal`), or a\nfolder (`cue.mod/`)."
         },
         "skip": {
           "type": [

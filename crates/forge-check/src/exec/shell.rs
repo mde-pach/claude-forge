@@ -262,6 +262,5 @@ fn op_line(exec: &Exec<'_>, job: &Job<'_>, tool: &ToolId, op: &OpName) -> Result
         .map_err(|e| Skip::CouldNotStart(e.to_string()))?;
     let base = base.map(|b| b.to_string_lossy().into_owned());
     let inputs = OpInputs { state_dir, base, scratch: Some(scratch), ..OpInputs::default() };
-    let words: Vec<String> = bound.resolved().argv.iter().cloned().chain(bound.words(&inputs)).collect();
-    Ok(forge_core::shell::join(&words))
+    Ok(forge_core::shell::join(&bound.command_line(&inputs)))
 }

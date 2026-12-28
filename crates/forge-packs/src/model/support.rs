@@ -256,6 +256,8 @@ pub struct Operation {
     #[serde(default)]
     #[schemars(with = "Option<ByRelease<Vec<Word>>>")]
     pub args: ByRelease<Vec<Word>>,
+    /// Which of `programs` it runs (06.172); left out, the first.
+    pub program: Option<String>,
     /// It reads a file on its standard input, `{file}` being its path; `formats: stdin` says so already.
     #[serde(default, deserialize_with = "crate::fields::marker")]
     #[schemars(with = "Option<crate::fields::True>")]
@@ -453,6 +455,8 @@ pub struct Tool {
     pub sources: Vec<Source>,
     /// The names of its executable, in the order they are looked for.
     pub programs: Vec<String>,
+    /// Those that are files of the repository, looked for from the unit up (`./gradlew`, 06.171).
+    pub in_repository: Vec<String>,
     /// The tools that can run it (`node`), any when empty: no environment that runs on another launches it (06.21).
     pub runs_on: Vec<ToolId>,
     /// The packages that provide it: the project's is the first it has, Forge's the first.

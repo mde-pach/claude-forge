@@ -58,6 +58,12 @@ pub(super) fn operations(
         if let Some(FindingsOf::Own(findings)) = &operation.findings_of {
             operation.findings = Some(Arc::new(ctx.findings(findings, file, &ptr(&p, "findings"))));
         }
+        if let Some(program) = &operation.program
+            && !w.programs.iter().flatten().any(|p| p == program)
+        {
+            let why = format!("{program} is none of the tool's `programs` (06.172)");
+            ctx.issues.error(file, ptr(&p, "program"), why);
+        }
         if operation.args.changes().next().is_none() && operation.served.is_none() {
             let why = "it says no words: `args`, or `served` where only the tool's server can answer (06.38)";
             ctx.issues.error(file, p.clone(), why);

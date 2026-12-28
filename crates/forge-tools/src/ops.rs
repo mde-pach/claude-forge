@@ -14,7 +14,7 @@ use forge_core::world::proc::Invocation;
 use forge_packs::ids::OpName;
 
 use crate::output::ToolOutput;
-use crate::resolve::{ResolvedTool, ToolTable, Unavailable};
+use crate::resolve::{ResolvedTool, ToolTable, Unavailable, run_as};
 use crate::runner::{RunFailure, ToolRunner};
 use forge_packs::model::support::{Operation, Tool, Usage};
 use forge_packs::model::tool_ops::{OpHole, Word};
@@ -269,11 +269,18 @@ pub struct BoundOp {
     resolved: ResolvedTool,
     op: OpName,
     decl: Operation,
+    /// The program it runs, with the words before its own.
+    argv: Vec<String>,
     template: Vec<Word>,
     args: Vec<String>,
 }
 
 impl BoundOp {
+    /// The command line of a run with `inputs`.
+    pub fn command_line(&self, inputs: &OpInputs) -> Vec<String> {
+        self.argv.iter().cloned().chain(self.words(inputs)).collect()
+    }
+
     /// The tool's spec (after substitution).
     pub fn spec(&self) -> &Tool {
         &self.spec
@@ -380,8 +387,7 @@ impl BoundOp {
 
     /// The invocation of this call through `runner` (06.43, 06.44).
     pub fn invocation(&self, runner: &ToolRunner<'_>, inputs: &OpInputs) -> Invocation {
-        let argv: Vec<String> = self.resolved.argv.iter().cloned().chain(self.words(inputs)).collect();
-        let mut inv = runner.invocation(&self.spec, &argv);
+        let mut inv = runner.invocation(&self.spec, &self.command_line(inputs));
         if let Some(d) = &inputs.cwd {
             inv = inv.cwd(d);
         }
@@ -484,9 +490,16 @@ fn bind_spec(spec: Arc<Tool>, resolved: ResolvedTool, call: &OpCall) -> Result<B
         .get(&call.op)
         .cloned()
         .ok_or_else(|| Refusal::NoOperation { tool: resolved.tool.clone(), op: call.op.clone() })?;
+    let argv = match &decl.program {
+        None => resolved.argv.clone(),
+        Some(program) => run_as(&resolved.argv, program).ok_or_else(|| {
+            let looked = vec![resolved.provenance];
+            Refusal::Unavailable(Unavailable::NotInstalled { label: program.clone(), looked })
+        })?,
+    };
     let Some(version) = resolved.version.clone() else {
         let template = decl.args.always().cloned().unwrap_or_default();
-        return Ok(BoundOp { spec, resolved, op: call.op.clone(), decl, template, args: call.args.clone() });
+        return Ok(BoundOp { spec, resolved, op: call.op.clone(), decl, argv, template, args: call.args.clone() });
     };
     if !spec.covers(&version) {
         // 06.36
@@ -501,7 +514,7 @@ fn bind_spec(spec: Arc<Tool>, resolved: ResolvedTool, call: &OpCall) -> Result<B
         let need = need.map(|(from, end)| Box::new(((*from).clone(), end.cloned())));
         return Err(Refusal::Cannot { tool: resolved.tool.clone(), version, op: call.op.clone(), need });
     };
-    Ok(BoundOp { spec, resolved, op: call.op.clone(), decl, template, args: call.args.clone() })
+    Ok(BoundOp { spec, resolved, op: call.op.clone(), decl, argv, template, args: call.args.clone() })
 }
 
 /// The name `version` uses for `code` ([`forge_packs::model::tool_release::Codes::name_on`]); refused with

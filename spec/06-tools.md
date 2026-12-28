@@ -241,6 +241,12 @@ ordered, and the first one there is is used.
   `run.bun = true`), Playwright runs as `node_modules/.bin/playwright`, not `bun run --bun playwright`.
 - **06.22** A `path` entry yields the first executable named one of `programs` (default: the tool id) on the search path, with
   provenance `machine`, or `pin` when it is in Forge's path directory.
+- **06.171** One of `programs` that starts with `./` (`./gradlew`) is a file of the repository. A `project` entry yields it, with
+  provenance `repo`, before what 06.17 gives: the first that can run, in the unit's directory, then in each directory above.
+  Such a tool names `project` in its `source`, or its file is refused when it loads.
+- **06.172** An operation with `program` runs that one of `programs`, beside the one the tool was found by, or in its place in
+  a launcher's words. When it is not there, the operation does not run: `skipped: <program> is not installed`. One
+  that names none runs the program the tool was found by. A name that is not in `programs` is refused when the tool file loads.
 - **06.23** The search path is Forge's path directories (06.100), followed by the `PATH` that Forge read once at
   startup without Forge's launcher directories (06.102). Forge never changes its own process environment.
 - **06.24** A `pinned` entry yields the installed pin (provenance `pin`). If the pin is absent and downloads are
@@ -975,7 +981,7 @@ ordered, and the first one there is is used.
 | `description` | string | One line. |
 | `label` | string | Name used in notes for the tool when it is missing, and for its MCP server (06.31). Default: the id after substitution. |
 | `source` | list of `project`, `pinned`, `path` | Where the executable comes from, in order (06.17–06.24). Required. |
-| `programs` | list | The names its executable can have, tried in order; a pin's executable has the first. Default: the id. |
+| `programs` | list | The names its executable can have, tried in order; a pin's executable has the first. `./gradlew` is a file of the repository (06.171). Default: the id. |
 | `runs_on` | list of tool | What can run the tool (`[node]`): it is never launched by an environment that runs on another (06.21). |
 | `package` | `<ecosystem>:<name>`, or a list | The tool's package, without a version (`npm:@redocly/cli`): a `project` entry uses it (06.18, 06.20), and so do `version.from: package` and the pin. Of several, the project's is the first it has, Forge's the first. |
 | `substitutes` | list | Tools that stand in for this one (06.26). |
@@ -1044,6 +1050,7 @@ operations:
 | `args` | | Its words, by release (06.38). Left out only beside `served`, where the server alone can answer (06.155). |
 | `stdin` | none | `true`: it reads a file on its standard input. Never read as a usage error. `formats: stdin` says so already. |
 | `formats` | none | `check`, `write` or `stdin`: its part when a rule says `format: <tool>` (06.148). |
+| `program` | the first | Which of `programs` it runs (06.172). |
 | `reads` | every file | Names (globs) of the files it reads, of those it is given (06.71). |
 | `in_each` | none | It runs once in each `file` or `directory` of its files (06.71), or in each project that has this package manifest (`go.mod`): the tool checks one project a run, the one it runs in, and never enters another below (06.168). |
 | `prepares` | none | map name → the file of that name in `{scratch}`, written before the run: a text (a line naming `{code}` is written once per code, 06.72), `{data: <data>.<key>}` (an entry of `data/<data>.yaml`, which must exist) or `{keep: [key]}` (these top-level blocks of the project's config, found as 06.56 says: its settings that hold beside Forge's). |

@@ -36,6 +36,7 @@ pub(crate) struct ToolFile {
     /// which the pin does not have. Left out, also where the project configures the tool (see `config.files`).
     pub(crate) on_path: Option<OnPath>,
     /// The names its executable can have, the first found being run (in Forge's pin, the first); its id by default.
+    /// One that starts with `./` is a file of the repository, in the unit or the nearest directory above: `./gradlew`.
     #[schemars(length(min = 1))]
     pub(crate) programs: Option<Vec<String>>,
     /// The tools that can run it (06.21); absent: any.

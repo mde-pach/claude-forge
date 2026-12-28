@@ -173,6 +173,54 @@ fn s06_22_a_path_entry_takes_the_first_of_its_programs() {
     run.exit(1).has_finding_at(RULE, "app.txt");
 }
 
+/// A program that starts with `./` is the repository's: the nearest from the unit up that can run.
+#[test]
+fn s06_171_a_program_of_the_repository_is_the_nearest_from_the_unit_up() {
+    let mut tool = gg();
+    forge_tests::gg::from(&mut tool, &["project"]);
+    tool["programs"] = json!(["./tools/gg"]);
+    let p = with_tool(tool);
+    copy_exe(&real_git(), &p.path("tools/gg"));
+    p.file("lib/pyproject.toml", "[project]\nname = \"lib\"\nversion = \"0\"\n");
+    p.file("lib/tools/gg", "not a program\n").file("lib/b.txt", "TODO\n");
+
+    let run = p.check_all();
+
+    run.exit(1);
+    assert_eq!(run.finding_paths(RULE), ["app.txt", "lib/b.txt"]);
+}
+
+/// `gg`, whose `lint` is of the package's other program, `git-grep`: git run by that name is `git grep`.
+fn with_two_programs() -> Project {
+    let mut tool = declared_gg(&[]);
+    tool["programs"] = json!(["gg", "git-grep"]);
+    tool["operations"]["lint"]["program"] = json!("git-grep");
+    tool["operations"]["lint"]["args"] = json!(["--no-index", "-n", "-e", "TODO", "--", "{files}"]);
+    let p = with_tool(tool);
+    venv_with_gg(&p);
+    p
+}
+
+#[test]
+fn s06_172_an_operation_runs_the_program_it_names() {
+    let p = with_two_programs();
+    copy_exe(&real_git(), &p.path(".venv/bin/git-grep"));
+
+    let run = p.check_all();
+
+    run.exit(1).has_finding_at(RULE, "app.txt");
+}
+
+#[test]
+fn s06_172_b_a_program_that_is_not_beside_the_first_is_not_installed() {
+    let p = with_two_programs();
+
+    let run = p.check_all();
+
+    run.no_finding(RULE);
+    assert_note_starts(&run, "missing-tool", "skipped: git-grep is not installed (looked in ");
+}
+
 #[test]
 fn s06_23_the_search_path_is_the_path_forge_started_with() {
     let mut tool = gg();
