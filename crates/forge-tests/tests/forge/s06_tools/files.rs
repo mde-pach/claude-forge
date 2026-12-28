@@ -27,13 +27,30 @@ fn s06_5_b_a_replaced_pinned_tool_keeps_the_bundled_pin() {
 }
 
 /// The bundled packs that take something of the replaced tool take what stays Forge's: its pin (`typescript`), how it
-/// installs a package (`uv`), and that its server is Forge's to give (`ty`).
+/// installs a package (`uv`), that its server is Forge's to give (`ty`), and the server it is (`serena`).
 #[rstest]
-fn s06_5_c_a_replaced_tool_other_bundled_tools_run_with_loads(#[values("typescript", "uv", "ty")] tool: &str) {
+fn s06_5_c_a_replaced_tool_other_bundled_tools_run_with_loads(
+    #[values("typescript", "uv", "ty", "serena")] tool: &str,
+) {
     let p = Project::new();
     p.pack(&Pack::new("t").tool(tool, bundled_for_a_project(tool)));
 
     p.forge(["pack", "validate"]).success();
+}
+
+#[test]
+fn s06_5_d_a_replaced_mcp_server_keeps_what_forge_serves_and_guards() {
+    let p = Project::new();
+    p.file("pyproject.toml", PYPROJECT).file("app.py", "x = 1\n");
+    p.pack(&Pack::new("t").tool("serena", bundled_for_a_project("serena")));
+
+    p.commit_applied();
+
+    p.assert_file_has(".mcp.json", "\"serena\"").assert_file_has(".serena/project.yml", "python_ty");
+    let s = p.session();
+    s.pre_tool(&s.call("mcp__serena__execute_shell_command", json!({"command": "ls"})))
+        .denies("Run commands with Bash in this project.");
+    s.pre_tool(&s.bash("git push --force")).denies("force");
 }
 
 #[test]

@@ -13,7 +13,7 @@ use crate::model::code::kind;
 use crate::model::condition::{Condition, Run as AtRun, Site};
 use crate::model::support::{Operation, ServedAsk};
 use crate::model::tool_ops::ValueHole;
-use crate::model::tool_serve::{LanguageServer, Mcp, McpEdit, McpLanguage, PackageFile, Run, Server};
+use crate::model::tool_serve::{LanguageServer, Mcp, McpEdit, McpFileHole, McpLanguage, PackageFile, Run, Server};
 use crate::wire::{self, OneOrMany};
 
 /// The section's names, each resolved; `value` says whether a name is one of the tool's values (06.150).
@@ -85,9 +85,25 @@ fn candidates(list: &OneOrMany<PackageFile>, p: &str, file: &FileRef, ctx: &mut 
 /// The `mcp` section, its languages' conditions compiled.
 pub(super) fn mcp(w: Mcp<wire::condition::Condition>, file: &FileRef, ctx: &mut Ctx<'_>) -> Mcp<Condition<AtRun>> {
     // 10.33, 10.56: apply owns these files, and an owned file is below a dot directory
-    for path in w.files.keys().filter(|path| !forge_core::relpath::in_dot_dir(path)) {
-        let why = "Forge writes a server's files below a dot directory only (`.<server>/<file>`)";
-        ctx.issues.error(file, ptr("/mcp/files", path), why.to_owned());
+    for (path, text) in w.project_files() {
+        if !forge_core::relpath::in_dot_dir(path) {
+            let why = "Forge writes a server's files below a dot directory (`.<server>/<file>`) or in `{home}` only";
+            ctx.issues.error(file, ptr("/mcp/files", path), why);
+        }
+        if text.holes().any(|hole| *hole == McpFileHole::Command) {
+            let why = "`{command}` is a program of this machine: a file of the repository is everyone's (06.139)";
+            ctx.issues.error(file, ptr("/mcp/files", path), why);
+        }
+    }
+    for (path, text) in w.home_files() {
+        let at = || ptr("/mcp/files", format!("{{home}}/{path}"));
+        if path.is_empty() || forge_core::relpath::join("", path).is_none_or(|clean| clean != path) {
+            ctx.issues.error(file, at(), "it is no file in `{home}`");
+        }
+        if text.holes().any(|hole| *hole == McpFileHole::Name) {
+            let why = "`{name}` is the repository's: the server's folder is shared by them all (06.139)";
+            ctx.issues.error(file, at(), why);
+        }
     }
     for (tool, edit) in &w.tools.edit {
         if let Some(why) = misfit(edit) {
@@ -100,16 +116,7 @@ pub(super) fn mcp(w: Mcp<wire::condition::Condition>, file: &FileRef, ctx: &mut 
         (id, McpLanguage { when, server: l.server })
     };
     let languages: IndexMap<_, _> = w.languages.into_iter().map(language).collect();
-    Mcp {
-        args: w.args,
-        home_variable: w.home_variable,
-        settings: w.settings,
-        files: w.files,
-        state: w.state,
-        languages,
-        tools: w.tools,
-        conflicting_plugins: w.conflicting_plugins,
-    }
+    Mcp { args: w.args, files: w.files, state: w.state, languages, tools: w.tools }
 }
 
 /// Why an edit tool's inputs do not tell a text.

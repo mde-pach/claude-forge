@@ -622,6 +622,24 @@ fn s06_133_a_an_lsp_client_is_answered_by_the_server_the_type_service_runs_for_t
 }
 
 #[test]
+fn s06_133_d_an_lsp_client_that_leaves_ends_its_relay_whatever_the_service_is_doing() {
+    let p = typed_project();
+    let mut serve = p.serve(["types"]);
+    serve.types_socket();
+    let root = p.root().canonicalize().expect("test setup");
+    let mut lsp = p.forge_cmd().args(["serve", "lsp", "python_ty"]).lsp();
+    lsp.initialize(&root);
+    let service = serve.running().pid();
+
+    // a service that answers nobody now
+    assert!(send_signal(service, Signal::STOP), "the service runs");
+    let ended = lsp.ends_once_closed(5);
+    send_signal(service, Signal::CONT);
+
+    assert!(ended, "the relay outlived its client");
+}
+
+#[test]
 fn s06_137_a_restarted_server_is_shown_the_documents_its_clients_have_open() {
     let p = typed_project();
     let mut serve = p.serve(["types"]);
@@ -1396,40 +1414,39 @@ fn s06_139_b_serena_is_given_forges_typescript_server_for_each_major_version() {
         let uri = document["uri"].clone();
         let symbols = lsp.request("textDocument/documentSymbol", json!({"textDocument": {"uri": uri}}), 60);
 
-        assert!(config.contains(&format!("  {language}:\n")), "{typescript}: {config}");
-        assert!(config.contains(&format!(r#""serve","lsp","{language}"]"#)), "{typescript}: {config}");
+        let given = [format!("\n  {language}: {{ls_base_cmd: ["), format!(r#""serve","lsp","{language}"]"#)];
+        assert!(given.iter().all(|text| config.contains(text)), "{typescript}: {config}");
         assert!(init["result"]["capabilities"].is_object(), "{typescript}: {init}");
         assert_eq!(symbols["result"][0]["name"], "x", "{typescript}: {symbols}");
     }
 }
 
 #[test]
-fn s06_139_a_serenas_configuration_holds_forges_servers_and_what_serena_wrote() {
+fn s06_139_a_serenas_configuration_is_written_whole_with_forges_servers() {
     // Python's server is Forge's
     let p = serena_project();
     let first = serena_config(&p);
     let file = p.cache_root().join("servers/serena/home/serena_config.yml");
     fs::write(&file, "projects: [\"/a\"]\nls_specific_settings:\n  go:\n    x: 1\nlog_level: 20\n")
         .expect("test setup");
-    let kept = serena_config(&p);
 
-    let forge = first.split('"').nth(1).expect("Forge's executable").to_owned();
-    let ours = format!(
-        "ls_specific_settings:\n  python_ty:\n    ls_base_cmd: [\"{forge}\",\"serve\",\"lsp\",\"python_ty\"]\n    ls_args: []\n"
-    );
-    assert_eq!(first, format!("projects: []\n{ours}"));
-    assert_eq!(kept, format!("projects: [\"/a\"]\nlog_level: 20\n{ours}"));
+    let forge = first.split('"').find(|t| t.ends_with("/claude-forge")).expect("Forge's executable").to_owned();
+    let none = "projects: []\ntrusted_project_path_patterns: [\"**\"]\nls_specific_settings: {\n}\n";
+    let python = format!("  python_ty: {{ls_base_cmd: [\"{forge}\",\"serve\",\"lsp\",\"python_ty\"], ls_args: []}},\n");
+    assert_eq!(first, none.replace("{\n", &format!("{{\n{python}")));
+    // what another start, or Serena, left there goes
+    assert_eq!(serena_config(&p), first);
 
     // a language with no server of Forge's
     let p = serena_project();
     p.forge_yaml("packs:\n  remove: [python]\n");
     p.file("go.mod", "module app\n");
-    assert_eq!(serena_config(&p), "projects: []\nls_specific_settings: {}\n");
+    assert_eq!(serena_config(&p), none);
 
     // the project's own `ty`, which has no server (06.4)
     let p = serena_project();
     p.pack(&Pack::new("t").tool("ty", bundled_for_a_project("ty")));
-    assert_eq!(serena_config(&p), "projects: []\nls_specific_settings: {}\n");
+    assert_eq!(serena_config(&p), none);
 }
 
 #[test]

@@ -11,7 +11,7 @@ use forge_core::world::proc::{Invocation, Proc};
 use forge_sdk::types::JsonRpc;
 use serde_json::{Value, json};
 
-use super::{McpConfig, write_settings};
+use super::{McpConfig, write_file};
 use crate::child::{Child, Framing, Spawn, Stderr};
 use crate::error::ServiceError;
 use crate::lifecycle::{Event as Life, Runtime, State, Supervisor};
@@ -55,18 +55,13 @@ impl Runtime for Proxy<'_, '_> {
         let Some((program, args)) = self.config.command.split_first() else {
             return Some(Life::StartFailed(format!("{} has no command", self.config.label)));
         };
-        // its settings file before it starts (06.139)
-        if let Some((path, settings)) = &self.config.settings
-            && let Err(e) = write_settings(path, settings)
-        {
+        // a home that cannot be made leaves the server to make its own, or fail as it says
+        let _ = forge_core::fs::private_dir(&self.config.home);
+        // its files there before it starts (06.139)
+        if let Some(e) = self.config.files.iter().find_map(|(path, text)| write_file(path, text).err()) {
             return Some(Life::StartFailed(e.to_string()));
         }
-        let mut inv = Invocation::new(program).args(args).cwd(&self.config.root);
-        if let Some((variable, dir)) = &self.config.home {
-            // a home that cannot be made leaves the server to make its own, or fail as it says
-            let _ = forge_core::fs::private_dir(dir);
-            inv = inv.env(variable, dir);
-        }
+        let inv = Invocation::new(program).args(args).cwd(&self.config.root).variables(&self.config.env);
         let spawn = Spawn {
             proc: self.world.proc,
             invocation: &inv,
@@ -195,7 +190,7 @@ fn restart(
     Ok(())
 }
 
-/// Runs the MCP server of `config` for this session: each start writes its settings first (06.139), then lines pass
+/// Runs the MCP server of `config` for this session: each start writes its files first (06.139), then lines pass
 /// through until Claude Code closes stdin or the server gives up.
 pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> {
     if world.servers == Switch::Off {

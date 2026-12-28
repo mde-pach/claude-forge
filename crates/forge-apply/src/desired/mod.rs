@@ -59,8 +59,6 @@ pub struct Server {
     pub files: Vec<(String, String)>,
     /// Its runtime directories, repository-relative.
     pub runtime: Vec<String>,
-    /// The Claude Code plugins it conflicts with (by plugin name, before `@`).
-    pub conflicts: Vec<String>,
 }
 
 /// What a desired state is built from besides the plan.
@@ -319,8 +317,9 @@ impl Builder<'_, '_, '_, '_> {
             for dir in &s.runtime {
                 self.built.desired.runtime.push(ArtifactPath::base(dir)?);
             }
-            let conflicts = |plugin: &&String| s.conflicts.iter().any(|c| Some(c.as_str()) == plugin.split('@').next());
-            for plugin in self.inputs.user_plugins.iter().filter(conflicts) {
+            // a plugin of the server's name would give the agent a second one (10.35)
+            let second = |plugin: &&String| plugin.split('@').next() == Some(name.as_str());
+            for plugin in self.inputs.user_plugins.iter().filter(second) {
                 let local = (self.bases.settings(SettingsFile::Local), Audience::Machine);
                 self.entry(local, Segments::new(["enabledPlugins", plugin.as_str()]), Value::Bool(false));
             }

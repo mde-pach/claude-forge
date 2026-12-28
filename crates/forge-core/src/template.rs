@@ -202,44 +202,36 @@ impl<H> Template<H> {
         Ok(out)
     }
 
-    /// The text with each line that holds a placeholder given once per value of `values`, filled with it; the other
-    /// lines once.
-    pub fn fill_lines<'v, V>(&'v self, values: &'v [V], value: impl Fn(&'v H, &'v V) -> Cow<'v, str>) -> String {
-        let mut out = String::new();
-        let mut line: Vec<Piece<&'v H>> = Vec::new();
-        let mut end = |line: &mut Vec<Piece<&'v H>>| {
-            let has_hole = line.iter().any(|p| matches!(p, Piece::Hole(_)));
-            let copy = |out: &mut String, v: Option<&'v V>| {
-                for piece in line.iter() {
-                    match (piece, v) {
-                        (Piece::Text(t), _) => out.push_str(t),
-                        (Piece::Hole(h), Some(v)) => out.push_str(&value(h, v)),
-                        (Piece::Hole(_), None) => {}
-                    }
-                }
-            };
-            if has_hole {
-                values.iter().for_each(|v| copy(&mut out, Some(v)));
-            } else {
-                copy(&mut out, None);
-            }
-            line.clear();
-        };
+    /// The text filled line by line: a line whose placeholders all have a `value` with no item is given once, any other
+    /// once for each of `items` with which they all have one.
+    pub fn fill_lines<'v, V>(
+        &'v self,
+        items: &'v [V],
+        value: impl Fn(&'v H, Option<&'v V>) -> Option<Cow<'v, str>>,
+    ) -> String {
+        let mut lines: Vec<Vec<Piece<&'v H>>> = vec![Vec::new()];
         for piece in &self.pieces {
-            match piece {
-                Piece::Hole(h) => line.push(Piece::Hole(h)),
-                Piece::Text(t) => {
-                    for part in t.split_inclusive('\n') {
-                        line.push(Piece::Text(part.to_owned()));
-                        if part.ends_with('\n') {
-                            end(&mut line);
-                        }
-                    }
+            let parts: Vec<Piece<&'v H>> = match piece {
+                Piece::Hole(h) => vec![Piece::Hole(h)],
+                Piece::Text(t) => t.split_inclusive('\n').map(|part| Piece::Text(part.to_owned())).collect(),
+            };
+            for part in parts {
+                let ends = matches!(&part, Piece::Text(t) if t.ends_with('\n'));
+                lines.last_mut().into_iter().for_each(|line| line.push(part.clone()));
+                if ends {
+                    lines.push(Vec::new());
                 }
             }
         }
-        end(&mut line);
-        out
+        let fill = |line: &[Piece<&'v H>], item: Option<&'v V>| -> Option<String> {
+            let part = |piece: &Piece<&'v H>| match piece {
+                Piece::Text(t) => Some(Cow::Owned(t.clone())),
+                Piece::Hole(h) => value(h, item),
+            };
+            line.iter().map(part).collect()
+        };
+        let each = |line: &[Piece<&'v H>]| items.iter().filter_map(|item| fill(line, Some(item))).collect();
+        lines.iter().map(|line| fill(line, None).unwrap_or_else(|| each(line))).collect()
     }
 
     /// Its placeholders, in order, each as often as it is written.

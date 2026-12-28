@@ -1,6 +1,6 @@
 # Serena, the code-navigation MCP server every Forge project's session gets: where
 # Forge's pinned copy comes from, and the server (`mcp`): its files, how it starts, the languages
-# it serves and what each of its tools is under Forge's rules. Its reminder is the rule
+# it serves and what each of its tools is under Forge's rules. Its reminder is the policy
 # code/use-serena; its code files, the role serena-code.
 
 description: Serena, the code-navigation MCP server
@@ -8,6 +8,8 @@ label: Serena
 source: [project, pinned]
 package: pypi:serena-agent
 pin: {version: 2.1.0}
+# Its home: its machine configuration, the servers it downloads, its logs.
+env: {SERENA_HOME: "{home}"}
 
 mcp:
   # One tool per operation, Serena's context for Claude Code, and no dashboard or window.
@@ -32,6 +34,7 @@ mcp:
 
   # .serena/project.yml: every key Serena 2.1 reads, so it never re-saves the file; its own
   # .gitignore (its symbol cache and local overrides).
+  # `excluded_tools`: the one of the refused tools (`refused`, below) that its context for Claude Code would give.
   files:
     .serena/project.yml: |
       # Written by the project's tooling; Serena's project configuration (see .mcp.json).
@@ -43,7 +46,7 @@ mcp:
       added_modes:
       included_apis: []
       excluded_apis: []
-      excluded_tools: []
+      excluded_tools: [replace_in_files]
       included_optional_tools: []
       fixed_tools: []
       symbol_info_budget:
@@ -62,22 +65,23 @@ mcp:
       activation_command:
       activation_command_timeout: 180.0
     .serena/.gitignore: "/cache\n/project.local.yml\n"
+    # Written before each start: which of Forge's language servers Serena is given. A line naming `{command}` is written
+    # once for each language whose server can run here; without one, the empty map Serena wants.
+    # Every folder is trusted, as Serena does by itself where the key is missing: it then runs the `activation_command` a
+    # repository's .serena/project.local.yml gives, as it starts. Trusting none stops that, and TypeScript's server too:
+    # Serena refuses to start one it is given in a folder it does not trust.
+    "{home}/serena_config.yml": |
+      projects: []
+      trusted_project_path_patterns: ["**"]
+      ls_specific_settings: {
+        {language}: {ls_base_cmd: {command}, ls_args: []},
+      }
   state: [.serena/cache]
-
-  # Serena's home: its machine configuration, the servers it downloads, its logs. Serena reads a
-  # server's command only from its machine configuration: a project it does not trust (Forge trusts
-  # none) cannot choose what Serena runs.
-  home_variable: SERENA_HOME
-  settings:
-    file: serena_config.yml
-    default: {projects: []}
-    set:
-      ls_specific_settings:
-        "{language}": {ls_base_cmd: "{command}", ls_args: []}
 
   # A tool not listed (its notes and instructions, a rename across files, a newer Serena's) may read
   # or change the files it names, so what protects them from either holds; every tool that only reads
-  # is listed for that.
+  # is listed for that. Serena cannot be asked: it announces as read-only every tool that does not edit
+  # a file, `activate_project` and its debugger, which runs code, included.
   tools:
     path_inputs: [relative_path, file_path]
     read: [find_symbol, find_referencing_symbols, get_symbols_overview, find_declaration, find_implementations, get_diagnostics_for_file, read_file, list_dir, find_file, search_for_pattern]
@@ -90,6 +94,8 @@ mcp:
       replace_symbol_body: {}
       insert_before_symbol: {}
       insert_after_symbol: {}
+    # Refused wherever Forge guards Serena's tools, whoever set it up: Forge's own leaves them out, a person's own may
+    # have them.
     refused:
       - tools: [execute_shell_command]
         says: Run commands with Bash in this project.
@@ -97,6 +103,3 @@ mcp:
         says: Serena's project and configuration are fixed in this project; use its code tools.
       - tools: [replace_in_files]
         says: Which files it changes is known only once it ran; edit each file with replace_content.
-
-  # A Serena plugin the person enabled would give the agent a second Serena.
-  conflicting_plugins: [serena]

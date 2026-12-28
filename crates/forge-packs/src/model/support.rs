@@ -7,7 +7,9 @@ use std::fmt;
 use std::sync::Arc;
 
 use forge_core::glob::{Dialect, Glob, GlobTemplate};
+use forge_core::holes;
 use forge_core::keypath::Segments;
+use forge_core::template::Template;
 use forge_core::version::Version;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -435,6 +437,14 @@ pub fn failure(errors: Option<&Pattern>, stdout: &str, stderr: &str) -> String {
     forge_core::failure::reason(stderr, stdout, declared.as_ref().map(|f| f as &dyn Fn(&str) -> bool))
 }
 
+holes! {
+    /// What a tool's variable names.
+    pub EnvHole in program {
+        /// The folder on this machine of the MCP server it is (06.138).
+        Home,
+    }
+}
+
 /// A tool (spec 06).
 #[derive(Debug, Clone)]
 pub struct Tool {
@@ -467,7 +477,7 @@ pub struct Tool {
     /// The lines of its output that say why it failed (`errors`, 06.73).
     pub errors: Option<Pattern>,
     /// The variables every invocation is launched with, `None` taking one away (`env`, 06.44).
-    pub env: BTreeMap<String, Option<String>>,
+    pub env: BTreeMap<String, Option<Template<EnvHole>>>,
     /// Its diagnostic codes.
     pub codes: Codes,
     /// Where the project configures it and how Forge's settings reach it; `None`: configured wherever it runs

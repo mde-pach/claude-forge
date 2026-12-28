@@ -92,8 +92,10 @@ fn check_servers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
                 ctx.issues.error(file, ptr(&ptr("/mcp/languages", id), "server"), why);
             }
         }
+        // a project's file says no server (06.4), and a pin that does not read is said there
+        let unpinned = t.origin == Origin::Bundled && t.wire.pin.is_none();
         // a download is run by its name
-        if t.pin.is_none() || packaged(t).is_some_and(|package| !runs_once(&package.ecosystem)) {
+        if unpinned || packaged(t).is_some_and(|package| !runs_once(&package.ecosystem)) {
             let why = "a machine without Forge runs the server from its package, or by its name where the pin is a \
                        download: the tool has a pin, and the installer of its package's ecosystem says `run_once` \
                        (10.32)";
@@ -182,7 +184,9 @@ fn read_tool(f: Found, languages: &BTreeMap<LanguageId, Language>, ctx: &mut Ctx
                 ctx.reader.read::<wt::ToolFile>(Kind::Tool, &b.file, b.content.as_bytes(), &mut ctx.issues)?;
             serves |= bundled.language_server.is_some();
             let packages = packages_of(&bundled, &b.file, ctx);
-            compile_pin(&bundled, &packages, &id, &b.file, ctx)
+            let pin = compile_pin(&bundled, &packages, &id, &b.file, ctx);
+            wire.mcp = wire.mcp.or(bundled.mcp);
+            pin
         }
     };
     if let Some(server) = &mut wire.language_server {
@@ -200,7 +204,7 @@ fn project_sections(f: &Found, id: &ToolId, written: &mut serde_json::Value, ctx
     let Some(written) = written.as_object_mut() else { return };
     for section in ["pin", "on_path", "installer", "language_server", "mcp"] {
         let said = match section {
-            "language_server" => written.contains_key(section),
+            "language_server" | "mcp" => written.contains_key(section),
             _ => written.shift_remove(section).is_some(),
         };
         if !said {
@@ -214,6 +218,15 @@ fn project_sections(f: &Found, id: &ToolId, written: &mut serde_json::Value, ctx
             ),
         );
     }
+}
+
+/// Whether each `${` of `value` opens the name of a variable, closed.
+fn variables_named(value: &str) -> bool {
+    let named = |name: &str| {
+        name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    };
+    value.split("${").skip(1).all(|of| of.split_once('}').is_some_and(|(name, _)| named(name)))
 }
 
 /// One tool's sections, compiled.
@@ -255,6 +268,17 @@ fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
         check_language_server(serves, &value_names(w.values.as_ref()), (&file, &f.owner), ctx);
     }
     let mcp = w.mcp.take().map(|m| mcp(m, &file, ctx));
+    let homes = w.env.iter().flatten().filter(|(_, v)| v.as_ref().is_some_and(|v| v.holes().next().is_some()));
+    for (name, _) in homes.filter(|_| mcp.is_none()) {
+        let why = "`{home}` is the folder of an MCP server, and this tool is none (`mcp`, 06.44)";
+        ctx.issues.error(&file, ptr("/env", name), why);
+    }
+    for (name, value) in w.env.iter().flatten().filter_map(|(name, v)| Some((name, v.as_ref()?))) {
+        if !variables_named(value.as_str()) {
+            let why = "a variable of the machine is written `${NAME}`, its name alone (06.44)";
+            ctx.issues.error(&file, ptr("/env", name), why);
+        }
+    }
     let requires = (w.requires.iter().flat_map(OneOrMany::as_slice).enumerate())
         .filter_map(|(i, n)| {
             let at = ptr("/requires", i);

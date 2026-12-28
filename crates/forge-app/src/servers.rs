@@ -14,7 +14,7 @@ use forge_project::model::{By, UnitId};
 use forge_project::packs::model::support::{RoleMarker, Tool};
 use forge_project::packs::model::tool_serve::{Mcp, McpFileHole};
 use forge_project::{ProjectError, ProjectServer};
-use forge_services::mcp::{self, McpConfig, McpInput};
+use forge_services::mcp::{self, Language, McpConfig, McpInput};
 use forge_services::types::client::{self, Held, Holder};
 use forge_services::types::config::{self as types_config, TypesConfig, TypesInput};
 use forge_services::{ServeTarget, ServiceError};
@@ -169,7 +169,7 @@ impl<'c> Checker<'_, 'c> {
         self.stages.servers(self.machine)
     }
 
-    /// `servers` as apply sets them up (10.32): their `.mcp.json` entry, files and plugin conflicts.
+    /// `servers` as apply sets them up (10.32): their `.mcp.json` entry and files.
     pub(crate) fn desired_servers(&self, servers: &[ProjectServer<'_>]) -> Vec<Server> {
         // 10.33: a shared file holds nothing of this clone's: not the name of its directory
         let name = std::cell::LazyCell::new(|| {
@@ -182,7 +182,6 @@ impl<'c> Checker<'_, 'c> {
             files: project_files(s.serves, self.root, &|| name.clone(), &s.languages),
             // 10.33 (176): the folders it writes while it runs (`state`).
             runtime: s.serves.state.clone(),
-            conflicts: s.serves.conflicting_plugins.clone(),
         };
         servers.iter().map(server).collect()
     }
@@ -204,24 +203,19 @@ impl<'c> Checker<'_, 'c> {
     }
 }
 
-/// A server's project files (`files`), for the languages that hold; each keeps the name it holds already, and a first one
-/// gets the repository's, `name` (10.33).
-fn project_files(mcp: &Mcp, root: &Path, name: &dyn Fn() -> String, languages: &[String]) -> Vec<(String, String)> {
-    let fill = |text: &Template<McpFileHole>, name: &dyn Fn() -> String| {
-        text.fill(|hole| match hole {
-            McpFileHole::Name => json!(name()).to_string().into(),
-            McpFileHole::Languages => json!(languages).to_string().into(),
-        })
-    };
-    let file = |(path, text): (&String, &Template<McpFileHole>)| {
+/// A server's project files, for the languages that hold; each keeps the name it holds already, and a first one gets the
+/// repository's, `name` (10.33).
+fn project_files(serves: &Mcp, root: &Path, name: &dyn Fn() -> String, languages: &[String]) -> Vec<(String, String)> {
+    let languages: Vec<Language> = languages.iter().map(|id| Language { id: id.clone(), command: None }).collect();
+    let file = |(path, text): (&str, &Template<McpFileHole>)| {
         let kept = forge_core::fs::read_optional_text(&root.join(path)).ok().flatten().and_then(|now| {
             let read = |text: &str| yaml::parse_lenient(text).ok()?.into_iter().next();
-            let key = key_of(&read(&fill(text, &|| NAMED.to_owned()))?, &json!(NAMED))?;
+            let key = key_of(&read(&mcp::file_text(text, NAMED, &languages))?, &json!(NAMED))?;
             read(&now)?.get(key)?.as_str().map(str::to_owned)
         });
-        (path.clone(), fill(text, &|| kept.clone().unwrap_or_else(name)))
+        (path.to_owned(), mcp::file_text(text, &kept.unwrap_or_else(name), &languages))
     };
-    mcp.files.iter().map(file).collect()
+    serves.project_files().map(file).collect()
 }
 
 /// A name no repository has, to find where a file holds one.
