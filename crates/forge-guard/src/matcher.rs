@@ -85,14 +85,6 @@ fn needs_command(m: &CommandMatcher) -> bool {
 
 /// Whether the command at `p` has the options and words `m` gives, `words` being its first ones.
 fn holds_at(m: &CommandMatcher, words: &[WordPattern], cmd: &SimpleCommand, p: usize, models: &CommandModels) -> bool {
-    let word = |re: &Pattern| cmd.words[p + 1..].iter().any(|w| re.is_match(&w.text));
-    let fed = |re: &Pattern| cmd.input.as_deref().is_some_and(|input| re.is_match(input));
-    m.word.as_ref().is_none_or(word)
-        && m.word_or_stdin.as_ref().is_none_or(|re| word(re) || fed(re))
-        && args_hold(m, words, cmd, p, models)
-}
-
-fn args_hold(m: &CommandMatcher, words: &[WordPattern], cmd: &SimpleCommand, p: usize, models: &CommandModels) -> bool {
     let model = models.get(name_of(&cmd.words[p].text));
     let called = Call::at(models, &cmd.words, p);
     let sub = called.as_ref().and_then(Call::subcommand);
@@ -107,12 +99,18 @@ fn args_hold(m: &CommandMatcher, words: &[WordPattern], cmd: &SimpleCommand, p: 
                 && wanted.value.as_ref().is_none_or(|value| o.value.is_some_and(|given| value.matches(given)))
         })
     };
-    let position = |a: &Arg<'_>| if let Arg::Positional(i) = a { Some(cmd.words[*i].text.as_str()) } else { None };
-    let positionals: Vec<&str> = read.iter().filter_map(position).collect();
+    let position = |a: &Arg<'_>| if let Arg::Positional(i) = a { Some(*i) } else { None };
+    let positionals: Vec<usize> = read.iter().filter_map(position).collect();
     let Some((first, later)) = positionals.split_at_checked(words.len()) else { return false };
+    let text = |i: usize| cmd.words[i].text.as_str();
+    // the words the command names are not looked at again
+    let word = |re: &Pattern| (p + 1..cmd.words.len()).any(|i| !first.contains(&i) && re.is_match(text(i)));
+    let fed = |re: &Pattern| cmd.input.as_deref().is_some_and(|input| re.is_match(input));
     [
-        words.iter().zip(first).all(|(word, text)| word.matches(text)),
-        m.later.as_ref().is_none_or(|word| later.iter().any(|text| word.matches(text))),
+        words.iter().zip(first).all(|(word, &i)| word.matches(text(i))),
+        m.later.as_ref().is_none_or(|word| later.iter().any(|&i| word.matches(text(i)))),
+        m.word.as_ref().is_none_or(word),
+        m.word_or_stdin.as_ref().is_none_or(|re| word(re) || fed(re)),
         m.options.iter().all(|one_of| one_of.iter().any(given)),
         !m.without.iter().any(given),
     ]

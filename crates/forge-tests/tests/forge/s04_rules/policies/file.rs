@@ -71,7 +71,7 @@ fn s04_91_the_reason_is_the_description_with_the_decider_detail() {
                 "discard",
                 json!({
                     "description": "Uncommitted work from before the task is never discarded.",
-                    "deny": {"run": "forge/pre-turn-changes", "commands": "git restore"},
+                    "deny": {"run": "forge/pre-turn-changes", "of": "git restore"},
                     "tests": {"match": ["git restore a.txt"], "no_match": ["true"]},
                 }),
             ),

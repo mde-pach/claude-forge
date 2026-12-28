@@ -1,7 +1,7 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "description": "A policy: calls refused or asked about, sandbox entries. Its id is `<pack id>/<file stem>`.",
+  "description": "A policy: calls refused or asked about, sandbox settings. Its id is `<pack id>/<file stem>`.",
   "properties": {
     "description": {
       "type": "string",
@@ -13,7 +13,7 @@
         "string",
         "null"
       ],
-      "description": "Beside `ask`: the question asked when nobody is there to answer.",
+      "description": "The question Forge's reviewer answers when nobody is there to ask. Beside `ask`.",
       "pattern": "^[^\\n\\t]+$"
     },
     "let": {
@@ -24,7 +24,7 @@
       "additionalProperties": {
         "type": "string"
       },
-      "description": "Texts named once, put where `{name}` stands in a command or a regular expression."
+      "description": "Texts named once: `{name}` stands for one in a command or a regular expression."
     },
     "deny": {
       "anyOf": [
@@ -35,7 +35,7 @@
           "type": "null"
         }
       ],
-      "description": "What is refused."
+      "description": "What is refused: a case, or a list of them."
     },
     "ask": {
       "anyOf": [
@@ -61,13 +61,12 @@
     },
     "sandbox": {
       "type": [
-        "array",
+        "object",
         "null"
       ],
-      "items": {
-        "$ref": "#/$defs/SandboxEntry"
-      },
-      "description": "Settings of Claude Code's sandbox."
+      "additionalProperties": true,
+      "description": "Settings of Claude Code's sandbox, by key: `filesystem.denyRead`.",
+      "minProperties": 1
     },
     "tests": {
       "anyOf": [
@@ -99,48 +98,124 @@
     "OneOrMany": {
       "anyOf": [
         {
-          "$ref": "#/$defs/Written"
+          "$ref": "#/$defs/Case"
         },
         {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Written"
+            "$ref": "#/$defs/Case"
           }
         }
       ],
       "description": "One value or a list of them."
     },
-    "Written": {
+    "Case": {
+      "description": "A command as it is typed, a call, calls Forge's own code decides (`run`), or calls made too many times (`repeated`).",
+      "if": {
+        "type": "string"
+      },
+      "then": {
+        "minLength": 1
+      },
+      "else": {
+        "if": {
+          "required": [
+            "run"
+          ]
+        },
+        "then": {
+          "$ref": "#/$defs/RunFile"
+        },
+        "else": {
+          "if": {
+            "required": [
+              "repeated"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/RepeatedFile"
+          },
+          "else": {
+            "$ref": "#/$defs/CaseCall"
+          }
+        }
+      }
+    },
+    "RunFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "run": {
+          "type": "string",
+          "description": "The code: `forge/package-add`.",
+          "pattern": "^forge/[a-z][a-z0-9-]*$"
+        },
+        "of": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The commands it judges; left out, every command."
+        }
+      },
+      "required": [
+        "run"
+      ],
+      "description": "Calls that Forge's own code decides."
+    },
+    "OneOrMany2": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CallFile"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CallFile"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "CallFile": {
       "anyOf": [
         {
           "type": "string",
           "description": "The command as it is typed."
         },
         {
-          "$ref": "#/$defs/EntryFile",
+          "$ref": "#/$defs/CallFields",
           "description": "The keys."
         }
       ],
-      "description": "A command alone, or with more keys."
+      "description": "A call: a command as it is typed, or the keys that tell it."
     },
-    "EntryFile": {
+    "CallFields": {
       "type": "object",
       "additionalProperties": false,
-      "description": "One thing refused or asked about: `command`; `read`, `edit` or `write`; `tool`; `run`; or `repeated`.",
+      "description": "What tells a call: all that is given holds.",
       "properties": {
         "command": {
-          "type": [
-            "string",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany3"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "description": "The command as it is typed: `git push {-f,--force}`."
+          "description": "A command as it is typed: `git push {-f,--force}`; a list, any of them."
         },
         "word": {
           "type": [
             "string",
             "null"
           ],
-          "description": "A regular expression one of the words after the command matches, options and their values included."
+          "description": "A regular expression one of the words after those `command` names matches, options and their values included."
         },
         "word_or_stdin": {
           "type": [
@@ -152,7 +227,7 @@
         "without": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany3"
             },
             {
               "type": "null"
@@ -160,81 +235,7 @@
           ],
           "description": "The options that are not given: with one of them, the command is left alone."
         },
-        "read": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany2"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Reading one of these files, with any tool or command: `**/.env`, `~/.netrc`, `@role`."
-        },
-        "edit": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany2"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Changing one of these files."
-        },
-        "write": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany2"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Writing one of these files whole."
-        },
         "tool": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany2"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Calling a tool, as Claude Code's permission rules name it: `WebFetch(domain:example.com)`."
-        },
-        "via": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Settings"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Beside `read`, `edit`, `write` or `tool`: Claude Code is given the rule in its settings and decides it itself,\nfor its sandboxed commands too. Left out, Forge's hook decides, and says why."
-        },
-        "run": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The engine's code that decides: `forge/package-add`.",
-          "pattern": "^forge/[a-z][a-z0-9-]*$"
-        },
-        "with": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/RunWith"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Beside `run`: what the code is given."
-        },
-        "commands": {
           "anyOf": [
             {
               "$ref": "#/$defs/OneOrMany3"
@@ -243,56 +244,44 @@
               "type": "null"
             }
           ],
-          "description": "Beside `run`: the commands it judges; left out, every command."
+          "description": "A tool, as Claude Code's permission rules name it: `WebFetch(domain:example.com)`, `mcp__serena__*`."
         },
-        "repeated": {
+        "read": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany4"
+              "$ref": "#/$defs/OneOrMany3"
             },
             {
               "type": "null"
             }
           ],
-          "description": "Calls decided once an agent made them this many times. A call counts in the first list that holds it. Once in a\npolicy."
+          "description": "It reads one of these files (`**/.env`, `~/.netrc`, `@role`), with a tool or by a redirection; in `deny`, a change\nof one too. Beside `command`, also when one of the command's words names it."
         },
-        "total": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint32",
-          "minimum": 1,
-          "description": "Beside `repeated`: the calls of every list together that decide."
-        },
-        "reset_by": {
+        "edit": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany5"
+              "$ref": "#/$defs/OneOrMany3"
             },
             {
               "type": "null"
             }
           ],
-          "description": "Beside `repeated`: the calls after which the counts start again."
+          "description": "It changes one of these files. Beside `read`, either."
         },
-        "forget_after": {
-          "type": [
-            "string",
-            "null"
+        "write": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany3"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "description": "Beside `repeated`: the time without a counted call after which the counts start again (`1000s`, `10m`)."
-        },
-        "quiet_for": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Beside `repeated`: how long nothing is decided after a decision: a time (`120s`), or `session`."
+          "description": "It writes one of these files whole."
         }
       }
     },
-    "OneOrMany2": {
+    "OneOrMany3": {
       "anyOf": [
         {
           "type": "string"
@@ -306,80 +295,24 @@
       ],
       "description": "One value or a list of them."
     },
-    "Settings": {
-      "type": "string",
-      "enum": [
-        "settings"
-      ],
-      "description": "Claude Code's settings."
-    },
-    "RunWith": {
+    "RepeatedFile": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "fact": {
-          "type": "string",
-          "description": "The fact it reads."
-        }
-      },
-      "required": [
-        "fact"
-      ],
-      "description": "What a decider is given."
-    },
-    "OneOrMany3": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Written2"
+        "repeated": {
+          "$ref": "#/$defs/OneOrMany4",
+          "description": "The calls counted together. A call counts in the first list that holds it."
         },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Written2"
-          }
-        }
-      ],
-      "description": "One value or a list of them."
-    },
-    "Written2": {
-      "anyOf": [
-        {
-          "type": "string",
-          "description": "The command as it is typed."
-        },
-        {
-          "$ref": "#/$defs/CommandFields",
-          "description": "The keys."
-        }
-      ],
-      "description": "A command alone, or with more keys."
-    },
-    "CommandFields": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "command": {
+        "total": {
           "type": [
-            "string",
+            "integer",
             "null"
           ],
-          "description": "The command as it is typed: `git push {-f,--force}`."
+          "format": "uint32",
+          "minimum": 1,
+          "description": "Or this many of all the lists together."
         },
-        "word": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A regular expression one of the words after the command matches, options and their values included."
-        },
-        "word_or_stdin": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The same, or what the command is given on its input matches (a heredoc, a here-string)."
-        },
-        "without": {
+        "reset_by": {
           "anyOf": [
             {
               "$ref": "#/$defs/OneOrMany2"
@@ -388,10 +321,13 @@
               "type": "null"
             }
           ],
-          "description": "The options that are not given: with one of them, the command is left alone."
+          "description": "The calls after which the counts start again."
         }
       },
-      "description": "The keys that tell a command: the command as it is typed, and what a shell has no notation for."
+      "required": [
+        "repeated"
+      ],
+      "description": "Calls that an agent makes too many times in a row: decided once, then left alone for a while."
     },
     "OneOrMany4": {
       "anyOf": [
@@ -412,69 +348,43 @@
       "additionalProperties": false,
       "properties": {
         "times": {
-          "type": [
-            "integer",
-            "null"
-          ],
+          "type": "integer",
           "format": "uint32",
           "minimum": 1,
-          "description": "The count that decides; left out, the calls only count toward `total`."
+          "description": "How many times."
         },
         "of": {
-          "$ref": "#/$defs/OneOrMany5",
+          "$ref": "#/$defs/OneOrMany2",
           "description": "The calls."
         }
       },
       "required": [
+        "times",
         "of"
       ],
       "description": "Calls counted together."
     },
-    "OneOrMany5": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Written3"
-        },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Written3"
-          }
-        }
-      ],
-      "description": "One value or a list of them."
-    },
-    "Written3": {
-      "anyOf": [
-        {
-          "type": "string",
-          "description": "The command as it is typed."
-        },
-        {
-          "$ref": "#/$defs/CallFile",
-          "description": "The keys."
-        }
-      ],
-      "description": "A command alone, or with more keys."
-    },
-    "CallFile": {
+    "CaseCall": {
       "type": "object",
       "additionalProperties": false,
-      "description": "A counted call: `command` or `tool`, narrowed to those that read or edit some files.",
       "properties": {
         "command": {
-          "type": [
-            "string",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany3"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "description": "The command as it is typed: `git push {-f,--force}`."
+          "description": "A command as it is typed: `git push {-f,--force}`; a list, any of them."
         },
         "word": {
           "type": [
             "string",
             "null"
           ],
-          "description": "A regular expression one of the words after the command matches, options and their values included."
+          "description": "A regular expression one of the words after those `command` names matches, options and their values included."
         },
         "word_or_stdin": {
           "type": [
@@ -486,7 +396,7 @@
         "without": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany3"
             },
             {
               "type": "null"
@@ -495,35 +405,77 @@
           "description": "The options that are not given: with one of them, the command is left alone."
         },
         "tool": {
-          "type": [
-            "string",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany3"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "description": "The tool's name: `Grep`, `mcp__serena__*`."
+          "description": "A tool, as Claude Code's permission rules name it: `WebFetch(domain:example.com)`, `mcp__serena__*`."
         },
         "read": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany3"
             },
             {
               "type": "null"
             }
           ],
-          "description": "Only calls reading one of these files: globs and `@role`s."
+          "description": "It reads one of these files (`**/.env`, `~/.netrc`, `@role`), with a tool or by a redirection; in `deny`, a change\nof one too. Beside `command`, also when one of the command's words names it."
         },
         "edit": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany3"
             },
             {
               "type": "null"
             }
           ],
-          "description": "Only calls changing one of these files; beside `read`, either will do."
+          "description": "It changes one of these files. Beside `read`, either."
+        },
+        "write": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany3"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It writes one of these files whole."
+        },
+        "via": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Settings"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Claude Code's own settings hold it, and decide for its sandboxed commands too. Left out, Forge decides, and says\nwhy."
+        },
+        "says": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The reason of this case; left out, the description.",
+          "pattern": "^[^\\n\\t]+$"
         }
-      }
+      },
+      "description": "A call that is refused or asked about."
+    },
+    "Settings": {
+      "type": "string",
+      "enum": [
+        "settings"
+      ],
+      "description": "Claude Code's settings."
     },
     "Condition": {
       "type": "object",
@@ -563,7 +515,7 @@
         "files": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany3"
             },
             {
               "type": "null"
@@ -585,7 +537,7 @@
         "key": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany3"
             },
             {
               "type": "null"
@@ -619,7 +571,7 @@
         "dep": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany6"
+              "$ref": "#/$defs/OneOrMany5"
             },
             {
               "type": "null"
@@ -630,7 +582,7 @@
         "installed": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany7"
+              "$ref": "#/$defs/OneOrMany6"
             },
             {
               "type": "null"
@@ -641,7 +593,7 @@
         "in": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany8"
+              "$ref": "#/$defs/OneOrMany7"
             },
             {
               "type": "null"
@@ -655,14 +607,14 @@
             "null"
           ],
           "additionalProperties": {
-            "$ref": "#/$defs/OneOrMany2"
+            "$ref": "#/$defs/OneOrMany3"
           },
           "description": "Each fact has one of its values in the unit."
         },
         "packs": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany3"
             },
             {
               "type": "null"
@@ -673,7 +625,7 @@
         "rules": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany3"
             },
             {
               "type": "null"
@@ -684,7 +636,7 @@
         "configured": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany3"
             },
             {
               "type": "null"
@@ -712,7 +664,7 @@
         "unit": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany9"
+              "$ref": "#/$defs/OneOrMany8"
             },
             {
               "type": "null"
@@ -772,6 +724,20 @@
       ],
       "description": "An expression looked for in the first lines of a text."
     },
+    "OneOrMany5": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
     "OneOrMany6": {
       "anyOf": [
         {
@@ -787,20 +753,6 @@
       "description": "One value or a list of them."
     },
     "OneOrMany7": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      ],
-      "description": "One value or a list of them."
-    },
-    "OneOrMany8": {
       "anyOf": [
         {
           "$ref": "#/$defs/Place"
@@ -824,7 +776,7 @@
       ],
       "description": "Where an atom is looked for (spec 03: `in`)."
     },
-    "OneOrMany9": {
+    "OneOrMany8": {
       "anyOf": [
         {
           "$ref": "#/$defs/UnitIs"
@@ -846,24 +798,6 @@
         "member"
       ],
       "description": "What kind of unit a `unit` atom holds in (spec 03 Definitions)."
-    },
-    "SandboxEntry": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "key": {
-          "type": "string",
-          "description": "A key path under Claude Code's `sandbox` settings.",
-          "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z][A-Za-z0-9]*)*$"
-        },
-        "value": {
-          "description": "Its value."
-        }
-      },
-      "required": [
-        "key",
-        "value"
-      ]
     },
     "PolicyTests": {
       "type": "object",

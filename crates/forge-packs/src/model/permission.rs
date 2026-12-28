@@ -3,16 +3,22 @@
 //! - The tool: `Read`, `Edit` and `Write` cover what a call does to a file; any other file tool covers itself;
 //!   `mcp__<server>` covers that server's tools; any other name covers itself.
 //! - A file tool's specifier is a path pattern, gitignore-style: `*` and `?` stop at `/`, `**` crosses directories
-//!   ([`PathStart`] says where it starts); `@role`, which only Forge's hook knows, is the files of a role.
+//!   ([`PathStart`] says where it starts).
 //! - Any other tool's `<words>:*` is a prefix: a command starting with these words.
 //! - Any other specifier is matched as written.
+//!
+//! The files of a policy's call ([`FileRule`]) are written as such a path; Forge's hook also knows `@role`, `@role/<glob>`
+//! and `!`.
 
 use std::fmt;
 
-use forge_core::glob::{Dialect, Glob, GlobError};
+use forge_core::glob::{Dialect, Glob, GlobError, Polarity};
 use forge_core::ids::RoleName;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
+
+use super::guard::Wild;
+use super::values::Written;
 
 /// A file tool a permission rule names (04.95): one that reads or edits files, or searches them, by its Claude Code
 /// name (`Read`, `NotebookEdit`). The only tools the hook decides by name.
@@ -58,8 +64,8 @@ pub enum Decision {
 pub enum RuleTool {
     /// A file tool.
     File(FileTool),
-    /// Any other, by its name.
-    Named(String),
+    /// Any other, by its name, with `*` wildcards.
+    Named(Wild),
 }
 
 /// Where a path pattern starts.
@@ -82,8 +88,6 @@ pub enum Spec {
     Any,
     /// A file tool's path pattern; wildcards reach hidden segments.
     Path(PathStart, Glob),
-    /// A file tool's `@<role>`: the files of the role.
-    Role(RoleName),
     /// `<words>:*`: what starts with these words.
     Prefix(Vec<String>),
     /// Anything else, as written.
@@ -107,9 +111,6 @@ pub enum PermissionError {
         /// Why.
         source: GlobError,
     },
-    /// It names no role a pack could have.
-    #[error("{0:?}: {1}")]
-    Role(String, String),
 }
 
 /// One permission rule, read. Its text, as Claude Code's settings take it, is its `Display`; two are equal when they
@@ -127,17 +128,16 @@ impl PermissionRule {
     pub fn parse(rule: &str) -> Result<PermissionRule, PermissionError> {
         let form = || PermissionError::Form(rule.to_owned());
         let (tool, specifier) = tool_and_specifier(rule).ok_or_else(form)?;
-        let tool = tool.parse().map_or_else(|_| RuleTool::Named(tool.to_owned()), RuleTool::File);
+        let tool = tool.parse().map_or_else(|_| RuleTool::Named(Wild::new(tool)), RuleTool::File);
         let spec = match (&tool, specifier.filter(|s| !s.is_empty())) {
             (_, None) => Spec::Any,
             (RuleTool::File(FileTool::Grep | FileTool::Glob), Some(s)) => {
                 return Err(PermissionError::Search(rule.to_owned(), s.to_owned()));
             }
-            (RuleTool::File(_), Some(s)) if s.starts_with('@') => {
-                Spec::Role(s[1..].parse().map_err(|e| PermissionError::Role(rule.to_owned(), format!("{e}")))?)
-            }
             (RuleTool::File(_), Some(s)) => {
-                path(s).map_err(|source| PermissionError::Path { rule: rule.to_owned(), source })?
+                let (start, glob) =
+                    path(s).map_err(|source| PermissionError::Path { rule: rule.to_owned(), source })?;
+                Spec::Path(start, glob)
             }
             (RuleTool::Named(_), Some(s)) => match s.strip_suffix(":*") {
                 Some(words) => Spec::Prefix(words.split_whitespace().map(str::to_owned).collect()),
@@ -168,8 +168,8 @@ pub fn tool_and_specifier(text: &str) -> Option<(&str, Option<&str>)> {
     named.then_some((tool, specifier))
 }
 
-/// A file tool's specifier.
-fn path(s: &str) -> Result<Spec, GlobError> {
+/// A path pattern: where it starts, and its glob there.
+fn path(s: &str) -> Result<(PathStart, Glob), GlobError> {
     let (start, glob) = if let Some(g) = s.strip_prefix("~/") {
         (PathStart::Home, g)
     } else if let Some(g) = s.strip_prefix("//") {
@@ -179,7 +179,69 @@ fn path(s: &str) -> Result<Spec, GlobError> {
     } else {
         (PathStart::Root, s.strip_prefix('/').unwrap_or(s))
     };
-    Ok(Spec::Path(start, Glob::new(glob, Dialect::Names)?))
+    Ok((start, Glob::new(glob, Dialect::Names)?))
+}
+
+/// A file a policy's call names.
+#[derive(Debug, Clone)]
+pub struct FileRule {
+    written: String,
+    polarity: Polarity,
+    place: FilePlace,
+}
+
+/// Where the files are.
+#[derive(Debug, Clone)]
+pub enum FilePlace {
+    /// Those a path pattern matches, as in a permission rule.
+    Path(PathStart, Glob),
+    /// The files of a role; of those, the ones a glob takes.
+    Role {
+        /// The role, checked at load to be loaded.
+        role: RoleName,
+        /// The glob.
+        within: Option<Glob>,
+    },
+}
+
+impl FileRule {
+    /// Reads `text`.
+    pub(crate) fn parse(text: &str) -> Result<FileRule, String> {
+        let read = |e: GlobError| format!("{text}: {e}");
+        let (polarity, place) = match Written::of(text) {
+            Written::Role { polarity, name, glob } => {
+                let role = RoleName::parse(name).map_err(|e| format!("{text}: {e}"))?;
+                let within = glob.map(|g| Glob::new(g, Dialect::Names)).transpose().map_err(read)?;
+                (polarity, FilePlace::Role { role, within })
+            }
+            Written::Glob { .. } => {
+                let (polarity, rest) = Polarity::read(text);
+                let (start, glob) = path(rest).map_err(read)?;
+                (polarity, FilePlace::Path(start, glob))
+            }
+        };
+        Ok(FileRule { written: text.to_owned(), polarity, place })
+    }
+
+    /// Whether it adds files or takes them out.
+    pub fn polarity(&self) -> Polarity {
+        self.polarity
+    }
+
+    /// The files.
+    pub fn place(&self) -> &FilePlace {
+        &self.place
+    }
+
+    /// Claude Code's rule on `tool` and these files; `None` when it knows none.
+    pub(crate) fn rule_of(&self, tool: FileTool) -> Option<PermissionRule> {
+        let FilePlace::Path(start, glob) = &self.place else { return None };
+        (self.polarity == Polarity::Include).then(|| PermissionRule {
+            written: format!("{tool}({})", self.written),
+            tool: RuleTool::File(tool),
+            spec: Spec::Path(*start, glob.clone()),
+        })
+    }
 }
 
 impl PartialEq for PermissionRule {

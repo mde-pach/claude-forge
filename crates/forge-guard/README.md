@@ -43,7 +43,7 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; call counts
   directory, set variables or print (`cd`, `pushd`, `popd`, `echo`, `export`/`declare`/…); every other command,
   `eval` and `find -exec` included, is known through its model (its operands and kinds of option).
 - Parsing never fails; nested scripts are followed 8 levels deep.
-- One policy gives at most one verdict (its deny entries before its ask entries); `precedence` alone combines them.
+- One policy gives at most one verdict (its deny cases before its ask cases); `precedence` alone combines them.
 - Reasons never carry a rule id: the `Origin` is for the person and the logs.
 - Tested in `tests/guard.rs`: rstest tables of command lines and file calls through `Guard::judge`, and properties of
   `Line::parse` (never panics; a quoted word reads back as one word). The behaviour suite checks one line of each

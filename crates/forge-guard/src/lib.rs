@@ -30,5 +30,5 @@ pub use decider::{Install, builtins, installs};
 pub use guard::{AgentCounts, Guard, Judged, Permissions};
 pub use line::{Line, SimpleCommand};
 pub use model::{CommandModels, Does};
-pub use repeated::{CallCounts, Moment, QuietUntil, ToolCall};
+pub use repeated::{CallCounts, Moment, ToolCall};
 pub use touch::{Act, Deed, File, Named, Touch};

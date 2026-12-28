@@ -5,7 +5,7 @@ use forge_core::shell::expand_braces;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use super::guard::{Named, Wild};
+use super::guard::{Named, Wild, placed};
 use super::values::Pattern;
 use crate::fields::{OneOrMany, refused_at};
 
@@ -73,7 +73,7 @@ pub struct CommandMatcher {
     pub writes: Option<WordPattern>,
     /// The options not given (`without`).
     pub without: Vec<OptionPattern>,
-    /// Any one of its words, options and their values included (`word`).
+    /// Any other of its words, options and their values included (`word`).
     pub word: Option<Pattern>,
     /// The same, or what the command reads on its input (`word_or_stdin`).
     pub word_or_stdin: Option<Pattern>,
@@ -90,9 +90,9 @@ impl CommandMatcher {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct CommandFields {
-    /// The command as it is typed: `git push {-f,--force}`.
-    pub(crate) command: Option<String>,
-    /// A regular expression one of the words after the command matches, options and their values included.
+    /// A command as it is typed: `git push {-f,--force}`; a list, any of them.
+    command: Option<OneOrMany<String>>,
+    /// A regular expression one of the words after those `command` names matches, options and their values included.
     word: Option<String>,
     /// The same, or what the command is given on its input matches (a heredoc, a here-string).
     word_or_stdin: Option<String>,
@@ -111,30 +111,33 @@ impl CommandFields {
         given.into_iter().filter_map(|(key, given)| given.then_some(key))
     }
 
-    /// The command told at the pointer `at`; `None` when no command is.
-    pub(crate) fn read(&self, at: &str, named: &Named) -> Result<Option<CommandMatcher>, String> {
-        let Some(command) = &self.command else {
+    /// The commands told at the pointer `at`, any of them; none when no command is.
+    pub(crate) fn read(&self, at: &str, named: &Named) -> Result<Vec<CommandMatcher>, String> {
+        let Some(commands) = &self.command else {
             return match self.besides().next() {
                 Some(key) => Err(refused_at(&format!("{at}/{key}"), format!("{key} says more of a `command`"))),
-                None => Ok(None),
+                None => Ok(Vec::new()),
             };
         };
-        let mut read = CommandMatcher::typed(command, &format!("{at}/command"), named)?;
         let regex = |key: &str, text: &Option<String>| {
             let text = text.as_ref().map(|t| compiled(&named.put(t))).transpose();
             text.map_err(|why| refused_at(&format!("{at}/{key}"), why))
         };
-        read.word = regex("word", &self.word)?;
-        read.word_or_stdin = regex("word_or_stdin", &self.word_or_stdin)?;
+        let (word, word_or_stdin) = (regex("word", &self.word)?, regex("word_or_stdin", &self.word_or_stdin)?);
+        let mut without = Vec::new();
         for option in self.without.iter().flat_map(OneOrMany::as_slice) {
             let token = Token::read(option).map_err(|why| refused_at(&format!("{at}/without"), why))?;
             if !token.is_option() {
                 let why = format!("{option}: `without` holds options, each starting with a dash");
                 return Err(refused_at(&format!("{at}/without"), why));
             }
-            read.without.extend(token.options());
+            without.extend(token.options());
         }
-        Ok(Some(read))
+        let read = |(at, command): (String, &String)| {
+            let (word, word_or_stdin, without) = (word.clone(), word_or_stdin.clone(), without.clone());
+            Ok(CommandMatcher { word, word_or_stdin, without, ..CommandMatcher::typed(command, &at, named)? })
+        };
+        placed(commands, &format!("{at}/command"))?.into_iter().map(read).collect()
     }
 }
 

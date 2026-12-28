@@ -86,7 +86,7 @@ fn uv_manager_project() -> Project {
         "manager",
         json!({
             "description": "Packages go in through the project's package manager.",
-            "deny": {"run": "forge/package-manager", "with": {"fact": "python.pm"}},
+            "deny": {"run": "forge/package-manager"},
             "tests": {"match": ["pip install requests"], "no_match": ["true"]},
         }),
     ));
@@ -173,7 +173,7 @@ fn s04_109_a_decider_given_commands_decides_those_only() {
         "npm-only",
         json!({
             "description": "npm's fetched packages need a yes.",
-            "ask": {"run": "forge/ephemeral-exec", "commands": "npm"},
+            "ask": {"run": "forge/ephemeral-exec", "of": "npm"},
             "tests": {"match": ["npm exec cowsay"], "no_match": ["true"]},
         }),
     ));
@@ -305,29 +305,6 @@ fn s04_114_package_manager_finds_packages_put_in_around_the_manager() {
     let p = uv_manager_project();
     let s = p.session();
     s.pre_tool(&s.bash("pip install requests")).denies("uv");
-
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .policy(
-                "no-fact",
-                json!({
-                    "description": "Packages go in through the manager.",
-                    "deny": {"run": "forge/package-manager"},
-                    "tests": {"match": ["pip install requests"], "no_match": ["true"]},
-                }),
-            )
-            .policy(
-                "stray-fact",
-                json!({
-                    "description": "Adding a package needs a yes.",
-                    "ask": {"run": "forge/package-add", "with": {"fact": "python.pm"}},
-                    "tests": {"match": ["pip install requests"], "no_match": ["true"]},
-                }),
-            ),
-    );
-    p.assert_refused_at("acme/policies/no-fact.yaml", "/deny");
-    p.assert_refused_at("acme/policies/stray-fact.yaml", "/ask/with");
 }
 
 #[test]
@@ -337,7 +314,7 @@ fn s04_115_pre_turn_changes_finds_discards_of_the_persons_work() {
         "discard",
         json!({
             "description": "Uncommitted work from before the task is never discarded.",
-            "deny": {"run": "forge/pre-turn-changes", "commands": "git {checkout,restore}"},
+            "deny": {"run": "forge/pre-turn-changes", "of": "git {checkout,restore}"},
             "tests": {"match": ["git restore a.txt"], "no_match": ["true"]},
         }),
     ));

@@ -17,8 +17,8 @@ fn makes(times: u32) -> Value {
     json!({"times": times, "of": "make"})
 }
 
-fn sandbox_policy(entries: Value) -> Value {
-    json!({"description": "Bash runs in the sandbox.", "sandbox": entries})
+fn sandbox_policy(settings: Value) -> Value {
+    json!({"description": "Bash runs in the sandbox.", "sandbox": settings})
 }
 
 #[test]
@@ -39,19 +39,10 @@ fn s04_116_c_sandbox_entries_go_under_sandbox_merging_lists_and_the_deeper_pack_
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
-            .policy(
-                "sandbox",
-                sandbox_policy(json!([
-                    {"key": "enabled", "value": true},
-                    {"key": "network.allowedDomains", "value": ["pypi.org"]},
-                ])),
-            )
-            .child(Pack::new("strict").policy("sandbox", sandbox_policy(json!([{"key": "enabled", "value": false}])))),
+            .policy("sandbox", sandbox_policy(json!({"enabled": true, "network.allowedDomains": ["pypi.org"]})))
+            .child(Pack::new("strict").policy("sandbox", sandbox_policy(json!({"enabled": false})))),
     );
-    p.pack(
-        &Pack::new("beta")
-            .policy("sandbox", sandbox_policy(json!([{"key": "network.allowedDomains", "value": ["github.com"]}]))),
-    );
+    p.pack(&Pack::new("beta").policy("sandbox", sandbox_policy(json!({"network.allowedDomains": ["github.com"]}))));
     p.file("app.txt", "x\n").commit("init");
     p.apply();
 
@@ -63,8 +54,8 @@ fn s04_116_c_sandbox_entries_go_under_sandbox_merging_lists_and_the_deeper_pack_
     assert_eq!(domains, ["github.com", "pypi.org"], "{settings:#}");
 
     let p = Project::new();
-    p.pack(&Pack::new("acme").policy("sandbox", sandbox_policy(json!([{"key": "enabled", "value": true}]))));
-    p.pack(&Pack::new("beta").policy("sandbox", sandbox_policy(json!([{"key": "enabled", "value": false}]))));
+    p.pack(&Pack::new("acme").policy("sandbox", sandbox_policy(json!({"enabled": true}))));
+    p.pack(&Pack::new("beta").policy("sandbox", sandbox_policy(json!({"enabled": false}))));
     p.assert_refused_at("policies/sandbox.yaml", "/sandbox");
 }
 
@@ -84,24 +75,40 @@ fn s04_118_calls_are_counted_per_agent_each_in_the_first_list_holding_it() {
 #[test]
 fn s04_119_the_call_reaching_a_count_or_the_total_is_decided_and_counts_restart() {
     let p = builds_project(json!({
-        "repeated": [makes(5), {"of": "cargo"}],
+        "repeated": [makes(5), {"times": 5, "of": "cargo"}],
         "total": 2,
     }));
     let s = p.session();
     s.pre_tool(&s.bash("make build")).not_refused();
     s.pre_tool(&s.bash("cargo build")).denies(REASON);
-    s.pre_tool(&s.bash("cargo build")).not_refused();
-    s.pre_tool(&s.bash("make build")).denies(REASON);
+
+    // counted from 0 again, once the quiet time is over
+    assert_calls(
+        json!({"repeated": [makes(5), {"times": 5, "of": "cargo"}], "total": 2}),
+        &[json!({"calls": ["make build", "cargo build", "121s", "cargo build", "make build"]})],
+        &[json!({"calls": ["make build", "cargo build", "121s", "cargo build"]})],
+    );
+}
+
+/// The last of the calls of each case is decided, or not, by a policy that refuses what `entry` counts.
+fn assert_calls(entry: Value, decided: &[Value], left_alone: &[Value]) {
+    let mut policy = builds_policy(entry);
+    policy["tests"] = json!({"match": decided, "no_match": left_alone});
+    let p = Project::new();
+    p.pack(&Pack::new("acme").policy("builds", policy));
+    let run = p.pack_test(&["acme/builds"]);
+    run.success();
+    run.assert_cases_pass("acme/builds");
 }
 
 #[test]
 fn s04_119_b_the_call_reaching_a_count_is_decided_when_two_are_counted_at_once() {
     let p = builds_project(json!({"repeated": makes(3)}));
-    let s = p.session();
     let make = |id: &str| json!({"tool_name": "Bash", "tool_input": {"command": "make build"}, "tool_use_id": id});
     for round in 0..3 {
+        let s = p.session();
         s.pre_tool(&s.bash("make build")).not_refused();
-        // the second and the third in a row, at the same moment: the third is refused, and the counts restart
+        // the second and the third in a row, at the same moment: the third is refused
         let two = s.hooks_at_once(&[("pre-tool", "PreToolUse", make("a")), ("pre-tool", "PreToolUse", make("b"))]);
         let denied = two.iter().filter(|r| r.decision().as_deref() == Some("deny")).count();
         assert_eq!(denied, 1, "round {round}: {two:?}");
@@ -110,7 +117,7 @@ fn s04_119_b_the_call_reaching_a_count_is_decided_when_two_are_counted_at_once()
 
 #[test]
 fn s04_120_a_reset_call_or_a_long_time_restarts_the_counts() {
-    let twice = json!({"repeated": makes(2), "reset_by": "git status", "forget_after": "30s"});
+    let twice = json!({"repeated": makes(2), "reset_by": "git status"});
     let p = builds_project(twice.clone());
     let s = p.session();
     s.pre_tool(&s.bash("make build")).not_refused();
@@ -118,22 +125,12 @@ fn s04_120_a_reset_call_or_a_long_time_restarts_the_counts() {
     s.pre_tool(&s.bash("make build")).not_refused();
     s.pre_tool(&s.bash("make build")).denies(REASON);
 
-    // A time longer than `forget_after` restarts them too.
-    let p = Project::new();
-    p.pack(&Pack::new("acme").policy(
-        "builds",
-        json!({
-            "description": "Several builds in a row: read the last build's output before building again.",
-            "deny": twice,
-            "tests": {
-                "match": [{"calls": ["make build", "10s", "make build"]}],
-                "no_match": [{"calls": ["make build", "31s", "make build"]}],
-            },
-        }),
-    ));
-    let run = p.pack_test(&["acme/builds"]);
-    run.success();
-    run.assert_cases_pass("acme/builds");
+    // the calls are no longer in a row; in a test each takes a second
+    assert_calls(
+        twice,
+        &[json!({"calls": ["make build", "999s", "make build"]})],
+        &[json!({"calls": ["make build", "1000s", "make build"]})],
+    );
 }
 
 #[test]
@@ -154,27 +151,11 @@ fn s04_121_once_decides_every_call_of_the_list() {
 
 #[test]
 fn s04_122_after_deciding_a_policy_is_quiet() {
-    let p = builds_project(json!({"repeated": makes(1), "quiet_for": "session"}));
-    let s = p.session();
-    s.pre_tool(&s.bash("make build")).denies(REASON);
-    s.pre_tool(&s.bash("make build")).not_refused();
-    s.pre_tool(&s.bash("make build")).not_refused();
-
-    let p = Project::new();
-    p.pack(&Pack::new("acme").policy(
-        "builds",
-        json!({
-            "description": "Several builds in a row: read the last build's output before building again.",
-            "deny": {"repeated": makes(1), "quiet_for": "60s"},
-            "tests": {
-                "match": [{"calls": ["make build", "61s", "make build"]}],
-                "no_match": [{"calls": ["make build", "30s", "make build"]}],
-            },
-        }),
-    ));
-    let run = p.pack_test(&["acme/builds"]);
-    run.success();
-    run.assert_cases_pass("acme/builds");
+    assert_calls(
+        json!({"repeated": makes(1)}),
+        &[json!({"calls": ["make build", "119s", "make build"]})],
+        &[json!({"calls": ["make build", "118s", "make build"]})],
+    );
 }
 
 #[test]
@@ -278,10 +259,10 @@ fn s04_124_a_call_in_no_list_changes_nothing() {
 fn s04_125_tests_are_required_except_for_sandbox_only_policies() {
     let p = Project::new();
     p.pack(&Pack::new("acme").policy("no-tests", json!({"description": "No deploys.", "deny": "deploy"})));
-    p.assert_refused("acme/policies/no-tests.yaml", "a policy has tests, unless it is made only of sandbox entries");
+    p.assert_refused("acme/policies/no-tests.yaml", "a policy has tests, unless it is made only of `sandbox`");
 
     let p = Project::new();
-    p.pack(&Pack::new("acme").policy("sandbox", sandbox_policy(json!([{"key": "enabled", "value": true}]))));
+    p.pack(&Pack::new("acme").policy("sandbox", sandbox_policy(json!({"enabled": true}))));
     p.assert_loads();
 }
 

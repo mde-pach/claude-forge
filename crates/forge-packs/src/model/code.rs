@@ -211,8 +211,6 @@ pub enum Builtin {
     Decider {
         /// The decision of a guard naming it (04.111).
         decision: Decision,
-        /// Whether it reads a fact, which its guard then names (04.114).
-        reads_fact: bool,
     },
 }
 

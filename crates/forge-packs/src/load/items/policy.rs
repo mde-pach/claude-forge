@@ -3,15 +3,16 @@
 
 use std::collections::BTreeMap;
 
+use forge_core::keypath::Segments;
 use serde_json::Value;
 
 use crate::hook::Saved;
-use crate::ids::{FactName, RuleId};
+use crate::ids::RuleId;
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Found};
 use crate::model::code::Builtin;
 use crate::model::condition::Site;
-use crate::model::guard::{Entry, Judges, Repeated, Run};
+use crate::model::guard::{Case, Judges, Run};
 use crate::model::items::{Policy, SandboxEntry};
 use crate::model::permission::Decision;
 use crate::wire::policy as wp;
@@ -30,10 +31,16 @@ pub(super) fn policy(
         return None;
     }
     check(&judges, file, ctx);
-    let sandbox = w.sandbox.into_iter().flatten().map(|s| SandboxEntry { key: s.key, value: s.value }).collect();
+    let mut sandbox = Vec::new();
+    for (key, value) in w.sandbox.into_iter().flatten() {
+        match Segments::parse(&key) {
+            Ok(key) => sandbox.push(SandboxEntry { key, value }),
+            Err(why) => ctx.issues.error(file, ptr("/sandbox", &key), format!("{why} (04.116)")),
+        }
+    }
     let tests = w.tests.unwrap_or_default();
     if tests.matching.is_empty() && tests.not_matching.is_empty() && !judges.is_empty() {
-        ctx.issues.error(file, "", "a policy has tests, unless it is made only of sandbox entries (04.125)");
+        ctx.issues.error(file, "", "a policy has tests, unless it is made only of `sandbox` (04.125)");
     }
     Some(Policy {
         id,
@@ -46,48 +53,33 @@ pub(super) fn policy(
     })
 }
 
-/// What a policy judges calls by, checked against the names and deciders there are.
+/// What a policy judges calls by, checked against the names and Forge's own code there are.
 fn check(judges: &Judges, file: &FileRef, ctx: &mut Ctx<'_>) {
     if judges.review.is_some() && !judges.asks() {
         ctx.issues.error(file, "/review", "review is accepted only on a policy with an ask (04.92)");
     }
-    for (at, files) in judges.repeated.iter().flat_map(Repeated::placed_files) {
-        if let Err(e) = crate::load::globs::loaded(files, &ctx.names.roles) {
-            ctx.issues.error(file, ptr(at, e.index), e.why);
-        }
+    for (at, role) in judges.roles().filter(|(_, role)| !ctx.names.roles.contains(role)).collect::<Vec<_>>() {
+        ctx.issues.error(file, at, format!("no role {role} is loaded"));
     }
     for decision in [Decision::Deny, Decision::Ask] {
-        for entry in judges.entries(decision) {
-            match entry {
-                Entry::Run(run) => decider(run, decision, file, ctx),
-                Entry::Calls(calls) => {
-                    for (at, role) in calls.roles.iter().filter(|(_, role)| !ctx.names.roles.contains(role)) {
-                        ctx.issues.error(file, at, format!("no role {role} is loaded"));
-                    }
-                }
-                Entry::Command(_) => {}
+        for case in judges.cases(decision) {
+            if let Case::Run(run) = case {
+                decider(run, decision, file, ctx);
             }
         }
     }
 }
 
-/// An entry judged by the engine: a decider of that decision, given a fact when it reads one (04.111, 04.114).
+/// A case Forge's own code judges: a decider of that decision (04.111).
 fn decider(run: &Run, decision: Decision, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let (name, at) = (&run.decider, &run.at);
-    let Some(Builtin::Decider { decision: decides, reads_fact }) = ctx.builtin(name, false).map(|d| d.builtin()) else {
-        ctx.issues.error(file, ptr(at, "run"), format!("the engine has no decider forge/{name} (04.111)"));
+    let (name, at) = (&run.decider, ptr(&run.at, "run"));
+    let decides = ctx.builtin(name, false).map(|d| d.builtin());
+    let Some(Builtin::Decider { decision: decides }) = decides else {
+        ctx.issues.error(file, at, format!("the engine has no decider forge/{name} (04.111)"));
         return;
     };
     if decision != decides {
-        ctx.issues.error(file, ptr(at, "run"), format!("forge/{name} decides {} (04.111)", <&str>::from(decides)));
-    }
-    match (reads_fact, &run.fact) {
-        (true, None) => ctx.issues.error(file, at, format!("forge/{name} needs `with: {{fact: …}}` (04.114)")),
-        (false, Some(_)) => ctx.issues.error(file, ptr(at, "with"), format!("forge/{name} reads no fact (04.114)")),
-        (true, Some(fact)) => {
-            ctx.resolve::<FactName>(fact.as_str(), file, ptr(at, "with/fact"));
-        }
-        (false, None) => {}
+        ctx.issues.error(file, at, format!("forge/{name} decides {} (04.111)", <&str>::from(decides)));
     }
 }
 

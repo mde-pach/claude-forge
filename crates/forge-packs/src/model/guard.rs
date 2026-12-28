@@ -1,25 +1,23 @@
-//! What a policy judges calls by (spec 04 Formats): the entries of `deny` and `ask`, and the calls it counts, read once
-//! with their patterns compiled.
+//! What a policy judges calls by (spec 04 Formats): the cases of `deny` and `ask`, and the calls it counts, read once
+//! with their patterns compiled. A call is told one way wherever a policy names one ([`Call`]).
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
+use forge_core::glob::Polarity;
 use forge_core::template::{Braces, Hole, Template};
-use schemars::JsonSchema;
-use serde::de::DeserializeOwned;
+use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
 use super::command_pattern::{CommandFields, CommandMatcher};
-use super::permission::{Decision, FileTool, PermissionRule, RuleTool, Spec};
-use super::values::FilePatterns;
+use super::permission::{Decision, FilePlace, FileRule, FileTool, PermissionRule, RuleTool};
 use crate::fields::{OneOrMany, part, refused_at};
-use crate::ids::{FactName, RoleName};
+use crate::ids::RoleName;
 use crate::issues::ptr;
-use forge_core::duration;
 
 /// A name or value with `*` wildcards, matched whole.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Wild(Vec<String>);
 
 impl Wild {
@@ -78,50 +76,6 @@ impl Named {
     }
 }
 
-/// Calls an entry refuses by what they do to files, or by their tool.
-#[derive(Debug, Clone)]
-pub struct Calls {
-    /// The rules, as Claude Code writes them (`Read(**/.env)`): any of them.
-    pub rules: Vec<PermissionRule>,
-    /// Whether Claude Code is given them in its settings, and decides them itself.
-    pub settings: bool,
-    /// The roles they name, each with where it is written in the policy file.
-    pub(crate) roles: Vec<(String, RoleName)>,
-}
-
-/// Commands an engine decider judges (04.111).
-#[derive(Debug, Clone)]
-pub struct Run {
-    /// The decider's name, without `forge/`.
-    pub decider: String,
-    /// The fact it reads.
-    pub fact: Option<FactName>,
-    /// The commands it judges; empty: every one.
-    pub commands: Vec<CommandMatcher>,
-    /// Where it is written in the policy file.
-    pub(crate) at: String,
-}
-
-/// One entry of `deny` or `ask`.
-#[derive(Debug, Clone)]
-pub enum Entry {
-    /// A command.
-    Command(Box<CommandMatcher>),
-    /// Calls by their files or their tool.
-    Calls(Calls),
-    /// What a decider finds.
-    Run(Run),
-}
-
-/// What a counted call is.
-#[derive(Debug, Clone)]
-pub enum CallTarget {
-    /// A tool, by name with `*` wildcards.
-    Tool(Wild),
-    /// A shell call running this command.
-    Command(Box<CommandMatcher>),
-}
-
 /// What a call does to files.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Touches {
@@ -129,48 +83,90 @@ pub enum Touches {
     Read,
     /// It changes them, or may.
     Edit,
+    /// It writes them whole.
+    Write,
 }
 
-/// Files a counted call reads or edits.
+/// Files a call reads, changes or writes.
 #[derive(Debug, Clone)]
 pub struct CallFiles {
     /// What the call does to them.
     pub touches: Touches,
     /// The files.
-    pub files: FilePatterns,
-    /// Where they are written in the policy file.
+    pub files: Vec<FileRule>,
+}
+
+/// A call of the agent (04.123): all that is given holds.
+#[derive(Debug, Clone, Default)]
+pub struct Call {
+    /// A command it runs, one of these; empty: whatever it is.
+    pub commands: Vec<CommandMatcher>,
+    /// The tool, one of these; empty: whatever tool.
+    pub tools: Vec<PermissionRule>,
+    /// The files it names, any of these; empty: whatever files.
+    pub files: Vec<CallFiles>,
+    /// The roles its files name, each with where it is written in the policy file.
+    roles: Vec<(String, RoleName)>,
+}
+
+/// Calls Forge's own code judges (04.111).
+#[derive(Debug, Clone)]
+pub struct Run {
+    /// The code's name, without `forge/`.
+    pub decider: String,
+    /// The commands it judges; empty: every one.
+    pub of: Vec<Call>,
+    /// Where it is written in the policy file.
     pub(crate) at: String,
 }
 
-/// A counted call (04.123).
+/// Who holds a case's call.
 #[derive(Debug, Clone)]
-pub struct CallMatcher {
-    /// The tool or the command.
-    pub target: CallTarget,
-    /// The files it names, any of these; empty: whatever files.
-    pub files: Vec<CallFiles>,
+pub enum Holder {
+    /// Forge's hook.
+    Forge(Call),
+    /// Claude Code, which is given these rules in its settings: any of them.
+    ClaudeCode(Vec<PermissionRule>),
+}
+
+/// One case of `deny` or `ask`.
+#[derive(Debug, Clone)]
+pub enum Case {
+    /// A call.
+    Call {
+        /// The call, by who holds it.
+        holder: Box<Holder>,
+        /// Its reason; `None`: the policy's description.
+        says: Option<String>,
+    },
+    /// What Forge's own code finds.
+    Run(Run),
+}
+
+impl Case {
+    /// The calls Forge judges by it.
+    fn calls(&self) -> &[Call] {
+        match self {
+            Case::Call { holder, .. } => match &**holder {
+                Holder::Forge(call) => std::slice::from_ref(call),
+                Holder::ClaudeCode(_) => &[],
+            },
+            Case::Run(run) => &run.of,
+        }
+    }
 }
 
 /// Calls counted together.
 #[derive(Debug, Clone)]
 pub struct Count {
-    /// The count that decides; `None`: they only count toward the total.
-    pub times: Option<u32>,
+    /// The count that decides.
+    pub times: u32,
     /// The calls.
-    pub of: Vec<CallMatcher>,
-}
-
-/// How long a policy stays quiet after deciding.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Quiet {
-    /// These many seconds.
-    Seconds(u64),
-    /// The rest of the session.
-    Session,
+    pub of: Vec<Call>,
 }
 
 /// Calls that are decided once they are repeated (spec 04.118–04.124): counted per agent, a decision when a count is
-/// reached, then a quiet period.
+/// reached, then a quiet time.
 #[derive(Debug, Clone)]
 pub struct Repeated {
     /// What it decides.
@@ -180,23 +176,17 @@ pub struct Repeated {
     /// The sum of the counts that decides.
     pub total: Option<u32>,
     /// The calls that restart the counts.
-    pub reset_by: Vec<CallMatcher>,
-    /// Seconds after the last counted call past which the counts restart.
-    pub forget_after: Option<u64>,
-    /// How long it stays quiet after deciding; `None`: not at all.
-    pub quiet_for: Option<Quiet>,
+    pub reset_by: Vec<Call>,
 }
 
 impl Repeated {
-    /// Every file list of its calls, with its place in the policy file.
-    pub(crate) fn placed_files(&self) -> impl Iterator<Item = (&str, &FilePatterns)> {
-        let calls = self.counts.iter().flat_map(|c| &c.of).chain(&self.reset_by);
-        calls.flat_map(|call| &call.files).map(|f| (f.at.as_str(), &f.files))
+    fn calls(&self) -> impl Iterator<Item = &Call> {
+        self.counts.iter().flat_map(|c| &c.of).chain(&self.reset_by)
     }
 
-    /// Every file list of its calls.
-    pub fn files(&self) -> impl Iterator<Item = &FilePatterns> {
-        self.placed_files().map(|(_, files)| files)
+    /// Every role the files of its calls name.
+    pub fn roles(&self) -> impl Iterator<Item = &RoleName> {
+        self.calls().flat_map(|call| &call.roles).map(|(_, role)| role)
     }
 }
 
@@ -210,9 +200,9 @@ pub struct Judges {
     /// The question asked when nobody is there to answer (04.92).
     pub review: Option<String>,
     /// What it refuses.
-    pub deny: Vec<Entry>,
+    pub deny: Vec<Case>,
     /// What it asks about.
-    pub ask: Vec<Entry>,
+    pub ask: Vec<Case>,
     /// The calls it counts.
     pub repeated: Option<Repeated>,
 }
@@ -226,15 +216,21 @@ impl Judges {
         Value::Object(fields)
     }
 
-    /// Its entries that decide `decision`, in order.
-    pub fn entries(&self, decision: Decision) -> &[Entry] {
+    /// Its cases that decide `decision`, in order.
+    pub fn cases(&self, decision: Decision) -> &[Case] {
         match decision {
             Decision::Deny => &self.deny,
             Decision::Ask => &self.ask,
         }
     }
 
-    /// Whether it judges no call (a policy made of sandbox entries).
+    /// Every role the files of its calls name, with where it is written.
+    pub(crate) fn roles(&self) -> impl Iterator<Item = &(String, RoleName)> {
+        let cases = self.deny.iter().chain(&self.ask).flat_map(Case::calls);
+        cases.chain(self.repeated.iter().flat_map(Repeated::calls)).flat_map(|call| &call.roles)
+    }
+
+    /// Whether it judges no call (a policy made of sandbox settings).
     pub(crate) fn is_empty(&self) -> bool {
         self.deny.is_empty() && self.ask.is_empty() && self.repeated.is_none()
     }
@@ -252,74 +248,70 @@ struct JudgesFile {
     /// One line: what the policy guards. The agent reads it as the reason.
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     description: String,
-    /// Beside `ask`: the question asked when nobody is there to answer.
+    /// The question Forge's reviewer answers when nobody is there to ask. Beside `ask`.
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     review: Option<String>,
-    /// Texts named once, put where `{name}` stands in a command or a regular expression.
+    /// Texts named once: `{name}` stands for one in a command or a regular expression.
     #[serde(rename = "let")]
     named: Option<BTreeMap<String, String>>,
-    /// What is refused.
-    deny: Option<OneOrMany<Written<EntryFile>>>,
+    /// What is refused: a case, or a list of them.
+    deny: Option<OneOrMany<CaseFile>>,
     /// What a person is asked about.
-    ask: Option<OneOrMany<Written<EntryFile>>>,
+    ask: Option<OneOrMany<CaseFile>>,
 }
 
-/// A command alone, or with more keys.
-#[derive(Debug, Clone, JsonSchema)]
-#[serde(untagged)]
-enum Written<T> {
-    /// The command as it is typed.
+/// One case: a command as it is typed, a call, calls that Forge's own code decides, or calls made too many times.
+#[derive(Debug, Clone)]
+enum CaseFile {
     Command(String),
-    /// The keys.
-    Keys(T),
+    Call(Box<CaseCall>),
+    Run(RunFile),
+    Repeated(RepeatedFile),
 }
 
-// a text is the command, anything else the keys, read with their own error (an untagged enum would lose it)
-impl<'de, T: DeserializeOwned> Deserialize<'de> for Written<T> {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Written<T>, D::Error> {
-        match Value::deserialize(d)? {
-            Value::String(command) => Ok(Written::Command(command)),
-            keys => part(&keys, "").map(Written::Keys).map_err(serde::de::Error::custom),
-        }
+impl JsonSchema for CaseFile {
+    fn schema_name() -> Cow<'static, str> {
+        "Case".into()
+    }
+
+    fn json_schema(g: &mut SchemaGenerator) -> Schema {
+        let (run, repeated) = (g.subschema_for::<RunFile>(), g.subschema_for::<RepeatedFile>());
+        let call = g.subschema_for::<CaseCall>();
+        json_schema!({
+            "description": "A command as it is typed, a call, calls Forge's own code decides (`run`), or calls made too many times (`repeated`).",
+            "if": {"type": "string"},
+            "then": {"minLength": 1},
+            "else": {"if": {"required": ["run"]}, "then": run,
+                     "else": {"if": {"required": ["repeated"]}, "then": repeated, "else": call}},
+        })
     }
 }
 
-/// One thing refused or asked about: `command`; `read`, `edit` or `write`; `tool`; `run`; or `repeated`.
+// each form read with its own error
+impl<'de> Deserialize<'de> for CaseFile {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<CaseFile, D::Error> {
+        let read = match Value::deserialize(d)? {
+            Value::String(command) => Ok(CaseFile::Command(command)),
+            keys if keys.get("run").is_some() => part(&keys, "").map(CaseFile::Run),
+            keys if keys.get("repeated").is_some() => part(&keys, "").map(CaseFile::Repeated),
+            keys => part(&keys, "").map(CaseFile::Call),
+        };
+        read.map_err(serde::de::Error::custom)
+    }
+}
+
+/// A call that is refused or asked about.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[schemars(deny_unknown_fields)]
-struct EntryFile {
+struct CaseCall {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
-    command: CommandFields,
-    /// Reading one of these files, with any tool or command: `**/.env`, `~/.netrc`, `@role`.
-    read: Option<OneOrMany<String>>,
-    /// Changing one of these files.
-    edit: Option<OneOrMany<String>>,
-    /// Writing one of these files whole.
-    write: Option<OneOrMany<String>>,
-    /// Calling a tool, as Claude Code's permission rules name it: `WebFetch(domain:example.com)`.
-    tool: Option<OneOrMany<String>>,
-    /// Beside `read`, `edit`, `write` or `tool`: Claude Code is given the rule in its settings and decides it itself,
-    /// for its sandboxed commands too. Left out, Forge's hook decides, and says why.
+    call: CallFields,
+    /// Claude Code's own settings hold it, and decide for its sandboxed commands too. Left out, Forge decides, and says
+    /// why.
     via: Option<Settings>,
-    /// The engine's code that decides: `forge/package-add`.
-    #[schemars(regex(pattern = r"^forge/[a-z][a-z0-9-]*$"))]
-    run: Option<String>,
-    /// Beside `run`: what the code is given.
-    with: Option<RunWith>,
-    /// Beside `run`: the commands it judges; left out, every command.
-    commands: Option<OneOrMany<Written<CommandFields>>>,
-    /// Calls decided once an agent made them this many times. A call counts in the first list that holds it. Once in a
-    /// policy.
-    repeated: Option<OneOrMany<CountFile>>,
-    /// Beside `repeated`: the calls of every list together that decide.
-    #[schemars(range(min = 1))]
-    total: Option<u32>,
-    /// Beside `repeated`: the calls after which the counts start again.
-    reset_by: Option<OneOrMany<Written<CallFile>>>,
-    /// Beside `repeated`: the time without a counted call after which the counts start again (`1000s`, `10m`).
-    forget_after: Option<String>,
-    /// Beside `repeated`: how long nothing is decided after a decision: a time (`120s`), or `session`.
-    quiet_for: Option<String>,
+    /// The reason of this case; left out, the description.
+    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
+    says: Option<String>,
 }
 
 /// Claude Code's settings.
@@ -329,212 +321,233 @@ enum Settings {
     Settings,
 }
 
-/// What a decider is given.
+/// Calls that Forge's own code decides.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct RunWith {
-    /// The fact it reads.
-    #[schemars(with = "String")]
-    fact: FactName,
+struct RunFile {
+    /// The code: `forge/package-add`.
+    #[schemars(regex(pattern = r"^forge/[a-z][a-z0-9-]*$"))]
+    run: String,
+    /// The commands it judges; left out, every command.
+    of: Option<OneOrMany<CallFile>>,
+}
+
+/// Calls that an agent makes too many times in a row: decided once, then left alone for a while.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct RepeatedFile {
+    /// The calls counted together. A call counts in the first list that holds it.
+    repeated: OneOrMany<CountFile>,
+    /// Or this many of all the lists together.
+    #[schemars(range(min = 1))]
+    total: Option<u32>,
+    /// The calls after which the counts start again.
+    reset_by: Option<OneOrMany<CallFile>>,
 }
 
 /// Calls counted together.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct CountFile {
-    /// The count that decides; left out, the calls only count toward `total`.
+    /// How many times.
     #[schemars(range(min = 1))]
-    times: Option<u32>,
+    times: u32,
     /// The calls.
-    of: OneOrMany<Written<CallFile>>,
+    of: OneOrMany<CallFile>,
 }
 
-/// A counted call: `command` or `tool`, narrowed to those that read or edit some files.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[schemars(deny_unknown_fields)]
-struct CallFile {
-    #[serde(flatten, deserialize_with = "crate::fields::flat")]
-    command: CommandFields,
-    /// The tool's name: `Grep`, `mcp__serena__*`.
-    tool: Option<String>,
-    /// Only calls reading one of these files: globs and `@role`s.
-    read: Option<OneOrMany<String>>,
-    /// Only calls changing one of these files; beside `read`, either will do.
-    edit: Option<OneOrMany<String>>,
+/// A call: a command as it is typed, or the keys that tell it.
+#[derive(Debug, Clone, JsonSchema)]
+#[serde(untagged)]
+enum CallFile {
+    /// The command as it is typed.
+    Command(String),
+    /// The keys.
+    Keys(Box<CallFields>),
 }
 
-/// Every element, with its pointer from `at`.
-fn placed<'a, T>(list: &'a OneOrMany<T>, at: &str) -> Vec<(String, &'a T)> {
-    match list {
-        OneOrMany::One(one) => vec![(at.to_owned(), one)],
-        OneOrMany::Many(many) => many.iter().enumerate().map(|(i, one)| (ptr(at, i), one)).collect(),
+// a text is the command, anything else the keys, read with their own error (an untagged enum would lose it)
+impl<'de> Deserialize<'de> for CallFile {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<CallFile, D::Error> {
+        match Value::deserialize(d)? {
+            Value::String(command) => Ok(CallFile::Command(command)),
+            keys => part(&keys, "").map(CallFile::Keys).map_err(serde::de::Error::custom),
+        }
     }
 }
 
-/// The command at `at`, which must be one.
-fn command(written: &Written<CommandFields>, at: &str, named: &Named) -> Result<CommandMatcher, String> {
-    match written {
-        Written::Command(text) => CommandMatcher::typed(text, at, named),
-        Written::Keys(fields) => fields.read(at, named)?.ok_or_else(|| refused_at(at, "`command` is missing")),
+/// What tells a call: all that is given holds.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
+struct CallFields {
+    #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    command: CommandFields,
+    /// A tool, as Claude Code's permission rules name it: `WebFetch(domain:example.com)`, `mcp__serena__*`.
+    tool: Option<OneOrMany<String>>,
+    /// It reads one of these files (`**/.env`, `~/.netrc`, `@role`), with a tool or by a redirection; in `deny`, a change
+    /// of one too. Beside `command`, also when one of the command's words names it.
+    read: Option<OneOrMany<String>>,
+    /// It changes one of these files. Beside `read`, either.
+    edit: Option<OneOrMany<String>>,
+    /// It writes one of these files whole.
+    write: Option<OneOrMany<String>>,
+}
+
+/// Every element, with its pointer from `at`; refused when there is none.
+pub(super) fn placed<'a, T>(list: &'a OneOrMany<T>, at: &str) -> Result<Vec<(String, &'a T)>, String> {
+    match list {
+        OneOrMany::One(one) => Ok(vec![(at.to_owned(), one)]),
+        OneOrMany::Many(many) if many.is_empty() => Err(refused_at(at, "the list is empty")),
+        OneOrMany::Many(many) => Ok(many.iter().enumerate().map(|(i, one)| (ptr(at, i), one)).collect()),
     }
 }
 
 impl CallFile {
-    fn read(&self, at: &str, named: &Named) -> Result<CallMatcher, String> {
-        let target = match (self.command.read(at, named)?, &self.tool) {
-            (Some(command), None) => CallTarget::Command(Box::new(command)),
-            (None, Some(tool)) if tool.contains('(') => {
-                let why = "a tool's name alone; its files are given by `read` and `edit`";
-                return Err(refused_at(&ptr(at, "tool"), why));
+    fn read(&self, at: &str, named: &Named) -> Result<Call, String> {
+        let call = match self {
+            CallFile::Command(text) => {
+                Call { commands: vec![CommandMatcher::typed(text, at, named)?], ..Call::default() }
             }
-            (None, Some(tool)) => CallTarget::Tool(Wild::new(tool)),
-            _ => return Err(refused_at(at, "a counted call is a `command` or a `tool`")),
+            CallFile::Keys(keys) => keys.read(at, named, None)?,
         };
-        let mut files = Vec::new();
-        for (key, touches, written) in [("read", Touches::Read, &self.read), ("edit", Touches::Edit, &self.edit)] {
-            let Some(written) = written else { continue };
-            let at = ptr(at, key);
-            let read = FilePatterns::parse(written.as_slice());
-            files.push(CallFiles { touches, files: read.map_err(|e| refused_at(&ptr(&at, e.index), e.why))?, at });
+        if call.tools.iter().any(|t| t.to_string().contains('(')) {
+            let why = "a tool's name alone; its files are given by `read`, `edit` and `write`";
+            return Err(refused_at(&ptr(at, "tool"), why));
         }
-        Ok(CallMatcher { target, files })
+        Ok(call)
     }
 }
 
 /// The calls at `at`.
-fn calls(list: &OneOrMany<Written<CallFile>>, at: &str, named: &Named) -> Result<Vec<CallMatcher>, String> {
-    let read = |(at, call): (String, &Written<CallFile>)| match call {
-        Written::Command(text) => {
-            let command = CommandMatcher::typed(text, &at, named)?;
-            Ok(CallMatcher { target: CallTarget::Command(Box::new(command)), files: Vec::new() })
-        }
-        Written::Keys(call) => call.read(&at, named),
-    };
-    let calls: Vec<CallMatcher> = placed(list, at).into_iter().map(read).collect::<Result<_, _>>()?;
-    if calls.is_empty() { Err(refused_at(at, "no call is given")) } else { Ok(calls) }
+fn calls(list: &OneOrMany<CallFile>, at: &str, named: &Named) -> Result<Vec<Call>, String> {
+    placed(list, at)?.into_iter().map(|(at, call)| call.read(&at, named)).collect()
 }
 
-/// The seconds of `text`, the value of a time key at `at`.
-fn seconds(text: &str, at: &str) -> Result<u64, String> {
-    let whole = duration::parse(text).filter(|d| d.subsec_nanos() == 0).map(|d| d.as_secs()).filter(|s| *s > 0);
-    whole.ok_or_else(|| refused_at(at, format!("{text} is no time in whole seconds: 90s, 10m, 2h")))
-}
-
-impl EntryFile {
-    /// Refuses, at `at`, an entry about nothing or several things, and a key beside what it does not go with.
-    fn check(&self, at: &str) -> Result<(), String> {
-        let files = self.read.is_some() || self.edit.is_some() || self.write.is_some();
-        let (tool, run, repeated) = (self.tool.is_some(), self.run.is_some(), self.repeated.is_some());
-        let about = [self.command.command.is_some(), files, tool, run, repeated];
-        if about.into_iter().filter(|given| *given).count() != 1 {
-            return Err(refused_at(at, "an entry gives one of command; read, edit or write; tool; run; repeated"));
+impl CallFields {
+    /// The call told at `at`; `via` the settings, of files Claude Code knows.
+    fn read(&self, at: &str, named: &Named, via: Option<Settings>) -> Result<Call, String> {
+        let mut call = Call { commands: self.command.read(at, named)?, ..Call::default() };
+        for (at, tool) in self.tool.iter().map(|t| placed(t, &ptr(at, "tool"))).collect::<Result<Vec<_>, _>>()?.concat()
+        {
+            call.tools.push(PermissionRule::parse(tool).map_err(|e| refused_at(&at, e))?);
         }
-        let beside = [
-            ("via", self.via.is_some(), files || tool, "read`, `edit`, `write` or `tool"),
-            ("with", self.with.is_some(), run, "run"),
-            ("commands", self.commands.is_some(), run, "run"),
-            ("total", self.total.is_some(), repeated, "repeated"),
-            ("reset_by", self.reset_by.is_some(), repeated, "repeated"),
-            ("forget_after", self.forget_after.is_some(), repeated, "repeated"),
-            ("quiet_for", self.quiet_for.is_some(), repeated, "repeated"),
-        ];
-        match beside.into_iter().find(|(_, given, there, _)| *given && !there) {
-            Some((key, _, _, of)) => Err(refused_at(&ptr(at, key), format!("`{key}` goes with `{of}`"))),
-            None => Ok(()),
-        }
-    }
-
-    /// The entry it is, when it tells no command and counts no calls.
-    fn read(&self, at: &str, named: &Named) -> Result<Entry, String> {
-        let Some(run) = &self.run else { return self.calls(at).map(Entry::Calls) };
-        let commands_at = ptr(at, "commands");
-        let commands = self.commands.as_ref().map(|list| {
-            let read = placed(list, &commands_at).into_iter().map(|(at, c)| command(c, &at, named));
-            read.collect::<Result<Vec<_>, _>>()
-        });
-        let commands = commands.transpose()?;
-        if commands.as_ref().is_some_and(Vec::is_empty) {
-            return Err(refused_at(&commands_at, "no command is given: none would be judged (04.110)"));
-        }
-        Ok(Entry::Run(Run {
-            decider: run.strip_prefix("forge/").unwrap_or(run).to_owned(),
-            fact: self.with.as_ref().map(|w| w.fact.clone()),
-            commands: commands.unwrap_or_default(),
-            at: at.to_owned(),
-        }))
-    }
-
-    /// The calls it counts, `lists` being its `repeated`.
-    fn counted(
-        &self,
-        lists: &OneOrMany<CountFile>,
-        at: &str,
-        decision: Decision,
-        named: &Named,
-    ) -> Result<Repeated, String> {
-        let counts_at = ptr(at, "repeated");
-        let read = |(at, count): (String, &CountFile)| {
-            if count.times.is_none() && self.total.is_none() {
-                return Err(refused_at(&at, "without `times` or `total`, no number of calls decides"));
-            }
-            Ok(Count { times: count.times, of: calls(&count.of, &ptr(&at, "of"), named)? })
-        };
-        let counts: Vec<Count> = placed(lists, &counts_at).into_iter().map(read).collect::<Result<_, _>>()?;
-        if counts.is_empty() {
-            return Err(refused_at(&counts_at, "no call is counted"));
-        }
-        let reset_by = self.reset_by.as_ref().map(|list| calls(list, &ptr(at, "reset_by"), named)).transpose()?;
-        let forget_after = self.forget_after.as_ref().map(|t| seconds(t, &ptr(at, "forget_after"))).transpose()?;
-        let quiet_for = match self.quiet_for.as_deref() {
-            None => None,
-            Some("session") => Some(Quiet::Session),
-            Some(time) => Some(Quiet::Seconds(seconds(time, &ptr(at, "quiet_for"))?)),
-        };
-        let reset_by = reset_by.unwrap_or_default();
-        Ok(Repeated { decision, counts, total: self.total, reset_by, forget_after, quiet_for })
-    }
-
-    /// The calls told by `read`, `edit`, `write` or `tool`.
-    fn calls(&self, at: &str) -> Result<Calls, String> {
-        let settings = self.via.is_some();
-        let (mut rules, mut roles) = (Vec::new(), Vec::new());
-        for (key, tool, paths) in [
-            ("read", FileTool::Read, &self.read),
-            ("edit", FileTool::Edit, &self.edit),
-            ("write", FileTool::Write, &self.write),
+        for (key, touches, written) in [
+            ("read", Touches::Read, &self.read),
+            ("edit", Touches::Edit, &self.edit),
+            ("write", Touches::Write, &self.write),
         ] {
-            for (at, path) in paths.iter().flat_map(|p| placed(p, &ptr(at, key))) {
-                let rule = PermissionRule::parse(&format!("{tool}({path})")).map_err(|e| refused_at(&at, e))?;
-                if let Spec::Role(role) = rule.spec() {
-                    if settings {
-                        return Err(refused_at(&at, "Claude Code knows no role: write its paths (04.96)"));
-                    }
-                    roles.push((at, role.clone()));
-                }
-                rules.push(rule);
-            }
-        }
-        for (at, tool) in self.tool.iter().flat_map(|t| placed(t, &ptr(at, "tool"))) {
-            let rule = PermissionRule::parse(tool).map_err(|e| refused_at(&at, e))?;
-            match rule.tool() {
-                RuleTool::Named(name) if !settings => {
-                    let tools = <FileTool as strum::VariantNames>::VARIANTS.join(", ");
-                    let why =
-                        format!("Forge's hook decides the file tools ({tools}); {name} needs `via: settings` (04.95)");
+            let Some(written) = written else { continue };
+            let mut files = Vec::new();
+            for (at, path) in placed(written, &ptr(at, key))? {
+                let file = FileRule::parse(path).map_err(|e| refused_at(&at, e))?;
+                if via.is_some()
+                    && (file.polarity() == Polarity::Exclude || matches!(file.place(), FilePlace::Role { .. }))
+                {
+                    let why = "Claude Code's settings know no role and no `!`: write the paths (04.96)";
                     return Err(refused_at(&at, why));
                 }
-                RuleTool::File(file @ (FileTool::Read | FileTool::Edit | FileTool::Write)) if tool.contains('(') => {
-                    let key = file.to_string().to_lowercase();
-                    return Err(refused_at(&at, format!("files are given by `{key}: <path>` (04.95)")));
+                if let FilePlace::Role { role, .. } = file.place() {
+                    call.roles.push((at, role.clone()));
                 }
-                _ => rules.push(rule),
+                files.push(file);
             }
+            call.files.push(CallFiles { touches, files });
         }
-        if rules.is_empty() {
-            Err(refused_at(at, "no file and no tool is given"))
-        } else {
-            Ok(Calls { rules, settings, roles })
+        if call.commands.is_empty() && call.tools.is_empty() && call.files.is_empty() {
+            return Err(refused_at(at, "a call is told by `command`, `tool`, `read`, `edit` or `write`"));
         }
+        Ok(call)
+    }
+}
+
+impl CaseCall {
+    fn read(&self, at: &str, named: &Named) -> Result<Case, String> {
+        let call = self.call.read(at, named, self.via)?;
+        let holder = if self.via.is_some() { settings_of(&call, at)? } else { Holder::Forge(hooked(call, at)?) };
+        Ok(Case::Call { holder: Box::new(holder), says: self.says.clone() })
+    }
+}
+
+/// `call`, which Forge's hook is asked about: of tools, those that read, edit or search files (04.95).
+fn hooked(call: Call, at: &str) -> Result<Call, String> {
+    for tool in &call.tools {
+        let why = match tool.tool() {
+            RuleTool::Named(_) => {
+                let tools = <FileTool as strum::VariantNames>::VARIANTS.join(", ");
+                format!("Forge's hook decides the file tools ({tools}); {tool} needs `via: settings` (04.95)")
+            }
+            RuleTool::File(file) => match path_of(tool, *file) {
+                Some(why) => why,
+                None => continue,
+            },
+        };
+        return Err(refused_at(&ptr(at, "tool"), why));
+    }
+    Ok(call)
+}
+
+/// Why `tool`, a rule on a file tool, is written another way: its files are.
+fn path_of(tool: &PermissionRule, file: FileTool) -> Option<String> {
+    let given = matches!(file, FileTool::Read | FileTool::Edit | FileTool::Write) && tool.to_string().contains('(');
+    given.then(|| format!("files are given by `{}: <path>` (04.95)", file.to_string().to_lowercase()))
+}
+
+/// The rules Claude Code is given for `call` in its settings.
+fn settings_of(call: &Call, at: &str) -> Result<Holder, String> {
+    if !call.commands.is_empty() {
+        let why = "Claude Code's settings know no such command: write `tool: \"Bash(<first words>:*)\"` (04.94)";
+        return Err(refused_at(&ptr(at, "command"), why));
+    }
+    if !call.tools.is_empty() && !call.files.is_empty() {
+        return Err(refused_at(
+            &ptr(at, "tool"),
+            "Claude Code's settings hold a tool or files, not both at once (04.94)",
+        ));
+    }
+    let mut rules = Vec::new();
+    for tool in &call.tools {
+        if let RuleTool::File(file) = tool.tool()
+            && let Some(why) = path_of(tool, *file)
+        {
+            return Err(refused_at(&ptr(at, "tool"), why));
+        }
+        rules.push(tool.clone());
+    }
+    for of in &call.files {
+        let tool = match of.touches {
+            Touches::Read => FileTool::Read,
+            Touches::Edit => FileTool::Edit,
+            Touches::Write => FileTool::Write,
+        };
+        rules.extend(of.files.iter().filter_map(|file| file.rule_of(tool)));
+    }
+    Ok(Holder::ClaudeCode(rules))
+}
+
+impl RunFile {
+    fn read(&self, at: &str, named: &Named) -> Result<Case, String> {
+        let of_at = ptr(at, "of");
+        let of = self.of.as_ref().map(|list| calls(list, &of_at, named)).transpose()?.unwrap_or_default();
+        if of.iter().any(|call| call.commands.is_empty()) {
+            return Err(refused_at(
+                &of_at,
+                "Forge's own code judges commands: each call here gives a `command` (04.109)",
+            ));
+        }
+        let decider = self.run.strip_prefix("forge/").unwrap_or(&self.run).to_owned();
+        Ok(Case::Run(Run { decider, of, at: at.to_owned() }))
+    }
+}
+
+impl RepeatedFile {
+    fn read(&self, at: &str, decision: Decision, named: &Named) -> Result<Repeated, String> {
+        let read = |(at, count): (String, &CountFile)| {
+            Ok(Count { times: count.times, of: calls(&count.of, &ptr(&at, "of"), named)? })
+        };
+        let counts =
+            placed(&self.repeated, &ptr(at, "repeated"))?.into_iter().map(read).collect::<Result<_, String>>()?;
+        let reset_by = self.reset_by.as_ref().map(|list| calls(list, &ptr(at, "reset_by"), named)).transpose()?;
+        Ok(Repeated { decision, counts, total: self.total, reset_by: reset_by.unwrap_or_default() })
     }
 }
 
@@ -550,44 +563,33 @@ impl TryFrom<JudgesFile> for Judges {
                 return Err(refused_at(&ptr("/let", name), "a name is lowercase letters, digits and dashes"));
             }
         }
-        let mut judges = Judges {
-            description: file.description,
-            review: file.review,
-            deny: Vec::new(),
-            ask: Vec::new(),
-            repeated: None,
-        };
-        for (key, decision, list) in [("/deny", Decision::Deny, file.deny), ("/ask", Decision::Ask, file.ask)] {
-            let Some(list) = list else { continue };
-            let entries = placed(&list, key);
-            if entries.is_empty() {
-                return Err(refused_at(key, "no entry is given"));
-            }
-            for (at, entry) in entries {
-                let read = match entry {
-                    Written::Command(text) => Entry::Command(Box::new(CommandMatcher::typed(text, &at, &named)?)),
-                    Written::Keys(entry) => {
-                        entry.check(&at)?;
-                        match (entry.command.read(&at, &named)?, &entry.repeated) {
-                            (Some(command), _) => Entry::Command(Box::new(command)),
-                            (None, None) => entry.read(&at, &named)?,
-                            (None, Some(_)) if judges.repeated.is_some() => {
-                                let why = "a policy has one `repeated`: its calls are counted per policy (04.118)";
-                                return Err(refused_at(&at, why));
-                            }
-                            (None, Some(lists)) => {
-                                judges.repeated = Some(entry.counted(lists, &at, decision, &named)?);
-                                continue;
-                            }
-                        }
+        let mut repeated = None;
+        let mut read = |key: &str, decision: Decision, list: Option<OneOrMany<CaseFile>>| {
+            let mut cases = Vec::new();
+            let Some(list) = list else { return Ok(cases) };
+            for (at, case) in placed(&list, key)? {
+                cases.push(match case {
+                    CaseFile::Command(text) => {
+                        let commands = vec![CommandMatcher::typed(text, &at, &named)?];
+                        let holder = Box::new(Holder::Forge(Call { commands, ..Call::default() }));
+                        Case::Call { holder, says: None }
                     }
-                };
-                match decision {
-                    Decision::Deny => judges.deny.push(read),
-                    Decision::Ask => judges.ask.push(read),
-                }
+                    CaseFile::Call(call) => call.read(&at, &named)?,
+                    CaseFile::Run(run) => run.read(&at, &named)?,
+                    CaseFile::Repeated(_) if repeated.is_some() => {
+                        let why = "a policy has one `repeated`: its calls are counted per policy (04.118)";
+                        return Err(refused_at(&at, why));
+                    }
+                    CaseFile::Repeated(counted) => {
+                        repeated = Some(counted.read(&at, decision, &named)?);
+                        continue;
+                    }
+                });
             }
-        }
-        Ok(judges)
+            Ok(cases)
+        };
+        let deny = read("/deny", Decision::Deny, file.deny)?;
+        let ask = read("/ask", Decision::Ask, file.ask)?;
+        Ok(Judges { description: file.description, review: file.review, deny, ask, repeated })
     }
 }

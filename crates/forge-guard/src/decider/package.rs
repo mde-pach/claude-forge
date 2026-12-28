@@ -266,12 +266,13 @@ fn bypass_at(
     Some((m.says.fill(|OtherHole::Other| (&call.name).into()), detail))
 }
 
-/// `package-manager`: the reason and the detail for packages put into the project's packages around the way the
-/// `fact` names.
-pub(super) fn package_manager(inputs: &Inputs<'_>, fact: &FactName) -> Option<(String, String)> {
-    let value = inputs.ctx.world.fact(fact)?;
-    let manager = inputs.models.manager(fact, &value)?;
-    let found =
-        |c: &&SimpleCommand| c.positions.iter().find_map(|&p| bypass_at(inputs, c, p, fact, (value.as_str(), manager)));
-    inputs.commands.iter().find_map(found)
+/// `package-manager`: the reason and the detail for packages put into the project's packages around the manager of an
+/// ecosystem the policy's pack declares.
+pub(super) fn package_manager(inputs: &Inputs<'_>) -> Option<(String, String)> {
+    inputs.models.manager_facts(inputs.pack).into_iter().find_map(|fact| {
+        let value = inputs.ctx.world.fact(fact)?;
+        let manager = (value.as_str(), inputs.models.manager(fact, &value)?);
+        let found = |c: &&SimpleCommand| c.positions.iter().find_map(|&p| bypass_at(inputs, c, p, fact, manager));
+        inputs.commands.iter().find_map(found)
+    })
 }
