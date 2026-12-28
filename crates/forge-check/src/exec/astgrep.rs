@@ -49,7 +49,7 @@ impl Compiled {
             && let Some(name) = rule.object().values().find_map(php_variable)
         {
             return Err(format!(
-                "`{name}` in a pattern of PHP is a wildcard, not the variable: write `$A`, and `constraints: {{A: {{regex: '^\\{name}$'}}}}`"
+                "`{name}` in a pattern of PHP does not stand for the variable: write `$A`, and `constraints: {{A: {{regex: '^\\{name}$'}}}}`"
             ));
         }
         let mut doc = rule.object().clone();
@@ -62,12 +62,21 @@ impl Compiled {
     }
 }
 
-/// The first variable of PHP a `pattern` in `rule` writes as ast-grep writes a wildcard: `$_POST`.
+/// The variables that PHP itself names, written as ast-grep writes a wildcard.
+const SUPERGLOBALS: [&str; 9] =
+    ["GLOBALS", "_COOKIE", "_ENV", "_FILES", "_GET", "_POST", "_REQUEST", "_SERVER", "_SESSION"];
+
+/// The first variable that a `pattern` in `rule` means and does not name: ast-grep reads one of [`SUPERGLOBALS`] as a
+/// wildcard, and `$_x` or `$Name`, which start as one, as a word that no code holds. `$$$_GET` is a wildcard of any
+/// number of nodes.
 fn php_variable(rule: &Value) -> Option<String> {
     let named = |pattern: &str| {
-        let rest = pattern.split("$_").skip(1).find(|rest| rest.starts_with(|c: char| c.is_ascii_uppercase()))?;
-        let word = rest.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').next()?;
-        Some(format!("$_{word}"))
+        let words = pattern.split('$').skip(1).zip(pattern.split('$')).enumerate();
+        let one = words.filter(|(i, (_, before))| *i == 0 || !before.is_empty()).map(|(_, (word, _))| word);
+        let mut names = one.filter_map(|word| word.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').next());
+        let starts_as_one = |name: &str| name.starts_with(|c: char| c == '_' || c.is_ascii_uppercase());
+        let no_code = |name: &str| starts_as_one(name) && name.contains(|c: char| c.is_ascii_lowercase());
+        names.find(|name| SUPERGLOBALS.contains(name) || no_code(name)).map(|name| format!("${name}"))
     };
     match rule {
         Value::Object(map) => map.iter().find_map(|(key, value)| match value {

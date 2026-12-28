@@ -1032,7 +1032,19 @@ fn s04_22_c_a_variable_of_php_in_a_pattern_is_refused() {
     let pack = |search| Pack::new("t").ecosystem(languages.clone()).rule("no-extract", rule(search));
     p.pack(&pack(json!({"rule": {"any": [{"pattern": "extract($_POST)"}]}})));
     let issue = p.assert_refused_at("t/rules/no-extract.yaml", "/enforce/0");
-    assert!(issue.to_string().contains("`$_POST` in a pattern of PHP is a wildcard"), "{issue}");
+    assert!(issue.to_string().contains("`$_POST` in a pattern of PHP does not stand for the variable"), "{issue}");
+
+    // `$_x` and `$Name` start as a wildcard and are none: no code would match
+    for variable in ["$GLOBALS[$K]", "extract($_x)", "extract($Name)"] {
+        let p = Load::new();
+        p.pack(&pack(json!({"rule": {"pattern": variable}})));
+        p.assert_refused_at("t/rules/no-extract.yaml", "/enforce/0");
+    }
+
+    // a wildcard may be called as no variable of PHP is
+    for wild in ["extract($_A, $_A)", "extract($$$_REST)"] {
+        Load::new().pack(&pack(json!({"rule": {"pattern": wild}}))).assert_loads();
+    }
 
     let p = Load::new();
     p.pack(&pack(json!({"rule": {"pattern": "extract($A)"}, "constraints": {"A": {"regex": "^\\$_POST$"}}})))
