@@ -1,8 +1,8 @@
 # uv's cooldown in pyproject.toml (python/uv/exclude-newer), and a uv.lock that matches it
 # (python/uv/lock-sync): created by `uv lock`, or updated once the cooldown changed what resolves
 # (uv records it in the lock). Not where the project keeps uv's settings in uv.toml.
-title: uv
-order: 10
+label: uv
+rank: 10
 when:
   files: [pyproject.toml]
   not:

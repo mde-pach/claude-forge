@@ -219,11 +219,10 @@ pub(crate) enum Voice {
 pub(crate) enum Work<'c> {
     /// A `grep` enforcement.
     Grep(&'c Grep),
-    /// An `ast-grep` enforcement, with the language its type service answers for (`language_server.language`; `None`: no
-    /// tool serves its types).
-    AstGrep(&'c AstGrep, Option<&'c str>),
+    /// An `ast-grep` enforcement, with the tool whose server answers for its types (`None`: no tool serves them).
+    AstGrep(&'c AstGrep, Option<&'c ToolId>),
     /// What such an enforcement writes in place of its matches (`fix`), with the same.
-    Rewrite(&'c AstGrep, Option<&'c str>),
+    Rewrite(&'c AstGrep, Option<&'c ToolId>),
     /// A `run` enforcement's action.
     Run {
         /// The enforcement.

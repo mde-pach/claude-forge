@@ -2,7 +2,7 @@ description: Node Sass, end-of-life (the move to Dart Sass, the sass package).
 when:
   dep: npm:node-sass
 migrations:
-  - name: sass-from-node-sass
+  sass-from-node-sass:
     from: node-sass (LibSass)
     to: sass (Dart Sass) or sass-embedded
     when:

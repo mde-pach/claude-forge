@@ -1,7 +1,7 @@
 # A pre-commit hook that runs the project's own linter and formatter on the staged files, where no other hook manager
 # is there: core.hooksPath, which Husky sets, switches every other one off.
-title: Husky and lint-staged
-order: 60
+label: Husky and lint-staged
+rank: 60
 when:
   all:
     - unit: root
@@ -17,7 +17,7 @@ when:
               - .overcommit.yml
               - "{.simple-git-hooks,simple-git-hooks}.{cjs,js,json}"
               - .githooks/pre-commit
-          - {key: simple-git-hooks, files: package.json}
+          - {files: package.json, key: simple-git-hooks}
           - dep: [npm:lefthook, npm:simple-git-hooks, npm:pre-commit, npm:yorkie]
 adds_to: {npm: dev}
 why: "{why}; at each commit lint-staged keeps a backup in git stash and adds what the tools fixed to the commit"
@@ -28,7 +28,7 @@ actions:
     what: add lint-staged as a development dependency
   - when:
       facts: {js.pm: [npm, pnpm, bun]}
-      not: {key: scripts.prepare, files: package.json}
+      not: {files: package.json, key: scripts.prepare}
     set:
       package.json: {scripts.prepare: husky}
     what: run husky after an install (`prepare` in {files})
@@ -36,9 +36,9 @@ actions:
   # a `prepare` of the project's own stays as it is: npm, pnpm and Bun run `postprepare` after it
   - when:
       facts: {js.pm: [npm, pnpm, bun]}
-      key: scripts.prepare
       files: package.json
-      not: {key: scripts.prepare, files: package.json, matches: '\bhusky\b'}
+      key: scripts.prepare
+      not: {files: package.json, key: scripts.prepare, matches: '\bhusky\b'}
     set:
       package.json: {scripts.postprepare: husky}
     what: run husky after the project's own `prepare` (`postprepare` in {files})
@@ -47,8 +47,8 @@ actions:
   # (typicode.github.io/husky/how-to.html)
   - when:
       facts: {js.pm: yarn}
-      key: private
       files: package.json
+      key: private
       equals: true
     set:
       package.json: {scripts.postinstall: husky}
@@ -59,7 +59,7 @@ actions:
       all:
         - not:
             any:
-              - {key: lint-staged, files: package.json}
+              - {files: package.json, key: lint-staged}
               - files: [".lintstagedrc*", "lint-staged.config.*", package.yaml]
         - dep: npm:eslint
         - dep: npm:prettier
@@ -72,7 +72,7 @@ actions:
       all:
         - not:
             any:
-              - {key: lint-staged, files: package.json}
+              - {files: package.json, key: lint-staged}
               - files: [".lintstagedrc*", "lint-staged.config.*", package.yaml]
         - dep: npm:eslint
         - not: {dep: "npm:prettier"}
@@ -86,7 +86,7 @@ actions:
       all:
         - not:
             any:
-              - {key: lint-staged, files: package.json}
+              - {files: package.json, key: lint-staged}
               - files: [".lintstagedrc*", "lint-staged.config.*", package.yaml]
         - dep: npm:prettier
         - not: {dep: "npm:eslint"}
@@ -100,7 +100,7 @@ actions:
       all:
         - not:
             any:
-              - {key: lint-staged, files: package.json}
+              - {files: package.json, key: lint-staged}
               - files: [".lintstagedrc*", "lint-staged.config.*", package.yaml]
         - dep: npm:@biomejs/biome
         - not: {dep: "npm:eslint"}
@@ -114,7 +114,7 @@ actions:
       file: .husky/pre-commit
       # Husky runs it with node_modules/.bin on the PATH, whatever the package manager
       add: lint-staged
-      unless: '\blint-staged\b'
+      not: {content: '\blint-staged\b'}
     what: run lint-staged before each commit ({files})
   - when: {not: {files: [.husky/_/h], on_disk: true}}
     run: husky/install

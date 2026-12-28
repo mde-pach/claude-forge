@@ -13,19 +13,21 @@ managers:
       # and older).
       when:
         any:
-          - key: nodeLinker
-            files: pnpm-workspace.yaml
+          - files: pnpm-workspace.yaml
+            key: nodeLinker
             equals: pnp
-          - key: node-linker
-            files: .npmrc
+          - files: .npmrc
+            key: node-linker
             equals: pnp
       launch: [pnpm, exec, "{program}"]
 signals:
   js.pm:
+    - {rank: 11, value: pnpm, when: {dep: "package-manager:pnpm"}}
+    - {rank: 15, value: pnpm, when: {dep: "package-manager:pnpm", in: project}}
     - {rank: 21, value: pnpm, when: {files: [pnpm-lock.yaml]}}
     - {rank: 31, value: pnpm, when: {files: [pnpm-lock.yaml], in: project}}
     - {rank: 40, value: pnpm, when: {files: [pnpm-workspace.yaml]}}
     - {rank: 50, value: pnpm, when: {files: [pnpm-workspace.yaml], in: project}}
 workspaces:
   members:
-    - {file: pnpm-workspace.yaml, key: packages}
+    - {files: pnpm-workspace.yaml, key: packages}

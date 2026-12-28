@@ -1,6 +1,7 @@
 //! What setup actions write in the project's files (spec 05 Formats, `actions`): values in a config file (`set`),
 //! lines in a text file (`lines`).
 
+use std::collections::BTreeSet;
 use std::fmt;
 
 use forge_core::keypath::{KeyPath, Segments, scalar};
@@ -10,9 +11,8 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::fields::{OneOrMany, one_or_many};
-use crate::ids::RoleName;
-use crate::model::values::{DataFormat, Pattern};
+use crate::model::file_test::FileTest;
+use crate::model::values::{DataFormat, FilePatterns};
 use forge_core::holes;
 
 /// `set`: values a config file lacks (05.81).
@@ -97,29 +97,36 @@ impl fmt::Display for ValuePath {
 }
 
 /// `lines`: adds the lines a text file lacks (05.93), a `.gitattributes`' or a `.dockerignore`'s.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone)]
 pub struct AddLines {
-    /// The file, relative to the unit. Several: the first that exists, else the last. With `each`, relative to the
-    /// repository, with `{path}` and `{dir}`.
-    #[serde(deserialize_with = "one_or_many")]
-    #[schemars(with = "OneOrMany<String>")]
+    /// The file, relative to the unit; with `each`, to the repository, with `{path}` and `{dir}`. Of several, the first
+    /// there is, else the last.
     pub file: Vec<Template<LinesHole>>,
-    /// Once for each file of this role (`"@dockerfile"`): `{path}` is that file, `{dir}` its directory with a `/`
-    /// after it, empty at the root.
-    #[serde(default, deserialize_with = "role")]
-    #[schemars(with = "Option<String>", regex(pattern = "^@"))]
-    pub each: Option<RoleName>,
-    /// The comment line written before the lines, unless the file has it.
-    pub header: Option<Line>,
+    /// Once for each of these files of the unit.
+    pub each: Option<FilePatterns>,
     /// The lines.
-    #[serde(deserialize_with = "one_or_many")]
-    #[schemars(with = "OneOrMany<String>")]
     pub add: Vec<Line>,
-    /// Regexes: a file whose text one of them matches is left alone.
-    #[serde(default, deserialize_with = "one_or_many")]
-    #[schemars(with = "Option<OneOrMany<String>>")]
-    pub unless: Vec<Pattern>,
+    /// A file that holds one of these is left alone.
+    pub not: Vec<FileTest>,
+}
+
+impl AddLines {
+    /// The lines `text` lacks, in order: a comment it lacks only with one of the lines it is over, those up to the next
+    /// comment.
+    pub fn missing(&self, text: &str) -> Vec<&Line> {
+        let have: BTreeSet<&str> = text.lines().map(str::trim).collect();
+        let mut missing = Vec::new();
+        let mut over = None;
+        for line in &self.add {
+            if line.is_comment() {
+                over = Some(line);
+            } else if !have.contains(line.as_str()) {
+                missing.extend(over.take().filter(|comment| !have.contains(comment.as_str())));
+                missing.push(line);
+            }
+        }
+        missing
+    }
 }
 
 /// A line `lines` writes: a text of the file's own language, where no placeholder stands. A `{name}` meant as one is
@@ -156,13 +163,11 @@ impl Line {
     pub fn as_str(&self) -> &str {
         &self.0
     }
-}
 
-/// `"@<role>"`.
-fn role<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<RoleName>, D::Error> {
-    let Some(text) = Option::<String>::deserialize(d)? else { return Ok(None) };
-    let name = text.strip_prefix('@').ok_or_else(|| format!("{text:?} is no role: write \"@<role>\""));
-    name.and_then(|n| RoleName::parse(n).map_err(|e| e.to_string())).map(Some).map_err(serde::de::Error::custom)
+    /// Whether it is a comment over the lines after it.
+    pub fn is_comment(&self) -> bool {
+        self.0.starts_with('#')
+    }
 }
 
 holes! {

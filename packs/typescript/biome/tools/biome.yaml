@@ -46,23 +46,24 @@ releases:
     2.6.2: "packages/@biomejs/biome/CHANGELOG.md 2.6.2: `biome inspect config` (#11432)"
 operations:
   ci:
+    formats: check
     args:
-      1.1.0: [ci, --colors=off, --max-diagnostics=200, "{args}"]
-      1.9.0: [ci, --colors=off, --max-diagnostics=none, "{args}"]
+      1.1.0: [ci, --colors=off, --max-diagnostics=200, "."]
+      1.9.0: [ci, --colors=off, --max-diagnostics=none, "."]
     findings:
       lines:
         - '^(?P<path>[^\s:(]+) (?P<code>format)( |:|$)'
         - '^(?P<path>[^\s:(]+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<code>lint/[A-Za-z0-9]+/[A-Za-z0-9]+)'
       gnu: true
   fix:
+    formats: write
     args:
       1.1.0: [check, --colors=off, --apply, --no-errors-on-unmatched, "{files}", "{args}"]
       1.8.0: [check, --colors=off, --write, --no-errors-on-unmatched, "{files}", "{args}"]
     findings: ci
   format:
     args: [format, --stdin-file-path, "{file}"]
-    stdin: true
-    formats: true
+    formats: stdin
   lint:
     args:
       1.1.0: [lint, --colors=off, --max-diagnostics=200, "{args}"]
@@ -78,8 +79,7 @@ operations:
   settings:
     args:
       2.6.2: [inspect, config, "--path={file}"]
-usage: {exit: [1], pattern: "^(flags/invalid|Error: )"}
-errors: {stream: stderr}
+usage: {exit: [1], matches: "^(flags/invalid|Error: )"}
 # From each release's configuration_schema.json (every release 1.1.0-2.6.11 read): a code stands at the first release
 # with the rule in any group, a rename at the release it reached its group (most start in nursery). A biome.json
 # naming a rule its release does not have is refused ("Found an unknown key").
@@ -177,9 +177,9 @@ renamed:
 config:
   files: [biome.json, biome.jsonc]
   create: biome.json
-  extends: {key: extends, list: true}
+  extends: extends+
   codes:
-    code: '^lint/(?P<group>[^/]+)/(?P<name>.+)$'
+    matches: '^lint/(?P<group>[^/]+)/(?P<name>.+)$'
     on_at: ["linter.rules.{group}.{name}.level", "linter.rules.{group}.{name}", "linter.rules.{group}"]
     options_at: linter.rules.{group}.{name}.options
   on_when: error

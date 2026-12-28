@@ -2,7 +2,7 @@ description: eventlet, in bug-fix-only maintenance (its maintainers plan its ret
 when:
   dep: pypi:eventlet
 migrations:
-  - name: asyncio-from-eventlet
+  asyncio-from-eventlet:
     from: eventlet
     to: asyncio
     when:

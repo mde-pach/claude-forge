@@ -65,12 +65,18 @@ pub fn location<F: ProjectFiles + ?Sized>(spec: &Tool, files: &F, dir: &str) -> 
     // 06.159: the config files of the releases before the covered ones are the project's config too, after the tool's own
     let all: Vec<&Location> = cfg.files.iter().chain(spec.before()).collect();
     let names: Vec<&str> = all.iter().map(|l| l.file.as_str()).collect();
-    let holds = |l: &Location, file: &str| {
-        l.within == Within::File || l.always || files.text(file).is_some_and(|s| matches!(l.read(&s), Ok(Some(_))))
+    // the tool's own file is not read
+    let part = |l: &Location, file: &str| match &l.key {
+        None => Some(Within::File),
+        Some(_) => {
+            let held = files.text(file).and_then(|text| l.held(&text).ok()?);
+            held.map(|(within, _)| within).or_else(|| l.named().filter(|_| l.always))
+        }
     };
-    let (dir, i, file) = upward(dir, &names).find(|(_, i, file)| files.is_file(file) && holds(all[*i], file))?;
-    let (within, before) = (all[i].within.clone(), i >= cfg.files.len());
-    Some(FoundConfig { file, dir: dir.to_owned(), format: all[i].format, within, before })
+    upward(dir, &names).filter(|(_, _, file)| files.is_file(file)).find_map(|(dir, i, file)| {
+        let (within, before) = (part(all[i], &file)?, i >= cfg.files.len());
+        Some(FoundConfig { file, dir: dir.to_owned(), format: all[i].format, within, before })
+    })
 }
 
 /// The tool's config places as pack code reads them (an action or setup request's `config`), in its search order.
@@ -589,14 +595,15 @@ pub fn replaced_keys(spec: &Tool, found: &FoundConfig, text: &str) -> Vec<String
     let Some(settings) = table.get(&doc) else {
         return Vec::new();
     };
-    let hiding = cfg.codes.iter().filter_map(|at| Some((at.hidden_by.as_ref()?, at.on_at.first()?.fixed())));
+    let hiding = cfg.codes.iter().filter_map(|at| Some((at, at.on_at.first()?.fixed())));
+    let hiding = hiding.flat_map(|(at, instead)| at.hidden_by().map(move |key| (key, instead.clone())));
     hiding
         .filter(|(key, _)| key.get(settings).is_some())
         .map(|(key, instead)| {
             format!(
                 "{}: {} replaces the settings of {layer}, which it includes, so the project's rules are not enforced: make it {}",
                 found.file,
-                table.join(key),
+                table.join(&key),
                 table.join(&instead)
             )
         })

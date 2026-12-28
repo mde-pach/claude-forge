@@ -531,7 +531,7 @@ fn s06_101_a_a_pinned_tool_the_project_declares_is_on_the_sessions_path() {
 
 #[test]
 fn s06_101_d_uv_is_on_the_sessions_path_only_where_the_project_chose_it() {
-    // uv's `on_path_when`: the project's package manager is uv
+    // uv has no configuration, and its pack is active where the project's package manager is uv
     let p = ty_declared_project();
     p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n\n[tool.uv]\npackage = false\n");
     p.apply();
@@ -554,7 +554,7 @@ fn s06_101_b_a_pinned_tool_only_forges_rules_run_is_not_on_the_sessions_path() {
 
 #[test]
 fn s06_101_c_a_pinned_tool_the_project_configures_is_on_the_sessions_path() {
-    // ty's `on_path_when`: the project has its config file
+    // the project has ty's config file
     let p = ty_project(&[("app.py", "x: int = 1\n")]);
     p.file("ty.toml", "[rules]\n");
     p.apply();
@@ -565,8 +565,8 @@ fn s06_101_c_a_pinned_tool_the_project_configures_is_on_the_sessions_path() {
 }
 
 #[test]
-fn s06_101_e_a_file_only_a_tools_on_path_when_names_counts_from_the_next_session() {
-    // gitleaks' `on_path_when`: the project has its config file, which no rule and no other condition reads
+fn s06_101_e_a_tools_config_file_no_rule_reads_counts_from_the_next_session() {
+    // the project has gitleaks' config file, which no rule and no other condition reads
     let p = ty_project(&[("app.py", "x: int = 1\n")]);
     p.apply();
     p.session().session_start("startup");

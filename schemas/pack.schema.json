@@ -30,36 +30,96 @@
     },
     "code": {
       "type": [
-        "array",
+        "object",
         "null"
       ],
-      "items": {
-        "$ref": "#/$defs/CodeEntry"
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/CodeEntry"
+          }
+        },
+        "form": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/CodeEntry"
+          }
+        },
+        "modules": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/CodeEntry"
+          }
+        },
+        "names": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/CodeEntry"
+          }
+        },
+        "prepare": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/CodeEntry"
+          }
+        },
+        "probe": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/CodeEntry"
+          }
+        },
+        "setup-action": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/CodeEntry"
+          }
+        },
+        "type-service": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/CodeEntry"
+          }
+        },
+        "versions": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/CodeEntry"
+          }
+        }
       },
-      "description": "The pack extensions bound to this pack (bundled packs only)."
+      "description": "The code Forge itself holds for this pack, by what it does and its name (bundled packs only)."
     },
     "settings": {
       "description": "The shape of the pack's section of forge.yaml's `settings`."
     },
     "tool_off": {
       "type": [
-        "array",
+        "object",
         "null"
       ],
-      "items": {
-        "$ref": "#/$defs/ToolOff"
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "$ref": "#/$defs/Line"
+        }
       },
-      "description": "Tool diagnostics the pack switches off where it is active."
+      "description": "The codes of a tool that are wrong here, switched off where the pack is active: by tool and code, the reason."
     },
     "migrations": {
       "type": [
-        "array",
+        "object",
         "null"
       ],
-      "items": {
+      "additionalProperties": {
         "$ref": "#/$defs/Migration"
       },
-      "description": "Moves to what Forge prefers that no tool file holds (a library's releases, a package manager) (05.107)."
+      "description": "Moves to what Forge prefers that no tool file holds (a library's releases, a package manager), by name: the\ncapability `<pack>/migrate-<name>` holds the guide (05.107).",
+      "propertyNames": {
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+      }
     }
   },
   "required": [
@@ -151,7 +211,7 @@
             "string",
             "null"
           ],
-          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
         },
         "on_disk": {
           "enum": [
@@ -443,13 +503,6 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "kind": {
-          "$ref": "#/$defs/CodeKind"
-        },
-        "name": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9-]*$"
-        },
         "description": {
           "type": "string",
           "pattern": "^[^\\n\\t]+$"
@@ -494,26 +547,9 @@
         }
       },
       "required": [
-        "kind",
-        "name",
         "description"
       ],
       "description": "A pack extension bound to the pack."
-    },
-    "CodeKind": {
-      "type": "string",
-      "enum": [
-        "check",
-        "form",
-        "names",
-        "versions",
-        "modules",
-        "prepare",
-        "probe",
-        "type-service",
-        "setup-action"
-      ],
-      "description": "The roles pack extensions play (spec 02 Formats, \"Code kinds\"), as written in `code:`."
     },
     "RunsAt": {
       "type": "string",
@@ -526,38 +562,15 @@
       ],
       "description": "A trigger a `check` entry's `runs` names (spec 08 \"Triggers\")."
     },
-    "ToolOff": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "tool": {
-          "type": "string"
-        },
-        "code": {
-          "type": "string",
-          "minLength": 1
-        },
-        "reason": {
-          "type": "string",
-          "pattern": "^[^\\n\\t]+$"
-        }
-      },
-      "required": [
-        "tool",
-        "code",
-        "reason"
-      ],
-      "description": "A tool diagnostic switched off where the pack is active."
+    "Line": {
+      "type": "string",
+      "pattern": "^[^\\n\\t]+$",
+      "description": "A text of one line."
     },
     "Migration": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "name": {
-          "type": "string",
-          "description": "Its name: the capability `<pack>/migrate-<name>` holds the guide.",
-          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-        },
         "from": {
           "type": "string",
           "description": "What the project uses (`pydantic 1`, `poetry`).",
@@ -585,7 +598,6 @@
         }
       },
       "required": [
-        "name",
         "from",
         "to",
         "when",

@@ -2,7 +2,7 @@ description: boto (2.x), no longer maintained and replaced by Boto3.
 when:
   dep: pypi:boto
 migrations:
-  - name: boto3
+  boto3:
     from: boto 2.x
     to: boto3
     when:

@@ -3,7 +3,7 @@ when:
   # a project that declares only langchain (its langchain-core is transitive) is seen too
   dep: [pypi:langchain-core, pypi:langchain]
 migrations:
-  - name: langchain-python-1
+  langchain-python-1:
     from: LangChain 0.x
     to: LangChain 1
     when:

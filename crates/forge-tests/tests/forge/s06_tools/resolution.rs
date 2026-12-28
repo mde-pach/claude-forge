@@ -238,7 +238,7 @@ fn gg2() -> forge_tests::Value {
 fn s06_26_a_the_first_substitute_whose_condition_holds_replaces_the_tool() {
     let p = Project::new();
     let mut tool = gg();
-    tool["substitutes"] = json!([{"tool": "gg2", "when": {"files": ["use-gg2"]}}]);
+    tool["substitutes"] = json!({"gg2": {"files": ["use-gg2"]}});
     p.pack(&Pack::new("t").tool("gg", tool).tool("gg2", gg2()).rule("no-todo", run_rule("gg", "lint")));
     p.file("app.txt", "TODO one\nFIXME two\n");
     p.file("use-gg2", "");
@@ -252,7 +252,7 @@ fn s06_26_a_the_first_substitute_whose_condition_holds_replaces_the_tool() {
 fn s06_27_notes_name_the_substitute_that_runs() {
     let p = Project::new();
     let mut tool = gg();
-    tool["substitutes"] = json!([{"tool": "gg2", "when": {"files": ["use-gg2"]}}]);
+    tool["substitutes"] = json!({"gg2": {"files": ["use-gg2"]}});
     let mut sub = gg2();
     forge_tests::gg::from(&mut sub, &["project"]);
     p.pack(&Pack::new("t").tool("gg", tool).tool("gg2", sub).rule("no-todo", run_rule("gg", "lint")));
@@ -302,10 +302,23 @@ fn s06_29_a_not_installed_gives_exactly_one_note() {
     assert!(notes[0].starts_with("skipped: gg is not installed (looked in "), "{run:?}");
 }
 
+/// A tool that has no version to say answers all the same: it is the newest release its file was proven on.
+#[test]
+fn s06_29_c_a_tool_that_prints_no_version_is_the_newest_its_file_was_proven_on() {
+    let mut tool = gg();
+    tool["version"] = json!({"args": ["rev-parse", "--is-inside-work-tree"]});
+    let p = with_tool(tool);
+
+    let run = p.check_all();
+
+    run.exit(1);
+    assert_eq!(run.finding_paths(RULE), ["app.txt"], "{run:?}");
+}
+
 #[test]
 fn s06_29_b_a_version_that_cannot_be_read_is_version_unreadable() {
     let mut tool = gg();
-    tool["version"] = json!({"args": ["rev-parse", "--is-inside-work-tree"]});
+    tool["version"] = json!({"args": ["rev-parse", "--verify", "--quiet", "no-such-branch"]});
     let p = with_tool(tool);
 
     let run = p.check_all();
@@ -379,12 +392,11 @@ fn s06_14_a_launchers_version_is_asked_in_each_units_directory() {
 /// `patterns.cfg`'s `acme.pattern` keys, one per line.
 fn with_patterns() -> Project {
     let mut lister = gg();
-    lister["operations"] = json!({"list": {"args": ["config", "--file", "{1}", "--get-all", "acme.pattern"]}});
+    lister["operations"] = json!({"list": {"args": ["config", "--file", "patterns.cfg", "--get-all", "acme.pattern"]}});
     let mut tool = gg();
     tool["operations"]["lint"]["args"] = json!(["grep", "--no-index", "-n", "{patterns:-e}", "--", "{files}"]);
     tool["values"] = json!({"patterns": {
         "run": "lister/list",
-        "with": ["patterns.cfg"],
         "kept_by": ["patterns.cfg"]
     }});
     let p = Project::new();

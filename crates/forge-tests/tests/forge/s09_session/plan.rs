@@ -245,7 +245,7 @@ fn s09_22_b_the_note_names_every_load_issue_a_command_prints() {
 fn s06_10_a_hook_on_a_fresh_snapshot_reads_the_packs_from_it() {
     // what the snapshot holds of the packs decides, not the files it was taken from: a text and an alias changed in
     // it alone are the ones a call is judged by
-    let p = ready(&[acme().command("shipper", json!({"aliases": ["shipnow"], "does": "run"}))]);
+    let p = ready(&[acme().command("shipper", json!({"names": ["shipnow"], "does": "run"}))]);
     let s = p.session();
     s.pre_tool(&s.bash("shipnow shipit now")).denies(SHIPIT_REASON);
     s.pre_tool(&s.bash("sendnow shipit now")).no_opinion();

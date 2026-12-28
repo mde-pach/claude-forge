@@ -2,7 +2,7 @@ description: Polars expressions.
 when:
   dep: pypi:polars
 migrations:
-  - name: polars-1
+  polars-1:
     from: Polars 0.x
     to: Polars 1
     when:
@@ -16,7 +16,7 @@ migrations:
       - get/gather operations raise on out-of-bounds indices (`null_on_oob=True` for the old result).
       - `group_by_dynamic`'s default `offset` is zero; `read_excel` defaults to the calamine engine (fastexcel).
     sources: ["https://docs.pola.rs/releases/upgrade/1/", "https://docs.pola.rs/releases/upgrade/"]
-  - name: polars-2
+  polars-2:
     from: Polars 1
     to: Polars 2
     when:

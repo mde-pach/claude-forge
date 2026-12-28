@@ -19,27 +19,26 @@ releases:
     1.80.0: "doc.rust-lang.org/cargo/reference/external-tools.html and doc.rust-lang.org/rustc/json.html; cargo clippy of 1.80.0 and 1.100.1"
 operations:
   clippy:
-    in_each_project: Cargo.toml
+    in_each: Cargo.toml
     args: [clippy, --workspace, --all-targets, --message-format=json, "{args}"]
     not_ready:
-      - {pattern: "'cargo-clippy' is not installed for the toolchain", says: "Clippy is not installed: `rustup component add clippy`"}
+      - {matches: "'cargo-clippy' is not installed for the toolchain", says: "Clippy is not installed: `rustup component add clippy`"}
     findings:
-      json_lines: "*[reason=compiler-message].message"
+      json: "*[reason=compiler-message].message.spans.*[is_primary=true]"
       fields:
-        path: "spans.*[is_primary=true].file_name"
-        line: "spans.*[is_primary=true].line_start"
-        column: "spans.*[is_primary=true].column_start"
-        code: code.code
-        level: level
-        message: message
-      needs: [path]
+        path: file_name
+        line: line_start
+        column: column_start
+        code: ^code.code
+        level: ^level
+        message: ^message
       levels: {error: blocks, warning: blocks}
-      message:
+      says:
         by: code
         cases: {"": "{message}", "*": "{message} ({code})"}
       exits: {ok: [0], found: [101]}
 # each tree its own: from a directory shared by several (a person's setting), cargo answers for the base's copy with what
 # it found in the project
 env: {CARGO_TARGET_DIR: target}
-usage: {exit: [1], pattern: "^error: unexpected argument "}
-errors: {stream: stderr, lines: '^(error|Caused by)'}
+usage: {exit: [1], matches: "^error: unexpected argument "}
+errors: '^(error|Caused by)'

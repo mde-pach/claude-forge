@@ -80,14 +80,14 @@ fn s05_67_a_setup_is_open_where_it_holds_and_shows_only_actions_with_something_t
             .role(ANY_FILE, any_file_role())
             .setup(
                 "partial",
-                json!({"title": "Partial", "actions": [
+                json!({"label": "Partial", "actions": [
                     gitignore("done/"),
                     gitignore("todo/"),
                 ]}),
             )
             .setup(
                 "gated",
-                json!({"title": "Gated", "when": {"files": ["want.txt"]},
+                json!({"label": "Gated", "when": {"files": ["want.txt"]},
                        "actions": [gitignore("gated/")]}),
             ),
     );
@@ -109,7 +109,7 @@ fn s05_67_c_a_setup_holding_at_the_root_writes_only_in_the_units_where_it_holds(
     p.pack(&units_pack());
     p.pack(&Pack::new("acme").setup(
         "conf",
-        json!({"title": "Conf", "when": {"files": ["conf.toml"]},
+        json!({"label": "Conf", "when": {"files": ["conf.toml"]},
                "actions": [{"set": {"conf.toml": {"acme.extra": "on"}}, "what": "add acme.extra"}]}),
     ));
     unit(&p, "web");
@@ -133,7 +133,7 @@ fn gg_units() -> Project {
             .tool("gg", gg)
             .setup(
                 "gg-config",
-                json!({"title": "gg", "when": {"not": {"configured": ["gg"]}},
+                json!({"label": "gg", "when": {"not": {"configured": ["gg"]}},
                "actions": [{"create": "gg.toml", "what": "create gg.toml"}]}),
             )
             .file("setups/gg-config/gg.toml", "forge = true\n"),
@@ -160,7 +160,7 @@ fn s05_68_a_personal_rule_counts_as_not_active_in_a_setup_when() {
     p.file("app.txt", "x\n");
     p.pack(&marked("acme").role(ANY_FILE, any_file_role()).setup(
         "needs-rule",
-        json!({"title": "Needs rule", "when": {"rules": ["acme/marker"]},
+        json!({"label": "Needs rule", "when": {"rules": ["acme/marker"]},
                "actions": [gitignore("out/")]}),
     ));
 
@@ -181,18 +181,18 @@ fn s05_69_setups_run_in_order_each_on_what_earlier_ones_left() {
             .role(ANY_FILE, any_file_role())
             .setup(
                 "a-late",
-                json!({"title": "Late", "order": 20, "when": {"files": ["conf.txt"]},
+                json!({"label": "Late", "rank": 20, "when": {"files": ["conf.txt"]},
                        "actions": [gitignore("conf.txt")]}),
             )
             .setup(
                 "z-early",
-                json!({"title": "Early", "order": 10,
+                json!({"label": "Early", "rank": 10,
                        "actions": [{"create": "conf.txt", "what": "create conf.txt"}]}),
             )
             // without an order, 100: after both
             .setup(
                 "b-last",
-                json!({"title": "Last", "when": {"files": [".gitignore"]}, "actions": [gitignore("last.txt")]}),
+                json!({"label": "Last", "when": {"files": [".gitignore"]}, "actions": [gitignore("last.txt")]}),
             )
             .file("setups/z-early/conf.txt", "conf\n"),
     );
@@ -264,7 +264,7 @@ fn s05_72_b_a_setup_whose_action_is_always_skipped_is_said_once() {
     let tool = forge_tests::gg::gg_op("nothing", "false", None);
     p.pack(&Pack::new("acme").tool("gg", tool).setup(
         "never",
-        json!({"title": "Acme", "actions": [{"run": "gg/nothing", "what": "make made.txt", "failed": "make it by hand"}]}),
+        json!({"label": "Acme", "actions": [{"run": "gg/nothing", "what": "make made.txt", "failed": "make it by hand"}]}),
     ));
     p.commit("init");
     p.forge(["apply", "--yes"]).exit(1).stderr_has("forge: applied ");
@@ -292,7 +292,7 @@ fn s05_74_actions_run_in_order_each_on_the_file_as_it_is() {
         &Pack::new("acme")
             .setup(
                 "conf",
-                json!({"title": "Conf", "actions": [
+                json!({"label": "Conf", "actions": [
                     {"create": "conf.toml", "what": "create conf.toml"},
                     {"set": {"conf.toml": {"acme.extra": "added"}}, "what": "add acme.extra"},
                 ]}),
@@ -314,7 +314,7 @@ fn s05_74_b_setups_that_edit_one_file_each_edit_it_as_the_one_before_left_it() {
     for key in ["one", "two", "three", "four"] {
         pack = pack.setup(
             key,
-            json!({"title": key, "actions": [{"set": {"conf.toml": {format!("acme.{key}"): "on"}}, "what": format!("add acme.{key}")}]}),
+            json!({"label": key, "actions": [{"set": {"conf.toml": {format!("acme.{key}"): "on"}}, "what": format!("add acme.{key}")}]}),
         );
     }
     p.pack(&pack);
@@ -337,7 +337,7 @@ fn deletes_after(script: &str, more: &[Value]) -> Project {
     ];
     actions.extend_from_slice(more);
     let setup =
-        json!({"title": "Acme", "when": {"files": ["old.bin"], "not": {"files": ["new.bin"]}}, "actions": actions});
+        json!({"label": "Acme", "when": {"files": ["old.bin"], "not": {"files": ["new.bin"]}}, "actions": actions});
     let p = Project::new();
     p.pack(&Pack::new("acme").tool("gg", forge_tests::gg::gg_out(script, None)).setup("move", setup));
     std::fs::write(p.path("old.bin"), OLD).expect("test setup");
@@ -416,13 +416,13 @@ fn s05_75_a_failing_action_puts_back_every_file_of_its_setup() {
             .role(ANY_FILE, any_file_role())
             .setup(
                 "broken",
-                json!({"title": "Acme", "actions": [
+                json!({"label": "Acme", "actions": [
                     gitignore("out/"),
-                    {"create": "blocker/conf.txt", "from": "conf.txt", "what": "create blocker/conf.txt",
+                    {"create": "blocker/conf.txt", "what": "create blocker/conf.txt",
                      "failed": "remove the file blocker"},
                 ]}),
             )
-            .file("setups/broken/conf.txt", "conf\n"),
+            .file("setups/broken/blocker/conf.txt", "conf\n"),
     );
     p.file("blocker", "a file where a directory is needed\n").commit("init");
 
@@ -437,7 +437,7 @@ fn s05_75_a_failing_action_puts_back_every_file_of_its_setup() {
 #[test]
 fn s05_75_b_the_failure_says_what_the_action_that_failed_says() {
     let p = Project::new();
-    let failing = json!({"title": "Acme", "actions": [
+    let failing = json!({"label": "Acme", "actions": [
         {"create": "conf.txt", "what": "create conf.txt", "failed": "free conf.txt"},
         {"run": "gg/fail", "what": "run gg", "failed": "run gg by hand"},
     ]});
@@ -518,7 +518,7 @@ fn s05_80_a_setup_that_changes_the_facts_makes_apply_plan_again() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
-            .setup("flag", json!({"title": "Flag", "actions": [{"create": "flag.toml", "what": "create flag.toml"}]}))
+            .setup("flag", json!({"label": "Flag", "actions": [{"create": "flag.toml", "what": "create flag.toml"}]}))
             .file("setups/flag/flag.toml", "on = true\n"),
     )
     .pack(
@@ -542,7 +542,7 @@ fn s05_81_a_an_edit_adds_only_what_the_file_lacks_and_keeps_its_formatting() {
     let p = Project::new();
     p.pack(&Pack::new("acme").setup(
         "conf",
-        json!({"title": "Conf", "actions": [
+        json!({"label": "Conf", "actions": [
             {"set": {"conf.toml": {"acme.level": "low", "acme.extra": "added"}}, "what": "set acme"},
         ]}),
     ));
@@ -560,7 +560,7 @@ fn s05_110_a_the_tables_on_the_way_are_made_and_an_inline_table_is_a_table() {
     let p = Project::new();
     p.pack(&Pack::new("acme").setup(
         "conf",
-        json!({"title": "Conf", "actions": [
+        json!({"label": "Conf", "actions": [
             {"set": {"conf.toml": {"tool.\"acme.lint\".extra": "added"}}, "what": "set lint"},
             {"set": {"conf.toml": {"inline.extra": "added"}}, "what": "set inline"},
         ]}),
@@ -582,7 +582,7 @@ fn s05_110_b_an_ini_value_goes_into_its_section_and_a_key_value_line_before_the_
         &Pack::new("acme")
             .setup(
                 "conf",
-                json!({"title": "Conf", "actions": [
+                json!({"label": "Conf", "actions": [
                     {"set": {"conf.ini": {"acme.level": "low", "acme.extra": "added"}}, "what": "set acme"},
                     {"set": {"top.conf": {"age": 7, "kind": "new"}}, "what": "set the top"},
                 ]}),
@@ -603,7 +603,7 @@ fn s05_110_c_a_key_with_a_dot_in_it_is_quoted_in_a_path() {
     let p = Project::new();
     p.pack(&Pack::new("acme").setup(
         "conf",
-        json!({"title": "Conf", "actions": [
+        json!({"label": "Conf", "actions": [
             {"set": {"conf.json": {"paths.src/main": "x"}}, "what": "set path"},
             {"set": {"conf.json": {"dotted.\"a.b\"": "y"}}, "what": "set dotted"},
         ]}),
@@ -621,7 +621,7 @@ fn s05_81_b_a_path_that_holds_something_is_left_as_it_is_and_no_map_is_completed
     let p = Project::new();
     p.pack(&Pack::new("acme").setup(
         "conf",
-        json!({"title": "Conf", "actions": [
+        json!({"label": "Conf", "actions": [
             {"set": {"conf.json": {"engines": {"manager": {"name": "npm"}}}}, "what": "set the JSON engines"},
             {"set": {"conf.toml": {"engines": {"manager": "npm"}}}, "what": "set the TOML engines"},
         ]}),
@@ -641,7 +641,7 @@ fn s05_81_b_a_path_that_holds_something_is_left_as_it_is_and_no_map_is_completed
 fn add_ruff_project(pyproject: &str) -> Project {
     let p = Project::new();
     let setup = json!({
-        "title": "ruff",
+        "label": "ruff",
         "adds_to": {"pypi": "dev"},
         "actions": [
             {"add": "ruff", "what": "add ruff"},
@@ -690,7 +690,7 @@ fn s05_84_a_setup_that_adds_a_package_says_to_which_dependencies() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
-            .setup("add-ruff", json!({"title": "ruff", "actions": [{"add": "ruff", "what": "add ruff"}]})),
+            .setup("add-ruff", json!({"label": "ruff", "actions": [{"add": "ruff", "what": "add ruff"}]})),
     );
 
     p.forge(["status"])
@@ -703,7 +703,7 @@ fn s05_85_a_created_file_never_overwrites_one() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
-            .setup("conf", json!({"title": "Conf", "actions": [{"create": "conf.txt", "what": "create conf.txt"}]}))
+            .setup("conf", json!({"label": "Conf", "actions": [{"create": "conf.txt", "what": "create conf.txt"}]}))
             .file("setups/conf/conf.txt", "from the setup\n"),
     );
     p.file("conf.txt", "the project's own\n").commit("init");
@@ -720,7 +720,7 @@ fn s05_86_a_run_has_nothing_to_do_where_its_condition_finds_the_file() {
     let p = uv_project("");
     p.pack(&Pack::new("acme").setup(
         "lock",
-        json!({"title": "Lock", "actions": [{
+        json!({"label": "Lock", "actions": [{
             "when": {"not": {"files": ["uv.lock"], "on_disk": true}},
             "run": "uv/lock",
             "what": "create uv.lock",
@@ -733,26 +733,6 @@ fn s05_86_a_run_has_nothing_to_do_where_its_condition_finds_the_file() {
 
     assert!(without.contains("acme/lock"), "{without}");
     assert!(!with.contains("acme/lock"), "{with}");
-}
-
-#[test]
-fn s05_85_b_the_text_a_setup_writes_may_have_another_name_than_its_file() {
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .setup(
-                "attributes",
-                json!({"title": "Attributes", "actions": [
-                    {"create": ".acmeattributes", "from": "attributes.txt", "what": "create .acmeattributes"},
-                ]}),
-            )
-            .file("setups/attributes/attributes.txt", "* text\n"),
-    );
-    p.commit("init");
-
-    p.apply();
-
-    p.assert_file_eq(".acmeattributes", "* text\n").assert_absent("attributes.txt");
 }
 
 #[test]
@@ -859,7 +839,7 @@ fn s05_92_a_yaml_value_goes_in_each_item_of_a_list_or_at_its_path() {
     let p = Project::new();
     p.pack(&Pack::new("acme").setup(
         "yaml",
-        json!({"title": "YAML", "actions": [
+        json!({"label": "YAML", "actions": [
             {"set": {"jobs.yaml": {"jobs.*.timeout": 10}}, "what": "give each job a timeout"},
             {"set": {"new.yaml": {"version": 2}}, "what": "set new.yaml's version"},
             {"set": {"deep.yaml": {"a.b": 1, "a.c": 2}}, "what": "set deep.yaml"},
@@ -882,7 +862,7 @@ fn s05_92_b_a_yaml_list_item_with_nested_lists_and_block_text_gets_the_key_once_
     let p = Project::new();
     p.pack(&Pack::new("acme").setup(
         "yaml",
-        json!({"title": "YAML", "actions": [
+        json!({"label": "YAML", "actions": [
             {"set": {"deps.yaml": {"updates.*.cooldown": 7}}, "what": "give each update a cooldown"},
         ]}),
     ));
@@ -905,18 +885,14 @@ fn s05_92_b_a_yaml_list_item_with_nested_lists_and_block_text_gets_the_key_once_
 }
 
 #[test]
-fn s05_93_lines_for_each_file_of_a_role_go_in_one_file_each() {
+fn s05_93_lines_for_each_of_some_files_go_in_one_file_each() {
     let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .role("acme-mains", json!({"description": "The main files.", "files": ["**/main.txt"]}))
-            .setup(
-                "per-dir",
-                json!({"title": "Per dir", "actions": [{"lines": {
-                    "each": "@acme-mains", "file": ["{dir}.acmeignore", "{dir}.lastignore"],
-                    "header": "# test", "add": "cache/"}, "what": "ignore cache/ beside each main"}]}),
-            ),
-    );
+    p.pack(&Pack::new("acme").setup(
+        "per-dir",
+        json!({"label": "Per dir", "actions": [{"lines": {
+                    "each": "**/main.txt", "file": ["{dir}.acmeignore", "{dir}.lastignore"],
+                    "add": ["# test", "cache/"]}, "what": "ignore cache/ beside each main"}]}),
+    ));
     p.file("a/main.txt", "x\n").file("a/.acmeignore", "old/\n").file("b/main.txt", "x\n").commit("init");
 
     p.apply();
@@ -936,9 +912,9 @@ fn s05_93_c_lines_for_a_role_whose_files_are_in_a_member_go_in_the_roots_file() 
             .role("acme-made", json!({"description": "The generated files.", "files": ["**/*.made"]}))
             .setup(
                 "marks",
-                json!({"title": "Marks", "actions": [{"lines": {
+                json!({"label": "Marks", "actions": [{"lines": {
                     "each": "@acme-made", "file": ".acmemarks", "add": ["*.made generated", "*.gen generated"],
-                    "unless": "never"}, "what": "mark the generated files in {files}"}]}),
+                    "not": {"content": "never"}}, "what": "mark the generated files in {files}"}]}),
             ),
     );
     unit(&p, "web");
@@ -946,24 +922,41 @@ fn s05_93_c_lines_for_a_role_whose_files_are_in_a_member_go_in_the_roots_file() 
 
     p.apply();
 
-    // once, though the role has two files, and without a header, which the setup has none of
+    // once, though the role has two files
     p.assert_file_eq(".acmemarks", "*.made generated\n*.gen generated\n").assert_absent("web/.acmemarks");
 }
 
 #[test]
-fn s05_93_d_a_file_an_unless_matches_is_left_alone() {
+fn s05_93_d_a_file_that_holds_what_not_says_is_left_alone() {
     let p = Project::new();
     p.pack(&Pack::new("acme").setup(
         "lines",
-        json!({"title": "Lines", "actions": [
-            {"lines": {"file": ["a.list", "b.list"], "add": "new", "unless": ["(?m)^all$", "(?m)^none$"]}, "what": "add new"},
+        json!({"label": "Lines", "actions": [
+            {"lines": {"file": ["a.list", "b.list"], "add": "new", "not": [{"content": "^all$"}, {"content": "^none$"}]}, "what": "add new"},
+            {"lines": {"file": "c.ini", "add": "# new", "not": {"key": "acme.kept"}}, "what": "add new"},
         ]}),
     ));
-    p.file("a.list", "all\n").commit("init");
+    p.file("a.list", "all\n").file("c.ini", "[acme]\nkept = 1\n").commit("init");
 
     p.apply();
 
-    p.assert_file_eq("a.list", "all\n").assert_absent("b.list");
+    p.assert_file_eq("a.list", "all\n").assert_absent("b.list").assert_file_eq("c.ini", "[acme]\nkept = 1\n");
+}
+
+#[test]
+fn s05_93_e_a_comment_goes_in_with_a_line_it_is_over() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").setup(
+        "lines",
+        json!({"label": "Lines", "actions": [
+            {"lines": {"file": "a.list", "add": ["# one", "a", "b", "# two", "c"]}, "what": "add lines"},
+        ]}),
+    ));
+    p.file("a.list", "a\nc\n").commit("init");
+
+    p.apply();
+
+    p.assert_file_eq("a.list", "a\nc\n\n# one\nb\n");
 }
 
 #[test]
@@ -1300,7 +1293,7 @@ fn runner_pack() -> Pack {
         }],
     }});
     Pack::new("acme")
-        .setup("runner", json!({"title": "Runner", "order": 50, "actions": [action]}))
+        .setup("runner", json!({"label": "Runner", "rank": 50, "actions": [action]}))
         .file("setups/runner/load.py", "x = 1\n")
 }
 
@@ -1341,7 +1334,7 @@ fn s05_67_j_a_setup_is_given_the_version_installed_whatever_the_ecosystem() {
 
 #[test]
 fn s05_74_g_a_setup_after_one_that_installs_is_given_the_version_it_installed() {
-    let sync = json!({"title": "Sync", "order": 1, "actions": [{"run": "uv/sync", "what": "install"}]});
+    let sync = json!({"label": "Sync", "rank": 1, "actions": [{"run": "uv/sync", "what": "install"}]});
     let p = runner_project(&runner_pack().setup("sync", sync), ">=4.12");
     install_old(&p);
     p.uv(["lock", "--quiet", "--upgrade"]).run().success();

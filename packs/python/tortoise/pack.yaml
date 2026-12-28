@@ -2,7 +2,7 @@ description: Tortoise ORM models.
 when:
   dep: pypi:tortoise-orm
 migrations:
-  - name: tortoise-1
+  tortoise-1:
     from: Tortoise ORM 0.x
     to: Tortoise ORM 1.0
     when:

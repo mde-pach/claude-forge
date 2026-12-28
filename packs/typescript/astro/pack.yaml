@@ -17,7 +17,7 @@ norms:
     text: |
       `Astro.glob()` is removed: use `getCollection()` or `import.meta.glob()`. View transitions use `<ClientRouter />`.
 migrations:
-  - name: astro-6
+  astro-6:
     from: an Astro older than 6
     to: Astro 6
     when:
@@ -29,7 +29,7 @@ migrations:
         removed.
       - Zod comes from `astro/zod` (Zod 4).
     sources: ["https://docs.astro.build/en/guides/upgrade-to/v6/"]
-  - name: astro-7
+  astro-7:
     from: Astro 6
     to: Astro 7
     when:

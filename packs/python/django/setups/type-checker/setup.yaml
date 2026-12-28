@@ -1,8 +1,8 @@
 # A type checker for a Django project that declares none: mypy with django-stubs, whose plugin types
 # models, managers and querysets (ty has no Django plugin). It comes before the python pack's ty
 # recommendation; both are shown, and declaring any type checker closes them.
-title: type checker (Django)
-order: 20
+label: type checker (Django)
+rank: 20
 when:
   not:
     any:
@@ -12,8 +12,8 @@ when:
       - facts: {python.ty: "yes"}
       - files: [pyrightconfig.json]
         in: [unit, project]
-      - key: tool.pyright
-        files: pyproject.toml
+      - files: pyproject.toml
+        key: tool.pyright
 adds_to: {pypi: dev}
 actions:
   - add: mypy

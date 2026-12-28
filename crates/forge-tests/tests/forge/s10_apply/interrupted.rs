@@ -115,7 +115,7 @@ fn slow_setup() -> Project {
     let locks = json!({"managers": {"npm": {"ecosystem": "npm", "says": "Use npm.", "manifest": "package.json", "locks": [{"file": "lock.bin", "read": {"lines": "^(?P<name>[^ ]+) (?P<version>[^ ]+)$"}}]}}});
     p.pack(&Pack::new("acme").tool("gg", tool).ecosystem(locks).setup(
         "slow",
-        json!({"title": "Acme", "actions": [
+        json!({"label": "Acme", "actions": [
             {"set": {"conf.toml": {"acme.level": "high"}}, "what": "add acme.level"},
             {"run": "gg/fail", "what": "run gg"},
         ]}),

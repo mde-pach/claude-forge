@@ -20,8 +20,8 @@ operations:
       lines:
         - "^(?P<message>error at .*)$"
       exits: {ok: [0], found: [1]}
-usage: {exit: [100], pattern: "^Error: (unknown (shorthand )?flag|unknown command|invalid argument)"}
-errors: {stream: stderr, lines: '^Error: '}
+usage: {exit: [100], matches: "^Error: (unknown (shorthand )?flag|unknown command|invalid argument)"}
+errors: '^Error: '
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 pin:

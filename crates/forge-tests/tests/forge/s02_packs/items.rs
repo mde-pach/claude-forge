@@ -192,11 +192,11 @@ fn s02_36_a_setups_other_files_are_the_texts_it_writes() {
             .setup(
                 "editor",
                 json!({
-                    "title": "acme",
-                    "actions": [{"create": ".editorconfig", "from": "editorconfig", "what": "create .editorconfig"}],
+                    "label": "acme",
+                    "actions": [{"create": ".editorconfig", "what": "create .editorconfig"}],
                 }),
             )
-            .file("setups/editor/editorconfig", "root = true\n"),
+            .file("setups/editor/.editorconfig", "root = true\n"),
     );
     p.commit("init");
 

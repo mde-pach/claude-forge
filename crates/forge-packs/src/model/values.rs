@@ -385,16 +385,6 @@ impl DataFormat {
             },
         }
     }
-
-    /// The settings `text` holds: the value at `table` (an INI file's section is its one name), the whole document
-    /// without one; `Ok(None)` when it has no such table, `Err` when it does not parse.
-    pub fn settings(self, text: &str, table: Option<&Segments>) -> Result<Option<serde_json::Value>, String> {
-        let doc = self.parse(text)?;
-        Ok(match table {
-            Some(t) => t.get(&doc).cloned(),
-            None => Some(doc),
-        })
-    }
 }
 
 /// One `key=value` line: the key (without `[]`), whether it was written `key[]`, the value without its quotes;

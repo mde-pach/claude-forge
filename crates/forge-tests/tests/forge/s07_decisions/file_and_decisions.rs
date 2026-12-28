@@ -391,11 +391,11 @@ fn notes_setup(p: &Project) {
             .setup(
                 "notes",
                 json!({
-                    "title": "notes",
-                    "actions": [{"create": "NOTES.md", "from": "notes.md", "what": "creates NOTES.md"}]
+                    "label": "notes",
+                    "actions": [{"create": "NOTES.md", "what": "creates NOTES.md"}]
                 }),
             )
-            .file("setups/notes/notes.md", "# Notes\n"),
+            .file("setups/notes/NOTES.md", "# Notes\n"),
     );
 }
 

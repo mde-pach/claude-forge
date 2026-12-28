@@ -14,7 +14,7 @@ norms:
       HTTP Basic credentials (`HTTPBasicCredentials.username` / `.password`) are compared with `secrets.compare_digest`, never `==`.
 migrations:
   # FastAPI before 0.100 runs on Pydantic 1 only; pydantic-2 (python pack) is the models' own move
-  - name: fastapi-pydantic-2
+  fastapi-pydantic-2:
     from: a FastAPI older than 0.100 (Pydantic 1)
     to: the latest FastAPI on Pydantic 2
     when:

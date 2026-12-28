@@ -62,8 +62,7 @@ pub fn gg() -> Value {
                 }
             }
         },
-        "usage": {"exit": [129], "pattern": "^error: unknown (option|switch)"},
-        "errors": {"stream": "stderr"}
+        "usage": {"exit": [129], "matches": "^error: unknown (option|switch)"}
     })
 }
 

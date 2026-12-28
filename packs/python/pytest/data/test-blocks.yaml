@@ -2,7 +2,7 @@
 # test support code: top-level functions and classes not named test* / Test*. Each block's name
 # is what `$NAME` captures (the function's or class's name).
 python:
-  - id: forge-test-support
+  support:
     rule:
       any:
         - all:
@@ -15,7 +15,7 @@ python:
             - inside: {kind: module, stopBy: neighbor}
             - not: {has: {field: definition, has: {field: name, regex: ^(test|Test)}}}
             - has: {field: definition, has: {field: name, pattern: $NAME}}
-  - id: forge-test
+  test:
     rule:
       any:
         - kind: decorated_definition
@@ -24,5 +24,5 @@ python:
             - kind: function_definition
             - has: {field: name, regex: ^test, pattern: $NAME}
             - not: {inside: {kind: decorated_definition, stopBy: neighbor}}
-  - id: forge-test-scope
+  group:
     rule: {kind: class_definition, has: {field: name, pattern: $NAME}}

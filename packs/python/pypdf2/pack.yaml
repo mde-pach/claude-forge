@@ -2,7 +2,7 @@ description: PyPDF2, merged back into pypdf (no more releases, an unpatched advi
 when:
   dep: [pypi:PyPDF2, pypi:pypdf2]
 migrations:
-  - name: pypdf
+  pypdf:
     from: PyPDF2
     to: pypdf
     when:

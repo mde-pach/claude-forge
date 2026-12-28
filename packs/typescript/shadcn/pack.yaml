@@ -4,7 +4,7 @@ when:
   files: [components.json, "*/components.json", "*/*/components.json"]
   content: 'ui\.shadcn\.com/schema|^\s*"tailwind"\s*:\s*\{'
 migrations:
-  - name: shadcn-tailwind-4
+  shadcn-tailwind-4:
     from: shadcn/ui components on Tailwind CSS 3
     to: shadcn/ui components on Tailwind CSS 4
     when:
@@ -21,7 +21,7 @@ migrations:
     sources:
       - "https://ui.shadcn.com/docs/tailwind-v4"
       - "https://tailwindcss.com/docs/upgrade-guide"
-  - name: tw-animate-css
+  tw-animate-css:
     from: tailwindcss-animate
     to: tw-animate-css
     when:

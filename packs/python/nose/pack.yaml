@@ -2,7 +2,7 @@ description: nose, in maintenance mode for years (pytest dropped nose support in
 when:
   dep: pypi:nose
 migrations:
-  - name: pytest-from-nose
+  pytest-from-nose:
     from: nose
     to: pytest (or nose2, or plain unittest)
     when:

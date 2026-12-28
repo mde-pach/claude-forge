@@ -6,6 +6,7 @@ use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind};
 use forge_sdk::types::{Asked, DiagFile, Diagnostic, Match, ServedFile, Verdict};
 use serde::Deserialize;
@@ -26,15 +27,15 @@ pub enum TypesError {
     /// unreadable answer).
     #[error("the type service: {0}")]
     Call(#[from] CallError),
-    /// No answer in time while the language is still loading (06.132).
+    /// No answer in time while the server is still loading (06.132).
     #[error("the type service is still loading the project")]
     Loading,
-    /// The language's server failed or did not start.
+    /// The tool's server failed or did not start.
     #[error("{0}")]
     Failed(String),
-    /// The service is not configured for the language.
+    /// The service has no server of the tool.
     #[error("{0}")]
-    UnknownLanguage(String),
+    NoServer(String),
     /// No starter handed the service the unit (06.124).
     #[error("{0}")]
     NotLoaded(String),
@@ -53,9 +54,7 @@ impl TypesError {
             TypesError::Call(_) | TypesError::Loading | TypesError::Stopping | TypesError::NotLoaded(_) => {
                 NoteKind::Machine
             }
-            TypesError::Failed(_) | TypesError::UnknownLanguage(_) | TypesError::Unreadable(_) => {
-                NoteKind::ForgeFailure
-            }
+            TypesError::Failed(_) | TypesError::NoServer(_) | TypesError::Unreadable(_) => NoteKind::ForgeFailure,
         };
         Note::new(kind, self.to_string())
     }
@@ -111,7 +110,7 @@ impl TypesClient {
             None => Ok(r),
             Some(Failure::Unreadable) => Err(TypesError::Unreadable(why())),
             Some(Failure::Failed) => Err(TypesError::Failed(why())),
-            Some(Failure::UnknownLanguage) => Err(TypesError::UnknownLanguage(why())),
+            Some(Failure::NoServer) => Err(TypesError::NoServer(why())),
             Some(Failure::NotLoaded) => Err(TypesError::NotLoaded(why())),
             Some(Failure::Stopping) => Err(TypesError::Stopping),
         }
@@ -155,9 +154,9 @@ impl TypesClient {
     }
 
     /// The verdict of each match, waited for while the service's answers progress, within `left` (06.162). A
-    /// timeout while `lang` is loading is [`TypesError::Loading`] (06.132).
-    pub fn types(&self, lang: &str, matches: &[Match], left: Duration) -> Result<Vec<Verdict>, TypesError> {
-        let req = Request::Types { lang: lang.to_owned(), matches: matches.to_vec() };
+    /// timeout while `tool`'s server is loading is [`TypesError::Loading`] (06.132).
+    pub fn types(&self, tool: &ToolId, matches: &[Match], left: Duration) -> Result<Vec<Verdict>, TypesError> {
+        let req = Request::Types { tool: tool.clone(), matches: matches.to_vec() };
         let deadline = Instant::now() + left;
         let mut seen = self.ping().map_or(0, |s| s.answered);
         let progressed = || {
@@ -167,7 +166,7 @@ impl TypesClient {
             more
         };
         let asked = socket::call_while(&self.socket, &self.addressed(&req), self.waits.question.min(left), progressed);
-        let answer = self.loading_aware(lang, asked.map_err(TypesError::from).and_then(Self::failure))?;
+        let answer = self.loading_aware(tool, asked.map_err(TypesError::from).and_then(Self::failure))?;
         let verdicts = answer.verdicts.unwrap_or_default();
         if verdicts.len() == matches.len() {
             Ok(verdicts)
@@ -177,15 +176,15 @@ impl TypesClient {
     }
 
     /// The errors a change added to `files`.
-    pub fn diagnostics(&self, lang: &str, files: &[DiagFile]) -> Result<Vec<Diagnostic>, TypesError> {
-        let req = Request::Diagnostics { lang: lang.to_owned(), files: files.to_vec() };
-        Ok(self.loading_aware(lang, self.checked(&req))?.diagnostics.unwrap_or_default())
+    pub fn diagnostics(&self, tool: &ToolId, files: &[DiagFile]) -> Result<Vec<Diagnostic>, TypesError> {
+        let req = Request::Diagnostics { tool: tool.clone(), files: files.to_vec() };
+        Ok(self.loading_aware(tool, self.checked(&req))?.diagnostics.unwrap_or_default())
     }
 
-    /// The diagnostics a served operation asks of the server in `slot` (06.155, 06.156).
-    pub fn served(&self, slot: &str, by: &str, asked: Asked) -> Result<Vec<ServedFile>, TypesError> {
-        let req = Request::Served { slot: slot.to_owned(), by: by.to_owned(), asked };
-        Ok(self.loading_aware(slot, self.checked(&req))?.served.unwrap_or_default())
+    /// The diagnostics a served operation asks of the server of `tool` (06.155, 06.156).
+    pub fn served(&self, tool: &ToolId, asked: Asked) -> Result<Vec<ServedFile>, TypesError> {
+        let req = Request::Served { tool: tool.clone(), asked };
+        Ok(self.loading_aware(tool, self.checked(&req))?.served.unwrap_or_default())
     }
 
     /// Stops the service and waits for its socket to go away.
@@ -195,11 +194,11 @@ impl TypesClient {
         Ok(())
     }
 
-    /// `answer`, a timeout while `lang` is loading said as [`TypesError::Loading`] (06.132).
-    fn loading_aware(&self, lang: &str, answer: Result<Response, TypesError>) -> Result<Response, TypesError> {
+    /// `answer`, a timeout while `tool`'s server is loading said as [`TypesError::Loading`] (06.132).
+    fn loading_aware(&self, tool: &ToolId, answer: Result<Response, TypesError>) -> Result<Response, TypesError> {
         match answer {
             Err(TypesError::Call(CallError::Timeout))
-                if self.ping().is_ok_and(|s| s.loading.iter().any(|l| l == lang)) =>
+                if self.ping().is_ok_and(|s| s.loading.iter().any(|l| l == tool.as_str())) =>
             {
                 Err(TypesError::Loading)
             }

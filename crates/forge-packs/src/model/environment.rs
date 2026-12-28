@@ -1,12 +1,16 @@
 //! An ecosystem's installed environment (spec 03 Formats, `ecosystems.<id>.environment`) and the ways it is found
 //! (`find`): the file format and the model are one type.
 
+use std::collections::BTreeMap;
+
 use forge_core::glob::Glob;
-use forge_core::template::Template;
 use forge_core::version::Version;
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 
+use crate::fields::OneOrMany;
+use crate::model::reading::PackageRead;
+use crate::model::support::{Asked, variable};
 use crate::model::values::DataFormat;
 use forge_core::holes;
 
@@ -49,79 +53,76 @@ impl PackageManifest {
     }
 }
 
-/// The project's installed environment of an ecosystem (`environment`, spec 03.66–03.71).
+/// Where a project's packages are installed (`environment`, spec 03.66–03.71).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Environment {
-    /// The ecosystem's own lookup, tried in order: where the unit's manager has no `environment` that applies, or
-    /// says `default`. Where the ecosystem's code lists what an environment holds, a path counts only when the unit's
-    /// project, or a package it declares, is installed in it (03.67).
+    /// The ways to find it, in order: where the unit's manager has no `environment` that applies, or says `default`. Where
+    /// the ecosystem's code lists what an environment holds, a path counts only when the unit's project, or a package it
+    /// declares, is installed in it (03.67).
     #[serde(default)]
     pub find: Vec<Way>,
-    /// What makes a folder an environment of the ecosystem, whatever way finds it: it holds one of these files or
-    /// folders (`pyvenv.cfg`); a pattern, any entry it matches (hidden ones only written with their `.`). Without it, any
-    /// folder is one.
+    /// What makes a folder an environment, whatever way finds it: it holds one of these files or folders (`pyvenv.cfg`); a
+    /// pattern, any entry it matches (hidden ones only written with their `.`). Left out, any folder is one.
     #[serde(default)]
     #[schemars(with = "Vec<String>")]
     pub holds: Vec<Glob>,
-    /// The folder of a project that installing its packages fills (`.venv`, `node_modules`).
+    /// The folder of a project that installing fills (`.venv`, `node_modules`).
     pub folder: Option<String>,
-    /// Its executables' directory, under its root (`.bin`, `bin`).
-    pub bin: String,
-    /// The manifest each installed package carries in its directory, a file with the keys `name` and `version`
-    /// (`package.json`): what gives an installed package's version (06.15).
-    pub(crate) package_manifest: Option<String>,
-    /// How it is activated in the agent's shell (03.71); never, without.
-    #[serde(default)]
-    pub activate: Option<Activate>,
+    /// The folder of its programs, which are the project's own (`.bin`, `bin`); left out, it has none.
+    pub bin: Option<String>,
+    /// What says the version of an installed package, which goes through `ranges` as a lock's does.
+    pub(crate) package_manifest: Option<WrittenManifest>,
+    /// An environment that holds this file is activated in the agent's shell: its programs come first and this variable
+    /// names it (`pyvenv.cfg: $VIRTUAL_ENV`).
+    #[serde(default, deserialize_with = "activation")]
+    #[schemars(with = "Option<BTreeMap<String, String>>", extend("minProperties" = 1, "maxProperties" = 1))]
+    pub activate: Option<Activation>,
 }
 
-/// An environment's activation (03.71): its root's `bin` first on `PATH` and `var` naming the root, for a root
-/// holding the file `holds`.
+/// What says the version of an installed package, as written.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(untagged)]
+#[schemars(untagged)]
+pub(crate) enum WrittenManifest {
+    /// A file in the folder that has the package's name, with the keys `name` and `version` (`package.json`). Only the one
+    /// of the package asked for is read.
+    OfPackage(String),
+    /// Any other layout. Every file named is read.
+    Listed(Box<Listed>),
+}
+
+/// The files that say what is installed.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct Activate {
-    /// The variable naming the activated root (`$VIRTUAL_ENV`).
-    #[schemars(with = "String")]
-    pub var: Variable,
-    /// The file a root holds when it can be activated (`pyvenv.cfg`).
+pub(crate) struct Listed {
+    /// The files, from the environment's folder, as their `{path}` is: one for each package (`*/bpm.ini`), or one for all
+    /// (`composer/installed.json`).
+    #[schemars(with = "OneOrMany<String>")]
+    pub(crate) files: OneOrMany<Glob>,
+    /// How packages are read in them.
+    pub(crate) read: OneOrMany<PackageRead<String>>,
+}
+
+/// How an environment is activated (03.71).
+#[derive(Debug, Clone)]
+pub struct Activation {
+    /// The file one that can be holds.
     pub holds: String,
+    /// The variable that names it.
+    pub variable: String,
 }
 
-/// An environment variable, written `$NAME`.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(try_from = "String")]
-pub struct Variable(String);
-
-impl Variable {
-    /// Its name, without the `$`.
-    pub fn name(&self) -> &str {
-        &self.0
-    }
-
-    /// The variable `written` names; `None` when it is not one.
-    fn read(written: &str) -> Option<Variable> {
-        let name = written.strip_prefix('$')?;
-        let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
-        let named = name.starts_with(|c| word(c) && !c.is_ascii_digit()) && name.chars().all(word);
-        named.then(|| Variable(name.to_owned()))
-    }
-}
-
-impl TryFrom<String> for Variable {
-    type Error = String;
-
-    fn try_from(written: String) -> Result<Variable, String> {
-        Variable::read(&written).ok_or_else(|| format!("{written} is no variable: $NAME, as $VIRTUAL_ENV"))
-    }
+fn activation<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Activation>, D::Error> {
+    let mut written = BTreeMap::<String, String>::deserialize(d)?.into_iter();
+    let (Some((holds, variable)), None) = (written.next(), written.next()) else {
+        return Err(serde::de::Error::custom("one file, with the variable that names an environment holding it"));
+    };
+    let variable = self::variable(&variable).map_err(serde::de::Error::custom)?;
+    Ok(Some(Activation { holds, variable }))
 }
 
 holes! {
-    /// What the path of a file of the machine names.
-    pub MachineHole {
-        /// The user's configuration directory.
-        ConfigDir,
-    }
     /// What a word of an environment's `launch` names.
     pub LaunchHole {
         /// The tool's program.
@@ -129,21 +130,21 @@ holes! {
     }
 }
 
-/// One way of finding an environment (spec 03.67): `$NAME`, the directory a variable names; `default`, in a manager's,
-/// the ecosystem's own lookup; or one of these.
+/// One way of finding an environment (spec 03.67): `$NAME`, the folder a variable names; `default`, in a manager's, the
+/// ecosystem's own ways; or one of these.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(try_from = "WrittenWay")]
 #[schemars(with = "WrittenWay")]
 pub enum Way {
-    /// The directory a variable names.
-    Var(Variable),
-    /// A directory in the unit or the nearest unit above it.
+    /// The folder a variable names.
+    Var(String),
+    /// A folder of the unit, or of the nearest unit above.
     Dir(DirWay),
     /// The path written on a file's first line.
     PathIn(PathInWay),
     /// The path a command prints, kept across runs (03.68).
-    Ask(AskWay),
-    /// The ecosystem's own lookup.
+    Asked(Asked),
+    /// The ecosystem's own ways.
     Default,
 }
 
@@ -158,7 +159,7 @@ enum WrittenWay {
     #[schemars(description = "")]
     PathIn(PathInWay),
     #[schemars(description = "")]
-    Ask(AskWay),
+    Asked(Asked),
 }
 
 impl TryFrom<WrittenWay> for Way {
@@ -167,23 +168,23 @@ impl TryFrom<WrittenWay> for Way {
     fn try_from(written: WrittenWay) -> Result<Way, String> {
         Ok(match written {
             WrittenWay::Word(word) if word == "default" => Way::Default,
-            WrittenWay::Word(word) => Way::Var(Variable::read(&word).ok_or_else(|| {
+            WrittenWay::Word(word) => Way::Var(variable(&word).map_err(|_| {
                 format!(
-                    "{word} finds no environment: a variable ($VIRTUAL_ENV), default, or a mapping (dir, path_in, ask)"
+                    "{word} finds no environment: a variable ($VIRTUAL_ENV), default, or a mapping (dir, path_in, run)"
                 )
             })?),
             WrittenWay::Dir(dir) => Way::Dir(dir),
             WrittenWay::PathIn(file) => Way::PathIn(file),
-            WrittenWay::Ask(ask) => Way::Ask(ask),
+            WrittenWay::Asked(asked) => Way::Asked(asked),
         })
     }
 }
 
-/// A directory in the unit or the nearest unit above it.
+/// A folder of the unit, or of the nearest unit above.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DirWay {
-    /// Its path, relative to the unit; a pattern takes any directory it matches.
+    /// Its path, relative to the unit; with `~/`, to the home directory; a pattern takes any folder it matches.
     #[schemars(with = "String")]
     pub dir: Glob,
 }
@@ -194,51 +195,4 @@ pub struct DirWay {
 pub struct PathInWay {
     /// The file, relative to the unit.
     pub path_in: String,
-}
-
-/// The path a command prints, kept across runs until what it depends on changes (03.68).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct AskWay {
-    /// The command.
-    #[schemars(length(min = 1))]
-    pub ask: Vec<String>,
-    /// What the answer depends on, kept until one of them changes: a file of the unit or of a unit above it
-    /// (`poetry.toml`), a file of the machine (`~/…`, `{config_dir}/…`), a variable (`$VIRTUAL_ENV`), or every variable
-    /// with a prefix (`$POETRY_*`).
-    #[serde(default)]
-    #[schemars(with = "Vec<String>")]
-    pub kept_by: Vec<KeptBy>,
-}
-
-/// What an `ask` answer is kept by (spec 03.68).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(try_from = "String")]
-pub enum KeptBy {
-    /// A file of the unit and the units above it.
-    File(String),
-    /// A file of the machine.
-    Machine(Template<MachineHole>),
-    /// A variable.
-    Var(Variable),
-    /// Every variable whose name starts so.
-    Vars(Variable),
-}
-
-impl TryFrom<String> for KeptBy {
-    type Error = String;
-
-    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-    fn try_from(written: String) -> Result<KeptBy, String> {
-        if written.starts_with('$') {
-            return match written.strip_suffix('*') {
-                Some(prefix) => Variable::try_from(prefix.to_owned()).map(KeptBy::Vars),
-                None => Variable::try_from(written).map(KeptBy::Var),
-            };
-        }
-        if written.starts_with(['~', '/', '{']) {
-            return Template::parse(&written).map(KeptBy::Machine).map_err(|e| e.to_string());
-        }
-        Ok(KeptBy::File(written))
-    }
 }

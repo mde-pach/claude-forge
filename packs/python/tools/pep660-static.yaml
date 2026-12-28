@@ -17,7 +17,6 @@ releases:
   sources:
     0.1.0: "pep660-static 0.1.0: pep660-static path [--python X]; README"
 operations:
-  folders: {args: [path, --python, "{1}"]}
-usage: {exit: [2], pattern: "^pep660-static: error: "}
-errors: {stream: stderr}
+  folders: {args: [path, --python, "{environment.interpreter}"]}
+usage: {exit: [2], matches: "^pep660-static: error: "}
 pin: {version: 0.2.0}

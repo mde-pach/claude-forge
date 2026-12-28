@@ -1,4 +1,4 @@
-//! The project's active formatters (10.13): a tool's formatting operation (`formats: true`, 06.148) that a rule
+//! The project's active formatters (10.13): a tool's formatting operation (`formats: stdin`, 06.148) that a rule
 //! binding everyone calls, in effect, in a unit, with the rule's scope there. The caller resolves each tool in its unit and hands
 //! forge-tools' [`forge_tools::format::Formatters`] the coverings; the diff formats through them.
 

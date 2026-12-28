@@ -154,6 +154,21 @@ fn s03_25_d_a_lock_git_ignores_is_not_read() {
 }
 
 #[test]
+fn s03_25_e_a_lock_whose_name_varies_is_read_after_the_managers_own() {
+    let p = Project::new();
+    p.pack(&marked_when("acme", json!({"dep": "pypi:left-pad >=2"})));
+    p.file("a.txt", "MARK\n");
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"left-pad>=1.0\"]\n");
+    let packages = |version: &str| format!("[[packages]]\nname = \"left-pad\"\nversion = \"{version}\"\n");
+
+    p.file("pylock.dev.toml", &packages("2.0.0"));
+    assert!(active_at_root(&p, "acme"));
+
+    p.file("pylock.toml", &packages("1.0.0"));
+    assert!(!active_at_root(&p, "acme"), "the first of its names is read first");
+}
+
+#[test]
 fn s03_25_c_npm_s_versions_are_read_from_its_shrinkwrap_before_its_lock() {
     let p = Project::new();
     p.pack(&marked_when("acme", json!({"dep": "npm:left-pad >=2"})));
@@ -300,6 +315,24 @@ fn s03_38_b_a_key_with_a_wildcard_holds_where_a_value_it_reaches_passes() {
     assert!(active_at_root(&p, "on"));
 }
 
+/// 03.38: a number and a boolean are read as their text, alone or in a list; `null` and a table's values have none.
+#[rstest::rstest]
+#[case::number("v: 2\n", true)]
+#[case::text("v: \"2\"\n", true)]
+#[case::fraction("v: 2.1\n", true)]
+#[case::boolean("v: true\n", true)]
+#[case::in_a_list("v: [1, 2]\n", true)]
+#[case::another_number("v: 12\n", false)]
+#[case::null("v: null\n", false)]
+#[case::in_a_table("v: {a: 2}\n", false)]
+fn s03_38_c_an_expression_reads_a_number_and_a_boolean_as_their_text(#[case] file: &str, #[case] holds: bool) {
+    let p = Project::new();
+    p.pack(&marked_when("second", json!({"key": "v", "files": "acme.yaml", "matches": "^(2|true$)"})));
+    p.file("a.txt", "MARK\n").file("acme.yaml", file);
+
+    assert_eq!(active_at_root(&p, "second"), holds, "{file}");
+}
+
 #[test]
 fn s03_28_a_manifest_that_makes_a_package_and_does_not_parse_stops_planning() {
     let p = Project::new();
@@ -406,7 +439,7 @@ fn members_with(p: &Project, dep: &str) -> Vec<String> {
 #[test]
 fn s03_24_f_a_member_does_not_borrow_the_range_of_its_project_root() {
     let p = Project::new();
-    p.pack(&deps_ecosystem(json!({"workspaces": {"members": [{"file": "deps.toml", "key": "members"}]}})));
+    p.pack(&deps_ecosystem(json!({"workspaces": {"members": [{"files": "deps.toml", "key": "members"}]}})));
     let root = format!("members = [\"url\", \"bare\", \"own\"]\n{}", deps_toml(&["left-pad>=2,<3"]));
     p.file("deps.toml", &root);
     for (dir, requirement) in
@@ -440,6 +473,26 @@ fn s03_77_d_a_crate_of_the_workspace_is_the_one_the_workspace_declares() {
     assert_eq!(members_with(&p, "cargo:left >=2"), ["b/a.txt"]);
     assert_eq!(members_with(&p, "cargo:real-other >=3 <4"), ["a/a.txt"]);
     assert!(members_with(&p, "cargo:other").is_empty());
+}
+
+/// 03.77: a lock's entry is read like a manifest's: it can leave its version to a file of the project root.
+#[test]
+fn s03_77_f_a_lock_refers_to_the_files_of_its_project_root() {
+    let read = json!({"key": "package.*", "refers": {"by": "version.ref", "files": "versions.toml", "key": "all.{at}",
+                      "matches": "^(?P<at>.+)$"}});
+    let p = Project::new();
+    p.pack(&deps_ecosystem(json!({"managers": {"acmepm": {
+        "ecosystem": "acmedeps", "says": "Use acmepm.", "manifest": "deps.toml",
+        "locks": [{"file": "deps.*.lock", "read": read}],
+    }}})));
+    p.pack(&needs_dep("acme", "left-pad", ">=2"));
+    p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["left-pad>=1.0"]));
+    p.file("deps.main.lock", "[[package]]\nname = \"left-pad\"\nversion = {ref = \"pad\"}\n");
+    assert!(!active_at_root(&p, "acme"), "no entry says the version: the declared range decides");
+
+    p.file("versions.toml", "all.pad = \"2.1.0\"\n");
+
+    assert!(active_at_root(&p, "acme"));
 }
 
 /// 03.77: the catalogs of a JavaScript workspace, where each package manager writes them.
@@ -688,26 +741,6 @@ fn s03_35_ranks_are_unique_but_a_project_pack_replaces_a_bundled_rank() {
     let report = q.status_json();
     assert!(pack_active(&report, "python/poetry"), "{report:#}");
     assert!(!pack_active(&report, "python/uv"), "{report:#}");
-}
-
-#[test]
-fn s03_36_a_source_signal_gives_a_package_the_source_declares() {
-    let p = Project::new();
-    p.pack(&Pack::new("acmepin").when(json!({"files": ["never.flag"]})).ecosystem(json!({
-        "ecosystems": {"acmepin": {"manager": "acme.pm"}},
-        "dependencies": [{"rank": 10, "name": "acme-pm", "ecosystem": "acmepin", "files": "tool.json",
-                          "read": {"key": "packageManager", "lines": "^(?P<name>[^@]+)@(?P<version>.+)$"}}],
-        "facts": {"acme.pm": "none"},
-        "signals": {"acme.pm": [
-            {"rank": 10, "source": "acme-pm"},
-            {"rank": 50, "value": "pnpm", "when": {"files": ["never.pnpm"]}},
-            {"rank": 51, "value": "yarn", "when": {"files": ["never.yarn"]}},
-        ]},
-    })));
-    p.pack(&marked_when("on-pnpm", json!({"facts": {"acme.pm": "pnpm"}})));
-    p.file("a.txt", "MARK\n").file("tool.json", r#"{"packageManager": "pnpm@9.1.0"}"#);
-
-    assert!(active_at_root(&p, "on-pnpm"));
 }
 
 #[test]

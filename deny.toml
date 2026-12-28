@@ -38,7 +38,7 @@ deny = [
   # The one assembler of a Project's stages (ARCHITECTURE.md invariant 9).
   { crate = "forge-project", wrappers = ["forge-app"] },
   { crate = "forge-app", wrappers = ["forge-cli"] },
-  { crate = "forge-test-packs", wrappers = ["forge-packs", "forge-model", "forge-guard", "forge-project"] },
+  { crate = "forge-test-packs", wrappers = ["forge-packs", "forge-model", "forge-guard", "forge-project", "forge-services"] },
   { crate = "forge-tests", wrappers = ["forge-test-packs", "forge-packs", "forge-model", "forge-guard"] },
   # One regular expression (forge_core::pattern, ARCHITECTURE.md invariant 10): Forge's crates reach the engines
   # through it. forge-tests is outside the binary and imports no forge crate; the others are third-party crates.

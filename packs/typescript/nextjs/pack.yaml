@@ -35,7 +35,7 @@ norms:
   - text: |
       `typescript.ignoreBuildErrors` is never set; every parallel route `@slot` has a `default.tsx`; metadata uses the Metadata API, not `next/head`.
 migrations:
-  - name: next-14
+  next-14:
     from: Next.js 13
     to: Next.js 14
     when:
@@ -46,7 +46,7 @@ migrations:
       - `ImageResponse` is imported from `next/og` (codemod `npx @next/codemod@latest next-og-import .`).
       - `@next/font` is removed: `next/font` (codemod `built-in-next-font`).
     sources: ["https://nextjs.org/docs/app/guides/upgrading/version-14"]
-  - name: next-15
+  next-15:
     from: Next.js 14
     to: Next.js 15
     when:
@@ -58,7 +58,7 @@ migrations:
       - `fetch` requests and GET route handlers are no longer cached by default: opt in where a cache was relied on.
       - `serverComponentsExternalPackages` is `serverExternalPackages`; `NextRequest.geo` and `.ip` are removed.
     sources: ["https://nextjs.org/docs/app/guides/upgrading/version-15"]
-  - name: next-16
+  next-16:
     from: Next.js 15
     to: Next.js 16
     when:

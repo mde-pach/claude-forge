@@ -21,9 +21,11 @@ managers:
       # bin-links=false in .npmrc: npm links no node_modules/.bin (docs.npmjs.com/cli/v11/using-npm/config);
       # the project's tools then run through npm, which never installs with --no
       # (docs.npmjs.com/cli/v11/commands/npm-exec)
-      when: {key: bin-links, files: .npmrc, equals: "false"}
+      when: {files: .npmrc, key: bin-links, equals: "false"}
       launch: [npm, exec, --no, --, "{program}"]
 signals:
   js.pm:
+    - {rank: 13, value: npm, when: {dep: "package-manager:npm"}}
+    - {rank: 17, value: npm, when: {dep: "package-manager:npm", in: project}}
     - {rank: 23, value: npm, when: {files: [package-lock.json, npm-shrinkwrap.json]}}
     - {rank: 33, value: npm, when: {files: [package-lock.json, npm-shrinkwrap.json], in: project}}

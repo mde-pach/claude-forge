@@ -2,7 +2,7 @@ description: TensorFlow Addons, archived after its end of life in May 2024.
 when:
   dep: pypi:tensorflow-addons
 migrations:
-  - name: keras-from-tensorflow-addons
+  keras-from-tensorflow-addons:
     from: tensorflow-addons
     to: the equivalent in Keras or the Keras-maintained libraries
     when:

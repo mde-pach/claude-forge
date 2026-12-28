@@ -13,18 +13,11 @@ pin: {version: 6.0.2}
 # so its capabilities are an editor's: the symbols Serena reads come as a tree.
 language_server:
   language: typescript
-  label: TypeScript's language server
   servers:
-    - name: typescript-language-server
-      run: {package: npm:typescript-language-server, file: lib/cli.mjs, runs_on: [node, bun], pin: typescript-language-server}
+    typescript-language-server:
+      run: {package: npm:typescript-language-server, file: lib/cli.mjs, runs_on: [node, bun]}
       args: [--stdio]
       # the tsserver it drives: TypeScript 7 has none
       files:
-        tsserver: {package: npm:typescript <7.0.0-0, file: lib/tsserver.js, pin: typescript}
+        tsserver: {package: npm:typescript <7.0.0-0, file: lib/tsserver.js, pinned_by: typescript}
       initialization_options: {tsserver: {path: "{tsserver}"}}
-      language_ids: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, js: javascript, mjs: javascript, cjs: javascript, jsx: javascriptreact}
-      capabilities:
-        documentSymbol: {hierarchicalDocumentSymbolSupport: true}
-        definition: {linkSupport: true}
-        references: {}
-        hover: {contentFormat: [markdown, plaintext]}

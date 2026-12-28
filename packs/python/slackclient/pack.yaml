@@ -2,7 +2,7 @@ description: slackclient, in maintenance mode (slack_sdk is the successor).
 when:
   dep: pypi:slackclient
 migrations:
-  - name: slack-sdk
+  slack-sdk:
     from: slackclient 2.x
     to: slack_sdk 3
     when:

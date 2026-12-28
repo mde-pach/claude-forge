@@ -189,10 +189,8 @@ fn s02_38_data_is_read_by_a_consumer_in_its_schema() {
 }
 #[test]
 fn s02_42_a_project_pack_declares_no_code() {
-    in_file(".forge/packs/acme/pack.yaml", "/code").refuses(
-        &Pack::new("acme")
-            .field("code", json!([{"kind": "check", "name": "my-check", "description": "Checks things."}])),
-    );
+    in_file(".forge/packs/acme/pack.yaml", "/code")
+        .refuses(&Pack::new("acme").field("code", json!({"check": {"my-check": {"description": "Checks things."}}})));
 }
 #[test]
 fn s02_43_a_code_reference_resolves_to_a_declared_entry_of_its_kind() {
@@ -463,14 +461,14 @@ fn s03_59_a_dependency_source_reads_files_of_one_format(#[case] files: Value, #[
     json!({"lines": "^(?P<version>.+)$", "fields": {"name": "{key}"}}), "/fields", "no wildcard"
 )]
 #[case::another_entry_of_no_key(
-    json!({"lines": "^(?P<name>.+)$", "refers": {"file": "deps.toml", "to": "shared.{key}"}}), "/refers", "no wildcard"
+    json!({"lines": "^(?P<name>.+)$", "refers": {"files": "deps.toml", "key": "shared.{key}"}}), "/refers", "no wildcard"
 )]
 #[case::another_entry_by_a_name_nothing_gives(
-    json!({"key": "deps.*", "refers": {"matches": "^at:(?P<at>.+)$", "file": "deps.toml", "to": "{of}.{key}"}}),
+    json!({"key": "deps.*", "refers": {"matches": "^at:(?P<at>.+)$", "files": "deps.toml", "key": "{of}.{key}"}}),
     "/refers", "{of} is neither"
 )]
 #[case::another_entry_of_a_file_of_no_format(
-    json!({"key": "deps.*", "refers": {"file": "deps.acme", "to": "shared.{key}"}}), "/refers", "deps.acme"
+    json!({"key": "deps.*", "refers": {"files": "deps.acme", "key": "shared.{key}"}}), "/refers", "deps.acme"
 )]
 #[case::blocks_of_no_lines(json!({"key": "deps.*", "within": {"from": "a", "until": "b"}}), "/within", "there are none")]
 fn s03_77_the_words_of_a_read_go_together(#[case] read: Value, #[case] at: &str, #[case] says: &str) {
@@ -478,16 +476,6 @@ fn s03_77_the_words_of_a_read_go_together(#[case] read: Value, #[case] at: &str,
     p.pack(&deps_ecosystem(source(&json!("deps.toml"), &read)));
     let issue = p.assert_refused_at("acmedeps/ecosystem.yaml", &format!("/dependencies/0/read{at}"));
     assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{issue}");
-}
-#[test]
-fn s03_77_b_a_lock_refers_to_nothing() {
-    let read = json!({"key": "package.*", "refers": {"file": "deps.toml", "to": "shared.{key}"}});
-    in_file("acmedeps/ecosystem.yaml", "/managers/acmepm/locks/0/read").refuses(&deps_ecosystem(json!({
-        "managers": {"acmepm": {
-            "ecosystem": "acmedeps", "says": "Use acmepm.", "manifest": "deps.toml",
-            "locks": [{"file": "deps.lock", "read": read}],
-        }}
-    })));
 }
 #[test]
 fn s03_78_an_ecosystem_reads_its_ranges_by_steps_or_by_code() {
@@ -504,8 +492,8 @@ fn s03_78_an_ecosystem_reads_its_ranges_by_steps_or_by_code() {
 }
 #[test]
 fn s03_59_b_a_manifest_or_a_declaration_of_no_known_format_is_refused() {
-    in_file(".forge/packs/acme/ecosystem.yaml", "/workspaces/members/0/file").refuses(
-        &Pack::new("acme").ecosystem(json!({"workspaces": {"members": [{"file": "ws.acme", "key": "members"}]}})),
+    in_file(".forge/packs/acme/ecosystem.yaml", "/workspaces/members/0/files").refuses(
+        &Pack::new("acme").ecosystem(json!({"workspaces": {"members": [{"files": "ws.acme", "key": "members"}]}})),
     );
 
     in_file(".forge/packs/acme/ecosystem.yaml", "/ecosystems/acmeeco/environment/package_manifest").refuses(
@@ -513,15 +501,6 @@ fn s03_59_b_a_manifest_or_a_declaration_of_no_known_format_is_refused() {
             "ecosystems": {"acmeeco": {"environment": {"bin": "bin", "package_manifest": "package.acme"}}},
         })),
     );
-}
-#[test]
-fn s03_36_b_a_signal_says_in_only_of_its_source() {
-    in_file(".forge/packs/acme/ecosystem.yaml", "/signals/acme.kind/0/in").refuses(&Pack::new("acme").ecosystem(
-        json!({
-            "facts": {"acme.kind": "none"},
-            "signals": {"acme.kind": [{"rank": 10, "value": "a", "in": "project", "when": {"files": ["a.flag"]}}]},
-        }),
-    ));
 }
 /// The ecosystem `acmeeco` found by `find`, and its manager `none` with `environment`.
 fn found_by(find: &Value, environment: &Value) -> Load {
@@ -546,8 +525,30 @@ fn s03_67_g_a_way_that_is_no_variable_and_no_mapping_is_refused() {
     for way in ["ACME_ENV", "$", "$1ENV", "$ACME-ENV", "$ACME_*"] {
         found_by(&json!([way]), &json!({})).assert_refused_at(file, "/ecosystems/acmeeco/environment/find");
     }
-    found_by(&json!(["$ACME_ENV"]), &json!({"find": [{"ask": ["pm", "env"], "kept_by": ["$ACME-ENV"]}]}))
+    found_by(&json!(["$ACME_ENV"]), &json!({"find": [{"run": ["pm", "env"], "kept_by": ["$ACME-ENV"]}]}))
         .assert_refused_at(file, "/managers/none/environment/find");
+    // the environment is found before any tool is
+    found_by(&json!(["$ACME_ENV"]), &json!({"find": [{"run": "uv/sync"}]}))
+        .assert_refused_at(file, "/managers/none/environment/find/0/run");
+}
+#[test]
+fn s03_71_b_one_file_activates_an_environment_and_names_its_variable() {
+    for activate in [json!({}), json!({"acme.cfg": "ACME_ENV"}), json!({"a": "$A", "b": "$B"})] {
+        in_file(".forge/packs/t/ecosystem.yaml", "/ecosystems/acmeeco/environment/activate").refuses(
+            &Pack::new("t").ecosystem(json!({"ecosystems": {"acmeeco": {"environment": {"activate": activate}}}})),
+        );
+    }
+}
+#[rstest]
+#[case::nowhere(json!({"files": "ws.toml"}), "", "one of them says where")]
+#[case::twice(json!({"files": "ws.toml", "key": "members", "lines": "^(?P<path>.+)$"}), "", "one of them says where")]
+#[case::a_line_without_a_path(json!({"files": "ws", "lines": "^(.+)$"}), "/lines", "`path`")]
+#[case::parts_of_no_lines(json!({"files": "ws.toml", "key": "members", "within": {"from": "^use"}}), "/within", "there are none")]
+fn s03_19_what_lists_a_workspaces_members_says_where(#[case] members: Value, #[case] at: &str, #[case] says: &str) {
+    let p = Load::new();
+    p.pack(&Pack::new("t").ecosystem(json!({"workspaces": {"members": [members]}})));
+    let said = p.assert_refused_at(".forge/packs/t/ecosystem.yaml", &format!("/workspaces/members/0{at}"));
+    assert!(said["message"].as_str().is_some_and(|m| m.contains(says)), "{said}");
 }
 #[test]
 fn s06_21_b_what_an_environment_runs_on_is_a_tool_that_its_launch_runs() {
@@ -651,12 +652,18 @@ fn managed(managers: &Value) -> Value {
 #[case::a_placeholder_of_no_value(
     json!({"none": {"ecosystem": "acmeeco", "says": "x", "declare": "add {pinned}"}}), "/managers/none/declare"
 )]
-#[case::added_by_hand_and_by_a_command(
-    json!({"none": {"ecosystem": "acmeeco", "says": "x", "add": "pm add", "declare": "add {packages}"}}),
-    "/managers/none/declare"
-)]
 fn s03_8_a_manager_is_a_value_of_its_ecosystems_manager_fact(#[case] managers: Value, #[case] at: &str) {
     in_file(".forge/packs/t/ecosystem.yaml", at).refuses(&Pack::new("t").ecosystem(managed(&managers)));
+}
+#[test]
+fn s03_75_c_packages_are_declared_by_hand_only_where_no_command_adds_them() {
+    let managers = json!({"none": {"ecosystem": "acmeeco", "says": "x", "declare": "add {packages}"}});
+    let adds = json!({"subcommands": [{"names": ["add"], "does": "add"}]});
+    let pack = || Pack::new("t").ecosystem(managed(&managers));
+    let by_hand = Load::new();
+    by_hand.pack(&pack());
+    by_hand.assert_loads();
+    in_file(".forge/packs/t/ecosystem.yaml", "/managers/none/declare").refuses(&pack().command("none", adds));
 }
 #[test]
 fn s03_75_a_manager_is_declared_once_and_a_projects_replaces_the_bundled_one() {
@@ -667,7 +674,7 @@ fn s03_75_a_manager_is_declared_once_and_a_projects_replaces_the_bundled_one() {
     twice.assert_refused_at(".forge/packs/two/ecosystem.yaml", "/managers/none");
 
     let replaced = Load::new();
-    let uv = json!({"managers": {"uv": {"ecosystem": "pypi", "says": "Use uv.", "add": "uv add"}}});
+    let uv = json!({"managers": {"uv": {"ecosystem": "pypi", "says": "Use uv."}}});
     replaced.pack(&Pack::new("t").ecosystem(uv));
     replaced.assert_loads();
 }
@@ -1153,7 +1160,7 @@ fn s06_149_a_written_config_whose_name_does_not_say_its_dialect_is_refused() {
         p.pack(&Pack::new("t").tool("gg", tool));
         p
     };
-    let include = json!({"extends": {"key": "extends"}});
+    let include = json!({"extends": "extends"});
 
     config(".ggrc", include.clone()).assert_refused_at("tools/gg.yaml", "/config/files/0");
     config("gg.yaml", merge(include.clone(), json!({"create": ".ggrc"})))
@@ -1165,18 +1172,15 @@ fn s06_149_a_written_config_whose_name_does_not_say_its_dialect_is_refused() {
 }
 /// Where codes are written says one thing: a level at a key, or a list of Forge's own file they are added to.
 #[rstest]
-#[case::no_level(json!({"extends": {"key": "extend"}, "codes": [{"on_at": "rules.{code}"}]}), "/config/codes")]
+#[case::no_level(json!({"extends": "extend", "codes": [{"on_at": "rules.{code}"}]}), "/config/codes")]
 #[case::a_list_of_the_projects(json!({"codes": [{"on_at": "select+"}]}), "/config/codes/0/on_at")]
 #[case::options_in_the_projects(json!({"on_when": "error", "codes": [{"on_at": "a.{code}", "options_at": "b.{code}"}]}),
                                 "/config/codes/0/options_at")]
-#[case::hidden_by_beside_a_level(json!({"extends": {"key": "extend"}, "on_when": "error",
-                                        "codes": [{"on_at": "rules.{code}", "hidden_by": "select"}]}),
-                                 "/config/codes/0/hidden_by")]
-#[case::unquoted(json!({"extends": {"key": "extend"}, "on_when": "error", "codes": [{"on_at": "rules.a*{code}"}]}),
+#[case::unquoted(json!({"extends": "extend", "on_when": "error", "codes": [{"on_at": "rules.a*{code}"}]}),
                  "/config/codes/0/on_at")]
-#[case::selected_by_default_without_a_selection(json!({"extends": {"key": "extend"}, "codes": [{"on_at": "select+", "by_default": ["E4"]}]}),
+#[case::selected_by_default_without_a_selection(json!({"extends": "extend", "codes": [{"on_at": "select+", "by_default": "lint"}]}),
                                                 "/config/codes/0/by_default")]
-#[case::a_word_for_all_without_a_selection(json!({"extends": {"key": "extend"}, "codes": [{"on_at": "select+", "all": "ALL"}]}),
+#[case::a_word_for_all_without_a_selection(json!({"extends": "extend", "codes": [{"on_at": "select+", "all": "ALL"}]}),
                                            "/config/codes/0/all")]
 fn s06_145_c_a_place_for_codes_forge_cannot_write_at_is_refused(#[case] config: Value, #[case] pointer: &str) {
     let p = Load::new();
@@ -1218,7 +1222,7 @@ fn s06_1_a_tool_file_naming_itself_is_refused(#[values("id", "name", "tool")] fi
 }
 #[rstest]
 fn s06_4_a_project_tool_with_a_pin_or_a_server_is_refused(
-    #[values("pin", "on_path_when", "installer", "language_server", "mcp")] section: &str,
+    #[values("pin", "on_path", "installer", "language_server", "mcp")] section: &str,
 ) {
     let p = Load::new();
     let mut tool = gg();
@@ -1238,9 +1242,8 @@ fn s06_4_a_project_tool_with_a_pin_or_a_server_is_refused(
 fn s06_123_a_server_whose_pin_is_no_copy_of_its_package_is_refused(#[case] package: &str, #[case] pin: &str) {
     let p = Load::new();
     let mut tool = gg();
-    let run = json!({"package": package, "file": "cli.js", "pin": pin});
-    let server = json!({"name": "gg", "run": run, "language_ids": {"ts": "typescript"}});
-    tool["language_server"] = json!({"language": "typescript", "label": "GG", "servers": [server]});
+    let run = json!({"package": package, "file": "cli.js", "pinned_by": pin});
+    tool["language_server"] = json!({"language": "typescript", "servers": {"gg": {"run": run}}});
     p.pack(&Pack::new("t").tool("gg", tool));
 
     p.assert_refused("tools/gg.yaml", &format!("invalid tool: {pin}'s pin is no copy of {package}"));
@@ -1283,7 +1286,7 @@ fn s06_9_a_command_model_naming_an_unknown_ecosystem_is_refused() {
 #[case::operand(json!({"operands": ["<file>"]}), "/operands/0", "<path>...")]
 #[case::after_a_command(json!({"operands": ["<command>", "<value>"]}), "/operands/1", "nothing is read here")]
 #[case::after_paths(json!({"operands": ["<path>...", "of=<output>"]}), "/operands/1", "nothing is read here")]
-#[case::alias(json!({"aliases": ["thing", "{version}thing"]}), "/aliases/1", "{version}")]
+#[case::other_name(json!({"names": ["thing", "{version}thing"]}), "/names/1", "{version}")]
 #[case::environment(json!({"environment": ["VIRTUAL_ENV"]}), "/environment/0", "its-folder")]
 #[case::downloads(json!({"downloads": "sometimes"}), "/downloads", "")]
 fn s06_166_a_command_model_in_no_notation_is_refused(#[case] model: Value, #[case] at: &str, #[case] says: &str) {
@@ -1298,9 +1301,9 @@ fn s06_166_a_command_model_in_no_notation_is_refused(#[case] model: Value, #[cas
 fn s06_9_b_two_command_models_answering_to_one_alias_are_refused() {
     // the bundled `fly` answers to `flyctl` too
     let p = Load::new();
-    p.pack(&Pack::new("t").command("airfly", json!({"aliases": ["af", "flyctl"]})));
+    p.pack(&Pack::new("t").command("airfly", json!({"names": ["af", "flyctl"]})));
 
-    let issue = p.assert_refused_at("t/commands/airfly.yaml", "/aliases/1");
+    let issue = p.assert_refused_at("t/commands/airfly.yaml", "/names/1");
     let said = issue["message"].as_str().unwrap_or_default();
     assert!(said.contains("airfly") && said.contains("fly") && said.contains("flyctl"), "{said}");
 }
@@ -1347,15 +1350,15 @@ fn s06_18_b_a_launcher_that_leads_back_to_the_tool_it_launches_is_refused() {
     );
 }
 #[test]
-fn s06_148_a_formatting_operation_not_reading_stdin_is_refused() {
+fn s06_148_an_operation_that_formats_its_standard_input_takes_a_file() {
     let p = Load::new();
     let mut tool = gg();
-    tool["operations"]["lint"]["formats"] = json!(true);
+    tool["operations"]["lint"]["formats"] = json!("stdin");
     p.pack(&Pack::new("t").tool("gg", tool));
 
     p.assert_refused(
         "tools/gg.yaml",
-        "an operation that formats reads standard input and takes one file (`stdin: true`, `{file}`)",
+        "an operation that formats what it reads on its standard input takes one file (`{file}`)",
     );
 }
 
@@ -1392,19 +1395,17 @@ fn s06_38_a_an_undeclared_placeholder_or_words_that_take_other_things_on_another
 /// are read with, a data entry, an operation of the tool.
 #[rstest]
 #[case("/operations/lint/args/0", "x{args}", "/operations/lint/args/0", "{args}")]
-#[case("/operations/lint/not_ready", json!([{"pattern": "^no network", "says": "gg said {whyy}"}]),
+#[case("/operations/lint/not_ready", json!([{"matches": "^no network", "says": "gg said {whyy}"}]),
        "/operations/lint/not_ready/0/says", "{whyy}")]
-#[case("/operations/lint/findings/message", "{what}", "/operations/lint/findings", "what")]
+#[case("/operations/lint/findings/says", "{what}", "/operations/lint/findings", "what")]
 #[case("/operations/lint/findings/same_as", json!(["resource"]), "/operations/lint/findings", "resource")]
-#[case("/operations/lint/findings/needs", json!(["place"]), "/operations/lint/findings", "place")]
-#[case("/operations/lint/findings/json_lines", "*", "/operations/lint/findings", "`fields` what they hold")]
-#[case("/values/v", json!({"run": "gg/lint", "with": ["{nope}"]}), "/values/v/with/0", "{nope}")]
+#[case("/operations/lint/findings/json", "*", "/operations/lint/findings", "`fields` what they hold")]
 #[case("/values/v", json!({"run": "gg/lint", "kept_by": ["{nope}/*.pth"]}), "/values/v/kept_by/0", "{nope}")]
 #[case("/audit", "nope", "/audit", "nope")]
 #[case("/audit", json!({"op": "nope"}), "/audit/op", "nope")]
 #[case("/config", json!({"files": ["gg.toml"], "shown_by": "nope"}), "/config/shown_by", "nope")]
-#[case("/config", json!({"files": ["gg.toml"], "extends": {"key": "extend"}, "on_when": "error",
-                         "codes": [{"code": "^(?P<rule>.+)$", "on_at": ["rules.{name}"]}]}),
+#[case("/config", json!({"files": ["gg.toml"], "extends": "extend", "on_when": "error",
+                         "codes": [{"matches": "^(?P<rule>.+)$", "on_at": ["rules.{name}"]}]}),
        "/config/codes/0/on_at/0", "{name}")]
 #[case("/operations/lint/findings/unreadable", json!({"kind": "parse"}), "/operations/lint/findings", "kind")]
 #[case("/operations/lint/findings/lines/0", "^(?<file>.+)$", "/operations/lint/findings", "file")]
@@ -1682,23 +1683,22 @@ fn s04_57_a_part(#[case] part: Value, #[case] says: &str) {
 }
 
 #[rstest]
-#[case::no_manifest(json!({"in_each_project": "mod.toml"}), "mod.toml is no package manifest")]
-#[case::given_files(json!({"in_each_project": "go.mod", "args": ["x", "{files}"]}), "is given no files")]
-#[case::beside_a_directory(json!({"in_each_project": "go.mod", "in_each_directory": true}), "is given no files")]
-#[case::beside_reads(json!({"in_each_project": "go.mod", "reads": ["*.go"]}), "is given no files")]
+#[case::no_manifest(json!({"in_each": "mod.toml"}), "mod.toml is neither `file`, `directory` nor a package manifest")]
+#[case::given_files(json!({"in_each": "go.mod", "args": ["x", "{files}"]}), "is given no files")]
+#[case::beside_reads(json!({"in_each": "go.mod", "reads": ["*.go"]}), "is given no files")]
 fn s06_168_an_operation_in_each_project(#[case] operation: Value, #[case] says: &str) {
     let mut tool = gg();
     tool["operations"]["out"] = merge(json!({"args": ["x"]}), operation);
     let p = Load::new();
     p.pack(&Pack::new("t").tool("gg", tool));
-    let issue = p.assert_refused_at("tools/gg.yaml", "/operations/out/in_each_project");
+    let issue = p.assert_refused_at("tools/gg.yaml", "/operations/out/in_each");
     assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{says:?} is not said: {issue:#}");
 }
 
 /// Code data and engine data hold patterns and structural rules too: each is compiled with its file.
 #[rstest]
 #[case::code_pattern("docker", json!({"nonroot_images": "("}), "/nonroot_images")]
-#[case::test_block("test-blocks", json!({"python": [{"id": "forge-test", "rule": {"kind": "no_such_kind"}}]}), "/python")]
+#[case::test_block("test-blocks", json!({"python": {"test": {"rule": {"kind": "no_such_kind"}}}}), "/python/test/rule")]
 fn s02_38_a_data_file(#[case] name: &str, #[case] data: Value, #[case] pointer: &str) {
     let p = Load::new();
     p.items(Pack::new("").data(name, data));
@@ -1710,12 +1710,11 @@ fn s02_38_a_data_file(#[case] name: &str, #[case] data: Value, #[case] pointer: 
 #[case::failed("failed", json!("{why}"), "/actions/0/failed", "{why}")]
 #[case::lines("lines", json!({"file": "{dir}.gitignore", "add": "x"}), "/actions/0/lines/file", "`each`")]
 #[case::added("lines", json!({"file": ".gitignore", "add": ["*.{js,ts}", "{dir}x"]}), "/actions/0/lines/add", "{dir}")]
-#[case::header("lines", json!({"file": ".gitignore", "add": "x", "header": "# {what}"}), "/actions/0/lines/header", "{what}")]
 fn s05_67_a_setups_text(#[case] field: &str, #[case] value: Value, #[case] pointer: &str, #[case] says: &str) {
     let mut action = json!({"lines": {"file": ".gitignore", "add": "x"}, "what": "ignore x"});
     action[field] = value;
     let p = Load::new();
-    p.items(Pack::new("").setup("acme", json!({"title": "Acme", "actions": [action]})));
+    p.items(Pack::new("").setup("acme", json!({"label": "Acme", "actions": [action]})));
     let issue = p.assert_refused_at("setups/acme/setup.yaml", pointer);
     assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{says:?} is not said: {issue:#}");
 }
@@ -1737,20 +1736,19 @@ fn s05_67_a_setups_text(#[case] field: &str, #[case] value: Value, #[case] point
 #[case::ini_list(json!({"set": {"a.ini": {"a.b": [1]}}}), "/set/a.ini/a.b", "not lists or maps")]
 #[case::lines_nothing(json!({"lines": {"file": "a", "add": []}}), "/lines/add", "is empty")]
 #[case::lines_no_role(json!({"lines": {"file": "a", "add": "x", "each": "@no-such-role"}}), "/lines/each", "no role no-such-role")]
-#[case::lines_role_unmarked(json!({"lines": {"file": "a", "add": "x", "each": "dockerfile"}}), "/lines/each", "does not match")]
+#[case::lines_no_glob(json!({"lines": {"file": "a", "add": "x", "each": "[a"}}), "/lines/each", "[a")]
+#[case::lines_not_empty(json!({"lines": {"file": "a", "add": "x", "not": {}}}), "/lines/not", "`content`")]
 #[case::add_no_tool(json!({"add": "no-such-tool"}), "/add", "no-such-tool")]
 #[case::add_elsewhere(json!({"add": "npm:left-pad"}), "/add", "no package of pypi")]
 #[case::add_no_versions(json!({"add": "pypi:attrs newest"}), "/add", "does not parse")]
 #[case::create_no_text(json!({"create": "a.txt"}), "/create", "no a.txt beside setup.yaml")]
-#[case::create_no_from(json!({"create": "a.txt", "from": "b.txt"}), "/from", "no b.txt beside setup.yaml")]
 #[case::run_no_operation(json!({"run": "uv/no-such-op"}), "/run", "uv has no operation no-such-op")]
 #[case::run_no_code(json!({"run": "forge/no-such-code"}), "/run", "no setup-action code entry no-such-code")]
 #[case::with_a_tool(json!({"run": "uv/lock", "with": 1}), "/with", "`forge/<name>`")]
-#[case::from_alone(json!({"delete": "a.txt", "from": "b.txt"}), "", "\"create\" is a required property")]
 fn s05_110_a_setup_action_that_cannot_be_read(#[case] mut action: Value, #[case] at: &str, #[case] says: &str) {
     action["what"] = json!("do it");
     let p = Load::new();
-    let setup = json!({"title": "Acme", "adds_to": {"pypi": "dev"}, "actions": [action]});
+    let setup = json!({"label": "Acme", "adds_to": {"pypi": "dev"}, "actions": [action]});
     p.items(Pack::new("").setup("acme", setup));
     let issue = p.assert_refused_at("setups/acme/setup.yaml", &format!("/actions/0{at}"));
     assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{says:?} is not said: {issue:#}");
@@ -1760,7 +1758,7 @@ fn s05_110_a_setup_action_that_cannot_be_read(#[case] mut action: Value, #[case]
 fn s05_84_a_setup_adds_to_the_dependencies_of_one_ecosystem() {
     let p = Load::new();
     let action = json!({"add": "ruff", "what": "add ruff"});
-    let setup = json!({"title": "Acme", "adds_to": {"pypi": "dev", "npm": "dev"}, "actions": [action]});
+    let setup = json!({"label": "Acme", "adds_to": {"pypi": "dev", "npm": "dev"}, "actions": [action]});
     p.items(Pack::new("").setup("acme", setup));
     p.assert_refused_at("setups/acme/setup.yaml", "/adds_to");
 }
@@ -1768,7 +1766,7 @@ fn s05_84_a_setup_adds_to_the_dependencies_of_one_ecosystem() {
 #[test]
 fn s04_54_a_settings_rule_names_a_setup_action_that_sets_values() {
     let p = Load::new();
-    let setup = json!({"title": "Acme", "actions": [{"id": "lock", "run": "uv/lock", "what": "lock"}]});
+    let setup = json!({"label": "Acme", "actions": [{"id": "lock", "run": "uv/lock", "what": "lock"}]});
     let enforcement = json!({
         "files": ["a.toml"],
         "new_file": {"setup": "acme/lock#lock"},
@@ -1784,13 +1782,14 @@ fn s04_54_a_settings_rule_names_a_setup_action_that_sets_values() {
 }
 
 #[rstest]
-#[case::an_unknown_hole(json!({"at": "hooks.forge", "entry": "run: {chek}"}))]
-#[case::no_entry(json!({"at": "hooks.forge"}))]
-#[case::no_place(json!({"entry": "run: {check}"}))]
-#[case::no_key(json!({"at": "+", "entry": "run: {check}"}))]
-#[case::several_keys(json!({"at": "hooks.*", "entry": "run: {check}"}))]
+#[case::an_unknown_hole(json!({"hooks.forge": "run: {chek}"}))]
+#[case::no_entry(json!({}))]
+#[case::two_places(json!({"hooks.a": "x", "hooks.b": "y"}))]
+#[case::no_key(json!({"+": "run: {check}"}))]
+#[case::several_keys(json!({"hooks.*": "run: {check}"}))]
+#[case::another_word(json!("bash"))]
 fn s03_60_a_hook_managers_block(#[case] block: Value) {
     let p = Load::new();
-    p.items(Pack::new("").data("hook-managers", json!({"acme": {"rank": 1, "detect": [".acme"], "block": block}})));
+    p.items(Pack::new("").data("hook-managers", json!({"acme": {"rank": 1, "files": [".acme"], "block": block}})));
     p.assert_refused_at("data/hook-managers.yaml", "/acme");
 }

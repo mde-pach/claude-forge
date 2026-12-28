@@ -8,13 +8,14 @@ use crate::ids::ToolId;
 use crate::model::ecosystem::{Create, DeclareHole, OtherHole, TestDeclaration};
 use crate::model::environment::{Environment, LaunchHole, Way};
 use crate::model::reading::PackageRead;
-use crate::model::steps::Step;
-use crate::model::values::True;
+use crate::model::steps::{Part, Step};
+use crate::model::support::OperationOf;
+use crate::model::values::{Pattern, True};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::OneOrMany;
-use super::condition::{Condition, Place};
+use super::condition::Condition;
 
 /// What a pack knows of a package world and of a project: ecosystems, package managers, facts and their signals,
 /// dependency sources, workspaces and languages. Every pack's is read, whether the pack is active or not.
@@ -23,7 +24,8 @@ use super::condition::{Condition, Place};
 pub(crate) struct EcosystemFile {
     /// Package worlds, by id (`pypi`, `npm`).
     pub(crate) ecosystems: Option<IndexMap<String, Ecosystem>>,
-    /// Package managers, by the value of their ecosystem's manager fact.
+    /// The package managers, each by its value in the ecosystem's manager fact and by the name of its command. That command
+    /// file says what adds packages and what installs them.
     pub(crate) managers: Option<IndexMap<String, Manager>>,
     /// Facts, each with its value when no signal holds.
     pub(crate) facts: Option<IndexMap<String, String>>,
@@ -53,10 +55,10 @@ pub(crate) struct Ecosystem {
     pub(crate) environment: Option<Environment>,
     /// How a rule test's project declares its packages (04.83).
     pub(crate) test_manifest: Option<TestManifest>,
-    /// The command installing the packages of a rule test's project into `environment.folder` (04.83); its first word is
-    /// a tool, run as Forge pins it.
-    #[schemars(length(min = 1))]
-    pub(crate) test_install: Option<Vec<String>>,
+    /// The operation installing the packages of a rule test's project into `environment.folder` (04.83), of a tool run as
+    /// Forge pins it.
+    #[schemars(with = "Option<String>")]
+    pub(crate) test_install: Option<OperationOf>,
     /// The package a project initializer is.
     pub(crate) create: Option<Create>,
     /// The modules a package is imported by, where they differ from its name.
@@ -83,18 +85,13 @@ pub(crate) struct Manager {
     /// Why another way of installing is refused; `{other}` is the command that is not this manager.
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub(crate) says: Template<OtherHole>,
-    /// The command that adds packages.
-    pub(crate) add: Option<String>,
-    /// The option of `add` that takes a requirements file.
-    pub(crate) requirements: Option<String>,
-    /// The command that installs the project.
-    pub(crate) sync: Option<String>,
     /// How it runs a package's command, said to the agent (`npx`).
     pub(crate) exec: Option<String>,
     /// Where no command adds packages: how they are declared by hand (`{packages}`, `{names}`).
     pub(crate) declare: Option<Template<DeclareHole>>,
-    /// The manifest its locks derive from, a file name.
-    pub(crate) manifest: Option<String>,
+    /// The file its locks are made from; a name that varies is a glob or a list (`*.csproj`).
+    #[schemars(with = "Option<OneOrMany<String>>")]
+    pub(crate) manifest: Option<OneOrMany<Glob>>,
     /// Its lock files, the one read first at the top.
     #[schemars(length(min = 1))]
     pub(crate) locks: Option<Vec<Lock>>,
@@ -116,8 +113,11 @@ enum Reads {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Lock {
-    /// Its file name.
-    pub(crate) file: String,
+    /// The file; a glob or a list when its name varies (`pylock.*.toml`).
+    #[schemars(with = "OneOrMany<String>")]
+    pub(crate) file: OneOrMany<Glob>,
+    /// The packages it holds; left out, the manager's.
+    pub(crate) ecosystem: Option<String>,
     /// The command that creates and updates it, said to the agent: on the one the manager writes where a project has none.
     pub(crate) made_by: Option<String>,
     /// What it holds, each package with its version; without it, none is read from it.
@@ -147,14 +147,9 @@ pub(crate) struct Signal {
     /// Its place among the fact's signals, the lowest first.
     pub(crate) rank: u32,
     /// The value it gives.
-    pub(crate) value: Option<String>,
-    /// The dependency source whose first package that is one of the fact's values it gives.
-    pub(crate) source: Option<String>,
-    /// Whose manifests `source` is read in; the unit's by default.
-    #[serde(rename = "in")]
-    pub(crate) places: Option<OneOrMany<Place>>,
+    pub(crate) value: String,
     /// Where it holds.
-    pub(crate) when: Option<Condition>,
+    pub(crate) when: Condition,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -177,26 +172,34 @@ pub(crate) struct DepSource {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Workspaces {
-    /// The manifests that make a directory a package.
-    pub(crate) packages: Option<Vec<String>>,
+    /// What makes the directory that holds it a unit: a file (`go.mod`), whose name can be a glob (`*.cabal`).
+    pub(crate) units: Option<Vec<String>>,
     /// Directories never searched for packages.
     pub(crate) skip: Option<Vec<String>>,
     /// Where a project root lists its packages.
     pub(crate) members: Option<Vec<Members>>,
 }
 
-/// One workspace declaration: a file of a project root, the key listing its packages (globs).
+/// One workspace declaration: the files of a project root, and what lists its members (directories, or globs).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Members {
-    /// The file, relative to the project root, parsed in the format of its name (03.59).
-    pub(crate) file: String,
+    /// The file of the root, parsed in the format of its name (03.59).
+    #[schemars(with = "OneOrMany<String>")]
+    pub(crate) files: OneOrMany<Glob>,
     /// The key path of the list.
-    #[schemars(with = "String")]
-    pub(crate) key: forge_core::keypath::KeyPath,
+    #[schemars(with = "Option<String>")]
+    pub(crate) key: Option<forge_core::keypath::KeyPath>,
+    /// With `lines`: only these parts of the text.
+    pub(crate) within: Option<Part>,
+    /// In place of `key`, where the file is a text without keys: the forms of a member, read as the `lines` of packages
+    /// are. Its group is `path`.
+    #[serde(default, deserialize_with = "crate::fields::many_of_text")]
+    #[schemars(with = "Option<OneOrMany<String>>")]
+    pub(crate) lines: Vec<Pattern>,
     /// Its globs remove packages instead of adding them.
     pub(crate) exclude: Option<True>,
-    /// The globs when the file is there and the key is not.
+    /// The members when the file is there and names none, as Lerna has it.
     pub(crate) default: Option<Vec<String>>,
 }
 
@@ -206,6 +209,8 @@ pub(crate) struct Language {
     /// Its files, by name.
     #[schemars(length(min = 1))]
     pub(crate) files: Vec<String>,
+    /// The name the language server protocol gives a file, by its extension; left out, the name of the language.
+    pub(crate) ids: Option<std::collections::BTreeMap<String, String>>,
     /// What starts a line that is only a comment.
     #[schemars(length(min = 1))]
     pub(crate) comments: Option<Vec<String>>,

@@ -45,6 +45,8 @@ releases:
     0.4.5: "uv changelogs/0.4.x.md 0.4.5 (Implement uv build, #6895; uv run reflects the exit code)"
     0.5.8: "uv changelogs/0.5.x.md 0.5.8 (--locked/--frozen reframed as --check for uv lock); changelogs/0.8.x.md 0.8.0 (#14167: stale lock exits 1)"
 operations:
+  # the packages of a pack test's project (`ecosystems.pypi.test_install`)
+  install-tests: {args: [sync, --quiet, --managed-python, --python, "3.12"]}
   build-wheel:
     args:
       0.4.5: [build, --wheel, --quiet, -o, "{args}"]
@@ -55,8 +57,8 @@ operations:
       0.5.8: [lock, --check, "{args}"]
   run-python: {args: [run, --no-project, --quiet, python, -I, -c, "{args}"]}
   sync: {args: [sync, --frozen, "{args}"]}
-usage: {exit: [2], pattern: "^For more information, try .--help."}
-errors: {stream: stderr, lines: '^error: '}
+usage: {exit: [2], matches: "^For more information, try .--help."}
+errors: '^error: '
 pin:
   version: 0.13.1
   linked: [uv, uvx]
@@ -77,11 +79,8 @@ installer:
   # with the variable unset and that config; installed with it `automatic`). UV_PYTHON_PREFERENCE
   # in the environment is a usage error beside --managed-python ("the argument
   # `--managed-python` cannot be used with `--python-preference`"); in uv.toml the flag wins.
-  env: {UV_TOOL_DIR: "{dir}/env", UV_TOOL_BIN_DIR: "{dir}/bin", UV_CACHE_DIR: "{tools}/.uv-cache", UV_PYTHON_INSTALL_DIR: "{tools}/.python", UV_PYTHON_DOWNLOADS: automatic, UV_NO_PROGRESS: "1"}
-  unset: [VIRTUAL_ENV, UV_PYTHON, UV_SYSTEM_PYTHON, UV_PYTHON_PREFERENCE]
+  env: {UV_TOOL_DIR: "{dir}/env", UV_TOOL_BIN_DIR: "{dir}/bin", UV_CACHE_DIR: "{tools}/.uv-cache", UV_PYTHON_INSTALL_DIR: "{tools}/.python", UV_PYTHON_DOWNLOADS: automatic, UV_NO_PROGRESS: "1",
+        VIRTUAL_ENV: null, UV_PYTHON: null, UV_SYSTEM_PYTHON: null, UV_PYTHON_PREFERENCE: null}
   program: bin/{program}
   # a teammate's machine without Forge runs a pinned MCP server so
   run_once: [uvx, --python, "3.12", --from, "{package}=={version}", "{program}"]
-# on the agent's PATH only where the project chose uv: elsewhere a `uv run` would lock and sync
-# the project with a package manager it never chose (03.71 activates its own environment)
-on_path_when: {facts: {python.pm: [uv]}}

@@ -4,7 +4,7 @@ description: The JS/TS code uses NATS, through a client it declares.
 when:
   dep: [npm:nats, npm:@nats-io/transport-node]
 migrations:
-  - name: nats-io-transport-node
+  nats-io-transport-node:
     from: nats (nats.js 2, deprecated)
     to: "@nats-io/transport-node"
     when:

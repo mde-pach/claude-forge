@@ -27,5 +27,4 @@ releases:
 operations:
   cruise:
     args: [--output-type, json, "{files}", --config, "{args}"]
-usage: {exit: [1], pattern: "^error: (unknown option|too many arguments|option .* argument missing|missing required argument)"}
-errors: {stream: stderr}
+usage: {exit: [1], matches: "^error: (unknown option|too many arguments|option .* argument missing|missing required argument)"}

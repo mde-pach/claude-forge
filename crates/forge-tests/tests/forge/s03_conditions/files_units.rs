@@ -20,14 +20,35 @@ fn probe(p: &Project, dir: &str) {
 fn workspace_pack() -> Pack {
     Pack::new("ws").ecosystem(json!({
         "workspaces": {
-            "packages": ["unit.toml"],
+            "units": ["unit.toml"],
             "skip": ["skipme"],
             "members": [
-                {"file": "ws.json", "key": "members"},
-                {"file": "ws.json", "key": "exclude", "exclude": true},
+                {"files": "ws.json", "key": "members"},
+                {"files": "ws.json", "key": "exclude", "exclude": true},
             ],
         },
     }))
+}
+
+/// 03.19: a root's declaration is a list at a key, or the lines of a text that name a member.
+#[test]
+fn s03_19_c_a_workspace_names_its_members_on_lines() {
+    let p = Project::new();
+    p.pack(&Pack::new("ws").ecosystem(json!({"workspaces": {
+        "units": ["unit.toml"],
+        "members": [{
+            "files": ["ws.list", "*.members"],
+            "within": {"from": "^use", "balance": "()"},
+            "lines": ["^use\\s+(?P<path>[^(\\s]+)", "^\\s+(?P<path>[^)\\s]+)"],
+        }],
+    }})));
+    p.pack(&Pack::new("acme").rule("member", forge_tests::merge(marker_rule(), json!({"when": {"unit": "member"}}))));
+    p.file("ws.list", "name app\nuse (\n\t./libs/one\n)\n").file("more.members", "use ./libs/two\n");
+    for dir in ["libs/one", "libs/two", "libs/three"] {
+        p.file(&format!("{dir}/unit.toml"), "").file(&format!("{dir}/a.txt"), "MARK\n");
+    }
+
+    assert_eq!(p.check().finding_paths("acme/member"), ["libs/one/a.txt", "libs/two/a.txt"]);
 }
 
 // ----- Repository files -----
@@ -219,7 +240,7 @@ fn s03_22_each_unit_is_judged_on_its_own() {
 fn s03_23_versions_come_from_the_project_roots_locks() {
     let p = Project::new();
     p.pack(&deps_ecosystem(
-        json!({"workspaces": {"packages": ["deps.toml"], "members": [{"file": "deps.toml", "key": "members"}]}}),
+        json!({"workspaces": {"units": ["deps.toml"], "members": [{"files": "deps.toml", "key": "members"}]}}),
     ));
     p.pack(&needs_dep("acme", "left-pad", ">=2"));
     // the root declares `api` as its member; the root's lock resolves api's range

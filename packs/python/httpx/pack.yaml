@@ -2,7 +2,7 @@ description: httpx, continued by Pydantic as httpx2 (the move to it).
 when:
   dep: [pypi:httpx, pypi:httpx-sse, pypi:httpx-ws]
 migrations:
-  - name: httpx2
+  httpx2:
     from: httpx
     to: httpx2
     when:

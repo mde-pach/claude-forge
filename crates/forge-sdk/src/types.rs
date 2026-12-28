@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
-use forge_packs::model::tool_serve::Server;
+use forge_packs::model::tool_serve::Reads;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -367,21 +367,8 @@ pub struct ServedFile {
 pub struct ServerEntry {
     /// Its name (`ty server`).
     pub name: String,
-    /// The name the protocol gives the language of each file it reads, by extension.
-    pub language_ids: BTreeMap<String, String>,
-    /// The text-document capabilities it is initialized with.
-    pub capabilities: Option<Value>,
-}
-
-impl ServerEntry {
-    /// What a tool file's server entry says that its running server reads.
-    pub fn of(server: &Server) -> ServerEntry {
-        ServerEntry {
-            name: server.name.clone(),
-            language_ids: server.language_ids.clone(),
-            capabilities: server.capabilities.clone(),
-        }
-    }
+    /// The files it reads, each with the name the protocol gives its language.
+    pub reads: Reads,
 }
 
 /// How a server is started: what the type service resolved for it.
@@ -396,8 +383,8 @@ pub struct ServerLaunch {
     /// The command line: its program (06.123), then its arguments.
     pub command: Vec<String>,
     /// The variables its tool is launched with (`env`, 06.44).
-    pub env: BTreeMap<String, String>,
-    /// The server entry (its language ids, its capabilities).
+    pub env: BTreeMap<String, Option<String>>,
+    /// The server.
     pub server: ServerEntry,
     /// Its `configuration`, rendered (06.152): its answers to `workspace/configuration`, by section; what a server of
     /// another protocol is configured with.

@@ -5,7 +5,7 @@ norms:
   - text: |
       The project is managed with Pipenv: dependencies are added with `pipenv install <pkg>` (`pipenv install --dev <pkg>` for tooling), and tools run through the project's environment (`pipenv run <tool>`).
 migrations:
-  - name: pipenv-to-uv
+  pipenv-to-uv:
     from: Pipenv
     to: uv
     when:

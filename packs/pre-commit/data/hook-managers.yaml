@@ -7,10 +7,9 @@
 # .git/hooks/pre-commit that names pre-commit.com and runs the pre_commit module.
 pre-commit:
   rank: 3
-  detect: [.pre-commit-config.yaml]
+  files: [.pre-commit-config.yaml]
   block:
-    at: repos+
-    entry: |
+    repos+: |
       repo: local
       hooks:
         - id: forge-check

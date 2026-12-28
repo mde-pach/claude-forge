@@ -2,7 +2,7 @@ description: Clerk authentication in web and mobile apps.
 when:
   dep: [npm:@clerk/nextjs, npm:@clerk/clerk-react, npm:@clerk/react, npm:@clerk/react-router, npm:@clerk/remix, npm:@clerk/tanstack-react-start, npm:@clerk/astro, npm:@clerk/vue, npm:@clerk/nuxt, npm:@clerk/express, npm:@clerk/fastify, npm:@clerk/backend, npm:@clerk/clerk-js, npm:@clerk/expo, npm:@clerk/clerk-expo]
 migrations:
-  - name: clerk-core-3
+  clerk-core-3:
     from: Clerk Core 2
     to: Clerk Core 3
     when:

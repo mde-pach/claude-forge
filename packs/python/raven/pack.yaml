@@ -2,7 +2,7 @@ description: raven, the legacy Sentry client, deprecated for sentry-sdk.
 when:
   dep: pypi:raven
 migrations:
-  - name: sentry-sdk-from-raven
+  sentry-sdk-from-raven:
     from: raven
     to: sentry-sdk
     when:

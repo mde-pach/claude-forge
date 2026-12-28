@@ -12,7 +12,7 @@ norms:
     when:
       facts: {js.yarn: classic}
 migrations:
-  - name: yarn-berry
+  yarn-berry:
     from: Yarn 1 (classic)
     to: Yarn Berry (Yarn 4)
     when:

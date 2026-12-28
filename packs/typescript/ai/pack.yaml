@@ -7,7 +7,7 @@ norms:
     when:
       dep: npm:ai >=7.0.0
 migrations:
-  - name: ai-sdk-5
+  ai-sdk-5:
     from: AI SDK 4
     to: AI SDK 5
     when:
@@ -22,7 +22,7 @@ migrations:
       - `useChat` is reworked: `sendMessage`, and the component owns the input state.
       Stored chat messages need the data migration guide.
     sources: ["https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0", "https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0-data"]
-  - name: ai-sdk-6
+  ai-sdk-6:
     from: AI SDK 5
     to: AI SDK 6
     when:
@@ -33,7 +33,7 @@ migrations:
       - `convertToModelMessages` is async: await it.
       - `generateObject` and `streamObject` are deprecated: `generateText` / `streamText` with `output`.
     sources: ["https://ai-sdk.dev/docs/migration-guides/migration-guide-6-0"]
-  - name: ai-sdk-7
+  ai-sdk-7:
     from: AI SDK 6
     to: AI SDK 7
     when:

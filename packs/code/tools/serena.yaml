@@ -20,7 +20,7 @@ mcp:
   languages:
     python_ty: {when: {packs: python}, server: ty}
     typescript: {when: {packs: typescript, not: {installed: npm:typescript >=7.0.0-0, in: repository}}, server: typescript-language-server}
-    typescript_tsgo: {when: {packs: typescript, installed: npm:typescript >=7.0.0-0, in: repository}, server: typescript-native}
+    typescript_tsgo: {when: {packs: typescript, installed: npm:typescript >=7.0.0-0, in: repository}, server: tsc}
     terraform: {when: {packs: terraform}}
     rust: {when: {files: [Cargo.toml], in: repository}}
     go: {when: {files: [go.mod], in: repository}}

@@ -2,7 +2,6 @@ description: Python imports are sorted with the project's isort (isort --check-o
 scope: {language: python}
 enforce:
   - run: isort/format-check
-    args: [.]
     phase: format
     on_files: {run: isort/format-files}
     format_stdin: {run: isort/format}

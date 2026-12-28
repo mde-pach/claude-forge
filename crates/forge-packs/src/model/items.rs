@@ -895,15 +895,6 @@ pub enum Reach {
     Inherited,
 }
 
-/// What one entry of a catalogue is (spec 05).
-#[derive(Debug, Clone)]
-pub struct EntryRule {
-    /// What it matches.
-    pub rule: AstRule,
-    /// The metavariable that names an entry, without `$`.
-    pub name: String,
-}
-
 /// One test case of a catalogue (05.106).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -927,12 +918,10 @@ pub struct Catalogue {
     pub description: String,
     /// The files it reads; its language is always set.
     pub scope: Scope,
-    /// What one entry is.
-    pub entry: EntryRule,
+    /// What one entry is: `$NAME` names it.
+    pub entry: AstRule,
     /// Which entries a path lists.
     pub reach: Reach,
-    /// Where it applies, at plan time.
-    pub when: Condition<Plan>,
     /// Its test cases, at least one.
     pub tests: Vec<CatalogueCase>,
     /// Items it replaces.
@@ -953,13 +942,8 @@ pub enum SetupStep {
     AddTool(ToolId),
     /// `add: <ecosystem>:<name>`: a dependency the project adds (05.83).
     AddPackage(PackageOf),
-    /// `create`: a file with a text that is beside `setup.yaml` (05.85).
-    Create {
-        /// The file.
-        file: String,
-        /// The text's path in the setup's directory.
-        from: String,
-    },
+    /// `create`: a file, whose text is beside `setup.yaml` at the same path (05.85).
+    Create(String),
     /// `run: <tool>/<operation>`.
     Operation {
         /// The tool.
@@ -1014,10 +998,10 @@ pub struct Setup {
     pub id: SetupId,
     /// Where it was read.
     pub provenance: Provenance,
-    /// Its title.
-    pub title: String,
-    /// Its order among setups (lower first).
-    pub order: i64,
+    /// How the question names it.
+    pub label: String,
+    /// Its place among the setups asked, the lowest first.
+    pub rank: i64,
     /// Where it applies (may name rules; its run atoms are judged on this machine when it is proposed).
     pub when: Condition<Run>,
     /// Why it is offered.

@@ -23,11 +23,10 @@ fn s05_107_a_a_tool_s_preferred_tool_is_named_where_the_project_uses_the_old_one
     let project = |deps: &[(&str, &str)]| {
         let p = Project::new();
         let mut old = tool("old-lint");
-        old["preferred"] = json!({
-            "tool": "gg",
+        old["preferred"] = json!({"gg": {
             "guide": "Replace old's settings with gg's: old.width becomes gg.width.",
             "sources": ["https://example.org/gg/migrating-from-old"]
-        });
+        }});
         p.pack(&Pack::new("t").tool("old", old).tool("gg", tool("gg-lint")).norm("t holds."));
         p.file("package.json", &package_json(deps));
         p
@@ -79,14 +78,13 @@ fn s05_107_c_a_pack_s_migration_holds_where_its_condition_does() {
     let p = Project::new();
     let pack = Pack::new("t").norm("t holds.").field(
         "migrations",
-        json!([{
-            "name": "widgets-2",
+        json!({"widgets-2": {
             "from": "widgets 1",
             "to": "widgets 2",
             "when": {"dep": "npm:widgets <2.0.0"},
             "guide": "widgets 2 renames make() to build().",
             "sources": ["https://example.org/widgets/2"]
-        }]),
+        }}),
     );
     p.pack(&pack);
     p.file("package.json", &package_json(&[("widgets", "1.4.0")]));
@@ -457,13 +455,18 @@ fn s05_107_j_a_move_keyed_on_a_detected_fact_or_a_file_line_reaches_only_the_pro
     files.agent_use(".", &["migrate-laravel-11"]).success().stdout_has("laravel.com/docs/11.x/upgrade");
     files.agent_use(".", &["migrate-tfsec-to-trivy"]).success().stdout_has("tfsec-to-trivy-migration-guide");
     files.agent_use(".", &["migrate-laravel-12"]).exit(1).stderr_has("No capability named");
+
+    // a version written as a number is read as its text (03.38)
+    files.file(".golangci.yml", "version: 2\n");
+    files.apply();
+    files.agent_use(".", &["migrate-golangci-lint-v2"]).exit(1).stderr_has("No capability named");
 }
 
 #[test]
 fn s05_107_k_status_lists_each_move_open_or_declined() {
     let p = Project::new();
     let mut old = tool("old-lint");
-    old["preferred"] = json!({"tool": "gg", "guide": "Replace old with gg.", "sources": ["https://example.org/gg"]});
+    old["preferred"] = json!({"gg": {"guide": "Replace old with gg.", "sources": ["https://example.org/gg"]}});
     p.pack(&Pack::new("t").tool("old", old).tool("gg", tool("gg-lint")).norm("t holds."));
     p.file("package.json", &package_json(&[("old-lint", "1.0.0")]));
     p.apply();
@@ -490,7 +493,7 @@ fn s05_107_k_status_lists_each_move_open_or_declined() {
 fn s05_107_n_a_move_s_norm_names_its_guide_by_the_id_that_works_beside_any_other_item() {
     let p = Project::new();
     let mut old = tool("old-lint");
-    old["preferred"] = json!({"tool": "gg", "guide": "Replace old with gg.", "sources": ["https://example.org/gg"]});
+    old["preferred"] = json!({"gg": {"guide": "Replace old with gg.", "sources": ["https://example.org/gg"]}});
     p.pack(&Pack::new("t").tool("old", old).tool("gg", tool("gg-lint")).norm("t holds."));
     // another active capability with the move's last segment
     p.pack(&Pack::new("z").capability("migrate-old-to-gg", capability("Ours.", "Our way.")));
@@ -509,7 +512,7 @@ fn s05_109_b_a_text_beside_a_setup_names_a_capability_by_its_whole_id() {
     let validated = |name: &str| {
         let p = Project::new();
         let setup = json!({
-            "title": "notes",
+            "label": "notes",
             "actions": [{"create": "notes.md", "what": "create notes.md"}],
         });
         let template = format!("# Notes\n\n`claude-forge use {name}` has the steps.\n");

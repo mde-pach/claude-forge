@@ -136,6 +136,14 @@ impl KeyPath {
         })
     }
 
+    /// The path of the names `place` holds.
+    pub fn at(place: &Segments) -> KeyPath {
+        let text = place.to_string();
+        let segs = place.0.iter().map(|name| Seg { sel: Sel::Name(name.clone()), filter: None }).collect();
+        let parts = place.0.iter().map(|name| Segments::new([name]).to_string()).collect();
+        KeyPath { text: text.clone(), alts: vec![Alt { text, segs, parts }] }
+    }
+
     /// Its first alternative, a path of its own (`a.b` of `a.b|c`): as findings name an unset key.
     pub fn first(&self) -> KeyPath {
         let alts: Vec<Alt> = self.alts.iter().take(1).cloned().collect();
@@ -346,6 +354,11 @@ fn needs_quotes(name: &str) -> bool {
         || name.trim() != name
         || name.starts_with(RE)
         || name.chars().any(|c| matches!(c, '.' | '|' | '*' | '"' | '[' | ']' | '{' | '}' | ',' | '=' | '\\'))
+}
+
+/// The paths a key path of several alternatives is (`a.b|c`), as written.
+pub fn alternatives_of(path: &str) -> Vec<&str> {
+    split_top(path, '|')
 }
 
 /// The names of a key path that names one key, for a text whose names are templates: `rules."{plugin}/{name}"` is

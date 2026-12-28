@@ -15,7 +15,7 @@ norms:
 # The offers' code: the JavaScript test runners' configs (typescript/test-runner's
 # `test_runners` step).
 migrations:
-  - name: typescript-6
+  typescript-6:
     from: TypeScript 5
     to: TypeScript 6
     when:
@@ -31,7 +31,7 @@ migrations:
       - `tsc file.ts` beside a tsconfig.json is an error (TS5112): pass `--ignoreConfig`.
       `"ignoreDeprecations": "6.0"` silences the deprecations for now only: 7.0 does not accept them.
     sources: ["https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/"]
-  - name: typescript-7
+  typescript-7:
     from: TypeScript 6
     to: TypeScript 7 (the native compiler)
     when:
@@ -46,7 +46,7 @@ migrations:
       - Template literal types keep Unicode code points.
     sources: ["https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/"]
   # EOL lines on 2026-12-12 (nodejs/Release schedule.json): 0-21, 23 and 25; 22 ends 2027-04-30 (then add 22)
-  - name: node-lts
+  node-lts:
     from: an end-of-life Node.js line
     to: a supported Node.js LTS line (22, 24 or 26)
     when:
@@ -72,24 +72,22 @@ migrations:
       - "https://nodejs.org/en/blog/migrations/v20-to-v22"
       - "https://nodejs.org/en/blog/migrations/v22-to-v24"
 code:
-  - kind: check
-    name: snapshot-stale
-    runs: [turn-end]
-    description: "Output code changed while the snapshot tests importing it did not (Vitest and Jest snapshots)."
-    roles: [js-test-files]
-  - kind: check
-    name: env-example-ts
-    description: "A Zod env schema's keys in a changed file are in the .env template next to it."
-    roles: [env-template]
-  - kind: setup-action
-    name: test-runners
-    description: "the test runners' configs (Vitest's and Jest's code, package.json, bunfig.toml): a setup file loaded before each test file, and a random order, from the runner's version that first reads each"
-  - kind: form
-    name: pnpm-lock
-    description: "pnpm-lock.yaml: each importer's dependencies, the root importer first, their versions as lock formats 5, 6 and 9 write them"
-  - kind: type-service
-    name: tsserver
-    description: "the questions of `typescript`, asked in the protocol of tsserver (TypeScript 6 and older)"
-  - kind: type-service
-    name: typescript
-    description: "TypeScript 7's language server and both servers' questions: the declaration scanner (names, heritage, bindings), a declaration's package from node_modules, @types or TypeScript's lib files, deprecated uses, a change's importers"
+  check:
+    snapshot-stale:
+      runs: [turn-end]
+      description: "Output code changed while the snapshot tests importing it did not (Vitest and Jest snapshots)."
+      roles: [js-test-files]
+    env-example-ts:
+      description: "A Zod env schema's keys in a changed file are in the .env template next to it."
+      roles: [env-template]
+  setup-action:
+    test-runners:
+      description: "the test runners' configs (Vitest's and Jest's code, package.json, bunfig.toml): a setup file loaded before each test file, and a random order, from the runner's version that first reads each"
+  form:
+    pnpm-lock:
+      description: "pnpm-lock.yaml: each importer's dependencies, the root importer first, their versions as lock formats 5, 6 and 9 write them"
+  type-service:
+    tsserver:
+      description: "the questions of `typescript`, asked in the protocol of tsserver (TypeScript 6 and older)"
+    typescript:
+      description: "TypeScript 7's language server and both servers' questions: the declaration scanner (names, heritage, bindings), a declaration's package from node_modules, @types or TypeScript's lib files, deprecated uses, a change's importers"

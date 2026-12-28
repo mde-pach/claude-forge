@@ -19,20 +19,19 @@ operations:
     args: [scan, source, --format, markdown, --config, "{scratch}/osv-scanner.toml", -L, "{file}", "{args}"]
     prepares: {osv-scanner.toml: ""}
     not_ready:
-      - {pattern: 'suitable to this file: .*\.lockb"', says: "{file} is binary, so osv-scanner cannot read it (bun.lock, the text lock file, can be)"}
-      - {pattern: "", says: "osv-scanner could not scan {file} ({why})"}
+      - {matches: 'suitable to this file: .*\.lockb"', says: "{file} is binary, so osv-scanner cannot read it (bun.lock, the text lock file, can be)"}
+      - {matches: ".*", says: "osv-scanner could not scan {file} ({why})"}
     findings:
       lines:
         - '^\|\s*https://osv\.dev/(?P<id>[^<|\s]+)[^|]*\|[^|]*\|[^|]*\|\s*(?P<package>[^|]*?)\s*\|\s*(?P<version>[^|]*?)\s*\|\s*(?P<fixed>[^|]*?)\s*\|'
-      message:
+      says:
         by: fixed
         cases:
           "--": "{package}@{version} has a known vulnerability, {id}, and no release fixes it yet; use another package or version"
           "*": "{package}@{version} has a known vulnerability, {id} (fixed in {fixed}); use a fixed version"
       exits: {ok: [0, 1, 128]}
       same_as: [package, id]
-usage: {exit: [127], pattern: "^Incorrect Usage: "}
-errors: {stream: stderr}
+usage: {exit: [127], matches: "^Incorrect Usage: "}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 pin:
@@ -43,5 +42,4 @@ pin:
     Linux-aarch64: {file: osv-scanner_linux_arm64, sha256: 4061ef4c021ed3c47f203b818f337e351336cc5cd67c0274fc36bd1dfc728dd7}
     Darwin-arm64: {file: osv-scanner_darwin_arm64, sha256: d4926ef8da134332543be276dff157e4c170f99ad91fc48e89448a8816bdf70b}
     Darwin-x86_64: {file: osv-scanner_darwin_amd64, sha256: e82c5df7ab0a42dff29a1cd0660711447b56b4c0483ff66ad8634df10fd81a45}
-# on the agent's PATH only where the project uses it itself (06.101): a project that configures osv-scanner
-on_path_when: {files: [osv-scanner.toml]}
+config: {files: [osv-scanner.toml]}

@@ -2,7 +2,7 @@ description: pyOpenSSL, whose maintainers send everything but TLS connections to
 when:
   dep: pypi:pyopenssl
 migrations:
-  - name: cryptography-from-pyopenssl
+  cryptography-from-pyopenssl:
     from: pyOpenSSL used for keys, certificates, CSRs, CRLs or signatures (OpenSSL.crypto)
     to: pyca/cryptography (keep pyOpenSSL only for OpenSSL.SSL connections, if at all)
     when:

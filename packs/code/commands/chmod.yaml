@@ -1,2 +1,2 @@
-aliases: [chown]
+names: [chown]
 options: {<value>: [--reference]}

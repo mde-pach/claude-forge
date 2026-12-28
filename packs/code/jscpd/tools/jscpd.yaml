@@ -41,9 +41,8 @@ operations:
         other_end: [secondFile.end, secondFile.endLoc.line]
         lines: lines
       report: jscpd-report.json
-      message: "lines {line}-{end} repeat {other}:{other_line}-{other_end} ({lines} lines, jscpd as the project configures it): put the shared code in one function or module and use it from both places."
+      says: "lines {line}-{end} repeat {other}:{other_line}-{other_end} ({lines} lines, jscpd as the project configures it): put the shared code in one function or module and use it from both places."
       levels: {"1": blocks, "0": advises}
       exits: {ok: [0], found: [1]}
-config: {files: [.jscpd.json, {file: package.json, key: jscpd}]}
-usage: {exit: [1, 2], pattern: "^error: (unknown option|unexpected argument) "}
-errors: {stream: stderr}
+config: {files: [.jscpd.json, {files: package.json, key: jscpd}]}
+usage: {exit: [1, 2], matches: "^error: (unknown option|unexpected argument) "}

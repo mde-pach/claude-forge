@@ -19,19 +19,17 @@ operations:
     # project's own runs print and exit (`format: json` prints beside `-f tty`)
     prepares:
       hadolint.yaml:
-        from: [.hadolint.yaml, .hadolint.yml]
         keep: [trustedRegistries, label-schema, strict-labels]
     findings:
       # a file it cannot parse gives one line with a column and no code
       lines:
         - '^(?P<path>.+?):(?P<line>[0-9]+) (?P<code>[A-Z]+[0-9]+) [a-z]+: (?P<message>.*)$'
         - '^(?P<path>.+?):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<message>.*)$'
-      message:
+      says:
         by: code
         cases: {"": "hadolint cannot read this file, so nothing in it was checked: {message}", "*": "{code}: {message}"}
       exits: {ok: [0]}
-usage: {exit: [1], pattern: "^(Invalid (option|argument) |option -.*: cannot parse value )"}
-errors: {stream: stderr}
+usage: {exit: [1], matches: "^(Invalid (option|argument) |option -.*: cannot parse value )"}
 
 # the package is how a Python project declares it; the pin is hadolint's own release
 # (https://github.com/hadolint/hadolint/releases/tag/v2.15.1)
@@ -43,5 +41,4 @@ pin:
     Linux-aarch64: {file: hadolint-linux-arm64, sha256: f6198ef8090f404dbb771abfee086eb8c48ac177f30da7fd3510aca35b344b5d}
     Darwin-arm64: {file: hadolint-macos-arm64, sha256: 5c09f3213f8e40406abe048233d985eebef336d4a6a20021be47fadb6cf480a2}
     Darwin-x86_64: {file: hadolint-macos-x86_64, sha256: ffe9bb18b23d5ed1eae50237aecdbb523d016e96da0bd4e7aa432040acfc3fde}
-# on the agent's PATH only where the project uses it itself (06.101): a project that configures hadolint
-on_path_when: {files: [.hadolint.yaml, .hadolint.yml]}
+config: {files: [.hadolint.yaml, .hadolint.yml]}

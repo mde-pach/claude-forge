@@ -1,8 +1,8 @@
 # pnpm's cooldown (typescript/pnpm/release-age: pnpm-workspace.yaml's minimumReleaseAge, in
 # minutes, read from pnpm 10.16), and a pnpm-lock.yaml where there is none
 # (typescript/pnpm/lock-sync).
-title: pnpm
-order: 20
+label: pnpm
+rank: 20
 actions:
   - when:
       rules: [typescript/pnpm/release-age]

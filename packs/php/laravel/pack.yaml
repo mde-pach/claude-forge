@@ -2,7 +2,7 @@ description: Laravel applications, run through artisan.
 when:
   dep: composer:laravel/framework
 migrations:
-  - name: laravel-11
+  laravel-11:
     from: Laravel 10
     to: Laravel 11
     when:
@@ -16,7 +16,7 @@ migrations:
         the missing ones are dropped.
       - Doctrine DBAL is gone: use `Schema::getTables()`, `getColumns()`, `getIndexes()`, `getForeignKeys()`.
     sources: ["https://laravel.com/docs/11.x/upgrade"]
-  - name: laravel-12
+  laravel-12:
     from: Laravel 11
     to: Laravel 12
     when:
@@ -29,7 +29,7 @@ migrations:
       - Without an explicit `local` disk, `Storage::disk('local')` is rooted at `storage/app/private`.
       - The `image` validation rule rejects SVG unless allowed (`image:allow_svg`).
     sources: ["https://laravel.com/docs/12.x/upgrade", "https://laravel.com/docs/13.x/releases"]
-  - name: laravel-13
+  laravel-13:
     from: Laravel 12
     to: Laravel 13
     when:

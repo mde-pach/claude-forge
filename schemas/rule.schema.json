@@ -236,7 +236,7 @@
             "string",
             "null"
           ],
-          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
         },
         "on_disk": {
           "enum": [
@@ -1141,7 +1141,7 @@
             "string",
             "null"
           ],
-          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
         },
         "not": {
           "anyOf": [
@@ -1352,7 +1352,7 @@
             "string",
             "null"
           ],
-          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
         }
       },
       "description": "What a file holds: a text, or a value at a key."
@@ -1471,7 +1471,7 @@
             "string",
             "null"
           ],
-          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
         },
         "not": {
           "anyOf": [
@@ -1679,7 +1679,7 @@
             "string",
             "null"
           ],
-          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
         },
         "not": {
           "anyOf": [
@@ -1928,7 +1928,7 @@
             "string",
             "null"
           ],
-          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
         },
         "not": {
           "anyOf": [
@@ -2300,7 +2300,7 @@
             "string",
             "null"
           ],
-          "description": "Its text, an entry of its list or a key of its table matches."
+          "description": "Its text, that of an entry of its list or a key of its table matches; a number and a boolean have one."
         }
       },
       "required": [
@@ -2671,7 +2671,7 @@
             "string",
             "null"
           ],
-          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
         },
         "not": {
           "anyOf": [
@@ -2934,7 +2934,7 @@
             "string",
             "null"
           ],
-          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
         },
         "not": {
           "anyOf": [

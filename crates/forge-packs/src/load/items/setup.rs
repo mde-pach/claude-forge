@@ -6,10 +6,11 @@ use indexmap::IndexMap;
 use serde_json::Value;
 
 use super::action::{beside, op};
-use super::{Env, Here};
+use super::{Env, Here, patterns};
 use crate::ids::{ActionId, CapabilityId, SetupId, ToolId};
 use crate::issues::{FileRef, ptr};
-use crate::load::{Ctx, Found};
+use crate::load::cond::At;
+use crate::load::{Ctx, Found, file_test};
 use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::items::{AddsTo, Capability, DependencyRole, Offer, Setup, SetupAction, SetupStep};
@@ -76,8 +77,8 @@ pub(super) fn setup(id: SetupId, (f, w): (&Found, ws::SetupFile), env: &Env<'_>,
     Setup {
         id,
         provenance: f.provenance(),
-        title: w.title,
-        order: w.order.unwrap_or(ORDER),
+        label: w.label,
+        rank: w.rank.unwrap_or(RANK),
         when,
         why: w.why,
         actions: actions.into_iter().map(|(_, a)| a).collect(),
@@ -106,8 +107,8 @@ fn templates(f: &Found, ctx: &mut Ctx<'_>) -> BTreeMap<String, String> {
     texts
 }
 
-/// The order of a setup that gives none.
-const ORDER: i64 = 100;
+/// The rank of a setup that gives none.
+const RANK: i64 = 100;
 
 /// One action of a setup: its id unique in the setup, its `after` naming earlier actions, its step.
 fn setup_action(
@@ -145,12 +146,12 @@ fn setup_action(
 /// An action's one step.
 fn setup_step(a: &ws::Action, p: &str, (here, f): (&Here<'_>, &Found), ctx: &mut Ctx<'_>) -> Option<SetupStep> {
     let file = here.file;
-    // the schema has exactly one, and `with` and `from` only beside theirs
+    // the schema has exactly one, and `with` only beside its own
     let mut steps = [
         a.set.as_ref().map(|s| set(s, &ptr(p, "set"), file, ctx)),
         a.lines.as_ref().map(|l| lines(l, &ptr(p, "lines"), file, ctx)),
         a.add.as_ref().map(|x| add(x, ptr(p, "add"), file, ctx)),
-        a.create.as_ref().map(|c| create((c.as_str(), a.from.as_deref()), p, f, ctx)),
+        a.create.as_ref().map(|c| create(c, ptr(p, "create"), f, ctx)),
         a.run.as_ref().map(|r| run((r, a), p, here, ctx)),
         a.delete.clone().map(|d| Some(SetupStep::Delete(d))),
     ];
@@ -187,20 +188,25 @@ fn set(
     Some(SetupStep::Set(SetValues { file: name.clone(), format, values }))
 }
 
-/// `lines`: its role known, `{path}` and `{dir}` only of a role's files (05.93).
-fn lines(l: &AddLines, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -> Option<SetupStep> {
-    for (key, empty) in [("file", l.file.is_empty()), ("add", l.add.is_empty())] {
+/// `lines`: `{path}` and `{dir}` only of the files `each` names (05.93).
+fn lines(l: &ws::AddLines, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -> Option<SetupStep> {
+    for (key, empty) in [("file", l.file.as_slice().is_empty()), ("add", l.add.as_slice().is_empty())] {
         if empty {
             ctx.issues.error(file, ptr(p, key), format!("`{key}` is empty (05.93)"));
         }
     }
-    if let Some(role) = l.each.as_ref().filter(|r| !ctx.names.roles.contains(*r)) {
-        ctx.issues.error(file, ptr(p, "each"), format!("no role {role} is loaded"));
-    }
-    if l.each.is_none() && l.file.iter().any(|f| f.holes().next().is_some()) {
+    let each = l.each.as_ref().map(|list| patterns(Some(&list.as_slice().to_vec()), file, ptr(p, "each"), ctx));
+    if each.is_none() && l.file.as_slice().iter().any(|f| f.holes().next().is_some()) {
         ctx.issues.error(file, ptr(p, "file"), "{path} and {dir} are of the files `each` names (05.93)");
     }
-    Some(SetupStep::Lines(l.clone()))
+    let at = At { file, pointer: ptr(p, "not"), site: () };
+    let not = file_test::none_of(l.not.as_ref(), &at, &mut ctx.names, &mut ctx.issues)?;
+    if not.iter().any(|test| test.key.is_some()) {
+        let names: Vec<String> = l.file.as_slice().iter().map(ToString::to_string).collect();
+        let at = At { file, pointer: ptr(p, "file"), site: () };
+        file_test::with_format(&names, &at, &ctx.names, &mut ctx.issues)?;
+    }
+    Some(SetupStep::Lines(AddLines { file: l.file.as_slice().to_vec(), each, add: l.add.as_slice().to_vec(), not }))
 }
 
 /// `add`: a tool, or a package of an ecosystem (05.83).
@@ -213,14 +219,13 @@ fn add(written: &str, p: String, file: &FileRef, ctx: &mut Ctx<'_>) -> Option<Se
 }
 
 /// `create`: the setup has the file's text (05.85).
-fn create((path, from): (&str, Option<&str>), p: &str, f: &Found, ctx: &mut Ctx<'_>) -> Option<SetupStep> {
-    let text = from.unwrap_or(path);
-    if !f.templates.contains_key(text) {
-        let why = format!("no {text} beside setup.yaml: it holds the text of the file to create (05.85)");
-        ctx.issues.error(&f.file.file, ptr(p, if from.is_some() { "from" } else { "create" }), why);
+fn create(path: &str, p: String, f: &Found, ctx: &mut Ctx<'_>) -> Option<SetupStep> {
+    if !f.templates.contains_key(path) {
+        let why = format!("no {path} beside setup.yaml: it holds the text of the file to create (05.85)");
+        ctx.issues.error(&f.file.file, p, why);
         return None;
     }
-    Some(SetupStep::Create { file: path.to_owned(), from: text.to_owned() })
+    Some(SetupStep::Create(path.to_owned()))
 }
 
 /// `run`: a tool's operation, or the pack's own code (05.111).

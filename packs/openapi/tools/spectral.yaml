@@ -18,14 +18,11 @@ operations:
     findings:
       lines:
         - '^(?P<path>\S+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<level>error|warning|information|hint) (?P<code>\S+) "?(?P<message>.*?)"?\s*$'
-      message: "{code}: {message}"
+      says: "{code}: {message}"
       levels: {error: blocks}
       exits: {ok: [0], found: [1]}
-usage: {exit: [1], pattern: "^(Unknown arguments?|Invalid values?):"}
-errors: {stream: stderr}
+usage: {exit: [1], matches: "^(Unknown arguments?|Invalid values?):"}
 config: {files: [.spectral.yaml, .spectral.yml, .spectral.json, .spectral.js]}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 pin: {version: 6.17.0}
-# on the agent's PATH only where the project uses it itself (06.101): a project that configures Spectral
-on_path_when: {files: [.spectral.yaml, .spectral.yml, .spectral.json, .spectral.js]}

@@ -13,7 +13,7 @@ norms:
     when:
       dep: pypi:redis >=8.0.0
 migrations:
-  - name: redis-py
+  redis-py:
     from: aioredis
     to: redis-py's asyncio client
     when:
@@ -24,7 +24,7 @@ migrations:
         (or `redis.asyncio.Redis`); aioredis 2's calls keep their names.
       - Close clients with `await r.aclose()`.
     sources: ["https://github.com/aio-libs-abandoned/aioredis-py#readme"]
-  - name: redis-8
+  redis-8:
     from: a redis-py older than 8
     to: redis-py 8
     when:

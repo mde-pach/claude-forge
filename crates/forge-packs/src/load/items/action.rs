@@ -13,7 +13,7 @@ use crate::model::Owner;
 use crate::model::code::kind;
 use crate::model::items::{Action, Takes};
 use crate::model::shell::{Script, ShellHole};
-use crate::model::support::Operation;
+use crate::model::support::{Formats, Operation};
 use crate::wire::call::Call;
 use crate::wire::rule as wr;
 
@@ -43,14 +43,14 @@ pub(super) fn filter(w: &wr::Filter, here: &Here<'_>, pointer: &str, ctx: &mut C
         Call::Operation { tool, op: name } => {
             let tool = ctx.resolve::<ToolId>(tool, here.file, at.clone())?;
             let op = op(&tool, (name, None), here, at.clone(), ctx)?;
-            if declared(&tool, &op, here).is_none_or(|o| o.formats) {
+            if declared(&tool, &op, here).is_none_or(|o| o.formats == Some(Formats::Stdin)) {
                 return Some(Action::Tool { tool, op, args: Vec::new(), takes: Takes::default() });
             }
             format!("{tool}/{op}")
         }
     };
     let why = format!(
-        "{refused} formats no text: format_stdin runs a tool's operation with `formats`, or a shell command (04.76)"
+        "{refused} formats no text: format_stdin runs a tool's operation with `formats: stdin`, or a shell command (04.76)"
     );
     ctx.issues.error(here.file, at, why);
     None

@@ -2,7 +2,7 @@ description: Prefect flows and deployments.
 when:
   dep: pypi:prefect
 migrations:
-  - name: prefect-3
+  prefect-3:
     from: Prefect 2
     to: Prefect 3
     when:

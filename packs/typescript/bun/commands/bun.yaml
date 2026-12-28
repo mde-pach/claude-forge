@@ -11,20 +11,20 @@ options_combine: false
 # what each takes with a value: `bun <subcommand> --help` of 1.3.10. -c and --config take theirs after `=` only:
 # `bun add -c x` adds the package x
 subcommands:
-  - names: [install, i]
-    does: add
-    options:
-      <value>:
-        [--filter, --registry, --ca, --cafile, --cache-dir, --backend, --linker, --omit, --cpu, --os,
-         --minimum-release-age, --concurrent-scripts, --network-concurrency]
-      <dir>: [--cwd]
-      elsewhere: [-g, --global]
-      locked: [--frozen-lockfile]
   - names: [add, a]
     does: add
     options:
       <value>:
         [--registry, --ca, --cafile, --cache-dir, --backend, --linker, --omit, --cpu, --os,
+         --minimum-release-age, --concurrent-scripts, --network-concurrency]
+      <dir>: [--cwd]
+      elsewhere: [-g, --global]
+      locked: [--frozen-lockfile]
+  - names: [install, i]
+    does: sync
+    options:
+      <value>:
+        [--filter, --registry, --ca, --cafile, --cache-dir, --backend, --linker, --omit, --cpu, --os,
          --minimum-release-age, --concurrent-scripts, --network-concurrency]
       <dir>: [--cwd]
       elsewhere: [-g, --global]

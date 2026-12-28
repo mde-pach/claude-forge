@@ -14,7 +14,6 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
 use forge_core::output::Note;
-use forge_packs::model::tool_serve::language_id;
 use forge_sdk::types::{LanguageClients, ServerError, ServerLaunch, TypeServer, verdicts};
 
 use super::config::Instanced;
@@ -140,7 +139,7 @@ impl Service<'_> {
                 true
             }
             Job::Start => {
-                self.config.language.lazy = false;
+                self.config.server.lazy = false;
                 self.start_wanted();
                 true
             }
@@ -149,7 +148,7 @@ impl Service<'_> {
 
     /// Starts the server, unless only relayed clients use it and none is relayed to it.
     fn start_wanted(&mut self) {
-        if !self.config.language.lazy || self.relayed() {
+        if !self.config.server.lazy || self.relayed() {
             let _ = self.server();
         }
     }
@@ -173,7 +172,7 @@ impl Service<'_> {
         match (&mut self.server, driven) {
             (Some(server), Ok(())) => Ok(server),
             (_, driven) => {
-                Err(ServiceError::ended(driven, &self.supervisor.state, &self.config.language.label).to_string())
+                Err(ServiceError::ended(driven, &self.supervisor.state, &self.config.server.label).to_string())
             }
         }
     }
@@ -190,7 +189,7 @@ impl Service<'_> {
             None => Event::StartRequested,
         };
         // the supervisor is out of the service while the service performs its effects
-        let label = self.config.language.label.clone();
+        let label = self.config.server.label.clone();
         let mut supervisor = std::mem::replace(&mut self.supervisor, Supervisor::new(label));
         let result = supervisor.drive(event, &self.world.world.clock, self);
         self.supervisor = supervisor;
@@ -199,13 +198,13 @@ impl Service<'_> {
 
     /// Starts the server through its code: the event that ends `starting`.
     fn start(&mut self) -> Event {
-        let launched = match &self.config.language.launch {
+        let launched = match &self.config.server.launch {
             Ok(l) => l.clone(),
             Err(why) => return Event::StartFailed(why.clone()),
         };
         let launch = ServerLaunch {
             root: self.config.root.clone(),
-            folder: self.config.root.join(&self.config.language.folder),
+            folder: self.config.root.join(&self.config.server.folder),
             unit: self.config.unit.clone(),
             command: launched.command,
             env: launched.env,
@@ -233,7 +232,7 @@ impl Service<'_> {
         self.preload = server.preload().into();
         self.server = Some(server);
         self.relay_restarted();
-        Event::ReadyCheckPassed(self.config.language.key.clone())
+        Event::ReadyCheckPassed(self.config.server.key.clone())
     }
 
     /// Stops the server on request.
@@ -286,9 +285,6 @@ impl Service<'_> {
                     Response { diagnostics: Some(d), ..Response::default() }
                 }),
             },
-            Request::Served { by, .. } if self.not_by(&by).is_some() => {
-                Response::failed(Failure::Failed, self.not_by(&by).unwrap_or_default())
-            }
             Request::Served { asked, .. } => match self.server() {
                 Err(e) => Response::failed(Failure::Failed, e),
                 Ok(s) => s
@@ -309,20 +305,10 @@ impl Service<'_> {
         r
     }
 
-    /// Why the server is not the one named `by`, when it is not: it is another, or it cannot run.
-    fn not_by(&self, by: &str) -> Option<String> {
-        let language = &self.config.language;
-        match &language.launch {
-            Ok(l) if l.server.name == by => None,
-            Ok(l) => Some(format!("the {} server is {}, not {by}", self.config.slot, l.server.name)),
-            Err(why) => Some(format!("{} cannot run: {why}", language.label)),
-        }
-    }
-
-    /// Source files changed (06.128): each is re-sent to the server when it reads it, by its extension.
+    /// Source files changed (06.128): each is re-sent to the server when it reads it.
     fn changed(&mut self, paths: &[String]) {
-        let (Some(server), Ok(launched)) = (self.server.as_mut(), &self.config.language.launch) else { return };
-        for p in paths.iter().filter(|p| language_id(&launched.server.language_ids, p.as_ref()).is_some()) {
+        let (Some(server), Ok(launched)) = (self.server.as_mut(), &self.config.server.launch) else { return };
+        for p in paths.iter().filter(|p| launched.server.reads.language_id(p).is_some()) {
             server.changed(&self.config.root.join(p));
         }
     }
@@ -353,14 +339,14 @@ impl Runtime for Service<'_> {
 fn asked(req: &Request) -> Option<String> {
     let count = |paths: &mut dyn Iterator<Item = &String>| paths.collect::<BTreeSet<_>>().len();
     Some(match req {
-        Request::Types { lang, matches } => {
+        Request::Types { tool, matches } => {
             let rules: BTreeSet<&str> = matches.iter().map(|m| m.rule.as_str()).collect();
             let rules: Vec<&str> = rules.into_iter().collect();
             let files = count(&mut matches.iter().map(|m| &m.file));
-            format!("{lang} types: {} matches in {files} files ({})", matches.len(), rules.join(", "))
+            format!("{tool} types: {} matches in {files} files ({})", matches.len(), rules.join(", "))
         }
-        Request::Diagnostics { lang, files, .. } => format!("{lang} diagnostics: {} files", files.len()),
-        Request::Served { slot, by, asked } => format!("{slot} served by {by}: {} files", asked.files.len()),
+        Request::Diagnostics { tool, files, .. } => format!("{tool} diagnostics: {} files", files.len()),
+        Request::Served { tool, asked } => format!("{tool} served: {} files", asked.files.len()),
         _ => return None,
     })
 }

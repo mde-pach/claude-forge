@@ -2,8 +2,8 @@
 # code uses (its service pack active: python/postgres): the tests then start it themselves, in a
 # throwaway container. PyPI's
 # testcontainers with the services' modules as extras. Forge never writes the fixtures.
-title: Testcontainers
-order: 50
+label: Testcontainers
+rank: 50
 when:
   files: ["@python-tests"]
   not:

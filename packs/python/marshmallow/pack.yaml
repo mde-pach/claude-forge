@@ -2,7 +2,7 @@ description: marshmallow schemas (the move to marshmallow 4).
 when:
   dep: pypi:marshmallow
 migrations:
-  - name: marshmallow-4
+  marshmallow-4:
     from: marshmallow 3
     to: marshmallow 4
     when:

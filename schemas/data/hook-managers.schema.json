@@ -16,80 +16,179 @@
           "minimum": 0,
           "description": "The order managers are tried in."
         },
-        "detect": {
+        "files": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "The files whose presence says the project uses it."
+          "description": "The files or folders at the root that say the project uses it."
         },
         "file": {
           "type": [
             "string",
             "null"
           ],
-          "description": "The file the block goes in; absent: the detected one."
+          "description": "The file the block goes in; left out, the one found."
         },
         "block": {
           "$ref": "#/$defs/Block",
           "description": "The block Forge adds."
+        },
+        "not": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A file that holds this is left alone: its manager would not read the block."
         }
       },
       "required": [
         "rank",
-        "detect",
+        "files",
         "block"
       ],
       "description": "`hook-managers.<manager>` (10.44): a hook manager Forge adds its commit-time check to."
     },
     "Block": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Shell",
-          "description": "A shell hook."
-        },
-        {
-          "$ref": "#/$defs/YamlBlock",
-          "description": "An entry of a YAML file."
-        }
-      ],
-      "description": "The block a hook manager's file gets."
-    },
-    "Shell": {
+      "description": "What Forge adds: lines of a shell script (`shell`), or a key of a YAML file and its text; `repos+` adds to a list. `{check}` is Forge's command.",
       "oneOf": [
         {
-          "type": "string",
-          "const": "shell",
-          "description": "`shell`."
+          "const": "shell"
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 1,
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "OneOrMany": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Held"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Held"
+          }
         }
       ],
-      "description": "`shell`."
+      "description": "One value or a list of them."
     },
-    "YamlBlock": {
+    "Held": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "at": {
-          "type": "string",
-          "description": "The key path of the entry (`pre-commit.commands.forge-check`); written with `+` at its end, the path of the\nlist the entry is added to (`repos+`)."
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Content"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The text of the file holds it."
         },
-        "entry": {
-          "type": "string",
-          "description": "The entry."
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
         },
-        "unless": {
+        "equals": {
+          "description": "Beside `key`: the value.",
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "matches": {
           "type": [
             "string",
             "null"
           ],
-          "description": "The key path of what makes the manager ignore the entry: a file that has it is left alone."
+          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
+        }
+      },
+      "description": "What a file holds: a text, or a value at a key."
+    },
+    "Content": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/DataRef"
+        },
+        {
+          "$ref": "#/$defs/FirstLines"
+        }
+      ],
+      "description": "What the text of a file holds: a regular expression read on the whole of it (`^` and `$` are the ends of a line), one\na data entry holds, or one looked for in the first lines."
+    },
+    "DataRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "type": "string"
         }
       },
       "required": [
-        "at",
-        "entry"
+        "data"
       ],
-      "description": "An entry of a YAML file: where it goes and what it is."
+      "description": "A value kept in a data file, `<data>.<key>`."
+    },
+    "FirstLines": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "first_lines": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "description": "How many lines are read."
+        },
+        "matches": {
+          "type": "string",
+          "description": "The expression."
+        }
+      },
+      "required": [
+        "first_lines",
+        "matches"
+      ],
+      "description": "An expression looked for in the first lines of a text."
+    },
+    "OneOrMany2": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
     }
   }
 }

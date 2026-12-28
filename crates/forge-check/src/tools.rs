@@ -1,13 +1,15 @@
 //! The tools a run's actions use: the Project's tool table and the repository's units, so executors bind operations
 //! and resolve tools without knowing how the table is kept (06.11: one resolution per (tool, unit) per process, never stored).
 
+use std::path::Path;
+
 use forge_core::ids::ToolId;
 use forge_core::version::Version;
 use forge_packs::Catalog;
 use forge_packs::model::ecosystem::Ecosystem;
 use forge_packs::model::package::PackageOf;
 use forge_tools::runner::ToolRunner;
-use forge_tools::{BoundOp, OpCall, Refusal, Resolution, ToolTable, UnitView};
+use forge_tools::{BoundOp, OpCall, OpInputs, Refusal, Resolution, ToolTable, UnitView};
 
 /// The units of a repository as tool resolution sees them: the composition root builds them from the project
 /// facts (forge-tools' [`UnitView`] port).
@@ -42,6 +44,19 @@ impl<'w> ToolBench<'w> {
     /// Binds an operation call in the unit at `unit` (repository-relative).
     pub(crate) fn bind(&self, unit: &str, call: &OpCall) -> Result<BoundOp, Refusal> {
         forge_tools::bind(self.table, self.units.unit(unit), call)
+    }
+
+    /// The codes `call`'s operation lists, asked once of each release (06.167); `None` when it cannot run in the unit at
+    /// `unit`, or could not say.
+    pub(crate) fn codes(&self, (root, unit): (&Path, &str), call: &OpCall, inputs: &OpInputs) -> Option<Vec<String>> {
+        let bound = self.bind(unit, call).ok()?;
+        let key = format!("codes|{}|{}|{}", bound.resolved().tool, bound.op(), bound.version());
+        if let Some(kept) = self.table.versions().answer(&key) {
+            return Some(kept.lines().map(str::to_owned).collect());
+        }
+        let codes = forge_tools::read::codes(&bound, &bound.run(&self.runner, inputs).output().ok()?, root)?;
+        self.table.versions().keep(&key, &codes.join("\n"));
+        Some(codes)
     }
 
     /// Resolves `tool` in the unit at `unit`.

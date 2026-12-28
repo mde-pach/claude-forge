@@ -20,8 +20,7 @@ operations:
       lines:
         - '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?:error: )?(?P<message>.*)$'
       exits: {ok: [0], found: [1]}
-usage: {exit: [2], pattern: "^(flag provided but not defined: |invalid (boolean )?value )"}
-errors: {stream: stdout}
+usage: {exit: [2], matches: "^(flag provided but not defined: |invalid (boolean )?value )"}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 pin:
@@ -32,5 +31,4 @@ pin:
     Linux-aarch64: {file: editorconfig-checker-linux-arm64.tar.gz, sha256: abad76da8c9950fdc2a314bcd66969172aa823e9c595fa7e3a389a91e34d025e}
     Darwin-arm64: {file: editorconfig-checker-darwin-all.tar.gz, sha256: ff59f57717d95fc62b8e372c8051dbbb766f7d660942409a85d027b0feb2422c}
     Darwin-x86_64: {file: editorconfig-checker-darwin-all.tar.gz, sha256: ff59f57717d95fc62b8e372c8051dbbb766f7d660942409a85d027b0feb2422c}
-# on the agent's PATH only where the project uses it itself (06.101): a project that configures editorconfig-checker
-on_path_when: {files: [.editorconfig-checker.json, .ecrc]}
+config: {files: [.editorconfig-checker.json, .ecrc]}

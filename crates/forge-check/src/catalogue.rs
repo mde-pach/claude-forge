@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use forge_core::relpath::{dir_of, under};
+use forge_packs::model::ast::NAME;
 use forge_packs::model::items::{Catalogue, Reach};
 
 use crate::exec::astgrep::{Compiled, compiled, hits};
@@ -32,24 +33,22 @@ impl Entry {
 /// A catalogue's entry rule, compiled for its language's grammar.
 pub struct EntryReader {
     rule: Arc<Compiled>,
-    name: String,
 }
 
 impl EntryReader {
     /// The catalogue's entry rule compiled, or why it cannot be.
     pub fn new(catalogue: &Catalogue) -> Result<EntryReader, String> {
-        let rule = compiled(catalogue.id.as_str(), &catalogue.entry.rule)?;
-        Ok(EntryReader { rule, name: catalogue.entry.name.clone() })
+        Ok(EntryReader { rule: compiled(catalogue.id.as_str(), &catalogue.entry)? })
     }
 
     /// The entries of the file at `path` holding `source`, in line order; a match whose name metavariable binds
     /// nothing is not an entry, and two matches with the same line and name are one (05.95).
     pub fn entries(&self, path: &str, source: &str) -> Vec<Entry> {
         let mut seen = BTreeSet::new();
-        hits(&self.rule, source, &[self.name.as_str()])
+        hits(&self.rule, source, &[NAME])
             .into_iter()
             .filter_map(|h| {
-                let name = h.bindings.get(&self.name)?.text.clone();
+                let name = h.bindings.get(NAME)?.text.clone();
                 seen.insert((h.line, name.clone())).then(|| Entry {
                     path: path.to_owned(),
                     line: h.line,

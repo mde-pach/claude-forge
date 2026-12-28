@@ -12,17 +12,17 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use forge_core::glob::{Glob, expand};
-use forge_core::ids::ToolId;
-use forge_core::relpath::{ancestors, named, upward};
-use forge_core::template::Template;
+use forge_core::relpath::{ancestors, relative_to, upward};
+use forge_core::version::DepVersion;
 use forge_core::world::World;
 use forge_project::PackHost;
 use forge_project::model::ports::EcosystemCode;
-use forge_project::model::{FactValue, Judge, ProjectFacts, Truth, UnitId};
+use forge_project::model::{FactValue, Judge, ProjectFacts, Truth, UnitId, listed_in};
 use forge_project::packs::CodeRef;
 use forge_project::packs::ids::EcosystemId;
-use forge_project::packs::model::ecosystem::{Ecosystem, EnvEntry};
-use forge_project::packs::model::environment::{AskWay, DirWay, Environment, KeptBy, MachineHole, PathInWay, Way};
+use forge_project::packs::model::ecosystem::{Ecosystem, EnvEntry, Listing};
+use forge_project::packs::model::environment::{DirWay, Environment, PathInWay, Way};
+use forge_project::packs::model::support::AskedRun;
 use forge_sdk::ecosystem::{Holding, Installed, Probed};
 use forge_sdk::files::FileView;
 use forge_sdk::kind;
@@ -64,14 +64,15 @@ pub(crate) struct Read {
     pub(crate) vars: BTreeSet<String>,
 }
 
-/// An ecosystem, and the package directories of one of its environments.
-type PackageDirs = (EcosystemId, Vec<String>);
+/// An ecosystem, and the folders of one of its environments that say what is installed: its package directories, or its
+/// root.
+type Places = (EcosystemId, Vec<String>);
 
 /// What the environments of a command hold (03.67), each read once, when first asked.
 #[derive(Debug)]
 pub(crate) struct Holdings<'a> {
     host: &'a PackHost<'a>,
-    kept: Mutex<BTreeMap<PackageDirs, Arc<Holding>>>,
+    kept: Mutex<BTreeMap<Places, Arc<Holding>>>,
 }
 
 impl<'a> Holdings<'a> {
@@ -81,17 +82,41 @@ impl<'a> Holdings<'a> {
 
     /// What the package directories `packages` of an environment of `eco` hold, as its `modules` code says.
     fn of(&self, eco: &Ecosystem, code: &CodeRef<kind::Modules>, packages: &[String]) -> Arc<Holding> {
-        let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
-        let read = || {
+        self.once(eco, packages, || {
             let dirs: Vec<FileView> = packages.iter().map(FileView::new).collect();
-            Arc::new(self.host.holding(code, &dirs))
-        };
-        kept.entry((eco.id.clone(), packages.to_vec())).or_insert_with(read).clone()
+            self.host.holding(code, &dirs)
+        })
+    }
+
+    /// What the files `listing` names in the environment at `root` say is installed (03.74).
+    fn listed(&self, eco: &Ecosystem, listing: &Listing, root: &Path) -> Arc<Holding> {
+        self.once(eco, &[root.to_string_lossy().into_owned()], || {
+            let packages = |path: PathBuf| {
+                let place = relative_to(root, &path)?;
+                let text = std::fs::read_to_string(path).ok()?;
+                Some(listed_in((listing, &eco.notation), self.host, &place, &text))
+            };
+            let files = listing.files.iter().flat_map(|files| expand(root, files.as_str()));
+            let read = files.filter_map(packages).flatten().map(|(name, version)| {
+                let version = version.and_then(|v| if let DepVersion::Known(v) = v { Some(v) } else { None });
+                Installed { name, version }
+            });
+            Holding { packages: read.collect(), folders: Vec::new() }
+        })
+    }
+
+    fn once(&self, eco: &Ecosystem, places: &[String], read: impl FnOnce() -> Holding) -> Arc<Holding> {
+        let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        kept.entry((eco.id.clone(), places.to_vec())).or_insert_with(|| Arc::new(read())).clone()
     }
 
     /// The package `name` of `eco`, compared as its `names` code says (03.27), in the environment `at`.
     pub(crate) fn package(&self, eco: &Ecosystem, at: &EnvironmentRecord, name: &str) -> Option<Installed> {
-        let held = self.of(eco, eco.modules.as_ref()?, at.values.get("packages")?);
+        let held = match (&eco.modules, &eco.listed) {
+            (Some(code), _) => self.of(eco, code, at.values.get("packages")?),
+            (None, Some(listing)) => self.listed(eco, listing, at.root.as_ref()?),
+            (None, None) => return None,
+        };
         let names = eco.notation.names.as_ref();
         let normal = |n: &str| names.map_or_else(|| n.to_owned(), |code| self.host.normalise(code, n));
         let wanted = normal(name);
@@ -176,7 +201,7 @@ impl Finder<'_, '_> {
         let probed = found.as_deref().and_then(|p| self.probe(eco, p));
         // a directory no probe answers for is still the root, without values (03.69)
         let root = probed.as_ref().map(|p| p.root.clone()).or(found);
-        let bin = root.as_ref().map(|r| r.join(&env.bin)).filter(|b| b.is_dir());
+        let bin = root.as_ref().zip(env.bin.as_ref()).map(|(r, bin)| r.join(bin)).filter(|b| b.is_dir());
         Some(EnvironmentRecord {
             ecosystem: eco.id.to_string(),
             inside: root.as_ref().is_some_and(|r| r.starts_with(self.root)),
@@ -257,7 +282,7 @@ impl Finder<'_, '_> {
         let mut read = self.read.borrow_mut();
         match way {
             Way::Var(var) => {
-                read.vars.insert(var.name().to_owned());
+                read.vars.insert(var.clone());
             }
             _ => read.paths.extend(self.up(unit)),
         }
@@ -289,14 +314,18 @@ impl Finder<'_, '_> {
         match way {
             Way::Default => None,
             Way::Var(var) => {
-                let value = env.get(var.name()).filter(|v| !v.is_empty())?;
+                let value = env.get(var).filter(|v| !v.is_empty())?;
                 let path = Path::new(value);
                 let found = if path.is_absolute() {
                     Some(path.to_path_buf()).filter(|p| p.is_dir())
                 } else {
                     self.up(unit).into_iter().map(|d| d.join(path)).find(|p| p.is_dir())
                 };
-                found.map(|p| (p, var.name().to_owned()))
+                found.map(|p| (p, var.clone()))
+            }
+            Way::Dir(DirWay { dir }) if dir.as_str().starts_with("~/") => {
+                let path = env.home_dir()?.join(dir.as_str().trim_start_matches("~/"));
+                (path.is_dir() && marked(of, &path)).then(|| (path, dir.to_string()))
             }
             // the nearest that is an environment: another folder of that name does not hide one above it
             Way::Dir(DirWay { dir }) => upward(self.facts.units().get(unit).dir(), &[dir.as_str()])
@@ -310,74 +339,18 @@ impl Finder<'_, '_> {
                     found.exists().then(|| (found, path_in.clone()))
                 })
             }
-            Way::Ask(way) => self.ask(unit, way).map(|p| (p, way.ask.join(" "))),
+            Way::Asked(asked) => {
+                let AskedRun::Command(words) = &asked.run else { return None };
+                let place = (self.root, self.facts.units().get(unit).dir());
+                let path = forge_tools::asked::path(self.tools, place, asked, ASK_LIMIT)?;
+                Some((path, words.join(" ")))
+            }
         }
     }
 
     /// The unit's directory, then each directory above it up to the repository root.
     fn up(&self, unit: UnitId) -> Vec<PathBuf> {
         ancestors(self.facts.units().get(unit).dir()).map(|dir| self.root.join(dir)).collect()
-    }
-
-    /// A manager's answer: kept while what it is `kept_by` is unchanged and the path it gave exists (03.68); a
-    /// failure is never kept, so a manager that has not made its environment yet is asked again.
-    fn ask(&self, unit: UnitId, AskWay { ask: run, kept_by }: &AskWay) -> Option<PathBuf> {
-        let dir = self.root.join(self.facts.units().get(unit).dir());
-        let key = format!("ask|{}|{}|{}", dir.display(), run.join(" "), self.identities(unit, kept_by));
-        if let Some(kept) = self.tools.versions().answer(&key).map(PathBuf::from).filter(|p| p.exists()) {
-            return Some(kept);
-        }
-        let tool = ToolId::parse(run.first()?).ok()?;
-        let runner = self.tools.runner();
-        let inv = match self.tools.catalog().tool(&tool) {
-            Some(spec) => runner.invocation(spec, run),
-            None => runner.plain(run),
-        };
-        let out = runner.run(&tool, &inv.cwd(&dir).timeout(ASK_LIMIT)).ok().filter(|o| o.status.success())?;
-        // several lines are no answer: they do not say which is the environment
-        let mut lines = out.stdout.lines().map(str::trim).filter(|l| !l.is_empty());
-        let (Some(line), None) = (lines.next(), lines.next()) else { return None };
-        let path = dir.join(line);
-        if !path.exists() {
-            return None;
-        }
-        self.tools.versions().keep(&key, &path.to_string_lossy());
-        Some(path)
-    }
-
-    /// The identities of what an answer is kept by, as one key part.
-    fn identities(&self, unit: UnitId, kept_by: &[KeptBy]) -> String {
-        let mut parts = Vec::new();
-        let env = &self.world.env;
-        for kept in kept_by {
-            match kept {
-                KeptBy::File(f) => parts.extend(self.up(unit).iter().map(|d| Identity::part(&d.join(f)))),
-                KeptBy::Machine(m) => parts.extend(self.machine_path(m).map(|p| Identity::part(&p))),
-                KeptBy::Var(v) => parts.push(format!("{}={}", v.name(), env.get(v.name()).unwrap_or(""))),
-                KeptBy::Vars(prefix) => {
-                    let mut set: Vec<String> = env
-                        .vars()
-                        .filter_map(|(k, val)| {
-                            let k = k.to_str()?;
-                            k.starts_with(prefix.name()).then(|| format!("{k}={}", val.to_string_lossy()))
-                        })
-                        .collect();
-                    set.sort();
-                    parts.extend(set);
-                }
-            }
-        }
-        parts.join(",")
-    }
-
-    /// The path of a file of the machine: `~` the home directory, `{config_dir}` the per-user configuration
-    /// directory; `None` where this machine has none.
-    fn machine_path(&self, written: &Template<MachineHole>) -> Option<PathBuf> {
-        let env = &self.world.env;
-        let config = env.user_config_dir();
-        let config = config.as_ref().map(|c| c.to_string_lossy());
-        let filled = written.try_fill(|MachineHole::ConfigDir| config.clone().ok_or(())).ok()?;
-        Some(named(&filled, self.root, env.home_dir().as_deref()))
     }
 
     /// What the ecosystem's probe says of `path`, kept by the path's identity (03.69); `None` without a probe, or when

@@ -14,7 +14,7 @@ use forge_core::output::{Note, NoteKind};
 use forge_core::relpath::relative_to;
 use forge_core::version::Version;
 use forge_core::world::World;
-use forge_project::model::{Decisions, Plan, ProjectSays};
+use forge_project::model::{Decisions, Plan, ProjectSays, named_in};
 use forge_project::packs::CodeRef;
 use forge_project::packs::ids::{Decidable, EcosystemId};
 use forge_project::packs::model::code::kind;
@@ -172,7 +172,7 @@ impl SetupRunner for Checker<'_, '_> {
 
     fn tool_package(&self, ecosystem: &EcosystemId, tool: &ToolId) -> Option<DevPackage> {
         let spec = self.tools.catalog().tool(tool)?;
-        let name = spec.package.as_ref().filter(|p| p.ecosystem == *ecosystem)?.name.clone();
+        let name = spec.packages.iter().find(|p| p.ecosystem == *ecosystem)?.name.clone();
         let version = spec.oldest().map(|v| format!(">={v}")).unwrap_or_default();
         Some(DevPackage { name, version })
     }
@@ -188,11 +188,9 @@ impl SetupRunner for Checker<'_, '_> {
 
     fn touches(&self, unit: &str) -> Vec<String> {
         let eco = self.plan.facts().catalog().ecosystems();
-        let join = |f: &str| forge_core::relpath::join(unit, f);
-        let mut out: BTreeSet<String> =
-            eco.dependencies.iter().flat_map(|d| d.files.iter().filter_map(|f| join(f.as_str()))).collect();
-        out.extend(eco.locks.iter().filter_map(|l| join(&l.file)));
-        out.into_iter().collect()
+        let names = eco.dependencies.iter().map(|d| &d.files).chain(eco.locks.iter().map(|l| &l.files));
+        let named = names.flat_map(|names| named_in(self.plan.facts().files(), unit, names));
+        named.map(|(_, path)| path).collect::<BTreeSet<String>>().into_iter().collect()
     }
 
     fn extension(&self, setup: &Setup, code: &CodeRef<kind::SetupAction>, unit: &str, value: &Value) -> SetupResponse {

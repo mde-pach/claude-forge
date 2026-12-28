@@ -1,4 +1,4 @@
-aliases: [install]
+names: [install]
 does: read
 options: {<output>: [-t, --target-directory], <value>: [-S, --suffix, -m, --mode, -o, --owner, -g, --group]}
 operands: [<path>..., <output>]

@@ -8,6 +8,7 @@ use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use ast_grep_config::{CombinedScan, GlobalRules, RuleConfig, SerializableRuleConfig};
 use ast_grep_core::tree_sitter::LanguageExt;
 use ast_grep_language::SupportLang;
+use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind, record};
 use forge_packs::model::ast::AstRule;
 use forge_packs::model::items::{AstGrep, TypeSpec, TypeTest};
@@ -141,7 +142,7 @@ fn question(test: &TypeTest) -> Question {
 }
 
 /// Runs an `ast-grep` enforcement on the job's files.
-pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, types: Option<&str>) -> Done {
+pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, types: Option<&ToolId>) -> Done {
     let message = a.says.as_deref().unwrap_or(&job.rule.description);
     let read = rule(job, a).and_then(|rule| match a.mode {
         Some(mode) => Ok(super::pattern::counted(exec, job, mode, message, |text| hits(&rule, text, &[]).len())),
@@ -156,7 +157,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, types: Option<&st
 }
 
 /// Writes each match of an enforcement in the job's files as its `fix` says; what it could not judge, its own run says.
-pub(crate) fn rewrite(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, types: Option<&str>) -> Done {
+pub(crate) fn rewrite(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, types: Option<&ToolId>) -> Done {
     let read = rule(job, a).and_then(|rule| matches(exec, job, a, &rule, types));
     let mut edits: BTreeMap<String, Vec<Edit>> = BTreeMap::new();
     for (file, hit) in read.map(|(matches, _)| matches).unwrap_or_default() {
@@ -206,7 +207,7 @@ fn matches(
     job: &Job<'_>,
     a: &AstGrep,
     rule: &Compiled,
-    types: Option<&str>,
+    types: Option<&ToolId>,
 ) -> Result<(Located, Vec<Note>), Box<Done>> {
     let questions: BTreeMap<String, Question> = a.where_.iter().map(|(v, t)| (v.clone(), question(t))).collect();
     let vars: Vec<&str> = questions.keys().map(String::as_str).collect();

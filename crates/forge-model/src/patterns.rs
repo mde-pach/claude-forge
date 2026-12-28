@@ -58,7 +58,7 @@ impl fmt::Display for PathPattern {
 
 impl PathPattern {
     /// The pattern `glob`, matched against `by` wherever that is.
-    pub(crate) fn new(polarity: Polarity, by: By, glob: Glob) -> PathPattern {
+    pub fn new(polarity: Polarity, by: By, glob: Glob) -> PathPattern {
         PathPattern { polarity, by, glob, down_to: Vec::new() }
     }
 

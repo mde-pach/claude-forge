@@ -4,3 +4,5 @@
 
 description: python, the project's interpreter
 source: [project]
+operations:
+  run: {args: ["{args}"]}

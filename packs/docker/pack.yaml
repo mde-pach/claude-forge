@@ -19,8 +19,8 @@ norms:
     when:
       files: ["@dockerfile"]
 code:
-  - kind: check
-    name: docker-nonroot
-    description: "A Dockerfile's final stage runs as a non-root USER (the stage graph; images exempt: data)."
-    data: [docker, dockerfile]
-    roles: [dockerfile]
+  check:
+    docker-nonroot:
+      description: "A Dockerfile's final stage runs as a non-root USER (the stage graph; images exempt: data)."
+      data: [docker, dockerfile]
+      roles: [dockerfile]

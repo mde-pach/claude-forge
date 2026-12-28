@@ -18,10 +18,9 @@ norms:
   - text: |
       RBAC grants named verbs and resources, not `*`, and does not bind `cluster-admin`.
 code:
-  - kind: check
-    name: kube-manifests
-    description: "kube-linter's lint (with the checks given) on the Kubernetes manifests of the change's directories, found by their content (a Kubernetes kind or API group)."
-    data: [kubernetes]
-    roles: [helm-charts, helm-templates]
-    tools:
-      - kube-linter
+  check:
+    kube-manifests:
+      description: "kube-linter's lint (with the checks given) on the Kubernetes manifests of the change's directories, found by their content (a Kubernetes kind or API group)."
+      data: [kubernetes]
+      roles: [helm-charts, helm-templates]
+      tools: [kube-linter]

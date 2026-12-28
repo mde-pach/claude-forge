@@ -2,7 +2,7 @@ description: duckduckgo_search, renamed to ddgs.
 when:
   dep: pypi:duckduckgo-search
 migrations:
-  - name: ddgs
+  ddgs:
     from: duckduckgo-search
     to: ddgs
     when:

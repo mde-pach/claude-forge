@@ -11,7 +11,7 @@ norms:
   - text: |
       Celery messages use the json serializer: `pickle` is not in `task_serializer`, `result_serializer`, `event_serializer`, `serializer` or `accept_content`.
 migrations:
-  - name: celery-5
+  celery-5:
     from: Celery 4
     to: Celery 5
     when:

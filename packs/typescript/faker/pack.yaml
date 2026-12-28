@@ -2,7 +2,7 @@ description: faker, emptied by its author (GHSA-5w9c-rv96-fr7g); continued by th
 when:
   dep: npm:faker
 migrations:
-  - name: faker-js
+  faker-js:
     from: faker
     to: "@faker-js/faker"
     when:

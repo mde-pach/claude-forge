@@ -36,21 +36,22 @@ releases:
       sources: [https://prettier.io/blog/2023/07/05/3.0.0.html]
 operations:
   format-files:
+    formats: write
     args: [--write, --ignore-unknown, "{files}", "{args}"]
     findings: format-check
   format-check:
-    args: [--check, "{args}"]
+    formats: check
+    args: [--check, "."]
     findings:
       lines:
         - '^\[warn\] (?P<path>\S+)$'
         - '^\[error\] (?P<path>\S+): (?P<message>.*)$'
       gnu: true
-      message:
+      says:
         by: message
         cases: {"": "This file is not formatted as Prettier writes it.", "*": "{message}"}
   format:
     args: [--stdin-filepath, "{file}"]
-    stdin: true
-    formats: true
-usage: {exit: [1, 2], pattern: "^\\[error\\] Invalid --[a-zA-Z-]+ value"}
-errors: {stream: stderr, lines: '^\[error\]'}
+    formats: stdin
+usage: {exit: [1, 2], matches: "^\\[error\\] Invalid --[a-zA-Z-]+ value"}
+errors: '^\[error\]'

@@ -7,7 +7,7 @@ norms:
   - text: |
       Schema changes go through migrations (`migration:create`, `migration:up`); `schema:drop --run`, `schema:fresh --run`, `schema:update --run` and `migration:fresh` need confirmation.
 migrations:
-  - name: mikro-orm-6
+  mikro-orm-6:
     from: MikroORM 5
     to: MikroORM 6
     when:
@@ -24,7 +24,7 @@ migrations:
       - `toObject()`/`toJSON()` serialize only what the populate and `fields` hints loaded.
         `.env` files are no longer loaded automatically.
     sources: ["https://mikro-orm.io/docs/upgrading-v5-to-v6"]
-  - name: mikro-orm-7
+  mikro-orm-7:
     from: MikroORM 6
     to: MikroORM 7
     when:

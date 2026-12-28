@@ -14,17 +14,18 @@
 
 description: isort, the project's own
 source: [project, pinned]
+on_path: declared
 package: pypi:isort
 preferred:
-  tool: ruff
-  guide: |
-    ruff's I rules sort imports near-equivalently to isort with `profile = "black"`; the official FAQ lists the few
-    differences (aliased imports, inline comments).
-    - Settings: `[tool.isort] known_first_party` becomes `[tool.ruff.lint.isort] known-first-party`, and so on for
-      the keys ruff supports; select I under `[tool.ruff.lint] extend-select`.
-    - Swap isort for ruff in the dev dependencies, pre-commit and CI together, then remove [tool.isort].
-  sources:
-    - "https://docs.astral.sh/ruff/faq/"
+  ruff:
+    guide: |
+      ruff's I rules sort imports near-equivalently to isort with `profile = "black"`; the official FAQ lists the few
+      differences (aliased imports, inline comments).
+      - Settings: `[tool.isort] known_first_party` becomes `[tool.ruff.lint.isort] known-first-party`, and so on for
+        the keys ruff supports; select I under `[tool.ruff.lint] extend-select`.
+      - Swap isort for ruff in the dev dependencies, pre-commit and CI together, then remove [tool.isort].
+    sources:
+      - "https://docs.astral.sh/ruff/faq/"
 releases:
   covers: 5.7.0
   tested: 9.0.2
@@ -34,35 +35,33 @@ releases:
     5.9.1: "isort CHANGELOG.md 5.9.1 (#1758, `git check-ignore --stdin`); 5.11.0 (#1895, skip-gitignore keeps what `git ls-files` and `git ls-files --others --exclude-standard` list); verified 5.10.1, 5.13.2, 6.0.1, 7.0.0, 9.0.2"
 operations:
   format-files:
+    formats: write
     args: [--quiet, "{files}", "{args}"]
     findings: format-check
   format-check:
+    formats: check
     args:
-      5.7.0: [--check-only, --quiet, --skip-gitignore, "{args}"]
-      5.9.0: [--check-only, --quiet, "{args}"]
-      5.9.1: [--check-only, --quiet, --skip-gitignore, "{args}"]
+      5.7.0: [--check-only, --quiet, --skip-gitignore, "."]
+      5.9.0: [--check-only, --quiet, "."]
+      5.9.1: [--check-only, --quiet, --skip-gitignore, "."]
     findings:
       lines:
         - '^ERROR: (?P<path>.+?) Imports are incorrectly sorted and/or formatted\.$'
         - "^ERROR: isort was told to sort imports within code that contains syntax errors: (?P<message>.*)$"
       gnu: true
-      message:
+      says:
         by: message
         cases: {"": "This file's imports are not sorted as isort sorts them.", "*": "{message}"}
   format:
     args: [--quiet, --filename, "{file}", "-"]
-    stdin: true
-    formats: true
-usage: {exit: [2], pattern: "^isort: error: "}
-errors: {stream: stderr, lines: '^ERROR: isort was told'}
+    formats: stdin
+usage: {exit: [2], matches: "^isort: error: "}
+errors: '^ERROR: isort was told'
 requires: [pypi:python >=3.0.0]
 config:
   files:
     - .isort.cfg
-    - {file: pyproject.toml, key: tool.isort}
-    - {file: setup.cfg, key: isort}
-    - {file: setup.cfg, key: "tool:isort"}
-    - {file: tox.ini, key: isort}
-    - {file: tox.ini, key: "tool:isort"}
+    - {files: pyproject.toml, key: tool.isort}
+    - {files: [setup.cfg, tox.ini], key: '"re:^(tool:)?isort$"'}
 # on the agent's PATH where the project declares isort (06.101); Forge's pin stands in when its environment has none
 pin: {version: 9.0.2, linked: [isort]}

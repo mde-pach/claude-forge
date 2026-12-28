@@ -7,7 +7,7 @@ when:
     # a code-first schema (graphql-js) has no .graphql file
     - dep: npm:graphql
 migrations:
-  - name: graphql-js-17
+  graphql-js-17:
     from: GraphQL.js 16
     to: GraphQL.js 17
     when:

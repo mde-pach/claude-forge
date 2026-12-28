@@ -166,7 +166,7 @@ pub(super) fn file_steps(a: &Analysis<'_, '_>, answers: &Answers) -> Vec<(FileSt
             continue;
         }
         let title = match &p {
-            Proposal::Include(s) => a.level.plan.facts().catalog().setup(s).map(|s| s.title.as_str()),
+            Proposal::Include(s) => a.level.plan.facts().catalog().setup(s).map(|s| s.label.as_str()),
             _ => None,
         };
         steps.push((proposal_step(&p, &files, title), Asks::Proposal(p, files)));

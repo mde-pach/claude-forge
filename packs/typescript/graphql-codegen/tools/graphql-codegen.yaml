@@ -29,4 +29,3 @@ operations:
   codegen-check:
     args:
       2.11.0: [--check, "{args}"]
-errors: {stream: stderr}

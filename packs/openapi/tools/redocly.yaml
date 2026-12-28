@@ -18,14 +18,11 @@ operations:
     findings:
       lines:
         - '^::(?P<level>\w+) title=(?P<code>[^,]*),file=(?P<path>[^,]*),line=(?P<line>[0-9]+),col=(?P<column>[0-9]+)[^:]*::(?P<message>.*?)(?:%0A.*)?$'
-      message: "{code}: {message}"
+      says: "{code}: {message}"
       levels: {error: blocks}
       exits: {ok: [0], found: [1]}
-usage: {exit: [1], pattern: "^(Unknown arguments?|Invalid values?):"}
-errors: {stream: stderr}
+usage: {exit: [1], matches: "^(Unknown arguments?|Invalid values?):"}
 config: {files: [redocly.yaml]}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 pin: {version: 2.62.1}
-# on the agent's PATH only where the project uses it itself (06.101): a project that configures Redocly
-on_path_when: {files: [redocly.yaml]}

@@ -17,7 +17,7 @@ pub(super) type PendingCode = (FileRef, String, Vec<String>, Vec<String>, Vec<St
 /// Code entries: 02.40–02.42 and 02.47 (02.45 once every name is known).
 pub(super) fn code_entries(layout: &Layout, packs: &BTreeMap<PackId, wire::pack::PackFile>, ctx: &mut Ctx<'_>) {
     for (id, w) in packs {
-        let (Some(dir), Some(list)) = (layout.packs.get(id), &w.code) else {
+        let (Some(dir), Some(kinds)) = (layout.packs.get(id), &w.code) else {
             continue;
         };
         let file = &dir.pack.file;
@@ -25,32 +25,42 @@ pub(super) fn code_entries(layout: &Layout, packs: &BTreeMap<PackId, wire::pack:
             ctx.issues.error(file, "/code", "a project pack declares no code: it references bundled code (02.42)");
             continue;
         }
-        for (i, e) in list.iter().enumerate() {
-            declare(id, file, ptr("/code", i), e, ctx);
+        for (kind, entries) in kinds {
+            let at = ptr("/code", kind);
+            entries.iter().for_each(|(name, e)| declare(id, (file, ptr(&at, name)), (*kind, name), e, ctx));
         }
     }
     check_compiled(ctx);
 }
 
 /// One code entry of `pack`, at `pointer`: `runs` a check's alone (02.42), its name its own (02.41).
-fn declare(pack: &PackId, file: &FileRef, pointer: String, e: &wire::pack::CodeEntry, ctx: &mut Ctx<'_>) {
-    if e.runs.is_some() && e.kind != CodeKind::Check {
-        return ctx.issues.error(file, pointer, "only a check entry has runs");
+fn declare(
+    pack: &PackId,
+    (file, pointer): (&FileRef, String),
+    (kind, written): (CodeKind, &str),
+    e: &wire::pack::CodeEntry,
+    ctx: &mut Ctx<'_>,
+) {
+    if e.runs.is_some() && kind != CodeKind::Check {
+        return ctx.issues.error(file, ptr(&pointer, "runs"), "only a check entry has runs");
     }
-    let Ok(name) = CodeName::parse(&e.name) else { return };
-    let key = (e.kind, name.clone());
+    let name = match CodeName::parse(written) {
+        Ok(name) => name,
+        Err(e) => return ctx.issues.error(file, pointer, e.to_string()),
+    };
+    let key = (kind, name.clone());
     if let Some(prev) = ctx.code.get(&key) {
         let m = format!("the {} code {name} is already declared by {} (02.41)", key.0, prev.pack);
-        return ctx.issues.error(file, ptr(&pointer, "name"), m);
+        return ctx.issues.error(file, pointer, m);
     }
-    if e.kind == CodeKind::Check && ctx.builtin(&e.name, true).is_some() {
+    if kind == CodeKind::Check && ctx.builtin(written, true).is_some() {
         let m = format!("forge/{name} is a function of the engine: a check takes another name (02.41)");
-        return ctx.issues.error(file, ptr(&pointer, "name"), m);
+        return ctx.issues.error(file, pointer, m);
     }
     let (data, roles, tools) = (e.data.clone(), e.roles.clone(), e.tools.clone());
     let raw = (file.clone(), pointer, data.unwrap_or_default(), roles.unwrap_or_default(), tools.unwrap_or_default());
     ctx.pending_code.insert(key.clone(), raw);
-    let (kind, runs, description) = (e.kind, e.runs.clone(), e.description.clone());
+    let (runs, description) = (e.runs.clone(), e.description.clone());
     let entry =
         CodeEntry { pack: pack.clone(), name, kind, runs, description, data: vec![], roles: vec![], tools: vec![] };
     ctx.code.insert(key, entry);
@@ -62,7 +72,7 @@ fn check_compiled(ctx: &mut Ctx<'_>) {
     for ((kind, name), (file, pointer, ..)) in &ctx.pending_code {
         if !compiled.contains(&(*kind, name.as_str().to_owned())) {
             let m = format!("this Forge has no {kind} extension named {name} (02.40)");
-            ctx.issues.error(file, ptr(pointer, "name"), m);
+            ctx.issues.error(file, pointer.clone(), m);
         }
     }
     let packs_root = FileRef::new(Origin::Bundled, "packs");

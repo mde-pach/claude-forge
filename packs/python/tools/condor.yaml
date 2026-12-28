@@ -28,8 +28,7 @@ operations:
       json: "*"
       fields: {path: path, line: line, kind: kind, name: name, message: message}
       exits: {ok: [0], found: [3]}
-usage: {exit: [2], pattern: "^condor: error: "}
-errors: {stream: stderr, lines: '^Error: '}
+usage: {exit: [2], matches: "^condor: error: "}
+errors: '^Error: '
 pin: {version: 0.5.0}
-# on the agent's PATH only where the project uses it itself (06.101): a project that configures condor or vulture
-on_path_when: {any: [{key: tool.condor, files: pyproject.toml}, {key: tool.vulture, files: pyproject.toml}]}
+config: {files: [{files: pyproject.toml, key: tool.condor}, {files: pyproject.toml, key: tool.vulture}]}

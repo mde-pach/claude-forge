@@ -10,7 +10,7 @@ norms:
   - text: |
       Values reach `text()` SQL as bound parameters (`:id`): no f-string, `.format()`, `%` or `+` inside `text()`, and no string literal passed to `.execute()`. Statements that cannot take parameters (`SET`, `SET LOCAL`) may embed a validated value such as an int.
 migrations:
-  - name: sqlalchemy-2
+  sqlalchemy-2:
     from: SQLAlchemy 1.x
     to: SQLAlchemy 2.0
     when:
@@ -26,7 +26,7 @@ migrations:
          `__allow_unmapped__ = True` where they are not yet `Mapped[...]`.
       4. Move to 2.0, then adopt `DeclarativeBase`, `Mapped[T]` and `select()` with `session.scalars()`.
     sources: ["https://docs.sqlalchemy.org/en/20/changelog/migration_20.html"]
-  - name: sqlalchemy-2-1
+  sqlalchemy-2-1:
     from: SQLAlchemy 2.0
     to: SQLAlchemy 2.1
     when:

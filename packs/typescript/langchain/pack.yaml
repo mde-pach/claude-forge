@@ -11,7 +11,7 @@ norms:
     when:
       dep: npm:@langchain/core >=1.0.0
 migrations:
-  - name: langchain-1
+  langchain-1:
     from: LangChain.js 0.x
     to: LangChain.js 1
     when:

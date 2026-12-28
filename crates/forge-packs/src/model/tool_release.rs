@@ -4,12 +4,11 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
-use std::fmt;
 
 use forge_core::version::Version;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
 use crate::fields::part;
@@ -29,6 +28,11 @@ impl<T> ByRelease<T> {
     /// What holds at `release`.
     pub fn at(&self, release: &Version) -> Option<&T> {
         self.0.range(..=Some(release.clone())).next_back()?.1.as_ref()
+    }
+
+    /// Whether nothing is written, at any release.
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
     }
 
     /// Each release something changes at, oldest first, with what holds from there.
@@ -100,19 +104,18 @@ pub(crate) enum NotCovered {
 /// The releases a tool file covers (`releases`).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(extend("dependentRequired" = {"migration": ["sources"]}))]
 pub struct Releases {
     /// The oldest release Forge drives.
     #[schemars(with = "String")]
     pub covers: Version,
-    /// The first release past them, which Forge does not drive; absent: every later one is covered.
-    #[schemars(with = "Option<String>")]
-    pub until: Option<Version>,
     /// What a version it does not cover counts as; without it, the tool is there and Forge does not drive it.
     pub(crate) not_covered: Option<NotCovered>,
     /// The newest release the file was proven on.
     #[schemars(with = "String")]
     pub(crate) tested: Version,
-    /// The changelog or release notes for each release something changes at.
+    /// The changelog read for each release at which something in this file changes: all of them, or left out.
+    #[serde(default)]
     #[schemars(with = "BTreeMap<String, String>")]
     #[schemars(extend("minProperties" = 1))]
     pub(crate) sources: BTreeMap<Version, String>,
@@ -121,31 +124,10 @@ pub struct Releases {
     pub(crate) migration: ByRelease<Guide>,
 }
 
-/// The releases a tool file covers, as Forge says them: `1.0.0 and later`, `1.0.0 to before 2.0.0`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Span {
-    from: Version,
-    until: Option<Version>,
-}
-
-impl fmt::Display for Span {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match &self.until {
-            Some(until) => write!(f, "{} to before {until}", self.from),
-            None => write!(f, "{} and later", self.from),
-        }
-    }
-}
-
 impl Releases {
-    /// Its span (06.158).
-    pub fn span(&self) -> Span {
-        Span { from: self.covers.clone(), until: self.until.clone() }
-    }
-
     /// Whether Forge drives `release`.
     pub(crate) fn cover(&self, release: &Version) -> bool {
-        *release >= self.covers && self.until.as_ref().is_none_or(|end| release < end)
+        *release >= self.covers
     }
 
     /// Each move to the newest release something changed at: the releases it starts from (`None`: the ones before those

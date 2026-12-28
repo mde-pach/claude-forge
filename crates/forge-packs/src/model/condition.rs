@@ -274,9 +274,6 @@ pub enum Site {
     /// A capability's `when`.
     #[strum(to_string = "capability when")]
     Capability,
-    /// A catalogue's `when`.
-    #[strum(to_string = "catalogue when")]
-    Catalogue,
     /// A policy's `when`.
     #[strum(to_string = "policy when")]
     Policy,
@@ -286,9 +283,6 @@ pub enum Site {
     /// A setup action's `when`.
     #[strum(to_string = "setup action when")]
     SetupAction,
-    /// A tool's `on_path_when`.
-    #[strum(to_string = "on_path_when")]
-    OnPath,
     /// The `also_when` of a tool's audit.
     #[strum(to_string = "audit also_when")]
     Audit,

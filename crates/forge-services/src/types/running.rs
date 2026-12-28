@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
 
+use forge_core::ids::ToolId;
 use forge_sdk::types::{Asked, Match, ServedFile, Verdict};
 use forge_tools::served::{NoAnswer, Servers};
 
@@ -60,12 +61,18 @@ impl Servers for Running {
         &self.root
     }
 
-    fn served(&self, unit: &str, (slot, by): (&str, &str), asked: Asked, within: Duration) -> Option<Vec<ServedFile>> {
-        self.client(unit, within).and_then(|c| c.served(slot, by, asked)).ok()
+    fn served(&self, unit: &str, tool: &ToolId, asked: Asked, within: Duration) -> Option<Vec<ServedFile>> {
+        self.client(unit, within).and_then(|c| c.served(tool, asked)).ok()
     }
 
-    fn verdicts(&self, unit: &str, lang: &str, matches: &[Match], within: Duration) -> Result<Vec<Verdict>, NoAnswer> {
-        let answer = self.client(unit, within).and_then(|c| c.types(lang, matches, within));
+    fn verdicts(
+        &self,
+        unit: &str,
+        tool: &ToolId,
+        matches: &[Match],
+        within: Duration,
+    ) -> Result<Vec<Verdict>, NoAnswer> {
+        let answer = self.client(unit, within).and_then(|c| c.types(tool, matches, within));
         answer.map_err(|e| NoAnswer(e.to_string()))
     }
 }

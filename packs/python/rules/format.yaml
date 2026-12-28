@@ -6,7 +6,6 @@ when:
 scope: {language: python}
 enforce:
   - run: ruff/format-check
-    args: [.]
     phase: format
     on_files: {run: ruff/format-files}
     format_stdin: {run: ruff/format}

@@ -6,20 +6,22 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_core::glob::Glob;
 
 use crate::fields::OneOrMany;
-use crate::ids::{CodeName, EcosystemId, FactName, IdError, LanguageId, PackId, SourceName, ToolId};
+use crate::ids::{CodeName, CommandId, EcosystemId, FactName, IdError, LanguageId, PackId, SourceName, ToolId};
 use crate::issues::{FileRef, Issues, Origin, ptr};
 use crate::load::cond::FactInfo;
 use crate::load::{Ctx, find_cycle, globs};
 use crate::model::Owner;
 use crate::model::code::{CodeRef, kind};
+use crate::model::command::{Command, Does, OptionKind};
 use crate::model::condition::{EvalTime, Site};
 use crate::model::ecosystem::{
-    DepSource, Ecosystem, EcosystemIndex, EnvEntry, Fact, Language, Lock, Manager, Members, Notation, Signal,
-    SignalValue, TestDeclaration, TestManifest,
+    DepSource, Ecosystem, EcosystemIndex, EnvEntry, Fact, Language, Listing, Lock, Manager, MemberList, Members,
+    Notation, Signal, TestDeclaration, TestManifest,
 };
-use crate::model::environment::{PackageManifest, Way};
+use crate::model::environment::{PackageManifest, Way, WrittenManifest};
 use crate::model::reading::PackageRead;
 use crate::model::steps::Step;
+use crate::model::support::{Asked, AskedRun, CommandModel};
 use crate::model::values::DataFormat;
 use crate::wire::Kind;
 use crate::wire::ecosystem as w;
@@ -58,10 +60,10 @@ struct FactSeen {
 impl FactSeen {
     /// What one of its signals says: a value it can take, what the signal's `when` reads.
     fn see(&mut self, s: &w::Signal) {
-        if let Some(v) = s.value.as_ref().filter(|v| !self.values.contains(v)) {
-            self.values.push(v.clone());
+        if !self.values.contains(&s.value) {
+            self.values.push(s.value.clone());
         }
-        for (c, _) in s.when.iter().flat_map(|when| when.walk()) {
+        for (c, _) in s.when.walk() {
             self.reads_machine |= c.reads_machine();
             self.names.extend(c.facts.iter().flat_map(|f| f.keys()).filter_map(|f| FactName::parse(f).ok()));
         }
@@ -139,7 +141,7 @@ pub(crate) fn names(files: &[EcoFile], ctx: &mut Ctx<'_>) {
             f.wire.ecosystems.iter().flatten().filter_map(|(_, e)| FactName::parse(e.manager.as_deref()?).ok());
         ctx.names.managers.extend(managers);
         declared.file(f, &mut ctx.issues);
-        let packages = f.wire.workspaces.iter().filter_map(|w| w.packages.as_ref()).flatten().cloned();
+        let packages = f.wire.workspaces.iter().filter_map(|w| w.units.as_ref()).flatten().cloned();
         ctx.names.package_manifests.extend(packages);
         let sources = f.wire.dependencies.iter().flatten().filter_map(|d| SourceName::parse(d.name.as_deref()?).ok());
         ctx.names.sources.extend(sources);
@@ -252,10 +254,14 @@ fn per_ecosystem<T>(list: Vec<Ranked<T>>, eco: impl Fn(&T) -> EcosystemId, what:
 
 /// The ecosystem files, compiled into the index: each section by its own function, then signals ranked per fact,
 /// managers checked against their ecosystem's manager fact, dependency sources ranked, locks ordered.
-pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex {
+pub(crate) fn compile(
+    files: Vec<EcoFile>,
+    commands: &BTreeMap<CommandId, CommandModel>,
+    ctx: &mut Ctx<'_>,
+) -> EcosystemIndex {
     let mut index = EcosystemIndex::default();
     let packages = |pack: &PackId| {
-        let of = files.iter().find(|f| f.pack == *pack)?.wire.workspaces.as_ref()?.packages.as_ref()?;
+        let of = files.iter().find(|f| f.pack == *pack)?.wire.workspaces.as_ref()?.units.as_ref()?;
         (!of.is_empty()).then(|| of.clone())
     };
     let mut signals: BTreeMap<FactName, Vec<Ranked<Signal>>> = BTreeMap::new();
@@ -271,12 +277,12 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
             index.facts.entry(n).or_insert(entry);
         }
         for (n, name, list) in valid(wire.signals.as_ref(), FactName::parse) {
-            let list = each(Some(list), &ptr("/signals", name), |s, p| signal(s, f, p, ctx));
+            let list = each(Some(list), &ptr("/signals", name), |s, p| Some(signal(s, f, p, ctx)));
             signals.entry(n).or_default().extend(list);
         }
         deps.extend(each(wire.dependencies.as_ref(), "/dependencies", |d, p| dep_source(d, f, p, ctx)));
         if let Some(ws) = &wire.workspaces {
-            index.workspace_packages.extend(ws.packages.iter().flatten().cloned());
+            index.workspace_packages.extend(ws.units.iter().flatten().cloned());
             index.workspace_skip.extend(ws.skip.iter().flatten().cloned());
             let of = std::iter::once(f.pack.clone()).chain(f.pack.ancestors()).find_map(|p| packages(&p));
             let of = of.unwrap_or_default();
@@ -294,7 +300,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
             fact.signals = ordered;
         }
     }
-    for (name, m) in managers(&files, ctx) {
+    for (name, m) in managers(&files, commands, ctx) {
         check_manager(&index, &name, &m, ctx);
         locks.extend(m.locks);
         index.environments.extend(m.environment);
@@ -315,8 +321,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
 /// ecosystem's manager fact; after them all when none gives it.
 fn detected(index: &EcosystemIndex, lock: &Lock) -> usize {
     let fact = index.ecosystems.get(&lock.ecosystem).and_then(|e| index.facts.get(e.manager.as_ref()?));
-    let gives = |s: &Signal| matches!(&s.value, SignalValue::Value(v) if *v == lock.manager);
-    fact.and_then(|f| f.signals.iter().position(gives)).unwrap_or(usize::MAX)
+    fact.and_then(|f| f.signals.iter().position(|s| s.value == lock.manager)).unwrap_or(usize::MAX)
 }
 
 /// The entries of a map section whose names parse, with their names (a name that does not was reported by
@@ -348,10 +353,25 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
         let why = "this is the ecosystem's own lookup: only a manager's find names it (03.66)";
         ctx.issues.error(file, format!("{p}/environment/find/{i}"), why);
     }
-    let package_manifest = environment.and_then(|env| env.package_manifest.as_ref()).and_then(|name| {
-        let format = ctx.format(name, file, format!("{p}/environment/package_manifest"))?;
-        Some(PackageManifest { file: name.clone(), format })
-    });
+    let commands = environment.into_iter().flat_map(|env| &env.find).enumerate();
+    commands.for_each(|(i, way)| check_way(way, file, format!("{p}/environment/find/{i}"), ctx));
+    let (mut package_manifest, mut listed) = (None, None);
+    let at = format!("{p}/environment/package_manifest");
+    match environment.and_then(|env| env.package_manifest.as_ref()) {
+        None => {}
+        Some(WrittenManifest::OfPackage(name)) => {
+            let format = ctx.format(name, file, at);
+            package_manifest = format.map(|format| PackageManifest { file: name.clone(), format });
+        }
+        Some(WrittenManifest::Listed(l)) => {
+            let format = read_format(Some(&l.read), l.files.as_slice(), file, (&at, "files"), ctx);
+            let read = package_reads(Some(&l.read), f, &at, ctx);
+            listed = format.map(|format| Listing { files: l.files.clone().into_vec(), format, read });
+        }
+    }
+    if let Some(install) = &e.test_install {
+        ctx.resolve::<ToolId>(install.tool.as_str(), file, ptr(&p, "test_install"));
+    }
     let test_manifest = e.test_manifest.as_ref().and_then(|m| {
         let format = match &m.add {
             TestDeclaration::Line(_) => DataFormat::Text,
@@ -378,6 +398,7 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
         manager: e.manager.as_deref().and_then(|m| ctx.resolve(m, file, ptr(&p, "manager"))),
         create: e.create.clone(),
         package_manifest,
+        listed,
         environment: e.environment.clone(),
         test_install: e.test_install.clone(),
     };
@@ -398,36 +419,48 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
 
 /// One workspace declaration, parsed in the format of its file's name; `of`: the manifests of the packages it lists.
 fn members(m: &w::Members, of: &[String], f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Members> {
-    let format = ctx.format(&m.file, &f.file, ptr(&p, "file"))?;
-    let (file, key) = (m.file.clone(), m.key.clone());
-    Some(Members { file, format, key, exclude: m.exclude.is_some(), default: m.default.clone(), of: of.to_vec() })
-}
-
-/// One signal of a fact: a value or a dependency source, not both; `in` says where a source is read.
-fn signal(s: &w::Signal, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Ranked<Signal>> {
-    let value = match (&s.value, &s.source) {
-        (Some(v), None) => SignalValue::Value(v.clone()),
-        (None, Some(n)) => SignalValue::Source(ctx.resolve::<SourceName>(n, &f.file, ptr(&p, "source"))?),
+    let files = m.files.clone().into_vec();
+    let mut refuse = |at: &str, why: &str| ctx.issues.error(&f.file, format!("{p}{at}"), why);
+    let (format, list) = match (&m.key, m.lines.as_slice()) {
+        (Some(key), []) => {
+            if m.within.is_some() {
+                refuse("/within", "it keeps the lines `lines` reads, and there are none");
+            }
+            (format_of(&files, &f.file, (&p, "files"), ctx)?, MemberList::Key(key.clone()))
+        }
+        (None, lines @ [_, ..]) => {
+            if !lines.iter().all(|form| form.groups().any(|g| g == "path")) {
+                refuse("/lines", "nothing names the member: its group is `path`");
+            }
+            (DataFormat::Text, MemberList::Lines { within: m.within.clone(), lines: lines.to_vec() })
+        }
         _ => {
-            ctx.issues.error(&f.file, p, "a signal gives value or source, not both");
+            refuse("", "the members are at a `key` or on `lines`: one of them says where");
             return None;
         }
     };
-    if s.places.is_some() && s.source.is_none() {
-        let why = "it says whose manifests source is read in: beside a value, write it in when, on what is looked for";
-        ctx.issues.error(&f.file, ptr(&p, "in"), why);
+    Some(Members { files, format, list, exclude: m.exclude.is_some(), default: m.default.clone(), of: of.to_vec() })
+}
+
+/// One signal of a fact.
+fn signal(s: &w::Signal, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Ranked<Signal> {
+    let when = ctx.run(Some(&s.when), &f.file, ptr(&p, "when"), Site::Signal);
+    Ranked::of(f, s.rank, p, Signal { value: s.value.clone(), when })
+}
+
+/// 03.68: what a way asks is a command: a tool resolves in the environment that is looked for.
+fn check_way(way: &Way, file: &FileRef, at: String, ctx: &mut Ctx<'_>) {
+    if let Way::Asked(Asked { run: AskedRun::Operation(_), .. }) = way {
+        let why = "the environment is found before any tool is: write the words of the command (03.68)";
+        ctx.issues.error(file, ptr(&at, "run"), why);
     }
-    let when = ctx.run(s.when.as_ref(), &f.file, ptr(&p, "when"), Site::Signal);
-    let places = crate::model::values::Places::new(s.places.as_ref());
-    let entry = Signal { value, when, places };
-    Some(Ranked::of(f, s.rank, p, entry))
 }
 
 /// The format of the files a `read` is of (03.59): the one of their `names`, at `at`, the same for all; a text when it
 /// reads no key.
 fn read_format(
     read: Option<&OneOrMany<PackageRead<String>>>,
-    names: &[&str],
+    names: &[Glob],
     file: &FileRef,
     (p, at): (&str, &str),
     ctx: &mut Ctx<'_>,
@@ -442,8 +475,13 @@ fn read_format(
         ctx.issues.error(file, ptr(p, "read"), why);
         return None;
     }
-    let of = |name: &&str| ctx.format(name, file, ptr(p, at));
-    let mut formats = names.iter().map(of).collect::<Option<Vec<_>>>()?;
+    format_of(names, file, (p, at), ctx)
+}
+
+/// The one format of the files `names` (03.59), written at `at` of `p`.
+fn format_of(names: &[Glob], file: &FileRef, (p, at): (&str, &str), ctx: &mut Ctx<'_>) -> Option<DataFormat> {
+    let mut formats =
+        names.iter().map(|name| ctx.format(name.as_str(), file, ptr(p, at))).collect::<Option<Vec<_>>>()?;
     formats.dedup();
     if formats.len() > 1 {
         ctx.issues.error(file, ptr(p, at), "these files are of two formats: write one source for each (03.59)");
@@ -472,7 +510,11 @@ fn package_reads(
         };
         let mut read = r.clone().with_code(code);
         for refers in &mut read.refers {
-            refers.format = ctx.format(&refers.file, file, ptr(&at, "refers"));
+            if refers.lines.is_some() {
+                refers.format = Some(DataFormat::Text);
+            } else if !refers.files.is_empty() {
+                refers.format = format_of(&refers.files, file, (&at, "refers"), ctx);
+            }
         }
         Some(read)
     };
@@ -483,14 +525,13 @@ fn package_reads(
 fn dep_source(d: &w::DepSource, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Ranked<DepSource>> {
     let file = &f.file;
     let ecosystem = ctx.resolve::<EcosystemId>(&d.ecosystem, file, ptr(&p, "ecosystem"))?;
-    let names: Vec<&str> = d.files.as_slice().iter().map(Glob::as_str).collect();
     let entry = DepSource {
         name: d.name.as_deref().and_then(|n| SourceName::parse(n).ok()),
         ecosystem,
         notation: Notation::default(),
         files: d.files.clone().into_vec(),
         read: package_reads(Some(&d.read), f, &p, ctx),
-        format: read_format(Some(&d.read), &names, file, (&p, "files"), ctx)?,
+        format: read_format(Some(&d.read), d.files.as_slice(), file, (&p, "files"), ctx)?,
     };
     Some(Ranked::of(f, d.rank, p, entry))
 }
@@ -506,11 +547,16 @@ struct ReadManager {
 
 /// The managers the files declare, by name: a project pack's replaces a bundled one whole, its locks and its
 /// environment with it; two of one origin are refused.
-fn managers(files: &[EcoFile], ctx: &mut Ctx<'_>) -> BTreeMap<String, ReadManager> {
+fn managers(
+    files: &[EcoFile],
+    commands: &BTreeMap<CommandId, CommandModel>,
+    ctx: &mut Ctx<'_>,
+) -> BTreeMap<String, ReadManager> {
     let mut out: BTreeMap<String, ReadManager> = BTreeMap::new();
     for (f, (name, m)) in files.iter().flat_map(|f| f.wire.managers.iter().flatten().map(move |m| (f, m))) {
         let at = ptr("/managers", name);
-        let Some(read) = manager(name, m, f, &at, ctx) else { continue };
+        let command = commands.iter().find(|(id, _)| id.as_str() == name).map(|(_, command)| &*command.model);
+        let Some(read) = manager((name, m), command, f, &at, ctx) else { continue };
         match out.get(name) {
             Some(first) if first.origin == f.origin => {
                 let why = format!("the manager {name} is already declared in {} (03.75)", first.file);
@@ -525,12 +571,18 @@ fn managers(files: &[EcoFile], ctx: &mut Ctx<'_>) -> BTreeMap<String, ReadManage
     out
 }
 
-/// One manager (03.75): its commands, its locks (03.55) and its environment
-/// (03.66).
-fn manager(name: &str, m: &w::Manager, f: &EcoFile, at: &str, ctx: &mut Ctx<'_>) -> Option<ReadManager> {
+/// One manager (03.75): what its `command` adds and installs with, its locks (03.55) and its environment (03.66).
+fn manager(
+    (name, m): (&str, &w::Manager),
+    command: Option<&Command>,
+    f: &EcoFile,
+    at: &str,
+    ctx: &mut Ctx<'_>,
+) -> Option<ReadManager> {
     let ecosystem = ctx.resolve::<EcosystemId>(&m.ecosystem, &f.file, ptr(at, "ecosystem"))?;
-    let command = [&m.add, &m.requirements, &m.sync].iter().any(|c| c.is_some());
-    if m.declare.is_some() && command {
+    let that = |does: Does| command.and_then(|c| c.that(name, does));
+    let (add, sync) = (that(Does::Add), that(Does::Sync));
+    if m.declare.is_some() && add.is_some() {
         let says = "packages are declared by hand only where no command adds them (03.75)";
         ctx.issues.error(&f.file, ptr(at, "declare"), says);
     }
@@ -538,22 +590,22 @@ fn manager(name: &str, m: &w::Manager, f: &EcoFile, at: &str, ctx: &mut Ctx<'_>)
         ctx.issues.error(&f.file, ptr(at, "locks"), "a lock derives from a manifest: name it, `manifest` (03.55)");
     }
     let locks = each(m.locks.as_ref(), &ptr(at, "locks"), |l, p| {
-        if l.read.iter().flat_map(OneOrMany::as_slice).any(|r| !r.refers.is_empty()) {
-            let why = "a lock says each version itself: only a manifest refers to its project root (03.77)";
-            ctx.issues.error(&f.file, ptr(&p, "read"), why);
-        }
+        let holds = l.ecosystem.as_deref().map(|e| ctx.resolve::<EcosystemId>(e, &f.file, ptr(&p, "ecosystem")));
         Some(Lock {
-            ecosystem: ecosystem.clone(),
+            ecosystem: holds.unwrap_or_else(|| Some(ecosystem.clone()))?,
             manager: name.to_owned(),
-            file: l.file.clone(),
+            files: l.file.clone().into_vec(),
             made_by: l.made_by.clone(),
-            manifest: m.manifest.clone()?,
-            format: read_format(l.read.as_ref(), &[&l.file], &f.file, (&p, "file"), ctx)?,
+            manifest: m.manifest.clone()?.into_vec(),
+            format: read_format(l.read.as_ref(), l.file.as_slice(), &f.file, (&p, "file"), ctx)?,
             read: package_reads(l.read.as_ref(), f, &p, ctx),
         })
     });
     let environment = m.environment.as_ref().map(|e| {
         let at = ptr(at, "environment");
+        for (i, way) in e.find.iter().enumerate() {
+            check_way(way, &f.file, format!("{at}/find/{i}"), ctx);
+        }
         if let Some(tool) = &e.runs_on {
             let at = ptr(&at, "runs_on");
             ctx.resolve::<ToolId>(tool.as_str(), &f.file, at.clone());
@@ -573,9 +625,9 @@ fn manager(name: &str, m: &w::Manager, f: &EcoFile, at: &str, ctx: &mut Ctx<'_>)
     let manager = Manager {
         ecosystem,
         says: m.says.clone(),
-        add: m.add.clone(),
-        requirements: m.requirements.clone(),
-        sync: m.sync.clone(),
+        requirements: add.as_ref().and_then(|(_, o)| o.of(OptionKind::Requirements).first().cloned()),
+        add: add.map(|(line, _)| line),
+        sync: sync.map(|(line, _)| line),
         exec: m.exec.clone(),
         declare: m.declare.clone(),
     };
@@ -609,6 +661,7 @@ fn language(l: &w::Language, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Optio
     let types = l.types.as_deref().and_then(|t| ctx.resolve::<ToolId>(t, file, ptr(&p, "types")));
     Some(Language {
         files,
+        ids: l.ids.clone().unwrap_or_default(),
         comments: l.comments.clone().unwrap_or_default(),
         grammar: l.grammar.clone(),
         parses: l.parses.clone().unwrap_or_default(),

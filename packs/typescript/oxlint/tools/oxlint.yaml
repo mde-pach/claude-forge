@@ -51,8 +51,7 @@ operations:
   settings:
     args:
       1.63.0: [--print-config]
-usage: {exit: [1], pattern: "^Error: "}
-errors: {stream: stderr}
+usage: {exit: [1], matches: "^Error: "}
 # the first release whose `oxlint --rules -f json` lists the rule (every release 1.11.2-1.97.0 read); before it
 # oxlint ignores the rule without a word (a config naming it parses, the rule checks nothing), and from 1.58.0
 # refuses the config ("Rule 'refs' not found in plugin 'react'")
@@ -69,16 +68,16 @@ codes:
 config:
   files: [.oxlintrc.json]
   create: .oxlintrc.json
-  extends: {key: extends, list: true}
+  extends: extends+
   codes:
-    - code: '^next\((?P<name>[^)]+)\)$'
+    - matches: '^next\((?P<name>[^)]+)\)$'
       on_at: ["rules.nextjs/{name}", "rules.{name}"]
       options_at: "rules.nextjs/{name}.1"
     # its plugin is written `react-hooks` or `react`, and printed `react`
-    - code: '^react-hooks\((?P<name>[^)]+)\)$'
+    - matches: '^react-hooks\((?P<name>[^)]+)\)$'
       on_at: ["rules.react-hooks/{name}", "rules.react/{name}"]
       options_at: "rules.react-hooks/{name}.1"
-    - code: '^(?P<plugin>[^(]+)\((?P<name>[^)]+)\)$'
+    - matches: '^(?P<plugin>[^(]+)\((?P<name>[^)]+)\)$'
       on_at: ["rules.{plugin}/{name}", "rules.{name}"]
       options_at: "rules.{plugin}/{name}.1"
   on_when: [deny, error, warn]

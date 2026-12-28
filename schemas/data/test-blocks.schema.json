@@ -1,26 +1,32 @@
 {
   "type": "object",
   "additionalProperties": {
-    "type": "array",
-    "items": {
-      "$ref": "#/$defs/TestBlock"
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "group": {
+        "$ref": "#/$defs/Search"
+      },
+      "support": {
+        "$ref": "#/$defs/Search"
+      },
+      "test": {
+        "$ref": "#/$defs/Search"
+      }
     }
   },
-  "title": "Map_of_Array_of_TestBlock",
+  "title": "Map_of_Map_from_TestBlockId_to_Search",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
-    "TestBlock": {
+    "Search": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "id": {
-          "$ref": "#/$defs/TestBlockId",
-          "description": "What the rule matches."
-        },
         "rule": {
           "type": "object",
           "additionalProperties": true,
-          "description": "The ast-grep rule."
+          "description": "ast-grep's `rule`: what is looked for.",
+          "minProperties": 1
         },
         "constraints": {
           "type": [
@@ -28,7 +34,7 @@
             "null"
           ],
           "additionalProperties": true,
-          "description": "Its constraints."
+          "description": "ast-grep's `constraints`: what a `$NAME` of the rule must be."
         },
         "utils": {
           "type": [
@@ -36,34 +42,13 @@
             "null"
           ],
           "additionalProperties": true,
-          "description": "Its utility rules."
+          "description": "ast-grep's `utils`: rules the rule uses by name."
         }
       },
       "required": [
-        "id",
         "rule"
       ],
-      "description": "One rule of `test-blocks.<language>` (03.63): an ast-grep rule object naming a block."
-    },
-    "TestBlockId": {
-      "oneOf": [
-        {
-          "type": "string",
-          "const": "forge-test",
-          "description": "A test."
-        },
-        {
-          "type": "string",
-          "const": "forge-test-scope",
-          "description": "A scope around tests (a `describe`, a test class)."
-        },
-        {
-          "type": "string",
-          "const": "forge-test-support",
-          "description": "Test support code (fakes, fixtures, helpers)."
-        }
-      ],
-      "description": "What a test block rule matches."
+      "description": "A form of code, in ast-grep's own language."
     }
   }
 }

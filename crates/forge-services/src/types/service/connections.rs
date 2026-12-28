@@ -52,8 +52,8 @@ pub(super) struct View {
 /// An instance's state, as the connections read it.
 #[derive(Debug, Default)]
 pub(super) struct InstanceState {
-    /// Its server's slot.
-    pub(super) slot: String,
+    /// Its server's tool.
+    pub(super) tool: String,
     /// The folder its server opens, repository-relative.
     pub(super) folder: String,
     /// What it says of its server.
@@ -114,10 +114,10 @@ impl Shared {
             notes: Vec::new(),
         };
         for instance in &instances {
-            // the service's own status names each instance by its slot and, beside the root's, its folder
+            // the service's own status names each instance by its tool and, beside the root's, its folder
             let name = match all && !instance.folder.is_empty() {
-                true => format!("{} ({})", instance.slot, instance.folder),
-                false => instance.slot.clone(),
+                true => format!("{} ({})", instance.tool, instance.folder),
+                false => instance.tool.clone(),
             };
             s.answered += instance.answered.load(Ordering::SeqCst);
             let Ok(view) = instance.view.lock() else { continue };

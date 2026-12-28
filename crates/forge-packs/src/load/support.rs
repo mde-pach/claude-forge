@@ -18,7 +18,7 @@ pub(crate) use role::compile_roles;
 pub(crate) use tool::compile_tools;
 
 /// Command models: one pack each, a project pack's or the project layer's replacing a bundled one (06.8, 02.29);
-/// their ecosystems exist, and no two answer to one alias (06.9).
+/// their ecosystems exist, and no two answer to one name (06.9).
 pub(crate) fn compile_commands(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<CommandId, CommandModel> {
     let mut out = BTreeMap::new();
     for f in found {
@@ -39,21 +39,21 @@ pub(crate) fn compile_commands(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap
         }
         out.insert(id.clone(), CommandModel { id, provenance: f.provenance(), model: Saved::new(written, model) });
     }
-    check_aliases(&out, ctx);
+    check_names(&out, ctx);
     out
 }
 
-/// Two command models answering to one alias are refused, in the project's file when one of them is bundled (06.9).
-/// A command's own name is its model's, whatever another model's aliases.
-fn check_aliases(models: &BTreeMap<CommandId, CommandModel>, ctx: &mut Ctx<'_>) {
+/// Two command models answering to one name are refused, in the project's file when one of them is bundled (06.9).
+/// A command's own name is its model's, whatever another model's `names`.
+fn check_names(models: &BTreeMap<CommandId, CommandModel>, ctx: &mut Ctx<'_>) {
     let mut by_file: Vec<&CommandModel> = models.values().collect();
     by_file.sort_by_key(|m| m.provenance.file.origin() != Origin::Bundled);
-    let mut aliases: BTreeMap<&str, &CommandId> = BTreeMap::new();
+    let mut names: BTreeMap<&str, &CommandId> = BTreeMap::new();
     for m in by_file {
-        for (i, alias) in m.model.aliases.iter().enumerate().filter(|(_, a)| !models.contains_key(a.as_str())) {
-            if let Some(other) = aliases.insert(alias, &m.id).filter(|other| *other != &m.id) {
-                let says = format!("the command models {other} and {} both answer to {alias} (06.9)", m.id);
-                ctx.issues.error(&m.provenance.file, ptr("/aliases", i), says);
+        for (i, name) in m.model.names.iter().enumerate().filter(|(_, n)| !models.contains_key(n.as_str())) {
+            if let Some(other) = names.insert(name, &m.id).filter(|other| *other != &m.id) {
+                let says = format!("the command models {other} and {} both answer to {name} (06.9)", m.id);
+                ctx.issues.error(&m.provenance.file, ptr("/names", i), says);
             }
         }
     }

@@ -132,7 +132,7 @@ impl Service<'_> {
             }
         };
         let Some(lsp) = lsp else {
-            send(out, &JsonRpc::error(id, &format!("the {} server does not speak LSP", self.config.slot)));
+            send(out, &JsonRpc::error(id, &format!("the {} server does not speak LSP", self.config.server.tool)));
             return;
         };
         send(out, &json!({"jsonrpc": "2.0", "id": id, "result": lsp.info()}));

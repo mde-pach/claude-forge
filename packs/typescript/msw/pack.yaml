@@ -12,7 +12,7 @@ norms:
     when:
       dep: npm:msw >=3.0.0
 migrations:
-  - name: msw-2
+  msw-2:
     from: MSW 1
     to: MSW 2
     when:
@@ -23,7 +23,7 @@ migrations:
       - The request body is read with `await request.json()` (or `.text()`), not `req.body`.
       - `setupWorker` is imported from `msw/browser`, `setupServer` from `msw/node`.
     sources: ["https://mswjs.io/docs/migrations/1.x-to-2.x"]
-  - name: msw-3
+  msw-3:
     from: MSW 2
     to: MSW 3
     when:

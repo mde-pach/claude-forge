@@ -19,10 +19,12 @@ managers:
       # a Bun project that asks for Bun's runtime in place of Node (bunfig.toml `run.bun = true`,
       # bun.com/docs/runtime/bunfig): its tools run on Bun, except one whose file names Node
       # (`runs_on: [node]`: Playwright, 06.21), which runs from node_modules/.bin
-      when: {key: run.bun, files: bunfig.toml, equals: true}
+      when: {files: bunfig.toml, key: run.bun, equals: true}
       launch: [bun, run, --bun, "{program}"]
       runs_on: bun
 signals:
   js.pm:
+    - {rank: 10, value: bun, when: {dep: "package-manager:bun"}}
+    - {rank: 14, value: bun, when: {dep: "package-manager:bun", in: project}}
     - {rank: 20, value: bun, when: {files: [bun.lock, bun.lockb]}}
     - {rank: 30, value: bun, when: {files: [bun.lock, bun.lockb], in: project}}

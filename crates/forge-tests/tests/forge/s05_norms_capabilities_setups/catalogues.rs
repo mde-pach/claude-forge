@@ -15,7 +15,7 @@ fn shared(reach: &str) -> Value {
     json!({
         "description": HELPERS_SAYS,
         "scope": {"language": "python", "files": ["**/shared.py"]},
-        "entry": {"rule": {"kind": "function_definition", "has": {"field": "name", "pattern": "$NAME"}}, "name": "NAME"},
+        "entry": {"rule": {"kind": "function_definition", "has": {"field": "name", "pattern": "$NAME"}}},
         "reach": reach,
         "tests": [{"files": {"shared.py": "def a():\n    pass\n"}, "at": "shared.py", "lists": ["a"]}],
     })
@@ -52,11 +52,10 @@ fn listed(p: &Project, dir: &str) -> Vec<String> {
 // ----- active, entries, load -----
 
 #[test]
-fn s05_94_a_catalogue_is_active_where_its_pack_and_when_hold_and_it_is_not_off() {
+fn s05_94_a_catalogue_is_active_where_its_pack_is_and_it_is_not_off() {
     let p = billing("inherited");
-    let mut gated = shared("inherited");
-    gated["when"] = json!({"files": ["gate.txt"]});
-    p.pack(&Pack::new("acme").catalogue("shared", gated));
+    let gated = Pack::new("acme").field("when", json!({"files": ["gate.txt"]}));
+    p.pack(&gated.catalogue("shared", shared("inherited")));
     p.agent_use(".", &["shared"]).exit(1).stderr_has("No capability named \"shared\" is available here.");
     p.file("gate.txt", "x\n");
     p.agent_use(".", &["shared"]).success().stdout_has("shared.py:1  def slugify() -> int:");
@@ -84,11 +83,11 @@ fn s05_96_a_catalogue_that_cannot_read_entries_is_refused() {
     let mut no_compile = shared("project");
     no_compile["entry"]["rule"] = json!({"kind": "no_such_kind_here"});
     let mut no_var = shared("project");
-    no_var["entry"]["name"] = json!("OTHER");
+    no_var["entry"]["rule"] = json!({"kind": "function_definition"});
     let mut no_language = shared("project");
     no_language["scope"] = json!({"files": ["**/shared.py"]});
     for (cat, says) in
-        [(no_compile, "/entry/rule"), (no_var, "$OTHER is not a metavariable"), (no_language, "language")]
+        [(no_compile, "/entry/rule"), (no_var, "$NAME is in no pattern of it"), (no_language, "language")]
     {
         p.pack(&Pack::new("acme").catalogue("shared", cat));
         let run = p.forge(["pack", "validate"]);

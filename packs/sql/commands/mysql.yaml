@@ -1,4 +1,4 @@
-aliases: [mariadb]
+names: [mariadb]
 # dev.mysql.com/doc/refman/en/mysql-command-options.html; -p takes its password attached only
 # (-psecret), so no next word
 options: {<value>: [-u, -h, -P, -D, -e, -S, --user, --host, --port, --database, --execute, --socket]}

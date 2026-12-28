@@ -22,10 +22,10 @@ operations:
     findings:
       lines:
         - '^detected (?P<what>.*) for package: (?P<package>.*?)(?:-[0-9a-f]{40})?\n\s*expected: (?P<expected>.*)\n\s*actual: (?P<actual>.*)$'
-      message: "{package}: {what} (expected {expected}, actual {actual})"
+      says: "{package}: {what} (expected {expected}, actual {actual})"
       exits: {ok: [0], found: [1]}
-usage: {exit: [1], pattern: "^Missing required argument"}
-errors: {stream: stderr, lines: '^(Unable to |\w*Error: )'}
+usage: {exit: [1], matches: "^Missing required argument"}
+errors: '^(Unable to |\w*Error: )'
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 pin: {version: 5.1.0}

@@ -1,21 +1,21 @@
 //! Bytes written as the project's formatter would leave them (10.13). A tool whose tool file
-//! declares an operation with `formats: true` (standard input in, the formatted bytes out, `{file}` naming the
+//! declares an operation with `formats: stdin` (standard input in, the formatted bytes out, `{file}` naming the
 //! path) is a formatter; which formatter covers a path is the caller's to say (the plan's active rules), as
 //! [`Covering`]s.
 
 use std::path::PathBuf;
 
 use forge_packs::ids::OpName;
-use forge_packs::model::support::Tool;
+use forge_packs::model::support::{Formats, Tool};
 
 use crate::ops::{OpCall, OpInputs, bind_resolved};
 use crate::resolve::ResolvedTool;
 use crate::runner::ToolRunner;
 use forge_packs::Catalog;
 
-/// The tool's operation that formats bytes (`formats: true`, 06.148), if it is a formatter.
+/// The tool's operation that formats bytes (`formats: stdin`, 06.148), if it is a formatter.
 pub fn format_op(spec: &Tool) -> Option<&OpName> {
-    spec.operations.iter().find(|(_, o)| o.formats).map(|(name, _)| name)
+    spec.operations.iter().find(|(_, o)| o.formats == Some(Formats::Stdin)).map(|(name, _)| name)
 }
 
 /// Writing bytes as the project's formatter would leave them.

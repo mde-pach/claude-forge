@@ -9,7 +9,7 @@ norms:
     when:
       dep: "npm:@apollo/server *"
 migrations:
-  - name: apollo-server-from-3
+  apollo-server-from-3:
     from: Apollo Server 3 (apollo-server, apollo-server-*)
     to: Apollo Server 6 (@apollo/server)
     when:
@@ -24,7 +24,7 @@ migrations:
         `formatResponse` and `executor` constructor options are removed (the guide gives each replacement).
       - `@apollo/server` is ESM only; `@cacheControl` needs an explicit `scope`.
     sources: ["https://www.apollographql.com/docs/apollo-server/migration-from-v3"]
-  - name: apollo-server-5
+  apollo-server-5:
     from: Apollo Server 4
     to: Apollo Server 5
     when:
@@ -35,7 +35,7 @@ migrations:
       - Plugins make HTTP requests with Node's built-in `fetch` (proxy settings move to Node's own).
       - Variable coercion errors answer 400; the landing page plugins' `precomputedNonce` option is removed.
     sources: ["https://www.apollographql.com/docs/apollo-server/migration-from-v4"]
-  - name: apollo-server-6
+  apollo-server-6:
     from: Apollo Server 5
     to: Apollo Server 6
     when:
@@ -49,7 +49,7 @@ migrations:
       - GraphQL.js 17: the positional `GraphQLError` constructor is gone (options object); `formatError` and
         `printError` are removed; resolver args are null-prototype objects (no `args.hasOwnProperty`).
     sources: ["https://www.apollographql.com/docs/apollo-server/migration", "https://www.graphql-js.org/upgrade-guides/v16-v17/"]
-  - name: apollo-client-4
+  apollo-client-4:
     from: Apollo Client 3
     to: Apollo Client 4
     when:
@@ -63,7 +63,7 @@ migrations:
       - `ApolloError` is replaced by `CombinedGraphQLErrors` and related classes; `useLazyQuery` is rewritten and the
         hooks lose `onCompleted`/`onError`.
     sources: ["https://www.apollographql.com/docs/react/migrating/apollo-client-4-migration"]
-  - name: apollo-client-3
+  apollo-client-3:
     from: Apollo Client 2 (apollo-client, apollo-boost, react-apollo, @apollo/react-hooks, apollo-link*)
     to: Apollo Client 3 (@apollo/client)
     when:
@@ -80,7 +80,7 @@ migrations:
         apollo-client, react-apollo, @apollo/react-hooks and apollo-link* once nothing imports them.
       - Then `apollo-client-4`.
     sources: ["https://www.apollographql.com/docs/react/v3/migrating/apollo-client-3-migration"]
-  - name: graphql-ws-from-subscriptions-transport-ws
+  graphql-ws-from-subscriptions-transport-ws:
     from: subscriptions-transport-ws
     to: graphql-ws
     when:

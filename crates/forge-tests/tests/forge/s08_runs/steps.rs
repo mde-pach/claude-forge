@@ -206,7 +206,7 @@ fn s08_22_g_in_the_full_report_a_pattern_with_no_file_to_read_passed_nothing() {
 fn reads_the_texts() -> Project {
     let mut tool = gg_out("printf 'app.txt:1:found\\n'", Some(out_findings()));
     tool["operations"]["out"]["reads"] = json!(["*.txt"]);
-    tool["operations"]["out"]["in_each_directory"] = json!(true);
+    tool["operations"]["out"]["in_each"] = json!("directory");
     let mut rule = run_rule("gg", "out");
     rule["enforce"][0]["when_changed"] = json!(["**/*.txt", "gg.cfg"]);
     let p = Project::new();
@@ -469,14 +469,14 @@ fn projects_project() -> (Project, std::path::PathBuf) {
     let log = p.sandbox().join("runs.log");
     let script = format!("cd \"./$GIT_PREFIX\" && pwd >> {} && grep -rn --include=*.txt TODO \"$PWD\"", log.display());
     let mut tool = gg_out(&script, Some(grep_findings()));
-    tool["operations"]["out"]["in_each_project"] = json!("mod.toml");
+    tool["operations"]["out"]["in_each"] = json!("mod.toml");
     let members = json!([
-        {"file": "mod.toml", "key": "members"},
-        {"file": "mod.toml", "key": "exclude", "exclude": true},
+        {"files": "mod.toml", "key": "members"},
+        {"files": "mod.toml", "key": "exclude", "exclude": true},
     ]);
     p.pack(
         &Pack::new("t")
-            .ecosystem(json!({"workspaces": {"packages": ["mod.toml"], "members": members}}))
+            .ecosystem(json!({"workspaces": {"units": ["mod.toml"], "members": members}}))
             .tool("gg", tool)
             .rule(
                 "no-todo",

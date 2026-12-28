@@ -30,7 +30,7 @@ ecosystems:
           "private": true
         }
       add: {dependencies: {"{name}": "{version}"}}
-    test_install: [bun, install, --silent]
+    test_install: bun/install-tests
 # each fact with its value when no signal holds
 facts:
   # the place's JavaScript package manager: the one pinned, else its lock, else its config, else npm
@@ -77,9 +77,9 @@ signals:
                   - {files: package.json, key: publishConfig}
                   - not: {files: package.json, key: publishConfig, equals: null}
   js.pm:
-    # packageManager / devEngines.packageManager: the package's, then the root's
-    - {rank: 10, source: package-manager, in: [unit, project]}
-    - {rank: 60, value: npm, when: {key: ., files: package.json}}
+    # ranks 10 to 17 are packageManager / devEngines.packageManager: the package's, then the root's, each in
+    # its manager's pack
+    - {rank: 60, value: npm, when: {files: package.json, key: "."}}
 dependencies:
   - rank: 10
     ecosystem: npm
@@ -90,12 +90,12 @@ dependencies:
       # a range the workspace holds for its packages, in its catalog: `catalog:` (but for Bun, `catalog:default` too), or in one it
       # names: `catalog:old` (pnpm.io/catalogs, yarnpkg.com/features/catalogs, bun.com/docs/pm/catalogs)
       refers:
-        - {matches: '^catalog:(?:default)?$', file: pnpm-workspace.yaml, to: ["catalog.{key}", "catalogs.default.{key}"]}
-        - {matches: '^catalog:(?P<name>.+)$', file: pnpm-workspace.yaml, to: "catalogs.{name}.{key}"}
-        - {matches: '^catalog:(?:default)?$', file: .yarnrc.yml, to: "catalog.{key}"}
-        - {matches: '^catalog:(?P<name>.+)$', file: .yarnrc.yml, to: "catalogs.{name}.{key}"}
-        - {matches: '^catalog:$', file: package.json, to: ["workspaces.catalog.{key}", "catalog.{key}"]}
-        - {matches: '^catalog:(?P<name>.+)$', file: package.json, to: ["workspaces.catalogs.{name}.{key}", "catalogs.{name}.{key}"]}
+        - {matches: '^catalog:(?:default)?$', files: pnpm-workspace.yaml, key: "catalog.{key}|catalogs.default.{key}"}
+        - {matches: '^catalog:(?P<name>.+)$', files: pnpm-workspace.yaml, key: "catalogs.{name}.{key}"}
+        - {matches: '^catalog:(?:default)?$', files: .yarnrc.yml, key: "catalog.{key}"}
+        - {matches: '^catalog:(?P<name>.+)$', files: .yarnrc.yml, key: "catalogs.{name}.{key}"}
+        - {matches: '^catalog:$', files: package.json, key: "workspaces.catalog.{key}|catalog.{key}"}
+        - {matches: '^catalog:(?P<name>.+)$', files: package.json, key: "workspaces.catalogs.{name}.{key}|catalogs.{name}.{key}"}
   # the package manager pinned (packageManager / devEngines.packageManager), also an npm dependency
   - rank: 11
     name: package-manager
@@ -106,13 +106,13 @@ dependencies:
       - {key: packageManager, lines: '^(?P<name>@?[^@\s]+)@(?P<version>[^+\s]*)', toolchain: true}
       - {key: devEngines.packageManager, toolchain: true}
 workspaces:
-  packages: [package.json]
+  units: [package.json]
   # installed packages, and test data (the sample packages a project's tests build or install)
   skip: [node_modules, test, tests, testdata, fixtures, __fixtures__]
   members:
-    - {file: package.json, key: workspaces}
-    - {file: package.json, key: workspaces.packages}
-    - {file: lerna.json, key: packages, default: ["packages/*"]}
+    - {files: package.json, key: workspaces}
+    - {files: package.json, key: workspaces.packages}
+    - {files: lerna.json, key: packages, default: ["packages/*"]}
 languages:
   # TSX and JSX components
   tsx:
@@ -124,6 +124,8 @@ languages:
   # TypeScript and JavaScript sources
   typescript:
     files: ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs"]
+    # json: an imported JSON module has a type
+    ids: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, js: javascript, mjs: javascript, cjs: javascript, jsx: javascriptreact, json: javascript}
     # a line comment, a block comment's first line, one of its `*` lines
     comments: ["//", "/*", "*"]
     grammar: tsx

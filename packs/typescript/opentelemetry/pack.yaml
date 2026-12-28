@@ -7,7 +7,7 @@ norms:
   - text: |
       Span attributes use the stable semantic conventions (`http.request.method`, `http.response.status_code`, `url.full`, `server.address`, `db.query.text`, `db.system.name`), not the old keys.
 migrations:
-  - name: otel-js-sdk-2
+  otel-js-sdk-2:
     from: OpenTelemetry JS SDK 1 (stable 1.x, experimental 0.x below 0.200)
     to: OpenTelemetry JS SDK 2
     when:
@@ -23,7 +23,7 @@ migrations:
         is removed (use `NodeTracerProvider#register()`), and env-based exporters and propagators are only read by `NodeSDK`.
       - `span.parentSpanId` is `span.parentSpanContext?.spanId`, and `instrumentationLibrary` is `instrumentationScope`.
     sources: ["https://github.com/open-telemetry/opentelemetry-js/blob/main/doc/upgrade-to-2.x.md"]
-  - name: otel-js-sdk-3
+  otel-js-sdk-3:
     from: OpenTelemetry JS SDK 2 (stable 2.x, experimental 0.2xx)
     to: OpenTelemetry JS SDK 3
     when:

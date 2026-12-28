@@ -195,7 +195,7 @@ impl RepoFiles {
     }
 
     /// The files `patterns` hold, matched from the repository root, sorted (recorded).
-    pub(crate) fn matching(&self, patterns: &[PathPattern]) -> Vec<&str> {
+    pub fn matching(&self, patterns: &[PathPattern]) -> Vec<&str> {
         self.ask(Of::Files, patterns, None);
         self.paths.iter().map(String::as_str).filter(|p| holds(patterns, self.vendored(), "", p)).collect()
     }

@@ -130,7 +130,7 @@ fn s03_60_apply_uses_the_first_hook_manager_found_by_rank() {
         json!({
             "acmehooks": {
                 "rank": 1,
-                "detect": [".acme-hooks"],
+                "files": [".acme-hooks"],
                 "block": "shell",
             },
         }),

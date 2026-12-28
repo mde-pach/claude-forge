@@ -20,7 +20,7 @@
       "additionalProperties": {
         "$ref": "#/$defs/Manager"
       },
-      "description": "Package managers, by the value of their ecosystem's manager fact."
+      "description": "The package managers, each by its value in the ecosystem's manager fact and by the name of its command. That command\nfile says what adds packages and what installs them."
     },
     "facts": {
       "type": [
@@ -134,14 +134,10 @@
         },
         "test_install": {
           "type": [
-            "array",
+            "string",
             "null"
           ],
-          "items": {
-            "type": "string"
-          },
-          "description": "The command installing the packages of a rule test's project into `environment.folder` (04.83); its first word is\na tool, run as Forge pins it.",
-          "minItems": 1
+          "description": "The operation installing the packages of a rule test's project into `environment.folder` (04.83), of a tool run as\nForge pins it."
         },
         "create": {
           "anyOf": [
@@ -271,49 +267,54 @@
           "items": {
             "$ref": "#/$defs/Way"
           },
-          "description": "The ecosystem's own lookup, tried in order: where the unit's manager has no `environment` that applies, or\nsays `default`. Where the ecosystem's code lists what an environment holds, a path counts only when the unit's\nproject, or a package it declares, is installed in it (03.67)."
+          "description": "The ways to find it, in order: where the unit's manager has no `environment` that applies, or says `default`. Where\nthe ecosystem's code lists what an environment holds, a path counts only when the unit's project, or a package it\ndeclares, is installed in it (03.67)."
         },
         "holds": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "What makes a folder an environment of the ecosystem, whatever way finds it: it holds one of these files or\nfolders (`pyvenv.cfg`); a pattern, any entry it matches (hidden ones only written with their `.`). Without it, any\nfolder is one."
+          "description": "What makes a folder an environment, whatever way finds it: it holds one of these files or folders (`pyvenv.cfg`); a\npattern, any entry it matches (hidden ones only written with their `.`). Left out, any folder is one."
         },
         "folder": {
           "type": [
             "string",
             "null"
           ],
-          "description": "The folder of a project that installing its packages fills (`.venv`, `node_modules`)."
+          "description": "The folder of a project that installing fills (`.venv`, `node_modules`)."
         },
         "bin": {
-          "type": "string",
-          "description": "Its executables' directory, under its root (`.bin`, `bin`)."
-        },
-        "package_manifest": {
           "type": [
             "string",
             "null"
           ],
-          "description": "The manifest each installed package carries in its directory, a file with the keys `name` and `version`\n(`package.json`): what gives an installed package's version (06.15)."
+          "description": "The folder of its programs, which are the project's own (`.bin`, `bin`); left out, it has none."
         },
-        "activate": {
+        "package_manifest": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Activate"
+              "$ref": "#/$defs/WrittenManifest"
             },
             {
               "type": "null"
             }
           ],
-          "description": "How it is activated in the agent's shell (03.71); never, without."
+          "description": "What says the version of an installed package, which goes through `ranges` as a lock's does."
+        },
+        "activate": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "An environment that holds this file is activated in the agent's shell: its programs come first and this variable\nnames it (`pyvenv.cfg: $VIRTUAL_ENV`).",
+          "minProperties": 1,
+          "maxProperties": 1
         }
       },
-      "required": [
-        "bin"
-      ],
-      "description": "The project's installed environment of an ecosystem (`environment`, spec 03.66–03.71)."
+      "description": "Where a project's packages are installed (`environment`, spec 03.66–03.71)."
     },
     "Way": {
       "anyOf": [
@@ -327,10 +328,10 @@
           "$ref": "#/$defs/PathInWay"
         },
         {
-          "$ref": "#/$defs/AskWay"
+          "$ref": "#/$defs/Asked"
         }
       ],
-      "description": "One way of finding an environment (spec 03.67): `$NAME`, the directory a variable names; `default`, in a manager's,\nthe ecosystem's own lookup; or one of these."
+      "description": "One way of finding an environment (spec 03.67): `$NAME`, the folder a variable names; `default`, in a manager's, the\necosystem's own ways; or one of these."
     },
     "DirWay": {
       "type": "object",
@@ -338,13 +339,13 @@
       "properties": {
         "dir": {
           "type": "string",
-          "description": "Its path, relative to the unit; a pattern takes any directory it matches."
+          "description": "Its path, relative to the unit; with `~/`, to the home directory; a pattern takes any folder it matches."
         }
       },
       "required": [
         "dir"
       ],
-      "description": "A directory in the unit or the nearest unit above it."
+      "description": "A folder of the unit, or of the nearest unit above."
     },
     "PathInWay": {
       "type": "object",
@@ -360,49 +361,280 @@
       ],
       "description": "The path written on the first line of a file."
     },
-    "AskWay": {
+    "Asked": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "ask": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The command.",
-          "minItems": 1
+        "run": {
+          "$ref": "#/$defs/AskedRun",
+          "description": "The operation asked, `<tool>/<operation>`, or the words of a command."
         },
         "kept_by": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "What the answer depends on, kept until one of them changes: a file of the unit or of a unit above it\n(`poetry.toml`), a file of the machine (`~/…`, `{config_dir}/…`), a variable (`$VIRTUAL_ENV`), or every variable\nwith a prefix (`$POETRY_*`)."
+          "description": "What makes the answer old when it changes: files (globs), `$VARIABLE`, every variable of a prefix (`$POETRY_*`).",
+          "minItems": 1
         }
       },
       "required": [
-        "ask"
+        "run"
       ],
-      "description": "The path a command prints, kept across runs until what it depends on changes (03.68)."
+      "description": "What a program is asked: the lines it prints, kept until what they depend on changes (06.151, 03.68)."
     },
-    "Activate": {
+    "AskedRun": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "An operation of a tool."
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "The words of a command, its program first."
+        }
+      ],
+      "description": "Who is asked."
+    },
+    "WrittenManifest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "A file in the folder that has the package's name, with the keys `name` and `version` (`package.json`). Only the one\nof the package asked for is read."
+        },
+        {
+          "$ref": "#/$defs/Listed",
+          "description": "Any other layout. Every file named is read."
+        }
+      ],
+      "description": "What says the version of an installed package, as written."
+    },
+    "Listed": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "var": {
-          "type": "string",
-          "description": "The variable naming the activated root (`$VIRTUAL_ENV`)."
+        "files": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "The files, from the environment's folder, as their `{path}` is: one for each package (`*/bpm.ini`), or one for all\n(`composer/installed.json`)."
         },
-        "holds": {
-          "type": "string",
-          "description": "The file a root holds when it can be activated (`pyvenv.cfg`)."
+        "read": {
+          "$ref": "#/$defs/OneOrMany2",
+          "description": "How packages are read in them."
         }
       },
       "required": [
-        "var",
-        "holds"
+        "files",
+        "read"
       ],
-      "description": "An environment's activation (03.71): its root's `bin` first on `PATH` and `var` naming the root, for a root\nholding the file `holds`."
+      "description": "The files that say what is installed."
+    },
+    "OneOrMany": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "OneOrMany2": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PackageRead"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PackageRead"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "PackageRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The values that are packages; left out, the whole text."
+        },
+        "within": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Part"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only these parts of the text."
+        },
+        "lines": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The forms of what names a package: from the start of a line, and over the next ones if need be. Every match that\nstarts on the line counts. Its groups are `name` and `version`; any other is a field for `package` or `refers`. A\nmatch without a name is no package."
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Field"
+          },
+          "description": "Where a value says its `name` and its `version`: `.` is the value itself, `{key}` the key it is under, `{path}` the\npath of the file and `{stem}` its name without extension. Left out: its keys `name` and `version`. Any other name is\na field for `package`.",
+          "minProperties": 1
+        },
+        "package": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The name, where one field does not hold it: a text, made of the other fields if need be (`{group}:{artifact}`)."
+        },
+        "refers": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany3"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The entry only names another one, which is read in its place: the first that holds. When there is no such entry,\nthe package has no version."
+        },
+        "toolchain": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "It is the language or the package manager itself: no registry has it, no lock holds it."
+        },
+        "read_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The pack's code that reads it, where these words cannot."
+        }
+      },
+      "description": "What reads packages in a file (03.77): the values that are packages, or the lines naming them, and where each says\nits name and its version; or the pack's code `C`, where these words cannot say it clearly."
+    },
+    "Field": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "The key, or the first of several that is there."
+        },
+        {
+          "$ref": "#/$defs/Through",
+          "description": "What the steps take out of the value there."
+        }
+      ],
+      "description": "Where a value is: a key, or the first of several that is there; with `steps`, what they take out of the value there."
+    },
+    "Through": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "The key, or the first of several that is there."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "description": "The steps its text goes through, in order.",
+          "minItems": 1
+        }
+      },
+      "required": [
+        "key",
+        "steps"
+      ],
+      "description": "A value's texts, through steps."
+    },
+    "OneOrMany3": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Reference"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reference"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "Reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What says so. A key: what holds it is replaced by the entry. A group of the package's `lines`: what the entry says\nis added to the package. Left out, the value itself says so and is replaced."
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What the text there is, its groups naming parts for `key` or `lines`; left out, any."
+        },
+        "files": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The files of the project's root that have the entry; left out, the same file."
+        },
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where the entry is: `{key}` is the key the package was under, `{name}` a group of `matches` or of the package's line."
+        },
+        "lines": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "In place of `key`, where the file is a text without keys: the entry, read as the `lines` of packages are, its groups\nbeing the fields."
+        }
+      },
+      "description": "A value that names an entry elsewhere (`workspace = true`, `catalog:`, `version.ref`)."
     },
     "TestManifest": {
       "type": "object",
@@ -507,27 +739,6 @@
           "description": "Why another way of installing is refused; `{other}` is the command that is not this manager.",
           "pattern": "^[^\\n\\t]+$"
         },
-        "add": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The command that adds packages."
-        },
-        "requirements": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The option of `add` that takes a requirements file."
-        },
-        "sync": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The command that installs the project."
-        },
         "exec": {
           "type": [
             "string",
@@ -543,11 +754,15 @@
           "description": "Where no command adds packages: how they are declared by hand (`{packages}`, `{names}`)."
         },
         "manifest": {
-          "type": [
-            "string",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "description": "The manifest its locks derive from, a file name."
+          "description": "The file its locks are made from; a name that varies is a glob or a list (`*.csproj`)."
         },
         "locks": {
           "type": [
@@ -582,8 +797,15 @@
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string",
-          "description": "Its file name."
+          "$ref": "#/$defs/OneOrMany",
+          "description": "The file; a glob or a list when its name varies (`pylock.*.toml`)."
+        },
+        "ecosystem": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The packages it holds; left out, the manager's."
         },
         "made_by": {
           "type": [
@@ -622,200 +844,6 @@
         }
       ],
       "description": "What a `read` is in the schema: one, or a list that is not empty (03.77)."
-    },
-    "PackageRead": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "key": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The key paths of the packages, one value each; without one, the file's whole text."
-        },
-        "fields": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/PackageFields"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Where a value says the package's name and version."
-        },
-        "lines": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany2"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The forms of a line that names a package, by its groups `name` and `version`: the lines of the file, or those of\neach value that is a text. A form with `\\n` also takes the line after."
-        },
-        "refers": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany3"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The entries that only name another of the project root, which is read instead: the first that holds."
-        },
-        "within": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Part"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Only the lines of such blocks are read."
-        },
-        "package": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The package meant, where the file does not name it."
-        },
-        "toolchain": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "It is the language or the package manager, which no install adds: no registry has it, no lock holds it."
-        },
-        "read_by": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The `form` code reading each value, or the file's text, instead."
-        }
-      },
-      "description": "What reads packages in a manifest or a lock (03.77): the values that are packages, or the lines naming them, and\nwhere each says its name and its version; or the pack's code `C`, where these words cannot say it clearly."
-    },
-    "OneOrMany": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      ],
-      "description": "One value or a list of them."
-    },
-    "PackageFields": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "name": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Its name: the first of these paths that gives one; its own `name` when left out.",
-          "default": [
-            "name"
-          ]
-        },
-        "version": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Its version: the first of these paths that gives one; its own `version` when left out.",
-          "default": [
-            "version"
-          ]
-        }
-      },
-      "description": "Where a value says what the package is: `.` is the value itself, `{key}` the key it was found under."
-    },
-    "OneOrMany2": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      ],
-      "description": "One value or a list of them."
-    },
-    "OneOrMany3": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Reference"
-        },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Reference"
-          }
-        }
-      ],
-      "description": "One value or a list of them."
-    },
-    "Reference": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "by": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Where the value says so: a path in it, itself when left out.",
-          "default": "."
-        },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "What the text there is; without it, any."
-        },
-        "file": {
-          "type": "string",
-          "description": "The file of the project root."
-        },
-        "to": {
-          "$ref": "#/$defs/OneOrMany",
-          "description": "The key of the entry in it, the first of these that is there: a path whose names may hold `{key}`, the key the\npackage was found under, and the named groups of `matches`."
-        }
-      },
-      "required": [
-        "file",
-        "to"
-      ],
-      "description": "How a manifest leaves a package to its project root, and where the root declares it (`foo.workspace = true`,\n`\"react\": \"catalog:\"`)."
     },
     "ManagerEnvironment": {
       "type": "object",
@@ -941,7 +969,7 @@
             "string",
             "null"
           ],
-          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
         },
         "on_disk": {
           "enum": [
@@ -1192,44 +1220,18 @@
           "description": "Its place among the fact's signals, the lowest first."
         },
         "value": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": "string",
           "description": "The value it gives."
         },
-        "source": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The dependency source whose first package that is one of the fact's values it gives."
-        },
-        "in": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany6"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Whose manifests `source` is read in; the unit's by default."
-        },
         "when": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Condition"
-            },
-            {
-              "type": "null"
-            }
-          ],
+          "$ref": "#/$defs/Condition",
           "description": "Where it holds."
         }
       },
       "required": [
-        "rank"
+        "rank",
+        "value",
+        "when"
       ]
     },
     "DepSource": {
@@ -1273,7 +1275,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "packages": {
+        "units": {
           "type": [
             "array",
             "null"
@@ -1281,7 +1283,7 @@
           "items": {
             "type": "string"
           },
-          "description": "The manifests that make a directory a package."
+          "description": "What makes the directory that holds it a unit: a file (`go.mod`), whose name can be a glob (`*.cabal`)."
         },
         "skip": {
           "type": [
@@ -1309,13 +1311,38 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "file": {
-          "type": "string",
-          "description": "The file, relative to the project root, parsed in the format of its name (03.59)."
+        "files": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "The file of the root, parsed in the format of its name (03.59)."
         },
         "key": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "The key path of the list."
+        },
+        "within": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Part"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "With `lines`: only these parts of the text."
+        },
+        "lines": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "In place of `key`, where the file is a text without keys: the forms of a member, read as the `lines` of packages\nare. Its group is `path`."
         },
         "exclude": {
           "enum": [
@@ -1332,14 +1359,13 @@
           "items": {
             "type": "string"
           },
-          "description": "The globs when the file is there and the key is not."
+          "description": "The members when the file is there and names none, as Lerna has it."
         }
       },
       "required": [
-        "file",
-        "key"
+        "files"
       ],
-      "description": "One workspace declaration: a file of a project root, the key listing its packages (globs)."
+      "description": "One workspace declaration: the files of a project root, and what lists its members (directories, or globs)."
     },
     "Language": {
       "type": "object",
@@ -1352,6 +1378,16 @@
           },
           "description": "Its files, by name.",
           "minItems": 1
+        },
+        "ids": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The name the language server protocol gives a file, by its extension; left out, the name of the language."
         },
         "comments": {
           "type": [

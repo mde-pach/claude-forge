@@ -10,16 +10,16 @@ description: "Pyright, the project's own, else Forge's pin"
 source: [project, pinned]
 package: npm:pyright
 preferred:
-  tool: ty
-  guide: |
-    ty is Astral's type checker; it reads [tool.ty] in pyproject.toml or ty.toml.
-    - Settings: the official page has the table from pyright diagnostics to ty rules; a `report… = "none"` becomes
-      `<rule> = "ignore"` under `[tool.ty.rules]`.
-    - Suppressions: `# pyright: ignore[<rule>]` comments are not read as ty's; review each one, remove it,
-      and add `# ty: ignore[<rule>]` only on the lines ty still reports.
-    - `typeCheckingMode = "strict"` has no single ty switch: turn on the stricter rules the page lists.
-    - Swap pyright for ty in the dev dependencies, pre-commit and CI together, then remove the pyright settings.
-  sources: ["https://docs.astral.sh/ty/coming-from-mypy-or-pyright/"]
+  ty:
+    guide: |
+      ty is Astral's type checker; it reads [tool.ty] in pyproject.toml or ty.toml.
+      - Settings: the official page has the table from pyright diagnostics to ty rules; a `report… = "none"` becomes
+        `<rule> = "ignore"` under `[tool.ty.rules]`.
+      - Suppressions: `# pyright: ignore[<rule>]` comments are not read as ty's; review each one, remove it,
+        and add `# ty: ignore[<rule>]` only on the lines ty still reports.
+      - `typeCheckingMode = "strict"` has no single ty switch: turn on the stricter rules the page lists.
+      - Swap pyright for ty in the dev dependencies, pre-commit and CI together, then remove the pyright settings.
+    sources: ["https://docs.astral.sh/ty/coming-from-mypy-or-pyright/"]
 releases:
   covers: 1.1.309
   tested: 1.1.414
@@ -29,7 +29,7 @@ operations:
   typecheck:
     # a warning is advice, and an information is no finding
     args: [--outputjson, "{environment.interpreter:--pythonpath}", "{args}"]
-    served: {by: pyright-langserver, ask: workspace/diagnostic}
+    served: {method: workspace/diagnostic}
     findings:
       json: generalDiagnostics.*
       fields:
@@ -38,22 +38,18 @@ operations:
       levels: {error: blocks, warning: advises}
       exits: {ok: [0], found: [1]}
       uninstalled: '^Import "(?P<module>[^"]+)" could not be resolved'
-usage: {exit: [4], pattern: "^(Unexpected option |Unknown option )"}
-errors: {stream: stderr, lines: '^(Config file |Pyproject file |No source files)'}
+usage: {exit: [4], matches: "^(Unexpected option |Unknown option )"}
+errors: '^(Config file |Pyproject file |No source files)'
 requires: [pypi:python >=3.0.0]
 config:
-  files: [pyrightconfig.json, {file: pyproject.toml, key: tool.pyright}]
+  files: [pyrightconfig.json, {files: pyproject.toml, key: tool.pyright}]
 pin: {version: 1.1.414, linked: [pyright]}
-on_path_when: {any: [{files: [pyrightconfig.json]}, {key: tool.pyright, files: pyproject.toml}]}
 language_server:
   language: python
-  label: Pyright
   servers:
-    - name: pyright-langserver
-      run: {package: npm:pyright, file: langserver.index.js, runs_on: [node, bun], pin: pyright}
+    pyright-langserver:
+      run: {package: npm:pyright, file: langserver.index.js, runs_on: [node, bun]}
       args: [--stdio]
-      language_ids: {py: python, pyi: python}
-      capabilities: {diagnostic: {}}
       configuration:
         python:
           pythonPath: "{environment.interpreter}"

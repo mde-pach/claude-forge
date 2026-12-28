@@ -1,6 +1,6 @@
 description: "Biome, the project's formatter and linter for TypeScript and JavaScript: its tool, the rules that run it and its setups."
 migrations:
-  - name: biome-2
+  biome-2:
     from: Biome 1
     to: Biome 2
     when:

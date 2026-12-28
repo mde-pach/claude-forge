@@ -22,12 +22,11 @@ operations:
     findings:
       lines:
         - '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>Error|Warning|Notice|error) - (?P<message>.*)$'
-      message:
+      says:
         by: level
         cases: {error: "does not parse: {message}", "*": "{message}"}
       exits: {ok: [0], found: [1]}
-usage: {exit: [1], pattern: "^Failed to parse CLI options; "}
-errors: {stream: stderr}
+usage: {exit: [1], matches: "^Failed to parse CLI options; "}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 pin:
@@ -38,7 +37,6 @@ pin:
     Linux-aarch64: {file: tflint_linux_arm64.zip, sha256: 1105a0a5ddee7cdac7957a3475571a946b839192ea1bc0c722c6c4686001067e}
     Darwin-arm64: {file: tflint_darwin_arm64.zip, sha256: 859b26af07ead7e65cee7eec9d050b2e2571dc28395b7a39191cae088cd67803}
     Darwin-x86_64: {file: tflint_darwin_amd64.zip, sha256: e2d98b60adb2602a252ee9efb036e237edf13c8fda91f4d513d3357e1a01a889}
-# on the agent's PATH only where the project uses it itself (06.101): a project that configures tflint
-on_path_when: {files: ["**/.tflint.hcl"]}
+config: {files: [".tflint.hcl"]}
 env:
   TMPDIR: /tmp

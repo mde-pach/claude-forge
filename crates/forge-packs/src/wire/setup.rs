@@ -6,20 +6,22 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::OneOrMany;
 use super::call::Call;
 use super::condition::Condition;
+use super::file_test::Held;
 use crate::model::items::DependencyRole;
-use crate::model::setup::{ActionHole, AddLines, WhyHole};
+use crate::model::setup::{ActionHole, Line, LinesHole, WhyHole};
 
 /// A change Forge proposes to the project's own files: actions run in order, under one question.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SetupFile {
-    /// Its name in the question.
+    /// How the question names it.
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub(crate) title: String,
-    /// When it is proposed among the others, the lowest first; left out, 100.
-    pub(crate) order: Option<i64>,
+    pub(crate) label: String,
+    /// Its place among the setups asked, the lowest first; left out, 100.
+    pub(crate) rank: Option<i64>,
     /// Where it is proposed; left out, wherever its pack is active.
     pub(crate) when: Option<Condition>,
     /// Why, in the question; `{why}` is its actions' `why`, joined.
@@ -43,7 +45,7 @@ pub(crate) struct SetupFile {
         {"required": ["set"]}, {"required": ["lines"]}, {"required": ["add"]}, {"required": ["create"]},
         {"required": ["run"]}, {"required": ["delete"]}
     ],
-    "dependentRequired" = {"with": ["run"], "from": ["create"]}
+    "dependentRequired" = {"with": ["run"]}
 ))]
 pub(crate) struct Action {
     /// The name later actions (`after`) and a rule's `check` (`new_file`) know it by.
@@ -71,13 +73,25 @@ pub(crate) struct Action {
     pub(crate) add: Option<String>,
     /// A file, with the text beside `setup.yaml` at the same path; one that is there is left as it is.
     pub(crate) create: Option<String>,
-    /// Beside `create`: the text's path beside `setup.yaml`, where it is not the file's (a `.gitignore` there would act
-    /// on the pack).
-    pub(crate) from: Option<String>,
     /// A tool's operation (`uv/lock`), or the pack's own code (`forge/<name>`).
     pub(crate) run: Option<Call>,
     /// Beside `run: forge/<name>`: what it is given.
     pub(crate) with: Option<Value>,
     /// A file to delete.
     pub(crate) delete: Option<String>,
+}
+
+/// The lines a text file lacks (05.93), a `.gitattributes`' or a `.dockerignore`'s.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AddLines {
+    /// Once for each of these files: `{path}` is the file, `{dir}` its directory with a `/` after it, empty at the root.
+    pub(crate) each: Option<OneOrMany<String>>,
+    /// The file, relative to the unit; with `each`, to the repository. Of several, the first there is, else the last.
+    #[schemars(with = "OneOrMany<String>")]
+    pub(crate) file: OneOrMany<Template<LinesHole>>,
+    /// The lines. A comment (`# …`) goes in only with one of the lines after it.
+    pub(crate) add: OneOrMany<Line>,
+    /// A file that holds this, or one of these, is left alone.
+    pub(crate) not: Option<OneOrMany<Held>>,
 }

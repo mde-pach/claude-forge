@@ -4,7 +4,7 @@ description: The Python code uses OpenSearch, through a client it declares.
 when:
   dep: [pypi:opensearch-py, pypi:opensearch-dsl]
 migrations:
-  - name: opensearch-py-dsl
+  opensearch-py-dsl:
     from: the opensearch-dsl package
     to: opensearch-py's high-level DSL
     when:

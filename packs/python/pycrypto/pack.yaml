@@ -2,7 +2,7 @@ description: PyCrypto, unmaintained with unpatched vulnerabilities (the move to 
 when:
   dep: pypi:pycrypto
 migrations:
-  - name: pycryptodome
+  pycryptodome:
     from: PyCrypto 2.x
     to: PyCryptodome (existing code) or cryptography (new code)
     when:

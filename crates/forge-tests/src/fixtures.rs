@@ -74,7 +74,7 @@ pub fn deps_ecosystem(extra: Value) -> Pack {
                 {"file": "other.lock", "read": locked},
             ],
         }},
-        "workspaces": {"packages": ["deps.toml"]},
+        "workspaces": {"units": ["deps.toml"]},
     });
     Pack::new("acmedeps")
         .when(json!({"files": ["never.flag"]}))
@@ -141,19 +141,19 @@ pub fn any_file_role() -> Value {
 /// A `lines` action adding `pattern` to the root `.gitignore` under `# test`, for the files of [`ANY_FILE`].
 pub fn gitignore(pattern: &str) -> Value {
     json!({
-        "lines": {"each": format!("@{ANY_FILE}"), "file": ".gitignore", "header": "# test", "add": pattern},
+        "lines": {"each": format!("@{ANY_FILE}"), "file": ".gitignore", "add": ["# test", pattern]},
         "what": format!("ignore {pattern}"),
     })
 }
 
 /// A setup adding one line to `.gitignore` under a header ([`gitignore`]).
 pub fn ignore_setup(title: &str, pattern: &str) -> Value {
-    json!({"title": title, "actions": [gitignore(pattern)]})
+    json!({"label": title, "actions": [gitignore(pattern)]})
 }
 
 /// A pack whose `ecosystem.yaml` makes each directory holding `unit.toml` a workspace package (chapter 03, Units).
 pub fn units_pack() -> Pack {
-    Pack::new("units").ecosystem(json!({"workspaces": {"packages": ["unit.toml"]}}))
+    Pack::new("units").ecosystem(json!({"workspaces": {"units": ["unit.toml"]}}))
 }
 
 /// Makes `dir` a unit (with [`units_pack`] loaded): writes `<dir>/unit.toml`.
@@ -206,13 +206,14 @@ pub fn bundled_tool(id: &str) -> Value {
 pub fn bundled_for_a_project(id: &str) -> Value {
     let mut tool = bundled_tool(id);
     let fields = tool.as_object_mut().expect("a tool is a map");
-    for bundled_only in ["pin", "on_path_when", "installer", "language_server", "mcp"] {
+    for bundled_only in ["pin", "on_path", "installer", "language_server", "mcp"] {
         fields.remove(bundled_only);
     }
-    for op in fields.get_mut("operations").and_then(Value::as_object_mut).into_iter().flat_map(|o| o.values_mut()) {
-        if let Some(op) = op.as_object_mut() {
-            op.remove("served");
-        }
+    if let Some(operations) = fields.get_mut("operations").and_then(Value::as_object_mut) {
+        // one that only the server answers goes with it
+        operations.retain(|_, op| {
+            op.as_object_mut().is_none_or(|op| op.remove("served").is_none() || op.contains_key("args"))
+        });
     }
     tool
 }

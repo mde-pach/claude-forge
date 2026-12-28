@@ -179,8 +179,8 @@ impl<'s, 'e> Stages<'s, 'e> {
         })
     }
 
-    /// The MCP servers this project has (10.32): those of the tools of active packs with a language that holds, its
-    /// condition judged on `machine` in each unit (06.141). The user level has none (10.70).
+    /// The MCP servers this project has (10.32): those of the tools of active packs, with the languages that hold, each
+    /// condition judged on `machine` in each unit (06.141): one that says its languages needs one. The user level has none (10.70).
     pub fn servers(&self, machine: &dyn Machine) -> Result<Vec<ProjectServer<'s>>, ProjectError> {
         if self.project.level() == Level::User {
             return Ok(Vec::new());
@@ -194,7 +194,7 @@ impl<'s, 'e> Stages<'s, 'e> {
             let holds = |l: &'s McpLanguage| units.iter().any(|u| judge.eval(&l.when, u.id()).holds());
             let languages: Vec<String> =
                 serves.languages.iter().filter(|(_, l)| holds(l)).map(|(id, _)| id.clone()).collect();
-            (!languages.is_empty()).then_some(ProjectServer { tool, serves, languages })
+            (serves.languages.is_empty() || !languages.is_empty()).then_some(ProjectServer { tool, serves, languages })
         };
         let in_packs =
             self.catalog()?.tools().filter(|t| t.provenance.owner.pack().is_none_or(|p| active.contains_key(p)));
@@ -220,7 +220,18 @@ impl<'s, 'e> Stages<'s, 'e> {
             };
             let (home, http, proc) = (&world.home, &world.http, &world.proc);
             let path = world.env.path_dirs();
-            Ok(ToolTable::new(TableParts { home, http, proc, catalog, base, repo, path, servers, downloads }))
+            Ok(ToolTable::new(TableParts {
+                home,
+                http,
+                proc,
+                env: &world.env,
+                catalog,
+                base,
+                repo,
+                path,
+                servers,
+                downloads,
+            }))
         })
     }
 }

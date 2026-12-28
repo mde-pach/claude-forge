@@ -30,5 +30,4 @@ operations:
   migrations-check:
     args:
       5.7.11: [migration:check, "{args}"]
-usage: {exit: [1], pattern: "^Unknown arguments?: "}
-errors: {stream: stderr}
+usage: {exit: [1], matches: "^Unknown arguments?: "}

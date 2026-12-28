@@ -2,7 +2,7 @@ description: The legacy Databricks CLI package (databricks-cli), archived.
 when:
   dep: pypi:databricks-cli
 migrations:
-  - name: databricks-sdk
+  databricks-sdk:
     from: databricks-cli (legacy CLI 0.17 and below, also used as a Python API)
     to: databricks-sdk for Python code, the new Databricks CLI (0.200+) for the command line
     when:

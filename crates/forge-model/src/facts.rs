@@ -20,6 +20,7 @@ use forge_core::relpath::within;
 
 use crate::files::{FactNote, RepoFiles};
 use crate::patterns::{By, PathPattern, PathRules, Places, Vendored};
+use crate::plan::ScopePath;
 use crate::ports::EcosystemCode;
 use crate::questions::Answers;
 use crate::roles::{EffectiveRole, RoleIndex, Roles};
@@ -195,6 +196,14 @@ impl<'c> ProjectFacts<'c> {
         self.role_paths(role).filter(move |p| self.units.of_path(p) == unit).filter_map(move |p| within(dir, p))
     }
 
+    /// The files of `unit` that `list` holds (the deepest unit holding each), as repository paths, sorted.
+    pub fn files_in(&self, list: &FilePatterns, unit: UnitId) -> Vec<String> {
+        self.asked(list, unit);
+        let u = self.units.get(unit);
+        let paths = u.files().iter().filter_map(|rel| u.path_of(rel));
+        paths.filter(|p| self.holds(list, u.dir(), ScopePath::Repository(p))).collect()
+    }
+
     /// What decides where any path belongs here, owned (09.20).
     pub fn path_rules(&self) -> PathRules {
         PathRules::new(self.units.dirs(), self.files.vendored().clone(), self.files.inner().to_vec(), self.roles.all())
@@ -259,8 +268,8 @@ impl<'c> ProjectFacts<'c> {
 
     /// The dependency on `package` that a tool of it has in the unit: the unit's own, else, for a workspace
     /// member that declares none, its project root's (06.20, 06.158).
-    pub fn tool_dependency(&self, unit: UnitId, package: &PackageOf) -> Option<&Dependency> {
-        let of = |u: UnitId| self.dependency(u, &package.ecosystem, &package.name);
+    pub fn tool_dependency(&self, unit: UnitId, packages: &[PackageOf]) -> Option<&Dependency> {
+        let of = |u: UnitId| packages.iter().find_map(|p| self.dependency(u, &p.ecosystem, &p.name));
         of(unit).or_else(|| of(self.units.get(unit).project_root()))
     }
 

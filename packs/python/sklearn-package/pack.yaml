@@ -2,7 +2,7 @@ description: The `sklearn` PyPI name, a deprecated placeholder that fails to ins
 when:
   dep: pypi:sklearn
 migrations:
-  - name: scikit-learn
+  scikit-learn:
     from: the sklearn PyPI package
     to: scikit-learn
     when:

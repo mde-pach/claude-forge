@@ -1,4 +1,4 @@
-aliases: ['python{version}', pypy, 'pypy{version}']
+names: ['python{version}', pypy, 'pypy{version}']
 environment: [its-folder]
 does: run
 options: {<value>: [-W, -X, --check-hash-based-pycs], <command>: [-m], inline-program: [-c]}

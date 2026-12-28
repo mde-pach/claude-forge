@@ -224,7 +224,7 @@ fn two_configs() -> Project {
     p.file("pk/pyproject.toml", "[project]\nname = \"pk\"\nversion = \"0\"\n");
     p.pack(&Pack::new("acme").rule("no-todo", TODO_RULE).setup(
         "level",
-        json!({"title": "Acme", "actions": [
+        json!({"label": "Acme", "actions": [
             {"set": {"ruff.toml": {"acme.level": "high"}}, "what": "add acme.level"},
         ]}),
     ));

@@ -127,8 +127,6 @@ pub enum BlockForm {
         within: Segments,
         /// Whether that is a list, the entry one item of it.
         item: bool,
-        /// The key path of what makes the manager ignore the entry: a file that has it is left alone.
-        unless: Option<Segments>,
     },
 }
 
@@ -143,6 +141,8 @@ pub struct Block {
     pub form: BlockForm,
     /// Its lines, unindented: the manager's form of the check.
     pub lines: Vec<String>,
+    /// Whether the file holds what makes its manager not read the block: it gets none.
+    pub unread: bool,
 }
 
 /// A tool's include line (or its owned keys) in the project's config at one location.

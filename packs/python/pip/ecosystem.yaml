@@ -4,6 +4,10 @@ managers:
     ecosystem: pypi
     says: "This project declares its dependencies in pyproject.toml: add the package to `[project] dependencies` there (tooling: `[dependency-groups]`), then install the project."
     declare: "add {packages} to [project] dependencies in pyproject.toml"
+    manifest: pyproject.toml
+    # the lock any installer reads (PEP 751)
+    locks:
+      - {file: [pylock.toml, pylock.*.toml], made_by: pip lock, read: {key: "packages.*"}}
   none:
     ecosystem: pypi
     says: "This project declares no dependencies yet; declare the package first: add `<pkg>==<version>` to requirements.txt, then `pip install -r requirements.txt`; or create the project with `uv init --bare`, then `uv add <pkg>`."
@@ -32,4 +36,10 @@ dependencies:
     read:
       # a requirement alone on its line, or before options, a comment or `\`; not a path, a URL or an option.
       # What follows the name: a specifier (kept without its end), `@` and a URL, or a marker
+      - lines: '^\s*(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(?:(?P<version>[=<>!~(][^;#\\]*?)\s*)?(?:$|[;@]|\\$|\s#|(?<=\s)-)'
+  # what a compiled requirements file is made from: after the .txt, whose versions are exact
+  - rank: 41
+    ecosystem: pypi
+    files: ["requirements*.in", "requirements/*.in"]
+    read:
       - lines: '^\s*(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(?:(?P<version>[=<>!~(][^;#\\]*?)\s*)?(?:$|[;@]|\\$|\s#|(?<=\s)-)'

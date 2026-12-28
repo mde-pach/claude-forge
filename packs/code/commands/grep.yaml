@@ -1,4 +1,4 @@
-aliases: [egrep, fgrep]
+names: [egrep, fgrep]
 does: read
 options:
   <first-operand>: [-e, --regexp, -f, --file]

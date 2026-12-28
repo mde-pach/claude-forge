@@ -7,7 +7,7 @@ norms:
   - text: |
       Nx and its `@nx/*` plugins are upgraded with `nx migrate` then `nx migrate --run-migrations`, never by editing their versions by hand; they stay on one version, and a plugin is added with `nx add <plugin>`.
 migrations:
-  - name: nx-23
+  nx-23:
     from: Nx 22 or older
     to: Nx 23
     when:
@@ -21,7 +21,7 @@ migrations:
     sources:
       - "https://nx.dev/docs/features/automate-updating-dependencies"
       - "https://nx.dev/blog/nx-23-release"
-  - name: nx-24
+  nx-24:
     from: Nx 23
     to: Nx 24
     when:

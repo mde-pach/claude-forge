@@ -10,7 +10,7 @@ norms:
   - text: |
       `DomSanitizer.bypassSecurityTrust*` turns off Angular's XSS protection and is not used; bind values and let Angular sanitise them.
 migrations:
-  - name: angular-22
+  angular-22:
     from: an Angular older than 22 (out of support up to 20)
     to: Angular 22
     when:
@@ -21,7 +21,7 @@ migrations:
       migration schematics (standalone components, control flow, `inject()`, signal inputs and queries, …), and
       `ng generate @angular/core:<migration>` runs one on demand.
     sources: ["https://angular.dev/update-guide", "https://angular.dev/reference/migrations", "https://angular.dev/reference/releases"]
-  - name: e2e-from-protractor
+  e2e-from-protractor:
     from: Protractor
     to: Playwright, Cypress, Nightwatch, WebdriverIO or Puppeteer (through ng e2e)
     when:

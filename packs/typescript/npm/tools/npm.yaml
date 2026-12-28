@@ -55,5 +55,5 @@ operations:
       8.0.0: [ls, --package-lock-only, --all, "{args}"]
       10.5.1: [ci, --dry-run, --ignore-scripts, --no-audit, --no-fund, "{args}"]
   sync: {args: [ci, "{args}"]}
-usage: {exit: [1], pattern: "^(npm (error|ERR!) code EUNKNOWNCONFIG|Unknown command: )"}
-errors: {stream: stderr, lines: '^npm (error|ERR!)'}
+usage: {exit: [1], matches: "^(npm (error|ERR!) code EUNKNOWNCONFIG|Unknown command: )"}
+errors: '^npm (error|ERR!)'

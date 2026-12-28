@@ -7,13 +7,16 @@ use std::path::Path;
 use forge_apply::setup::with_package;
 use forge_core::fs::{Lock, Mode, private_dir, write_atomic};
 use forge_core::hash::Sha256Hex;
-use forge_core::ids::{PathComponent, ToolId};
+use forge_core::ids::PathComponent;
 use forge_core::release;
 use forge_project::model::{declarations_in, normalise};
 use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::ecosystem::{Ecosystem, TestManifest};
 use forge_project::packs::model::package::PackageOf;
+use forge_project::packs::model::support::OperationOf;
+use forge_tools::ops::{BoundOp, OpCall, OpInputs, bind_resolved};
 use forge_tools::provision::{INSTALL_TIMEOUT, MARKER};
+use forge_tools::resolve::{Provenance, ResolvedTool};
 
 use super::files::write_files;
 use super::{Installed, RuleCases};
@@ -124,17 +127,17 @@ impl RuleCases<'_> {
         Ok(text)
     }
 
-    /// Installs the packages `manifest`, a file and its text, declares with the ecosystem's `test_install` (its first word a tool, run as
-    /// Forge's pin of it), once per text: `test-projects/<hash>/` under the cache root (spec 12).
+    /// Installs the packages `manifest`, a file and its text, declares with the ecosystem's `test_install`, once per
+    /// text: `test-projects/<hash>/` under the cache root (spec 12).
     fn install(&self, id: &EcosystemId, eco: &Ecosystem, (file, text): (&str, &str)) -> Result<Installed, String> {
         let folder = eco.environment.as_ref().and_then(|env| env.folder.as_deref());
-        let command = eco.test_install.as_ref().and_then(|words| Some((words, words.split_first()?)));
-        let (Some(env_dir), Some((words, (tool, args)))) = (folder, command) else {
+        let (Some(env_dir), Some(install)) = (folder, &eco.test_install) else {
             return Err(format!(
                 "the ecosystem {id} gives no test_install, or no environment.folder it fills: the case's tests.deps cannot be installed"
             ));
         };
-        let key = format!("{id}\0{}\0{file}\0{text}\0", words.join(" "));
+        let words = String::from(install.clone());
+        let key = format!("{id}\0{words}\0{file}\0{text}\0");
         let hash = Sha256Hex::of_bytes(key.as_bytes());
         let name = PathComponent::parse(&hash.as_str()[..TEST_PROJECT_HASH_LEN]).map_err(|e| e.to_string())?;
         let project = self.ctx.world.home.test_project_dir(&name);
@@ -147,27 +150,35 @@ impl RuleCases<'_> {
             let _ = std::fs::remove_dir_all(&project);
             private_dir(&project).map_err(|e| e.to_string())?;
             write_files(&project, &BTreeMap::from([(file.to_owned(), text.to_owned())])).map_err(io)?;
-            let tool = ToolId::parse(tool).map_err(|e| e.to_string())?;
-            let spec = self.tools.catalog().tool(&tool).ok_or_else(|| format!("Forge has no tool {tool}"))?;
-            let pin =
-                spec.pin.as_ref().ok_or_else(|| format!("Forge pins no {tool} to install the case's tests.deps"))?;
-            // Forge's own pin of the installer, for the test run: a failure is this machine's, not one of the case
-            // project's tools (no note of a missing tool)
-            let exe = self.tools.provisioner().ensure(pin).map_err(|e| format!("{tool}: {e}"))?;
-            let argv: Vec<String> =
-                std::iter::once(exe.to_string_lossy().into_owned()).chain(args.iter().cloned()).collect();
-            let runner = self.tools.runner();
-            let inv = runner.invocation(spec, &argv).cwd(&project).timeout(INSTALL_TIMEOUT);
-            let out = runner.run(&tool, &inv).map_err(|e| e.to_string())?;
+            let bound = self.pinned(install)?;
+            let inputs = OpInputs { cwd: Some(project.clone()), timeout: INSTALL_TIMEOUT, ..OpInputs::default() };
+            let out = bound.run(&self.tools.runner(), &inputs).output().map_err(|note| note.text)?;
             if out.code() != Some(0) {
-                return Err(format!(
-                    "installing the case's tests.deps ({}) failed: {}",
-                    words.join(" "),
-                    out.both().trim()
-                ));
+                return Err(format!("installing the case's tests.deps ({words}) failed: {}", out.both().trim()));
             }
             write_atomic(&marker, key.as_bytes(), Mode::Private).map_err(|e| e.to_string())?;
         }
         Ok(Installed { dir: env_dir.to_owned(), at: project.join(env_dir) })
+    }
+
+    /// `install`, of Forge's own pin of its tool: a failure is this machine's, not one of the case project's tools (no
+    /// note of a missing tool).
+    fn pinned(&self, install: &OperationOf) -> Result<BoundOp, String> {
+        let OperationOf { tool, op } = install;
+        let spec = self.tools.catalog().tool(tool).ok_or_else(|| format!("Forge has no tool {tool}"))?;
+        let pin = spec.pin.as_ref().ok_or_else(|| format!("Forge pins no {tool} to install the case's tests.deps"))?;
+        let exe = self.tools.provisioner().ensure(pin).map_err(|e| format!("{tool}: {e}"))?;
+        let resolved = ResolvedTool {
+            requested: tool.clone(),
+            tool: tool.clone(),
+            argv: vec![exe.to_string_lossy().into_owned()],
+            provenance: Provenance::Pin,
+            version: Some(pin.version.version().clone()),
+            personal_layer: None,
+            values: BTreeMap::new(),
+            notes: Vec::new(),
+        };
+        let call = OpCall { tool: tool.clone(), op: op.clone(), args: Vec::new() };
+        bind_resolved(self.tools.catalog(), resolved, &call).map_err(|refusal| refusal.to_string())
     }
 }

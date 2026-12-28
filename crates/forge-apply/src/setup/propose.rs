@@ -1,14 +1,15 @@
 //! Proposing setups: each one's actions run on an overlay of the repository, in each unit it is active in.
 
-use forge_packs::ids::RoleName;
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::SetupId;
 use forge_core::template::Template;
-use forge_model::{Judge, Plan, ProjectFacts, UnitId};
+use forge_model::{Judge, Plan, UnitId};
 use forge_packs::ids::ActionId;
+use forge_packs::model::data::EngineData;
 use forge_packs::model::items::{DependencyRole, Setup, SetupAction, SetupStep};
 use forge_packs::model::setup::{ActionHole, AddLines, Line, LinesHole, WhyHole};
+use forge_packs::model::values::FilePatterns;
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use forge_tools::format::Format;
 
@@ -83,21 +84,17 @@ impl Overlay<'_> {
     }
 }
 
-/// `text` with the `missing` lines added at its end, under `header` when it lacks it.
-fn with_lines(text: &str, header: Option<&str>, missing: &[&str]) -> String {
+/// `text` with the `missing` lines added at its end, an empty line before a comment.
+fn with_lines(text: &str, missing: &[&Line]) -> String {
     let mut new = text.to_owned();
     if !new.is_empty() && !new.ends_with('\n') {
         new.push('\n');
     }
-    if let Some(header) = header.filter(|h| !text.lines().any(|l| l.trim() == *h)) {
-        if !new.is_empty() {
+    for line in missing {
+        if line.is_comment() && !new.is_empty() {
             new.push('\n');
         }
-        new.push_str(header);
-        new.push('\n');
-    }
-    for line in missing {
-        new.push_str(line);
+        new.push_str(line.as_str());
         new.push('\n');
     }
     new
@@ -108,7 +105,8 @@ struct Doing<'a, 'o> {
     overlay: &'o mut Overlay<'a>,
     unit: &'o str,
     runner: &'o dyn SetupRunner,
-    unit_files: &'o dyn Fn(&RoleName) -> Vec<String>,
+    unit_files: &'o dyn Fn(&FilePatterns) -> Vec<String>,
+    formats: &'o EngineData,
     /// What to say when what it does fails: its `failed` text, else what it does.
     failed: &'o str,
     changed: Vec<String>,
@@ -151,11 +149,11 @@ impl Doing<'_, '_> {
         }
     }
 
-    /// The file `lines` adds to, for each file of its role, else the unit's one: the first of the names that exists,
+    /// The file `lines` adds to, for each file of `each`, else the unit's one: the first of the names that exists,
     /// else the last (05.93).
     fn lines_files(&self, e: &AddLines) -> Vec<String> {
         let first = |names: Vec<String>| names.iter().find(|n| self.overlay.exists(n)).or(names.last()).cloned();
-        let Some(role) = &e.each else {
+        let Some(each) = &e.each else {
             return first(e.file.iter().filter_map(|f| join(self.unit, f.as_str())).collect()).into_iter().collect();
         };
         let name = |path: &String| {
@@ -171,17 +169,17 @@ impl Doing<'_, '_> {
             };
             first(e.file.iter().map(filled).collect())
         };
-        (self.unit_files)(role).iter().filter_map(name).collect()
+        (self.unit_files)(each).iter().filter_map(name).collect()
     }
 
-    /// The lines each file lacks, added (unless a regex of `unless` matches its text).
+    /// The lines each file lacks, added, but to a file that holds what `not` says.
     fn lines(&mut self, e: &AddLines) -> Result<(), String> {
         for file in self.lines_files(e) {
             let text = self.overlay.get(&file)?.unwrap_or_default();
-            let have: BTreeSet<&str> = text.lines().map(str::trim).collect();
-            let missing: Vec<&str> = e.add.iter().map(Line::as_str).filter(|l| !have.contains(l)).collect();
-            if !missing.is_empty() && !e.unless.iter().any(|u| u.is_match(&text)) {
-                self.put(file, with_lines(&text, e.header.as_ref().map(Line::as_str), &missing))?;
+            let missing = e.missing(&text);
+            let document = || self.formats.format_of(&file).ok()?.parse(&text).ok();
+            if !missing.is_empty() && !e.not.iter().any(|test| test.holds(&text, &document)) {
+                self.put(file, with_lines(&text, &missing))?;
             }
         }
         Ok(())
@@ -206,10 +204,10 @@ impl Doing<'_, '_> {
             SetupStep::AddPackage(package) => {
                 self.need(&[package.into()]);
             }
-            SetupStep::Create { file, from } => {
-                let file = at(file)?;
+            SetupStep::Create(path) => {
+                let file = at(path)?;
                 if !self.overlay.exists(&file) {
-                    let text = setup.templates.get(from).ok_or_else(|| format!("no {from} beside setup.yaml"))?;
+                    let text = setup.templates.get(path).ok_or_else(|| format!("no {path} beside setup.yaml"))?;
                     self.put(file, text.clone())?;
                 }
             }
@@ -254,12 +252,6 @@ fn failed_text(action: &SetupAction) -> String {
     action.failed.as_ref().unwrap_or(&action.what).fill(|ActionHole::Files| file.into())
 }
 
-/// The repository paths of the unit's files of `role`.
-fn role_files(facts: &ProjectFacts<'_>, unit: UnitId, role: &RoleName) -> Vec<String> {
-    let u = facts.units().get(unit);
-    facts.role_files_in(role, unit).filter_map(|f| u.path_of(f)).collect()
-}
-
 /// A setup's proposal so far: its edits of the overlay and what its actions with something to do did.
 struct Proposing<'a> {
     overlay: Overlay<'a>,
@@ -289,7 +281,7 @@ impl Proposing<'_> {
         let (judge, runner) = (by.judge, by.runner);
         let facts = by.plan.facts();
         let dir = facts.units().get(unit).dir().to_owned();
-        let unit_files = |role: &RoleName| role_files(facts, unit, role);
+        let unit_files = |list: &FilePatterns| facts.files_in(list, unit);
         let mut made: BTreeSet<&ActionId> = BTreeSet::new();
         for action in &setup.actions {
             let when = action.when.is_always() || judge.eval(&action.when, unit).holds();
@@ -302,13 +294,14 @@ impl Proposing<'_> {
                 unit: &dir,
                 runner,
                 unit_files: &unit_files,
+                formats: facts.catalog().engine(),
                 failed,
                 changed: Vec::new(),
                 runs: Vec::new(),
                 waiting: &mut self.waiting,
                 whys: Vec::new(),
             };
-            doing.step(setup, &action.step).map_err(|e| format!("{}: {failed} ({e})", setup.title))?;
+            doing.step(setup, &action.step).map_err(|e| format!("{}: {failed} ({e})", setup.label))?;
             let (changed, runs, whys) = (doing.changed, doing.runs, doing.whys);
             if !changed.is_empty() || !runs.is_empty() {
                 made.extend(&action.id);
@@ -344,7 +337,7 @@ pub struct Proposer<'a, 'p, 'c> {
     pub format: &'a dyn Format,
 }
 
-/// The open setups of a project plan, in `order` then id (05.69), each computed on the repository as it is: after
+/// The open setups of a project plan, by `rank` then id (05.69), each computed on the repository as it is: after
 /// accepting one, the caller proposes again from the new state ([`propose_again`]).
 pub fn propose(by: &Proposer<'_, '_, '_>, actual: &Actual) -> (Vec<SetupProposal>, Vec<String>) {
     proposals(by, actual, None)
@@ -362,7 +355,7 @@ fn proposals(by: &Proposer<'_, '_, '_>, actual: &Actual, only: Option<&SetupId>)
     let mut notes = Vec::new();
     let mut setups: Vec<_> =
         plan.setups().filter(|s| s.binding.proposes() && only.is_none_or(|id| *id == s.item.id)).collect();
-    setups.sort_by(|a, b| (a.item.order, &a.item.id).cmp(&(b.item.order, &b.item.id)));
+    setups.sort_by(|a, b| (a.item.rank, &a.item.id).cmp(&(b.item.rank, &b.item.id)));
     for planned in setups {
         let Some(at) = planned.placement.at() else {
             continue;
@@ -404,7 +397,7 @@ fn proposals(by: &Proposer<'_, '_, '_>, actual: &Actual, only: Option<&SetupId>)
         }
         out.push(SetupProposal {
             setup: setup.id.clone(),
-            title: setup.title.clone(),
+            title: setup.label.clone(),
             what: proposing.what,
             why: rendered_why(setup.why.as_ref(), &proposing.whys),
             files: proposing.overlay.changes(format),

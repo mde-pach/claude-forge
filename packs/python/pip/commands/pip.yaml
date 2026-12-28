@@ -1,4 +1,4 @@
-aliases: ['pip{version}']
+names: ['pip{version}']
 ecosystem: pypi
 environment: [its-folder, $VIRTUAL_ENV]
 local: ['file:']

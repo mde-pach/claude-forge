@@ -11,7 +11,7 @@ use super::layout::Layout;
 use crate::fields::refusal;
 use crate::ids::{DataName, LanguageId};
 use crate::issues::{FileRef, Issues, ptr};
-use crate::model::data::{EngineData, TEST_BLOCKS, TestBlock};
+use crate::model::data::{EngineData, LanguageBlocks, TEST_BLOCKS};
 use crate::model::ecosystem::Language;
 use crate::model::file_set::RelatedRule;
 use crate::source::{Kind, TreeFile};
@@ -96,8 +96,9 @@ pub(super) fn check_test_blocks(files: &DataFiles, languages: &BTreeMap<Language
                 continue;
             };
             // blocks that do not read are reported with their file's schema
-            for (i, block) in Vec::<TestBlock>::deserialize(blocks).into_iter().flatten().enumerate() {
-                ctx.check_ast_rule(file, ptr(&ptr(&ptr("", id), i), "rule"), &block.compiled(grammar));
+            for (block, search) in LanguageBlocks::deserialize(blocks).into_iter().flatten() {
+                let at = ptr(&ptr("", id), <&str>::from(block));
+                ctx.check_ast_rule(file, ptr(&at, "rule"), &search.compiled(grammar));
             }
         }
     }

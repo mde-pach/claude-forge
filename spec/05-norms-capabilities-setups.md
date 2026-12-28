@@ -79,7 +79,7 @@ holds of one kind (helpers, fixtures, hooks, routers), read from the files of it
 enforces, never blocks and is never a finding.
 
 **Entry.** One match of a catalogue's `entry.rule` (an ast-grep rule, 04.21) in a file of its scope,
-named by the text its `entry.name` metavariable binds. An entry is shown as its **entry line**:
+named by the text `$NAME` binds in it. An entry is shown as its **entry line**:
 `<path>:<line>  <signature>`, the signature being the match's first line, trimmed.
 
 **Reach.** Which entries a catalogue lists for one path: `project`, every entry of the catalogue in
@@ -274,13 +274,13 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 
 ### Catalogues
 
-- **05.94** A catalogue is active as a capability is (05.15): its pack is active, its `when` holds in a unit
-  where the pack is active, and its decision is not `off`.
+- **05.94** A catalogue is active as a capability is (05.15): its pack is active and its decision is not `off`; it
+  has no `when` of its own.
 - **05.95** A catalogue's entries are the matches of `entry.rule` in each repository file its scope holds
-  (04.5–04.8) in a unit where it is active; a match whose `entry.name` metavariable binds nothing is not an
+  (04.5–04.8) in a unit where it is active; a match in which `$NAME` binds nothing is not an
   entry. Two matches with the same file, line and name are one entry.
 - **05.96** A catalogue whose `entry.rule` does not compile for its scope's language, or whose scope names no
-  language, is refused at load; a catalogue whose `entry.name` is not a metavariable of `entry.rule` is
+  language, is refused at load; a catalogue whose `entry.rule` does not write `$NAME` is
   refused at load.
 - **05.97** The entries in reach of a path are listed by distance, then path, then line: nearest first.
 - **05.98** An `inherited` catalogue never lists the entries of a directory beside the path's directory or
@@ -318,7 +318,7 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   (another tool for the same job), a tool's `releases.migration` (from the release
   it is written at, up to the next one, to the newest release of `releases.sources`; one written before
   `releases.covers` is from the releases before those), and a
-  pack's `migrations` (a library's releases, a package manager: `name`, `from`, `to`, `when`). Each gives a `guide`,
+  pack's `migrations` (a library's releases, a package manager, by name: `from`, `to`, `when`). Each gives a `guide`,
   written from the official migration documentation its `sources` name. Where the project is on the old thing (a
   tool's: the unit depends on its package, in the range, and not on the preferred tool's package; a pack's: its
   `when`), the pack holding it has the norm `This project uses <from>; Forge prefers <to>. Keep to <from> in this
@@ -345,7 +345,7 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   the top one; the units under it are judged again in the next round (05.80), from what it wrote there (a tool's
   config they find above them, 06.63, leaves it no longer open).
 - **05.68** A rule a person decided `personal` counts as not active in a setup's `when`.
-- **05.69** Open setups are proposed in `order`, then id; each is made from the repository as earlier
+- **05.69** Open setups are proposed by `rank`, then id; each is made from the repository as earlier
   setups left it.
 - **05.70** At a terminal, a proposal is a step of `forge apply`'s tour (10.83): it asks one question,
   `<what>, <what>… (<why>)?`, over the diff of its edits, the commands its actions run and the
@@ -410,8 +410,7 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.84** A setup with an `add` action says which dependencies its packages are added to, `adds_to: {<ecosystem>:
   <test|dev>}`, the words of its waiting line; the loader refuses one without, and one that names several ecosystems.
   A setup whose extension gives packages says it too.
-- **05.85** `create` creates its file with the text of the file at the same path beside `setup.yaml`, or at the path
-  `from` gives (a `.gitignore`, a `package.json` would act on the pack it lies in), only when no file exists at the
+- **05.85** `create` creates its file with the text of the file at the same path beside `setup.yaml`, only when no file exists at the
   created file's path in the unit; without such a text it is refused at load. A `setup-action` extension is given
   the texts beside its `setup.yaml`, and writes them on the same terms.
 - **05.86** `run: <tool>/<operation>` runs a tool operation (chapter 06). One that makes a file says in its `when` that
@@ -434,12 +433,14 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   lacks it, after the item's last line at its keys' column, the items located by the YAML parser (lists, text and
   comments inside an item are the item's); the edit is kept only when the file then reads back with the key in every
   item. Any other path that names several keys is refused at load.
-- **05.93** `lines` adds the lines of `add` that a text file lacks, at its end, under its `header` (a comment line,
-  written unless the file has it); a file whose text one of the regexes `unless` matches is left alone. The file is one
-  of the unit: the first of `file` that exists, else the last, created. With `each: "@<role>"` it is done for each file
-  of that role in the unit, and `file` is relative to the repository: `{path}` is the role file's path, `{dir}` its
-  directory with a trailing `/`, empty at the root. `{path}` or `{dir}` without `each`, a role that is not loaded, an
-  empty `file` or `add`, and a `{name}` in a line or the `header`, where no placeholder stands, are refused at load;
+- **05.93** `lines` adds the lines of `add` that a text file lacks, at its end. A line of `add` that starts with `#` is a comment
+  over the lines up to the next one: it goes in, after an empty line, only with one of them, and only where the file
+  lacks it. A file that holds what `not` says (a `content`, or a `key` and its value: one, or one of a list) is left
+  alone. The file is one of the unit: the first of `file` that exists, else the last, created. With `each` (globs and
+  `@role`s) it is done for each of these files in the unit, and `file` is relative to the repository: `{path}` is that
+  file's path, `{dir}` its directory with a trailing `/`, empty at the root. `{path}` or `{dir}` without `each`, a role
+  that is not loaded, an empty `file` or `add`, a `not` that asks nothing, and a `{name}` in a line, where no
+  placeholder stands, are refused at load;
   `*.{js,ts}` and `${HOME}` are text, and `\{name}` writes `{name}`.
 
 ## Formats
@@ -491,11 +492,10 @@ Unknown fields are refused.
 |---|---|---|---|
 | `description` | string, one line | yes | Agent-facing: what one entry is and where they live. |
 | `scope` | `{language, files?}` | yes | As a rule's (04.5–04.8); `language` is required. |
-| `entry.rule` | ast-grep rule object | yes | What one entry is (04.21). |
-| `entry.name` | metavariable name | yes | The metavariable that names the entry. |
+| `entry.rule` | ast-grep rule object | yes | What one entry is (04.21); its `$NAME` names the entry. |
 | `entry.constraints` | map: metavariable → rule object | no | ast-grep's `constraints` on the rule's metavariables. |
+| `entry.utils` | map: name → rule object | no | ast-grep's `utils`: rules the rule uses by name. |
 | `reach` | `project` \| `inherited` | yes | Which entries a path lists (05.97, 05.98). |
-| `when` | Condition | no | Active gate; plan-time facts only. |
 | `tests` | list of `{files, at, lists}`, ≥1 | yes | `files`: path → content; `at`: a file path, or a directory ending with `/`; `lists`: entry names, in order. |
 | `replaces` | list of catalogue ids | no | Catalogues of packs this one composes (02.20). |
 
@@ -560,8 +560,8 @@ command's arguments or a tool's output.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `title` | string | yes | Whose setup, for the person (`uv`, `pytest`). |
-| `order` | integer | no | Proposal order; default 100. |
+| `label` | string | yes | Whose setup, for the person (`uv`, `pytest`). |
+| `rank` | integer | no | Its place among the setups asked, the lowest first; default 100. |
 | `when` | Condition | no | When it is proposed (chapter 03). |
 | `why` | string | no | Said in the question; `{why}` joins the actions' `why`. |
 | `actions` | list of actions | yes | In order. |
@@ -584,8 +584,8 @@ Action keys:
 | Key | Value | Does |
 |---|---|---|
 | `set` | `{<file>: {<path>: <value>}}` | Adds each value whose path the file lacks; the file's name says its format (05.110). |
-| `lines` | `{file, each?, header?, add, unless?}` | Adds the lines a text file lacks, under the header: `file`, `add` and `unless` one or a list; `each: "@<role>"` once for each file of the role (05.93). |
+| `lines` | `{file, each?, add, not?}` | Adds the lines a text file lacks, a comment with the lines under it: each field one or a list; once for each file of `each` (05.93). |
 | `add` | `<tool>` or `<ecosystem>:<name> <versions>` | The tool's package, or that package, which the setup waits for until the project declares it (05.82, 05.83). |
-| `create` | path | Creates the file with the text at the same path beside `setup.yaml`, or at the path `from` gives (05.85). |
+| `create` | path | Creates the file with the text at the same path beside `setup.yaml` (05.85). |
 | `run` | `<tool>/<operation>` or `forge/<name>` | Runs a tool operation (05.86); or the pack's own code, given `with` (05.111). |
 | `delete` | path | Deletes the file, after what the actions before it do (05.74). |

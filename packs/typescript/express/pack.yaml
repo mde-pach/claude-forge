@@ -15,7 +15,7 @@ norms:
     when:
       dep: npm:express >=5.0.0
 migrations:
-  - name: express-5
+  express-5:
     from: Express 4
     to: Express 5
     when:
@@ -30,7 +30,7 @@ migrations:
       - `req.query` is a read-only getter with the "simple" parser; `req.body` is undefined until a parser runs;
         `express.urlencoded` defaults to `extended: false`.
     sources: ["https://expressjs.com/en/guide/migrating-5"]
-  - name: graphql-http-from-express-graphql
+  graphql-http-from-express-graphql:
     from: express-graphql
     to: graphql-http
     when:

@@ -14,7 +14,7 @@ norms:
   - text: |
       Library code never configures logging (`logging.basicConfig()`, handlers on the root logger); it logs through `logging.getLogger(__name__)`.
 code:
-  - kind: check
-    name: public-api-py
-    description: "Names that leave a module's __all__ stay importable with a deprecation warning (read from the syntax tree)."
-    roles: [test-files]
+  check:
+    public-api-py:
+      description: "Names that leave a module's __all__ stay importable with a deprecation warning (read from the syntax tree)."
+      roles: [test-files]

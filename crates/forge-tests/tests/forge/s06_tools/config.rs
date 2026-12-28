@@ -432,7 +432,7 @@ fn s06_69_c_biomes_variable_is_exported_to_the_session() {
 /// rule of pack `t` setting `x` in that layer; `tune` edits the tool.
 fn configured_gg(tune: impl FnOnce(&mut forge_tests::Value)) -> Project {
     let mut tool = forge_tests::gg::gg();
-    tool["config"] = json!({"files": ["gg.toml"], "create": "gg.toml", "extends": {"key": "extend"}});
+    tool["config"] = json!({"files": ["gg.toml"], "create": "gg.toml", "extends": "extend"});
     tool["audit"] = json!({"op": "lint", "also_when": {"files": "**/*.txt"}});
     tune(&mut tool);
     let mut rule = forge_tests::gg::run_rule("gg", "lint");

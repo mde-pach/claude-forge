@@ -157,6 +157,19 @@ pub struct Options {
     ends: Vec<String>,
 }
 
+impl Command {
+    /// The words that do `does`, for the command named `name`, and their options: the first of its subcommands that does,
+    /// else the command alone.
+    pub(crate) fn that(&self, name: &str, does: Does) -> Option<(String, &Options)> {
+        let sub = self.subcommands.iter().find(|s| s.does == Some(does));
+        let words = |s: &Subcommand| Some(format!("{name} {}", s.names.first()?.join(" ")));
+        match sub {
+            Some(s) => Some((words(s)?, &s.options)),
+            None => (self.does == Some(does)).then(|| (name.to_owned(), &self.options)),
+        }
+    }
+}
+
 impl Options {
     /// The options of `kind`.
     pub fn of(&self, kind: OptionKind) -> &[String] {
@@ -438,9 +451,9 @@ impl Subcommand {
 pub struct Command {
     /// The other names it answers to; `{version}` at the end of one stands for digits and dots (`python{version}` is
     /// `python3.12`, 04.103).
-    #[serde(default, deserialize_with = "aliases")]
+    #[serde(default, deserialize_with = "other_names")]
     #[schemars(with = "Option<Vec<String>>")]
-    pub aliases: Vec<String>,
+    pub names: Vec<String>,
     /// The ecosystem whose packages it installs or runs: its manager owns them (03 `managers`).
     #[schemars(with = "Option<String>")]
     pub ecosystem: Option<crate::ids::EcosystemId>,
@@ -481,18 +494,18 @@ fn yes() -> bool {
     true
 }
 
-/// What ends an alias that stands for every version of a command.
+/// What ends a name that stands for every version of a command.
 pub(crate) const VERSION: &str = "{version}";
 
-fn aliases<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
-    let aliases = Option::<Vec<String>>::deserialize(d)?.unwrap_or_default();
+fn other_names<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    let names = Option::<Vec<String>>::deserialize(d)?.unwrap_or_default();
     let wrong = |a: &String| a.strip_suffix(VERSION).unwrap_or(a).contains('{');
-    match aliases.iter().position(wrong) {
+    match names.iter().position(wrong) {
         Some(i) => {
-            let why = format!("only {VERSION}, at the end, can stand for a part of an alias");
+            let why = format!("only {VERSION}, at the end, can stand for a part of a name");
             Err(serde::de::Error::custom(refused_at(&ptr("", i), why)))
         }
-        None => Ok(aliases),
+        None => Ok(names),
     }
 }
 

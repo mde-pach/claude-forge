@@ -2,7 +2,7 @@ description: The websockets library.
 when:
   dep: pypi:websockets
 migrations:
-  - name: websockets-14
+  websockets-14:
     from: websockets older than 14 (the original asyncio implementation)
     to: websockets 14 and later (the new asyncio implementation)
     when:

@@ -5,21 +5,24 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use forge_core::lines::Traced;
-use forge_core::relpath::upward;
-use forge_packs::model::support::Operation;
+use forge_packs::model::support::{Operation, Tool};
 use forge_packs::model::tool_findings::{KeptBlocks, Prepared};
 use forge_sdk::SdkError;
 
-/// The text of each file `op` has prepared for a run, by name: a text (a line naming the code, once per one of `codes`),
-/// a data entry's value, or blocks of the project's file nearest to `unit` (a directory of the repository `root`): there
-/// or above, as a tool's config is found (06.56).
-pub fn prepared(op: &Operation, codes: &[String], (root, unit): (&Path, &str)) -> BTreeMap<String, String> {
+/// The text of each file `op` of `tool` has prepared for a run, by name: a text (a line naming the code, once per one of
+/// `codes`), a data entry's value, or blocks of the project's configuration of the tool for `unit`, a directory of the
+/// repository `root` (06.56).
+pub fn prepared(
+    (tool, op): (&Tool, &Operation),
+    codes: &[String],
+    (root, unit): (&Path, &str),
+) -> BTreeMap<String, String> {
     let text = |p: &Prepared| match p {
         Prepared::Text(t) => t.fill_lines(codes, |_, code| code.as_str().into()),
         Prepared::Data(d) => d.text.clone(),
-        Prepared::Kept(KeptBlocks { from, keep }) => {
-            let names: Vec<&str> = from.iter().map(String::as_str).collect();
-            let text = upward(unit, &names).find_map(|(_, _, file)| std::fs::read_to_string(root.join(file)).ok());
+        Prepared::Kept(KeptBlocks { keep }) => {
+            let config = crate::config::location(tool, root, unit);
+            let text = config.and_then(|found| std::fs::read_to_string(root.join(found.file)).ok());
             let blocks = keep.of(&Traced::of(&text.unwrap_or_default()));
             blocks.into_iter().map(|block| block.text + "\n").collect()
         }

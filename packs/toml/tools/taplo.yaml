@@ -19,10 +19,8 @@ operations:
       lines:
         - '^error: (?P<message>.+)\n\s*┌─ (?P<path>.+):(?P<line>[0-9]+):(?P<column>[0-9]+)$'
       exits: {ok: [0], found: [1]}
-usage: {exit: [2], pattern: "^error: (Found argument|unexpected argument)"}
-errors: {stream: stderr}
+usage: {exit: [2], matches: "^error: (Found argument|unexpected argument)"}
 
 # Forge's pinned copy: where it is downloaded from.
 pin: {version: 0.9.3}
-# on the agent's PATH only where the project uses it itself (06.101): a project that configures taplo
-on_path_when: {files: [.taplo.toml, taplo.toml]}
+config: {files: [.taplo.toml, taplo.toml]}

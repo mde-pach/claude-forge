@@ -2,7 +2,7 @@ description: Emotion 10 packages, renamed in Emotion 11 (the move).
 when:
   dep: [npm:@emotion/core, npm:emotion, npm:emotion-theming, npm:emotion-server, npm:create-emotion, npm:babel-plugin-emotion, npm:jest-emotion]
 migrations:
-  - name: emotion-11
+  emotion-11:
     from: Emotion 10 (@emotion/core, emotion, emotion-theming, …)
     to: Emotion 11 (@emotion/react, @emotion/css, …)
     when:

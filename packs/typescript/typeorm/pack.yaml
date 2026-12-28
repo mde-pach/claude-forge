@@ -8,7 +8,7 @@ norms:
   - text: |
       Raw `.query()` takes its values as parameters (`query(sql, [values])`); query builder conditions and orderings use `:name` parameters, never `${}` or concatenation.
 migrations:
-  - name: typeorm-1
+  typeorm-1:
     from: TypeORM 0.3
     to: TypeORM 1
     when:

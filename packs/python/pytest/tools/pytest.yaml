@@ -36,15 +36,15 @@ operations:
       gnu: true
   test-changed: {args: [-q, --testmon, "{args}"]}
   test-files: {args: [-q, "{args}"]}
-usage: {exit: [4], pattern: "^(ERROR|UsageError): usage: "}
-errors: {stream: stdout, lines: '^(ERROR|INTERNALERROR>|E   )'}
+usage: {exit: [4], matches: "^(ERROR|UsageError): usage: "}
+errors: '^(ERROR|INTERNALERROR>|E   )'
 config:
   files:
-    - {file: pytest.ini, key: pytest, always: true}
-    - {file: .pytest.ini, key: pytest, always: true}
-    - {file: pyproject.toml, key: tool.pytest}
-    - {file: tox.ini, key: pytest}
-    - {file: setup.cfg, key: "tool:pytest"}
+    - {files: pytest.ini, key: pytest, always: true}
+    - {files: .pytest.ini, key: pytest, always: true}
+    - {files: pyproject.toml, key: tool.pytest}
+    - {files: tox.ini, key: pytest}
+    - {files: setup.cfg, key: "tool:pytest"}
 
 # How its output names failures: `-q` ends with a `FAILED <file>::<test> - <error>` (or
 # `ERROR`) line per failure and `=== 1 failed, 2 passed in 0.1s ===`.

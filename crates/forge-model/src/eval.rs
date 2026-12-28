@@ -13,7 +13,6 @@ use std::fmt;
 
 use forge_packs::ids::{FactName, PackId, RuleId};
 use forge_packs::model::condition::{Atom, Condition, EvalTime, Node, Time};
-use forge_packs::model::ecosystem::SignalValue;
 use forge_packs::model::values::Places;
 use serde_json::Value;
 
@@ -330,22 +329,9 @@ impl<'a, 'c> Judge<'a, 'c> {
         let Some(decl) = catalog.ecosystems().facts.get(fact) else {
             return FactValue::Unknown;
         };
-        let values = decl.values();
         for signal in &decl.signals {
-            if self.eval(&signal.when, unit).truth != Truth::True {
-                continue;
-            }
-            let value = match &signal.value {
-                SignalValue::Value(v) => Some(v.clone()),
-                SignalValue::Source(source) => self
-                    .places(&signal.places, unit)
-                    .into_iter()
-                    .flat_map(|u| self.facts.deps(u).of_source(source).iter())
-                    .map(|d| d.name.clone())
-                    .find(|m| values.contains(&m.as_str())),
-            };
-            if let Some(value) = value {
-                return FactValue::Known { value, origin };
+            if self.eval(&signal.when, unit).truth == Truth::True {
+                return FactValue::Known { value: signal.value.clone(), origin };
             }
         }
         FactValue::Known { value: decl.otherwise.clone(), origin }

@@ -20,6 +20,10 @@ pub type Captures<'t> = fancy_regex::Captures<'t, str>;
 /// One matched span of a text.
 pub type Match<'t> = fancy_regex::Match<'t>;
 
+/// A search passed the engine's backtracking limit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GaveUp;
+
 /// What a text starts with that is a regular expression where a plain text could stand.
 pub const RE: &str = "re:";
 
@@ -113,6 +117,12 @@ impl Pattern {
         self.regex().captures(text).ok().flatten()
     }
 
+    /// The groups of the first match in `text` that starts at `from` or after it, what is before being seen; `Err`: the
+    /// engine gave up.
+    pub fn captures_from<'t>(&self, text: &'t str, from: usize) -> Result<Option<Captures<'t>>, GaveUp> {
+        self.regex().captures_from_pos(text, from).map_err(|_| GaveUp)
+    }
+
     /// The groups of every match in `text`, in order.
     pub fn captures_iter<'t>(&self, text: &'t str) -> impl Iterator<Item = Captures<'t>> {
         self.regex().captures_iter(text).map_while(Result::ok)
@@ -139,12 +149,8 @@ impl Pattern {
         self.captures(text).map(|c| self.named_in(&c))
     }
 
-    /// [`Pattern::fields`] of every match in `text`, in order.
-    pub fn all_fields<'t>(&self, text: &'t str) -> Vec<Vec<(&str, &'t str)>> {
-        self.captures_iter(text).map(|c| self.named_in(&c)).collect()
-    }
-
-    fn named_in<'t>(&self, c: &Captures<'t>) -> Vec<(&str, &'t str)> {
+    /// The named groups that took part in the match `c` of it, each with its text.
+    pub fn named_in<'t>(&self, c: &Captures<'t>) -> Vec<(&str, &'t str)> {
         self.regex().capture_names().flatten().filter_map(|n| Some((n, c.name(n)?.as_str()))).collect()
     }
 

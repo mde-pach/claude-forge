@@ -20,7 +20,7 @@ norms:
     when:
       dep: npm:solid-js >=2.0.0
 migrations:
-  - name: solid-2
+  solid-2:
     from: Solid 1
     to: Solid 2
     when:

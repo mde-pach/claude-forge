@@ -9,6 +9,7 @@ use ast_grep_core::tree_sitter::LanguageExt;
 use forge_model::Places;
 use forge_packs::hook::BlockLanguage;
 use forge_packs::ids::LanguageId;
+use forge_packs::model::ast::NAME;
 use forge_packs::model::data::TestBlockId;
 use forge_packs::model::support::RoleMarker;
 use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Change, Note, NoteKind, Severity};
@@ -16,9 +17,6 @@ use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, C
 use super::{Engine, at_file, nowhere};
 use crate::exec::astgrep::{Compiled, compiled};
 use crate::policy::{TestEdits, TriggerPolicy};
-
-/// The metavariable naming a block.
-const NAME: &str = "NAME";
 
 /// The test edits the session approved this turn (09.51): by repository-relative path, the tests' keys.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -164,7 +162,7 @@ impl<'a> TestBlocks<'a> {
             let name = h.name.clone().unwrap_or_else(|| h.text.chars().take(40).collect());
             out.push(Block { key: numbered(name), support: true, print: fingerprint(&h.text) });
         }
-        let scopes: Vec<&Hit> = hits.iter().filter(|h| h.rule == TestBlockId::Scope).collect();
+        let scopes: Vec<&Hit> = hits.iter().filter(|h| h.rule == TestBlockId::Group).collect();
         let mut tested: BTreeSet<(usize, usize)> = BTreeSet::new();
         for h in hits.iter().filter(|h| h.rule == TestBlockId::Test) {
             if !tested.insert((h.start, h.end)) {

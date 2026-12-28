@@ -46,10 +46,7 @@ operations:
 config:
   files:
     - .sqlfluff
-    - {file: pyproject.toml, key: tool.sqlfluff}
-    - {file: setup.cfg, key: sqlfluff}
-    - {file: setup.cfg, key: "sqlfluff:rules"}
-    - {file: tox.ini, key: sqlfluff}
-    - {file: tox.ini, key: "sqlfluff:rules"}
-usage: {exit: [2], pattern: "^Try .[^ ]+ [a-z-]+ (-h|--help). for help"}
-errors: {stream: stderr, lines: '^(\w+Error|User Error): '}
+    - {files: pyproject.toml, key: tool.sqlfluff}
+    - {files: [setup.cfg, tox.ini], key: '"re:^sqlfluff(:|$)"'}
+usage: {exit: [2], matches: "^Try .[^ ]+ [a-z-]+ (-h|--help). for help"}
+errors: '^(\w+Error|User Error): '

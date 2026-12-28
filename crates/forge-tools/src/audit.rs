@@ -2,15 +2,17 @@
 //! judges a run's results into an [`AuditStatus`]; writing the tests into the
 //! rule's scope and removing them is the caller's (forge-apply / forge-app), as it is a project write.
 
+use std::path::Path;
+
 use forge_core::ids::ToolId;
 use forge_core::output::Severity;
 pub use forge_packs::model::tool_audit::Audit;
-use forge_packs::model::tool_config::{Config, ShownBy};
+use forge_packs::model::tool_config::Config;
 use serde::Serialize;
 use serde_json::Value;
 
 use crate::config::says::{LayerSays, unstated_text};
-use crate::ops::{OpOutcome, Refusal};
+use crate::ops::{BoundOp, OpOutcome, Refusal};
 use crate::output::ToolOutput;
 use crate::read::Hit;
 use crate::resolve::Unavailable;
@@ -159,7 +161,7 @@ pub fn judge(expected: &Expected<'_>, effective: Option<AuditStatus>, runs: &[Te
 /// The config a tool runs with, as the audit reads codes in it (06.108).
 #[derive(Debug, Clone, PartialEq)]
 pub enum RunsWith {
-    /// The codes on, listed in the text `config.shown_by` printed.
+    /// The codes on, which the `findings` of `config.shown_by` read.
     Codes(Vec<String>),
     /// The settings `config.shown_by` printed.
     Printed(Value),
@@ -168,11 +170,12 @@ pub enum RunsWith {
 }
 
 impl RunsWith {
-    /// What the operation of `shown_by` printed; `None` when it holds no config.
-    pub fn printed(shown_by: &ShownBy, out: &ToolOutput) -> Option<RunsWith> {
-        match shown_by {
-            ShownBy::Codes(shown) => Some(RunsWith::Codes(shown.read(&out.both()))),
-            ShownBy::Config(_) => crate::read::json::first_object(&out.stdout).map(RunsWith::Printed),
+    /// What `shown_by`, the operation of `config.shown_by`, printed in the repository at `root`: the codes its `findings`
+    /// read, else its settings; `None` when it holds none.
+    pub fn printed(shown_by: &BoundOp, out: &ToolOutput, root: &Path) -> Option<RunsWith> {
+        match shown_by.decl().findings {
+            Some(_) => crate::read::codes(shown_by, out, root).map(RunsWith::Codes),
+            None => crate::read::json::first_object(&out.stdout).map(RunsWith::Printed),
         }
     }
 

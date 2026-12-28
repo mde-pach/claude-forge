@@ -4,7 +4,7 @@ description: The Python code uses Neo4j, through a client it declares.
 when:
   dep: [pypi:neo4j, pypi:neo4j-driver, pypi:neomodel, pypi:py2neo]
 migrations:
-  - name: neo4j-from-neo4j-driver
+  neo4j-from-neo4j-driver:
     from: neo4j-driver
     to: neo4j
     when:
@@ -14,7 +14,7 @@ migrations:
       instead (a drop-in alias, same `import neo4j`); then upgrade across majors with the driver's changelog.
     sources:
       - "https://pypi.org/project/neo4j-driver/"
-  - name: neo4j-from-py2neo
+  neo4j-from-py2neo:
     from: py2neo
     to: the official neo4j driver
     when:

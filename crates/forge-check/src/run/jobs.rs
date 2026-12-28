@@ -169,8 +169,7 @@ impl<'c> Check<'_, '_, 'c> {
         let languages = &self.catalog().ecosystems().languages;
         let types = (a.of.language.as_ref().and_then(|l| languages.get(l)).or(unit.ru.scope.language()))
             .and_then(|l| l.types.as_ref())
-            .and_then(|tool| self.catalog().tool(tool))
-            .and_then(|t| Some(t.language_server.as_ref()?.language.as_str()));
+            .filter(|tool| self.catalog().tool(tool).is_some_and(|t| t.language_server.is_some()));
         let lacking = || {
             let packages: Vec<String> =
                 self.tools.lacking(&unit.data.dir, &a.typed_by).iter().map(|n| n.name.clone()).collect();
@@ -270,7 +269,7 @@ impl<'c> Check<'_, '_, 'c> {
             Action::Tool { tool, op, .. } => self.catalog().tool(tool).and_then(|t| t.operations.get(op)),
             _ => None,
         };
-        let Some(manifest) = manifest.and_then(|op| op.in_each_project.as_deref()) else {
+        let Some(manifest) = manifest.and_then(|op| op.in_each_project()) else {
             return (Places::unit(), None);
         };
         let units = self.facts().units();

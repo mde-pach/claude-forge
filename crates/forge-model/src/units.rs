@@ -8,6 +8,7 @@ use forge_core::glob::{Dialect, GlobEntry, Globs};
 use forge_packs::model::ecosystem::{EcosystemIndex, Members};
 use forge_packs::model::values::{Place, Places};
 
+use crate::deps::named_in;
 use crate::error::FactsError;
 use forge_core::relpath::{ancestors, dir_of, join, name_of, under, within};
 
@@ -270,13 +271,13 @@ fn declared(members: &[Members], files: &RepoFiles, base: &str) -> Result<Option
     let mut entries = Vec::new();
     let clean = |g: &str| g.trim_start_matches("./").trim_end_matches('/').to_owned();
     for m in members {
-        let Some(file) = join(base, &m.file) else { continue };
-        let Some(Ok(value)) = files.document(&file, m.format) else { continue };
-        let globs: Vec<String> = match m.key.value(&value) {
-            Some(serde_json::Value::Array(a)) => a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect(),
-            _ => m.default.clone().unwrap_or_default(),
-        };
-        for g in globs {
+        let mut named = Vec::new();
+        for (_, file) in named_in(files, base, &m.files) {
+            let Some(Ok(value)) = files.document(&file, m.format) else { continue };
+            let globs = m.list.of(&value).or_else(|| m.default.clone()).unwrap_or_default();
+            named.extend(globs.into_iter().map(|g| (file.clone(), g)));
+        }
+        for (file, g) in named {
             // a member names a directory: its trailing `/` is not a directory glob's
             let (excluded, body) = g.strip_prefix('!').map_or((m.exclude, g.as_str()), |rest| (true, rest));
             let written = format!("{}{}", if excluded { "!" } else { "" }, clean(body));

@@ -7,7 +7,7 @@ norms:
   - text: |
       Errors thrown in a procedure are `TRPCError` with a `code` (`NOT_FOUND`, `FORBIDDEN`, `BAD_REQUEST`, …); a plain `Error` is sent as INTERNAL_SERVER_ERROR, so a resolver does not `throw new Error()` / `throw Error()` (outside a `try` block).
 migrations:
-  - name: trpc-11
+  trpc-11:
     from: tRPC 10
     to: tRPC 11
     when:
@@ -23,7 +23,7 @@ migrations:
     sources:
       - "https://trpc.io/docs/migrate-from-v10-to-v11"
       - "https://tanstack.com/query/v5/docs/framework/react/guides/migrating-to-v5"
-  - name: trpc-tanstack-react-query
+  trpc-tanstack-react-query:
     from: "@trpc/react-query (classic React client)"
     to: "@trpc/tanstack-react-query"
     when:

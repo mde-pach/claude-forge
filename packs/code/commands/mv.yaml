@@ -1,3 +1,3 @@
-aliases: [ln]
+names: [ln]
 options: {<output>: [-t, --target-directory], <value>: [-S, --suffix]}
 operands: [<path>..., <output>]

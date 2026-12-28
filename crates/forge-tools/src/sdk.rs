@@ -72,7 +72,7 @@ impl PackTools<'_> {
         let tool = bound.resolved().tool.clone();
         let decl = bound.decl();
         let work = req.tmp.join(format!("{tool}-{op}"));
-        lay(&work, &prepared(decl, &call.codes, (&req.root, &req.unit)))?;
+        lay(&work, &prepared((bound.spec(), decl), &call.codes, (&req.root, &req.unit)))?;
         // paths are read relative to the unit (or the call's own tree), so findings come out unit-relative
         let (run_dir, read_root, read_dir) = match &call.dir {
             RunDir::Unit(d) => (req.unit_dir().join(d), req.unit_dir(), Some(d.as_str()).filter(|d| !d.is_empty())),

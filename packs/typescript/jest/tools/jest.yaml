@@ -38,5 +38,4 @@ operations:
   test-changed:
     args: [--onlyChanged, "{args}"]
     findings: test
-usage: {exit: [1], pattern: "Unrecognized CLI Parameter"}
-errors: {stream: stderr}
+usage: {exit: [1], matches: "Unrecognized CLI Parameter"}

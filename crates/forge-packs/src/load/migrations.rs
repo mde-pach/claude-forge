@@ -24,14 +24,13 @@ struct Move {
     provenance: Provenance,
 }
 
-/// The unit depends on `package`, in `range` (any version without one).
-fn uses(package: &PackageOf, range: Option<&VersionRange>) -> Node {
-    let PackageOf { ecosystem, name, .. } = package;
-    let on = DepOn {
+/// The unit depends on one of `packages`, in `range` (any version without one).
+fn uses(packages: &[PackageOf], range: Option<&VersionRange>) -> Node {
+    let on = packages.iter().map(|PackageOf { ecosystem, name, .. }| DepOn {
         of: DepOf::Ecosystem(ecosystem.clone()),
         package: Package { of: ecosystem.to_string(), name: name.clone(), range: range.cloned() },
-    };
-    Node::Atom(Atom::Dep { packages: vec![on], places: Places::default() })
+    });
+    Node::Atom(Atom::Dep { packages: on.collect(), places: Places::default() })
 }
 
 /// The moves a tool file declares: to its `preferred` tool, and from its older releases.
@@ -42,30 +41,30 @@ fn of_tool(tool: &Tool, tools: &BTreeMap<ToolId, Tool>, issues: &mut Issues) -> 
         let migration = Migration { name, from, to, when, guide: guide.clone() };
         out.push(Move { pack: pack.clone(), migration, provenance: tool.provenance.clone() });
     };
-    let declares = tool.preferred.is_some() || tool.releases.as_ref().is_some_and(|r| r.moves().next().is_some());
+    let declares = !tool.preferred.is_empty() || tool.releases.as_ref().is_some_and(|r| r.moves().next().is_some());
     if !declares {
         return Vec::new();
     }
-    let Some(package) = &tool.package else {
+    if tool.packages.is_empty() {
         issues.error(
             &tool.provenance.file,
             "",
             "a tool with a migration says its `package`: the project's dependency on it is what says it uses it (05.107)",
         );
         return Vec::new();
-    };
-    if let Some(p) = &tool.preferred {
-        let when = match tools.get(&p.tool).and_then(|t| t.package.as_ref()) {
-            Some(to) => Node::All(vec![uses(package, None), Node::Not(Box::new(uses(to, None)))]),
-            None => uses(package, None),
+    }
+    let old = |range: Option<&VersionRange>| uses(&tool.packages, range);
+    for (to, guide) in &tool.preferred {
+        let when = match tools.get(to).map(|t| t.packages.as_slice()) {
+            Some(new @ [_, ..]) => Node::All(vec![old(None), Node::Not(Box::new(uses(new, None)))]),
+            _ => old(None),
         };
-        let name = format!("{}-to-{}", tool.id, p.tool);
-        push(name, tool.id.to_string(), p.tool.to_string(), Condition::of(when), &p.guide);
+        push(format!("{}-to-{to}", tool.id), tool.id.to_string(), to.to_string(), Condition::of(when), guide);
     }
     let Some(releases) = &tool.releases else { return out };
     let Some(newest) = releases.sources.keys().next_back() else { return out };
     for (from, to, guide) in releases.moves() {
-        let when = Condition::of(uses(package, Some(&VersionRange::span(from, Some(to)))));
+        let when = Condition::of(old(Some(&VersionRange::span(from, Some(to)))));
         let (name, old) = match from {
             Some(from) => (label(from), format!("{} {from} to before {to}", tool.id)),
             None => (format!("before-{}", to.major()), format!("{} before {to}", tool.id)),

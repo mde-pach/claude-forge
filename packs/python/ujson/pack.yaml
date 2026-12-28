@@ -2,7 +2,7 @@ description: ujson, in maintenance-only mode (its maintainers ask users to migra
 when:
   dep: pypi:ujson
 migrations:
-  - name: json-from-ujson
+  json-from-ujson:
     from: ujson
     to: the standard json module (or jiter for fast parsing)
     when:

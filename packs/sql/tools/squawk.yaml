@@ -22,7 +22,7 @@ operations:
       lines:
         - '^(?P<path>.*):(?P<line>[0-9]+):(?P<column>[0-9]+): error: (?P<level>syntax-error) (?P<message>.*)$'
         - '^(?P<path>.*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>warning|error): (?P<code>\S+) (?P<message>.*)$'
-      message:
+      says:
         by: code
         cases:
           "": "squawk cannot read this file, so nothing in it was checked: {message} (column {column})"
@@ -31,10 +31,8 @@ operations:
       levels: {syntax-error: advises, "*": blocks}
       exits: {ok: [0], found: [1]}
       counts_from: 0
-usage: {exit: [2], pattern: "^For more information, try .--help."}
-errors: {stream: stderr}
+usage: {exit: [2], matches: "^For more information, try .--help."}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 pin: {version: 2.70.0}
-# on the agent's PATH only where the project uses it itself (06.101): a project that configures squawk
-on_path_when: {files: [.squawk.toml]}
+config: {files: [.squawk.toml]}

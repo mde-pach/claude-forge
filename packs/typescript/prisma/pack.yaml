@@ -39,7 +39,7 @@ norms:
   - text: |
       Dropping a column or table in a new migration is the user's decision: ask them first, and drop only after a deploy in which no code reads it (expand and contract).
 migrations:
-  - name: prisma-6
+  prisma-6:
     from: Prisma 5
     to: Prisma 6
     when:
@@ -53,7 +53,7 @@ migrations:
       - Full-text search on PostgreSQL needs the `fullTextSearchPostgres` preview feature.
       - `async`, `await` and `using` are reserved model names.
     sources: ["https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-6"]
-  - name: prisma-7
+  prisma-7:
     from: Prisma 6
     to: Prisma 7
     when:
@@ -69,7 +69,7 @@ migrations:
       - MongoDB projects do not move to 7 (it has no MongoDB support): stay on 6.
     sources: ["https://www.prisma.io/docs/guides/upgrade-guides/upgrading-versions/upgrading-to-prisma-7"]
 code:
-  - kind: check
-    name: prisma-drops
-    description: "The columns and tables a Prisma migration drops, through Prisma's SQLite table redefinitions."
-    roles: [prisma-migration-sql]
+  check:
+    prisma-drops:
+      description: "The columns and tables a Prisma migration drops, through Prisma's SQLite table redefinitions."
+      roles: [prisma-migration-sql]

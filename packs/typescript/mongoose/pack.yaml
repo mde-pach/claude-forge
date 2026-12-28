@@ -12,7 +12,7 @@ norms:
       dep: npm:mongoose >=9.0.0
 migrations:
   # one major at a time, as the guides ask (each starts from the previous major)
-  - name: mongoose-7
+  mongoose-7:
     from: Mongoose 6 or older
     to: Mongoose 7
     when:
@@ -23,7 +23,7 @@ migrations:
       - `remove()` and `update()` are removed: `deleteOne()`/`deleteMany()` and `updateOne()`/`updateMany()`.
       - `strictQuery` is false by default; `mapReduce` and custom promise libraries are removed; ObjectId needs `new`.
     sources: ["https://mongoosejs.com/docs/migrating_to_7.html", "https://mongoosejs.com/docs/version-support.html"]
-  - name: mongoose-8
+  mongoose-8:
     from: Mongoose 7
     to: Mongoose 8
     when:
@@ -34,7 +34,7 @@ migrations:
       - The `rawResult` option of `findOneAndUpdate()` is removed (`includeResultMetadata`).
       - `Document.prototype.deleteOne()` returns a query; `null` is valid for non-required string enums.
     sources: ["https://mongoosejs.com/docs/migrating_to_8.html"]
-  - name: mongoose-9
+  mongoose-9:
     from: Mongoose 8
     to: Mongoose 9
     when:

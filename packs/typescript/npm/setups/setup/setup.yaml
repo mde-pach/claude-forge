@@ -3,8 +3,8 @@
 # warn: an older npm says so and still works, without the cooldown). The lock
 # (typescript/npm/lock-sync): created where there is none, updated where the cooldown changed
 # package.json and the lock no longer matches it.
-title: npm
-order: 20
+label: npm
+rank: 20
 actions:
   - when:
       rules: [typescript/npm/release-age]
@@ -17,8 +17,8 @@ actions:
       all:
         - rules: [typescript/npm/release-age]
         - not:
-            key: packageManager
             files: package.json
+            key: packageManager
     # one value: where package.json has a devEngines, whatever it says, it stays the project's
     set:
       package.json:

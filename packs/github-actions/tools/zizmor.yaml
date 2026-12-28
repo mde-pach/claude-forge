@@ -19,12 +19,10 @@ operations:
     findings:
       lines:
         - "^::(?:error|warning|notice) file=(?P<path>[^,]*),line=(?P<line>[0-9]+),title=(?P<code>[^:,]*)::(?:[^:]*:[0-9]+: )?(?P<message>.*)$"
-      message: "{code}: {message}"
+      says: "{code}: {message}"
       exits: {ok: [0], found: [10, 11, 12, 13, 14]}
-usage: {exit: [2], pattern: "^For more information, try .--help."}
-errors: {stream: stderr}
+usage: {exit: [2], matches: "^For more information, try .--help."}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 pin: {version: 1.30.1}
-# on the agent's PATH only where the project uses it itself (06.101): a project that configures zizmor
-on_path_when: {files: [zizmor.yml, .github/zizmor.yml]}
+config: {files: [zizmor.yml, .github/zizmor.yml]}

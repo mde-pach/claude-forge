@@ -1,5 +1,6 @@
 //! `pack.yaml` (spec 02 Formats; norms: spec 05 Formats).
 
+use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
@@ -18,23 +19,22 @@ pub(crate) struct PackFile {
     pub(crate) when: Option<Condition>,
     /// Text the agent reads while the pack is active.
     pub(crate) norms: Option<Vec<Norm>>,
-    /// The pack extensions bound to this pack (bundled packs only).
-    pub(crate) code: Option<Vec<CodeEntry>>,
+    /// The code Forge itself holds for this pack, by what it does and its name (bundled packs only).
+    pub(crate) code: Option<IndexMap<CodeKind, IndexMap<String, CodeEntry>>>,
     /// The shape of the pack's section of forge.yaml's `settings`.
     pub(crate) settings: Option<Value>,
-    /// Tool diagnostics the pack switches off where it is active.
-    pub(crate) tool_off: Option<Vec<ToolOff>>,
-    /// Moves to what Forge prefers that no tool file holds (a library's releases, a package manager) (05.107).
-    pub(crate) migrations: Option<Vec<Migration>>,
+    /// The codes of a tool that are wrong here, switched off where the pack is active: by tool and code, the reason.
+    pub(crate) tool_off: Option<IndexMap<String, IndexMap<String, Line>>>,
+    /// Moves to what Forge prefers that no tool file holds (a library's releases, a package manager), by name: the
+    /// capability `<pack>/migrate-<name>` holds the guide (05.107).
+    #[schemars(extend("propertyNames" = {"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"}))]
+    pub(crate) migrations: Option<IndexMap<String, Migration>>,
 }
 
 /// A move to what Forge prefers, where its `when` holds (05.107).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Migration {
-    /// Its name: the capability `<pack>/migrate-<name>` holds the guide.
-    #[schemars(regex(pattern = r"^[a-z0-9]+(-[a-z0-9]+)*$"))]
-    pub(crate) name: String,
     /// What the project uses (`pydantic 1`, `poetry`).
     #[schemars(length(min = 1))]
     pub(crate) from: String,
@@ -64,9 +64,6 @@ pub(crate) struct Norm {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct CodeEntry {
-    pub(crate) kind: CodeKind,
-    #[schemars(regex(pattern = r"^[a-z][a-z0-9-]*$"))]
-    pub(crate) name: String,
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub(crate) description: String,
     pub(crate) data: Option<Vec<String>>,
@@ -77,13 +74,6 @@ pub(crate) struct CodeEntry {
     pub(crate) runs: Option<Vec<RunsAt>>,
 }
 
-/// A tool diagnostic switched off where the pack is active.
+/// A text of one line.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct ToolOff {
-    pub(crate) tool: String,
-    #[schemars(length(min = 1))]
-    pub(crate) code: String,
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub(crate) reason: String,
-}
+pub(crate) struct Line(#[schemars(regex(pattern = r"^[^\n\t]+$"))] pub(crate) String);

@@ -3,7 +3,6 @@ description: TypeScript and JavaScript files, the Vue, Svelte, Astro and HTML te
 scope: {files: ["@ts-sources", "**/*.{vue,svelte,astro,html,json,jsonc}"]}
 enforce:
   - run: biome/ci
-    args: [.]
     phase: lint
     on_files: {run: biome/fix}
     format_stdin: {run: biome/format}

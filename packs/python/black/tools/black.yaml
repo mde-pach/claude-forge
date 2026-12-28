@@ -16,22 +16,23 @@
 
 description: black, the project's own
 source: [project, pinned]
+on_path: declared
 package: pypi:black
 preferred:
-  tool: ruff
-  guide: |
-    ruff format is designed as a drop-in replacement for black: on black-formatted code more than 99.9% of
-    lines come out the same; the known deviations are listed on the official page (f-string expressions,
-    trailing end-of-line comments, some tuple and call-chain layouts).
-    - Settings: `[tool.black] line-length` becomes `[tool.ruff] line-length`; `skip-string-normalization`
-      becomes `[tool.ruff.format] quote-style = "preserve"`; `skip-magic-trailing-comma` becomes
-      `skip-magic-trailing-comma` under `[tool.ruff.format]`; `target-version` becomes `[tool.ruff] target-version`.
-    - Run the formatter once over the whole project in a change of its own, so the few deviations are
-      reviewed apart from other work; do not run black and ruff format on the same files afterwards.
-    - Swap black for ruff in the dev dependencies, pre-commit and CI together, then remove [tool.black].
-  sources:
-    - "https://docs.astral.sh/ruff/formatter/"
-    - "https://docs.astral.sh/ruff/formatter/black/"
+  ruff:
+    guide: |
+      ruff format is designed as a drop-in replacement for black: on black-formatted code more than 99.9% of
+      lines come out the same; the known deviations are listed on the official page (f-string expressions,
+      trailing end-of-line comments, some tuple and call-chain layouts).
+      - Settings: `[tool.black] line-length` becomes `[tool.ruff] line-length`; `skip-string-normalization`
+        becomes `[tool.ruff.format] quote-style = "preserve"`; `skip-magic-trailing-comma` becomes
+        `skip-magic-trailing-comma` under `[tool.ruff.format]`; `target-version` becomes `[tool.ruff] target-version`.
+      - Run the formatter once over the whole project in a change of its own, so the few deviations are
+        reviewed apart from other work; do not run black and ruff format on the same files afterwards.
+      - Swap black for ruff in the dev dependencies, pre-commit and CI together, then remove [tool.black].
+    sources:
+      - "https://docs.astral.sh/ruff/formatter/"
+      - "https://docs.astral.sh/ruff/formatter/black/"
 releases:
   covers: 22.1.0
   tested: 26.12.0
@@ -39,26 +40,27 @@ releases:
     22.1.0: black CHANGES.md 22.1.0 (first stable release); `--stdin-filename` from 21.5b1
 operations:
   format-files:
+    formats: write
     args: [--quiet, "{files}", "{args}"]
     findings: format-check
   format-check:
-    args: [--check, "{args}"]
+    formats: check
+    args: [--check, "."]
     findings:
       lines:
         - "^would reformat (?P<path>.+)$"
         - "^error: cannot format (?P<path>.+?): (?P<message>.*)$"
       gnu: true
-      message:
+      says:
         by: message
         cases: {"": "This file is not formatted as black formats it.", "*": "{message}"}
   format:
     args: [--quiet, --stdin-filename, "{file}", "-"]
-    stdin: true
-    formats: true
-usage: {exit: [2], pattern: "^Error: (No such option|Invalid value for '-|Got unexpected extra argument)"}
-errors: {stream: stderr, lines: '^error: '}
+    formats: stdin
+usage: {exit: [2], matches: "^Error: (No such option|Invalid value for '-|Got unexpected extra argument)"}
+errors: '^error: '
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
 requires: [pypi:python >=3.0.0]
-config: {files: [{file: pyproject.toml, key: tool.black}]}
+config: {files: [{files: pyproject.toml, key: tool.black}]}
 # on the agent's PATH where the project declares black (06.101); Forge's pin stands in when its environment has none
 pin: {version: 26.12.0, linked: [black]}

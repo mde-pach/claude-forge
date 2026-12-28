@@ -3,7 +3,7 @@
 
 use forge_services::mcp;
 use forge_test_packs::Load;
-use forge_tests::json;
+use serde_json::json;
 
 #[test]
 fn s10_32_b_an_entry_sets_the_tools_variables_but_not_its_home() {
@@ -12,7 +12,7 @@ fn s10_32_b_an_entry_sets_the_tools_variables_but_not_its_home() {
     let without = mcp::entry(&serena, &catalog);
     assert_eq!(without.get("env"), None, "{without}");
 
-    serena.env = [("READ_ONLY".to_owned(), "1".to_owned())].into();
+    serena.env = [("READ_ONLY".to_owned(), Some("1".to_owned())), ("TAKEN_AWAY".to_owned(), None)].into();
     let entry = mcp::entry(&serena, &catalog);
 
     assert_eq!(entry["env"], json!({"READ_ONLY": "1"}), "{entry}");

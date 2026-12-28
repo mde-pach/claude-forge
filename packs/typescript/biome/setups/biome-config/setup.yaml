@@ -1,5 +1,5 @@
-title: Biome
-order: 5
+label: Biome
+rank: 5
 when:
   all:
     - rules:

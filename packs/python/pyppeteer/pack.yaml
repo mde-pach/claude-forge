@@ -2,7 +2,7 @@ description: pyppeteer, unmaintained (its maintainers point to playwright-python
 when:
   dep: pypi:pyppeteer
 migrations:
-  - name: playwright-from-pyppeteer
+  playwright-from-pyppeteer:
     from: pyppeteer
     to: playwright (playwright-python)
     when:
