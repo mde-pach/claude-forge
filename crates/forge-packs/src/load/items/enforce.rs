@@ -1,6 +1,6 @@
 //! A rule's enforcements by kind (spec 04): `ast-grep`, `tool`, `run`, `shell` and `format`.
 
-use super::action::judging;
+use super::action::{are_codes, judging};
 use super::compile::Compile;
 use super::{Here, RELATED_KEY, patterns};
 use crate::ids::{DataName, EcosystemId, ToolId};
@@ -76,6 +76,7 @@ pub(super) fn tool_check(t: &wr::ToolEnforcement, p: &str, here: &Here<'_>, ctx:
         return None;
     }
     let codes = t.codes.clone().unwrap_or_default();
+    are_codes(&codes, file, &ptr(p, "codes"), ctx);
     let own = spec.and_then(|x| x.config.as_ref()).is_some_and(|c| c.is_written() && c.extends.is_none());
     if (own || selects) && t.settings.is_some() {
         let why = format!("{tool}'s config extends no file, so Forge has none to write settings in (04.46)");
@@ -148,8 +149,8 @@ pub(super) fn run_check(w: &wr::Run, p: &str, here: &Here<'_>, ctx: &mut Ctx<'_>
     })
 }
 
-/// A `format` entry (04.79): the operations its tool says check, and write, the form of files; where none checks, the one
-/// that prints a file formatted.
+/// A `format` entry (04.79): the operations its tool says check, and write, the form of files; where none checks, the
+/// one that prints a file formatted.
 pub(super) fn format_check(w: &wr::Format, p: &str, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<RunCheck> {
     let of = Compile { file: here.file, ctx }.entry_files(&w.entry, &[], p);
     let at = ptr(p, "format");

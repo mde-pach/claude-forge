@@ -106,11 +106,10 @@ fn s06_72_rules_taking_their_codes_of_the_same_run_share_it() {
     assert_eq!(finding_tuples(&run, "t/b"), vec![("app.txt".to_string(), 2, "1".to_string())], "{run:?}");
 }
 
-/// `gg` whose `out` prints a finding of `A1`, `B2` and `C3`, each saying the words that it was given last, and is told codes
-/// with `--only`.
+/// `gg` whose `out` prints a finding of `A1`, `B2` and `C3`, or of those of them `--only` tells it, each saying the words that
+/// it was given last.
 fn selecting_gg() -> Value {
-    let script =
-        "f() (printf x >> .git/runs; for f in 1:A1 2:B2 3:C3; do printf 'app.txt:%s:told %s\\n' $f \"$*\"; done); f";
+    let script = "f() (printf x >> .git/runs; for c in A1 B2 C3; do n=$((n+1)); case \"$*\" in ''|*$c*) printf 'app.txt:%s:%s:told %s\\n' $n $c \"$*\";; esac; done); f";
     let findings = json!({
         "lines": ["^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<code>[A-Z0-9]+):\\s*(?P<message>.*)$"], "exits": {"ok": [0]}
     });
@@ -871,4 +870,331 @@ fn s06_170_b_a_shell_command_is_read_by_a_reader_too() {
     let run = p.check_all();
 
     assert_eq!(run.findings_of(RULE).len(), 2, "{run:?}");
+}
+
+/// A JUnit report in which each of `tests` fails at a line of `app.txt`, in as many suites as `deep` says.
+fn junit(deep: usize, tests: &[(&str, u32)]) -> String {
+    let case = |(name, line): &(&str, u32)| {
+        format!("<testcase name=\"{name}\" file=\"app.txt\" line=\"{line}\"><failure message=\"no\"/></testcase>")
+    };
+    let (open, close) = ("<testsuite>\n".repeat(deep), "\n</testsuite>".repeat(deep));
+    let cases = tests.iter().map(case).collect::<String>();
+    format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<testsuites>{open}{cases}{close}</testsuites>\n")
+}
+
+/// What the rule finds in `report`, printed by a tool that found something: the messages, by line.
+fn read_as(reader: &str, report: &[u8]) -> (Vec<String>, forge_tests::Run) {
+    let p = out_project("cat .git/report; exit 1", Some(json!({"data": reader, "exits": {"ok": [0], "found": [1]}})));
+    p.commit("init");
+    std::fs::write(p.path(".git/report"), report).expect("the report");
+    let run = p.check_all();
+    let mut found = finding_tuples(&run, RULE);
+    found.sort_by_key(|(_, line, _)| *line);
+    (found.into_iter().map(|(path, line, message)| format!("{path}:{line} {message}")).collect(), run)
+}
+
+#[test]
+fn s06_76_f_a_step_of_any_depth_finds_the_failures_of_every_suite() {
+    for deep in [1, 4, 9] {
+        let (found, run) = read_as("junit", junit(deep, &[("a", 1), ("b", 2)]).as_bytes());
+        assert_eq!(found, ["app.txt:1 a: no", "app.txt:2 b: no"], "{deep}: {run:?}");
+    }
+}
+
+#[test]
+fn s06_76_g_xml_is_read_among_other_lines_as_json_is() {
+    let report = junit(1, &[("a", 1)]);
+    for text in [format!("\u{feff}{report}"), format!("Running -> it\n{report}Done -> in 1s\n")] {
+        let (found, run) = read_as("junit", text.as_bytes());
+        assert_eq!(found, ["app.txt:1 a: no"], "{run:?}");
+    }
+}
+
+#[test]
+fn s06_76_h_xml_that_cannot_be_read_is_said() {
+    let latin = junit(1, &[("caf\u{e9}", 1)]).replace("UTF-8", "ISO-8859-1");
+    let latin: Vec<u8> = latin.chars().map(|c| u8::try_from(u32::from(c)).expect("latin")).collect();
+    let utf_16: Vec<u8> = junit(1, &[("a", 1)]).encode_utf16().flat_map(u16::to_le_bytes).collect();
+    let deep = format!("{}{}", "<testsuites>".repeat(50_000), "</testsuites>".repeat(50_000)).into_bytes();
+    let other = b"<html><body>502 Bad gateway</body></html>".to_vec();
+    for (report, why) in [
+        (latin, "it is written in ISO-8859-1, and only UTF-8 is read"),
+        (utf_16, "it holds neither JSON nor XML"),
+        (deep, "its elements are more than 128 deep"),
+        (other, "it holds no {testsuites,testsuite}"),
+    ] {
+        let p = out_project("cat .git/report", Some(json!({"data": "junit", "exits": {"ok": [0]}})));
+        p.commit("init");
+        std::fs::write(p.path(".git/report"), report).expect("the report");
+        let run = p.check_all();
+        assert!(run.no_finding(RULE).json().to_string().contains(why), "{why}: {run:?}");
+    }
+}
+
+#[test]
+fn s06_170_c_a_report_that_cannot_be_read_takes_nothing_from_the_others() {
+    let script = "mkdir -p rep && cp .git/*.xml rep/; exit 1";
+    let findings = json!({"data": "junit", "report": "**/rep/*.xml", "exits": {"ok": [0], "found": [1]}});
+    let p = out_project(script, Some(findings));
+    p.file(".gitignore", "rep\n").commit("init");
+    let report = junit(1, &[("a", 1)]);
+    std::fs::write(p.path(".git/a.xml"), &report).expect("a report");
+    std::fs::write(p.path(".git/b.xml"), &report[..report.len() / 2]).expect("one cut short");
+    std::fs::write(p.path(".git/c.xml"), "").expect("an empty one");
+
+    let run = p.check_all();
+
+    assert_eq!(run.finding_messages(RULE), ["a: no"], "{run:?}");
+    let note = note_texts(&run, "forge-failure").join("\n");
+    assert!(note.contains("rep/b.xml: it is not XML") && note.contains("rep/c.xml: it is empty"), "{run:?}");
+
+    // none of them is read: the check did not judge
+    std::fs::remove_file(p.path(".git/a.xml")).expect("removed");
+    std::fs::remove_dir_all(p.path("rep")).expect("removed");
+    let run = p.check_all();
+    let note = note_texts(&run, "forge-failure").join("\n");
+    assert!(note.contains("not checked: gg could not run") && note.contains("rep/c.xml: it is empty"), "{run:?}");
+}
+
+/// A SARIF report of one run, with these results and what `run` adds.
+fn sarif(results: Value, run: Value) -> Vec<u8> {
+    let driver = json!({"tool": {"driver": {"name": "scan"}}, "results": results});
+    json!({"version": "2.1.0", "runs": [forge_tests::merge(driver, run)]}).to_string().into_bytes()
+}
+
+/// A SARIF result at `line` of `app.txt`, with these keys over its own.
+fn result(line: u32, over: Value) -> Value {
+    let place = json!({"artifactLocation": {"uri": "app.txt"}, "region": {"startLine": line}});
+    let own = json!({"ruleId": "r", "message": {"text": "m"}, "locations": [{"physicalLocation": place}]});
+    forge_tests::merge(own, over)
+}
+
+#[test]
+fn s06_169_c_a_sarif_result_that_is_no_failure_is_no_finding() {
+    let accepted = json!({"kind": "external", "status": "accepted"});
+    let refused = |status: &str| json!({"kind": "external", "status": status});
+    let results = json!([
+        result(1, json!({"suppressions": [{"kind": "inSource"}]})),
+        result(2, json!({"suppressions": [accepted, refused("rejected")]})),
+        result(3, json!({"suppressions": [refused("underReview")]})),
+        result(4, json!({"suppressions": []})),
+        result(5, json!({"kind": "pass"})),
+        result(6, json!({"kind": "notApplicable", "level": "none"})),
+        result(7, json!({"kind": "fail"})),
+        result(8, json!({"baselineState": "absent"})),
+        result(9, json!({"baselineState": "unchanged"})),
+        result(10, json!({"suppressions": [accepted], "level": "error"})),
+    ]);
+    let (found, run) = read_as("sarif", &sarif(results, json!({})));
+    assert_eq!(found, [2, 3, 4, 7, 9].map(|line| format!("app.txt:{line} m")), "{run:?}");
+}
+
+#[test]
+fn s06_169_d_a_sarif_result_names_its_rule_its_text_and_its_file_elsewhere_in_the_run() {
+    let at = |file: Value| json!([{"physicalLocation": {"artifactLocation": file, "region": {"startLine": 1}}}]);
+    let rule = json!({"id": "R1", "messageStrings": {"default": {"text": "not so"}}});
+    let run = json!({
+        "tool": {
+            "driver": {"rules": [rule]},
+            "extensions": [{"rules": [{"id": "E1", "defaultConfiguration": {"level": "note"}}]}]
+        },
+        "artifacts": [{"location": {"uri": "other.txt"}}],
+        "originalUriBaseIds": {"SUB": {"uri": "sub/", "uriBaseId": "ROOT"}}
+    });
+    let results = json!([
+        {"ruleIndex": 0, "message": {"id": "default"}, "locations": at(json!({"index": 0}))},
+        {"rule": {"id": "E1"}, "message": {"text": "a note"}, "locations": at(json!({"uri": "app.txt"}))},
+        {"ruleId": "R1", "message": {"text": "below"}, "locations": at(json!({"uri": "app.txt", "uriBaseId": "SUB"}))},
+        {"ruleId": "R1", "message": {"text": "root"}, "locations": at(json!({"uri": "app.txt", "uriBaseId": "SRC"}))},
+    ]);
+    let (_, run) = read_as("sarif", &sarif(results, run));
+    let text = |f: &Value, key: &str| f[key].as_str().unwrap_or_default().to_owned();
+    let mut found: Vec<_> =
+        run.findings_of(RULE).iter().map(|f| ["path", "code", "severity", "message"].map(|k| text(f, k))).collect();
+    found.sort();
+    let want = [
+        ["app.txt", "E1", "advice", "a note"],
+        ["app.txt", "R1", "error", "root"],
+        ["other.txt", "R1", "error", "not so"],
+        ["sub/app.txt", "R1", "error", "below"],
+    ];
+    assert_eq!(found, want.map(|f| f.map(str::to_owned)), "{run:?}");
+}
+
+/// The real sqlfluff, on the code of a project's rule: it says each finding's code, and what it cannot parse.
+#[test]
+fn s06_173_h_sqlfluff_checks_the_codes_of_a_project_rule() {
+    let sql = |text: &str| json!({"head": {".sqlfluff": "[sqlfluff]\ndialect = postgres\n"}, "files": {"a.sql": text}});
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule(
+        "spacing",
+        json!({
+            "description": "The layout of SQL.",
+            "scope": {"files": ["**/*.sql"]},
+            "enforce": [{"tool": "sqlfluff", "codes": ["LT01"]}],
+            "tests": {
+                "match": [sql("SELECT id,total FROM orders\n"), sql("SELECT (((\n")],
+                // keywords in two cases are CP01's
+                "no_match": [sql("select id FROM orders\n")],
+                "deps": ["pypi:sqlfluff 3.5.0"],
+            },
+        }),
+    ));
+
+    p.forge(["pack", "test", "acme"]).success().stdout_has("3 passed, 0 failed in ");
+}
+
+/// The real golangci-lint, as the fix of a rule that names its codes: it corrects what they find, not what others would.
+#[test]
+fn s06_173_i_golangci_lint_corrects_the_codes_of_a_project_rule() {
+    let p = Project::new();
+    // it runs the machine's go
+    p.env("PATH", &format!("{}:{}", p.sandbox_bin().display(), forge_tests::paths::machine_path()));
+    p.pack(&Pack::new("acme").rule(
+        "spelling",
+        json!({
+            "description": "The spelling of comments.",
+            "scope": {"files": ["**/*.go"]},
+            "enforce": [{"tool": "golangci-lint", "codes": ["misspell"]}],
+            "fix": {"run": "golangci-lint/fix", "codes": ["misspell"]},
+        }),
+    ));
+    p.file("go.mod", "module example.com/shop\n\ngo 1.23\n").commit("init");
+    p.forge(["apply", "--yes"]).success();
+    // `whitespace` would take the empty line away
+    let shop =
+        |word: &str| format!("package shop\n\n// Two will {word} nothing.\nfunc Two() int {{\n\n\treturn 2\n}}\n");
+
+    let s = p.session().started().prompted("go");
+    s.write_through("shop.go", &shop("recieve"));
+    let stop = s.stop();
+
+    assert_eq!(p.read("shop.go"), shop("receive"), "{stop:?}");
+}
+
+/// RuboCop's `Style` reports `Style/StringLiterals`, sqlfluff's `layout` `LT01`.
+#[test]
+fn s06_173_d_what_a_group_of_codes_finds_is_said_once() {
+    let mut tool = gg_out(
+        "printf 'app.txt:1:Style/Quotes:one\\napp.txt:2:LT01:two\\napp.txt:3:B2:three\\n'",
+        Some(json!({
+            "lines": ["^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<code>[A-Za-z0-9/]+):\\s*(?P<message>.*)$"],
+            "exits": {"ok": [0]}
+        })),
+    );
+    tool["operations"]["out"]["select"] = json!(["--only", "{codes}"]);
+    let p = Project::new();
+    p.pack(
+        &Pack::new("t")
+            .tool("gg", tool)
+            .rule("a", switches_on("B2"))
+            .rule("b", switches_on("Style"))
+            .rule("own", run_rule("gg", "out")),
+    );
+    p.file("app.txt", "x\ny\nz\n").commit("init");
+
+    let run = p.check_all();
+
+    let mut group: Vec<_> = [run.finding_messages("t/a"), run.finding_messages("t/b")].concat();
+    group.sort();
+    assert_eq!(group, ["one", "three", "two"], "{run:?}");
+    assert!(run.finding_messages("t/b").contains(&"one".to_owned()), "{run:?}");
+    assert!(run.finding_messages("t/a").contains(&"three".to_owned()), "{run:?}");
+}
+
+#[test]
+fn s06_175_c_a_run_that_failed_says_so_and_a_changed_copy_no_finding_names_is_one() {
+    let writes = |script: &str| {
+        let mut tool = gg_out(script, Some(json!({"lines": ["^(?P<path>[^:]+): (?P<message>.*)$"]})));
+        tool["operations"]["out"]["args"].as_array_mut().expect("its words").push(json!("{files}"));
+        tool["operations"]["out"]["copies"] = json!(true);
+        let p = Project::new();
+        p.pack(&Pack::new("acme").tool("gg", tool).rule("done", entry_rule("Not done.", json!([{"run": "gg/out"}]))));
+        p.file("a.txt", "to do\n").file("b.txt", "to do\n");
+        p.check()
+    };
+
+    let failed = writes("printf 'do' > a.txt; printf 'no memory left\\n' >&2; false");
+    let said = failed.finding_messages("acme/done").join("\n");
+    assert!(said.contains("no memory left") && !said.contains("Not done."), "{failed:?}");
+
+    let run = writes("printf 'done\\n' > a.txt; printf 'done\\n' > b.txt; printf 'a.txt: one line\\n'; true");
+    let mut found = finding_tuples(&run, "acme/done");
+    found.sort();
+    let at = |file: &str, says: &str| (file.to_owned(), 0, says.to_owned());
+    assert_eq!(found, [at("a.txt", "one line"), at("b.txt", "Not done.")], "{run:?}");
+}
+
+/// A code is compared by its name of today, whatever the release that found it calls it (06.54).
+#[test]
+fn s06_173_e_a_code_the_release_names_otherwise_is_still_the_rules() {
+    let mut tool = selecting_gg();
+    // the release that runs is older than the one that renames A1
+    tool["renamed"] = json!({"98.0.0": {"A1": "Z9"}});
+    tool["releases"]["sources"] = json!({"98.0.0": "a changelog"});
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", tool).rule("a", switches_on("Z9")).rule("own", run_rule("gg", "out")));
+    p.file("app.txt", "x\n").commit("init");
+
+    let run = p.check_all();
+
+    assert_eq!(run.finding_messages("t/a"), ["told --only A1"], "{run:?}");
+}
+
+/// What a group of codes finds is left out where a pack switches its code off (04.47).
+#[test]
+fn s06_173_f_a_code_a_pack_switches_off_stays_off_in_a_group() {
+    let mut tool = selecting_gg();
+    let script = "printf 'app.txt:1:A1: one\\napp.txt:2:A12: two\\n'";
+    tool["operations"]["out"]["args"] = gg_out(script, None)["operations"]["out"]["args"].clone();
+    let p = Project::new();
+    p.pack(&Pack::new("off").field("tool_off", json!({"gg": {"A12": "Not here."}})));
+    p.pack(&Pack::new("t").tool("gg", tool).rule("a", switches_on("A")).rule("own", run_rule("gg", "out")));
+    p.file("app.txt", "x\n").commit("init");
+
+    let run = p.check_all();
+
+    assert_eq!(run.finding_messages("t/a"), ["one"], "{run:?}");
+}
+
+/// A fix that names no codes is told those its rule switches on, never run for all the project's configuration selects.
+#[test]
+fn s06_173_g_a_fix_is_told_the_codes_its_rule_switches_on() {
+    let mut tool = selecting_gg();
+    let notes = "alias.fix=!sh -c 'echo \"$@\" >> .git/told' sh";
+    tool["operations"]["fix"] = json!({"args": ["-c", notes, "fix", "{files}"], "select": ["--only", "{codes}"]});
+    let mut fixed = switches_on("A1");
+    fixed["scope"] = json!({"files": ["**/*.txt"]});
+    fixed["fix"] = json!({"run": "gg/fix"});
+    let mut named = switches_on("B2");
+    named["scope"] = json!({"files": ["**/*.txt"]});
+    named["fix"] = json!({"run": "gg/fix", "codes": ["C3"]});
+    let p =
+        ready(&[Pack::new("t").tool("gg", tool).rule("a", fixed).rule("b", named).rule("own", run_rule("gg", "out"))]);
+
+    p.session().write_through("app.txt", "x\n");
+
+    let told = std::fs::read_to_string(p.path(".git/told")).expect("what the fixes were told");
+    assert_eq!(told, "app.txt --only A1\napp.txt --only C3\n");
+}
+
+/// A finding the output does not give has no level: it blocks, whatever `levels` says, and a copy that is gone is a changed
+/// one.
+#[test]
+fn s06_175_d_a_changed_or_deleted_copy_blocks_without_a_level() {
+    let findings = json!({
+        "lines": ["^(?P<path>[^:]+):(?P<level>[a-z]+): (?P<message>.*)$"], "levels": {"error": "blocks"}, "says": "{path} is not done"
+    });
+    let mut tool = gg_out("printf 'done\\n' > a.txt; rm b.txt; true", Some(findings));
+    tool["operations"]["out"]["args"].as_array_mut().expect("its words").push(json!("{files}"));
+    tool["operations"]["out"]["copies"] = json!(true);
+    let p = Project::new();
+    p.pack(&Pack::new("acme").tool("gg", tool).rule("done", entry_rule("Done.", json!([{"run": "gg/out"}]))));
+    p.file("a.txt", "to do\n").file("b.txt", "to do\n");
+
+    let run = p.check();
+
+    let mut found = run.finding_messages("acme/done");
+    found.sort();
+    assert_eq!(found, ["a.txt is not done", "b.txt is not done"], "{run:?}");
 }

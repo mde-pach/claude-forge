@@ -28,7 +28,7 @@ use crate::model::tool_pin::{Installer, Pin};
 use crate::model::tool_release::{ByRelease, Codes, Guide, Releases};
 use crate::model::tool_serve::{LanguageServer, Mcp};
 use crate::model::tool_version::VersionRead;
-use crate::model::values::{Globs, Pattern};
+use crate::model::values::{Globs, Pattern, file_or_folder};
 
 // ---------------------------------------------------------------------------------------------------------------
 // Roles
@@ -244,18 +244,18 @@ pub struct Substitute {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Operation {
-    /// Its words, by release; what they name is what a caller gives it (`{1}`…, `{file}`, `{files}`, `{args}`). Left out
-    /// where only its server can answer (`served`).
+    /// Its words, by release; what they name is what a caller gives it (`{1}`…, `{file}`, `{files}`, `{args}`). Left
+    /// out where only its server can answer (`served`).
     #[serde(default)]
     #[schemars(with = "Option<ByRelease<Vec<Word>>>")]
     pub args: ByRelease<Vec<Word>>,
-    /// Which of `programs` it runs (06.172); left out, the first.
+    /// Which of `programs` it runs (06.172); left out, the one the tool was found by.
     pub program: Option<String>,
     /// The words added to it for the rules that switch codes on, `{codes}` being all their codes with commas between:
-    /// `[--only, "{codes}"]`. They share this run, which is always the command, never the server; what the project's own
-    /// configuration selects is another run (06.173).
+    /// `[--only, "{codes}"]`. They share this run, which is always the command, never the server; what the project's
+    /// own configuration selects is another run (06.173).
     #[serde(default)]
-    #[schemars(with = "Vec<String>")]
+    #[schemars(with = "Vec<String>", length(min = 1))]
     pub select: Vec<Template<SelectHole>>,
     /// It reads a file on its standard input, `{file}` being its path; `formats: stdin` says so already.
     #[serde(default, deserialize_with = "crate::fields::marker")]
@@ -315,8 +315,8 @@ pub enum InEach {
     File,
     /// Each directory of them.
     Directory,
-    /// Each directory that holds this file or folder (`go.mod`, `app/`): the tool checks one project a run, the one it runs
-    /// in, and never enters another below (06.168).
+    /// Each directory that holds this file or folder (`go.mod`, `app/`): the tool checks one project a run, the one
+    /// it runs in, and never enters another below (06.168).
     Holding(String),
 }
 
@@ -330,7 +330,7 @@ impl TryFrom<String> for InEach {
             "directory" => Ok(InEach::Directory),
             _ => match ["file", "directory"].into_iter().find(|word| meant(word)) {
                 Some(word) => Err(format!("{text} names no file or folder: write `{word}` to run once in each")),
-                None => Ok(InEach::Holding(text)),
+                None => file_or_folder(text).map(InEach::Holding),
             },
         }
     }
@@ -340,6 +340,12 @@ impl Operation {
     /// Whether it reads a file on its standard input; never read as a usage error (06.48).
     pub fn reads_stdin(&self) -> bool {
         self.stdin || self.formats == Some(Formats::Stdin)
+    }
+
+    /// Whether a run of it is told the codes of the rules that ask it, by its command line or a file it `prepares`:
+    /// what it then finds is theirs (06.173).
+    pub fn is_told_codes(&self) -> bool {
+        !self.select.is_empty() || self.prepares.values().any(Prepared::names_a_code)
     }
 
     /// What it runs once in each of: a file where it takes one.
@@ -411,8 +417,8 @@ pub enum ServedAsk {
     /// Every file's diagnostics: an operation over the whole project, given no files.
     #[serde(rename = "workspace/diagnostic")]
     WorkspaceDiagnostic,
-    /// Each file's diagnostics, the file shown as on disk: those it answers with, or, of a server that is not asked them,
-    /// those it announces by itself. No file is called clean while the server says that it works.
+    /// Each file's diagnostics, the file shown as on disk: those it answers with, or, of a server that is not asked
+    /// them, those it announces by itself. No file is called clean while the server says that it works.
     #[serde(rename = "textDocument/diagnostic")]
     DocumentDiagnostic,
     /// Each file's text as the server formats it.
@@ -528,6 +534,11 @@ impl Tool {
     /// Whether a rule switches its codes on on its command line (`select`), not in its configuration (06.173).
     pub fn selects(&self) -> bool {
         self.operations.values().any(|op| !op.select.is_empty())
+    }
+
+    /// What says whether its configuration switches a rule's codes on: nothing, when they are on its command line.
+    pub fn audited_by(&self) -> Option<&Audit> {
+        self.audit.as_ref().filter(|_| !self.selects())
     }
 
     /// Whether a running server answers its operation `op` (06.155).

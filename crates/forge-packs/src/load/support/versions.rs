@@ -116,6 +116,12 @@ pub(super) fn operations(
             operation.findings = findings;
         }
     }
+    for (n, operation) in operations.iter().filter(|(_, o)| !o.select.is_empty()) {
+        if operation.findings.as_ref().is_some_and(|findings| !findings.reads_codes()) {
+            let why = "its findings have no `code`: nothing says which rule each is of (06.173)";
+            ctx.issues.error(file, format!("/operations/{n}/select"), why);
+        }
+    }
     operations
 }
 
@@ -141,8 +147,8 @@ pub(super) fn check_releases(w: &wt::ToolFile, file: &crate::issues::FileRef, ct
     }
 }
 
-/// What every run of an operation has: its scratch directory, a cache in it, the directory it runs from, and the calling
-/// rule's state directory (04.131).
+/// What every run of an operation has: its scratch directory, a cache in it, the directory it runs from, and the
+/// calling rule's state directory (04.131).
 const OF_THE_RUN: &[&str] = &["scratch", "cache", "dir", "state_dir"];
 
 /// 06.38: every placeholder of an operation's words is a call's, the run's or a value of the tool; and its words name

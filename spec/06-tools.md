@@ -554,7 +554,7 @@ ordered, and the first one there is is used.
   say what to read (`{args}`), none but those. `reads` keeps of them the ones whose name matches. With none left, it
   does not run, and the rule did not run by it (08.22). It runs once per file (`{file}`), once in each directory of its files
   (`in_each: directory`), else once.
-- **06.168** An operation with `in_each: <name>`, a file or a folder (`go.mod`, `app/`), checks one project, the one of the directory that holds it, where it
+- **06.168** An operation with `in_each: <name>`, a file or a folder (`go.mod`, `app/`; any other text is refused when the tool file loads), checks one project, the one of the directory that holds it, where it
   runs. It runs once in the directory of each project (03.76) the run is about, whether or not that directory is a unit
   (08.72). It is given no files: with `{file}`, `{files}`, `reads` or `copies` the tool
   file is refused when it loads.
@@ -563,7 +563,7 @@ ordered, and the first one there is is used.
   operation and a rule's shell command say it alike. A data file that reads as `findings` is there for the tools of
   projects: it is not refused when nothing names it (02.38).
 - **06.170** `findings.report` names the files that hold a run's output. A name without a `/` (`report.json`, `*.trx`) is in the run's
-  `{scratch}`. A path is from where the run was made, in the project, `**` any folders: sbt, Maven and Gradle write a file for each
+  `{scratch}`, which it does not name itself. A path is from where the run was made, in the project, `**` any folders: sbt, Maven and Gradle write a file for each
   test class, `**/target/test-reports/*.xml`. Only the files written since the run started are read, each on its own, and their
   findings are added up: a report of an earlier run says nothing. A report named whole that was not written is an empty output;
   a glob may match nothing. One that cannot be read takes nothing from the others: their findings stand, and a `forge-failure`
@@ -572,7 +572,7 @@ ordered, and the first one there is is used.
   finding names, is one, at the file: a tool that only writes says so what it would change. A run that failed (06.73, 06.80)
   has none of these: its copies may be half written. An operation that reads no form of finding
   (`lines`, `gnu`, `json`, `data`) has one, about its run, when it ends with a status of `exits.found`. Its message is `findings.says`, else the
-  rule's description.
+  rule's description; it has no level, and blocks.
 - **06.72** A rule's action may take only some codes of an operation (`codes`, chapter 04): the findings of the others
   are left out. Every rule that takes codes of the same run shares it: the operation runs once with the codes of all of
   them, which the files it `prepares` may name (`{code}`). A finding that says the tool could not read the file is taken by
@@ -583,15 +583,19 @@ ordered, and the first one there is is used.
 - **06.173** `select` is the words that switch codes on, on the command line of an operation, `{codes}` standing for the codes
   with commas between: `[--only, "{codes}"]`. The `tool` enforcements that name codes of the tool, and the actions that
   take codes of the operation, share one run of it (06.72), told the codes of all of them, each by its name on the
-  installed release; a fix is told its rule's alone. The words come after the operation's own. No server knows them, so
-  the command always runs, and what the project's own configuration selects is another run. A `tool` enforcement runs as
+  installed release; a fix is told its rule's alone: those its `codes` names, else those that the rule's `tool` enforcements switch on. The words come after the operation's own. No server knows them, so
+  the command always runs, and what the project's own configuration selects is another run. Told their codes alone, the tool
+  may report one that no rule of the run names: a code may be a group (RuboCop's `Style` is `Style/StringLiterals`, sqlfluff's
+  `layout` is `LT01`). It is never dropped, unless a pack switches its code off (04.47): the rule whose code it starts with has it, else every rule of the run, and it is
+  reported once, as 06.72 says of a file that could not be read. An operation whose `prepares` names the codes (06.72) is told them too. A `tool` enforcement runs as
   the rule that runs the tool's operations with `select` for every finding: the first in the unit, else the first of the
   catalog; without one it says `skipped: no rule says how <tool> runs with an operation that takes codes`. It needs no
   configuration of the tool, writes none, takes no `settings`, and is not audited. A `select` that does not name
-  `{codes}`, or in a tool that has `config.codes`, is refused when the tool file loads.
+  `{codes}`, that is in a tool that has `config.codes`, or whose operation reads findings without a `code`, is refused when
+  the tool file loads. A code is one word, without a comma, that does not start with `-`: any other is refused where a rule names it.
 - **06.73** `findings.exits` says what the exit status means. `ok`: the tool checked, whatever it found: its output is
   read, and it may contain nothing. `found`: the tool found something; when nothing is read in that case, the tool could
-  not run. Any other status means the tool could not run, which gives the `forge-failure` note `not checked: <tool>
+  not run. No status is in both. Any other status means the tool could not run, which gives the `forge-failure` note `not checked: <tool>
   could not run[ on <file>| in <dir>] (exit <status>: <why>)`, `on` for a run on one file, `in` for one in a
   directory. An `ok` output that cannot be read gives `not checked: <tool>'s report could not be read: <why>`. Without
   `exits`, 06.80 holds.
@@ -678,7 +682,7 @@ ordered, and the first one there is is used.
   tool without a pin (`go`, `gem`), the machine's, found on the search path; without one there,
   `<installer> could not install <tool> <version> (<installer> is not installed on this machine)`. An `installer` in a file
   with neither a `pin` nor the source `path` is refused at load. With `launch`, each of the tool's `programs` that the package has gets a launcher, in `{dir}/bin`,
-  so an installer with `launch` whose `program` is in `bin/` is refused at load. The
+  so an install that puts one of them there itself fails: `<installer> could not install <tool> <version> (it puts <program> in bin/, …)`. The
   installer runs from the tool directory, with the installer's `args` and `env` (a variable that is `null` is taken away), once its `files` are written there. No project's or person's config for the installer applies.
 - **06.91** A package install counts as installed only once its marker is written, and the marker is written last. A
   directory without the marker is `incomplete`. It is removed and installed again when downloads are `allowed`.
@@ -1098,7 +1102,7 @@ operations:
 | `reads` | every file | Names (globs) of the files it reads, of those it is given (06.71). |
 | `in_each` | none | It runs once in each `file` or `directory` of its files (06.71), or in each directory that holds this file or folder (`go.mod`, `app/`): the tool checks one project a run, the one it runs in, and never enters another below (06.168). |
 | `prepares` | none | map name → the file of that name in `{scratch}`, written before the run: a text (a line naming `{code}` is written once per code, 06.72), `{data: <data>.<key>}` (an entry of `data/<data>.yaml`, which must exist) or `{keep: [key]}` (these top-level blocks of the project's config, found as 06.56 says: its settings that hold beside Forge's). |
-| `copies` | none | `true`: it runs from a directory that holds only Forge's copies of its files, so no ignore file or config beside them is read; `{hide: [text]}`: each such text is replaced by as many `x` in the copies. A copy that the run changed is a finding when its output names none (06.175). |
+| `copies` | none | `true`: it runs from a directory that holds only Forge's copies of its files, so no ignore file or config beside them is read; `{hide: [text]}`: each such text is replaced by as many `x` in the copies. A copy that the run changed is a finding when no other names it (06.175). |
 | `not_ready` | none | `[{matches, says}]` (06.74). |
 | `findings` | none | How its output becomes findings (below), or the name of the operation of this tool whose findings they are (06.70). |
 | `fixed` | none | The form of a line naming a code it fixed: its group `code` (06.81). |

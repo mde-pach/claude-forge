@@ -814,21 +814,22 @@
               "type": "null"
             }
           ],
-          "description": "Its words, by release; what they name is what a caller gives it (`{1}`…, `{file}`, `{files}`, `{args}`). Left out\nwhere only its server can answer (`served`)."
+          "description": "Its words, by release; what they name is what a caller gives it (`{1}`…, `{file}`, `{files}`, `{args}`). Left\nout where only its server can answer (`served`)."
         },
         "program": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Which of `programs` it runs (06.172); left out, the first."
+          "description": "Which of `programs` it runs (06.172); left out, the one the tool was found by."
         },
         "select": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "The words added to it for the rules that switch codes on, `{codes}` being all their codes with commas between:\n`[--only, \"{codes}\"]`. They share this run, which is always the command, never the server; what the project's own\nconfiguration selects is another run (06.173)."
+          "description": "The words added to it for the rules that switch codes on, `{codes}` being all their codes with commas between:\n`[--only, \"{codes}\"]`. They share this run, which is always the command, never the server; what the project's\nown configuration selects is another run (06.173).",
+          "minItems": 1
         },
         "stdin": {
           "enum": [
@@ -1035,7 +1036,7 @@
       "required": [
         "hide"
       ],
-      "description": "The run is made from a directory holding only Forge's copies of its files (`copies`), so the project's own files\nthere (an ignore file, a config) are not read. A copy it changed is a finding, with `says`, when its output names none."
+      "description": "The run is made from a directory holding only Forge's copies of its files (`copies`), so the project's own files\nthere (an ignore file, a config) are not read. A copy it changed is a finding, with `says`, when no other names it."
     },
     "NotReady": {
       "type": "object",
@@ -1078,7 +1079,7 @@
             "string",
             "null"
           ],
-          "description": "A reader kept in a data file: `sarif`. An option written beside it stands for the reader's own; of `fields`, only the\nfields written."
+          "description": "A reader kept in a data file: `sarif`. An option written beside it stands for the reader's own; of `fields`,\nonly the fields written."
         },
         "within": {
           "anyOf": [
@@ -1100,7 +1101,7 @@
               "type": "null"
             }
           ],
-          "description": "Forms of a finding in a text, the first that fits; its named groups are the fields. A form is tried from the start\nof each line that is not blank, and may go on over the next lines, to the end of the part read; the lines it took\nare not read again. `.` stops at the end of a line; `\\s` and `[^:]` do not, but a `path` or a `name` never holds\nthe end of a line: such a match is none."
+          "description": "Forms of a finding in a text, the first that fits; its named groups are the fields. A form is tried from the\nstart of each line that is not blank, and may go on over the next lines, to the end of the part read; the\nlines it took are not read again. `.` stops at the end of a line; `\\s` and `[^:]` do not, but a `path` or a\n`name` never holds the end of a line: such a match is none."
         },
         "gnu": {
           "enum": [
@@ -1118,14 +1119,14 @@
               "type": "null"
             }
           ],
-          "description": "The findings in a JSON or an XML output: the values at these keys. The output is read as one document when the key's first\nstep is there in it; else as a list, with one entry for each line that is a document. For a tool that prints one a\nline, that step says which: `*[reason=compiler-message]`."
+          "description": "The findings in a JSON or an XML output: the values at these keys, where `**` is any depth. The output is read\nas one document when the key's first step is there in it; else as a list, with one entry for each line that is\na document. For a tool that prints one a line, that step says which: `*[reason=compiler-message]`."
         },
         "fields": {
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/Field"
           },
-          "description": "Where each field of a finding is. A `path` that names no file as it is written is tried again without `file://`\nand with its `%20` decoded, in every form of output. `^` starts at what holds the finding, `{key}` is the key it\nwas under, and `{code}` in a key is the field `code`, read before. `path`, `line` and `column` are the first value of several."
+          "description": "Where each field of a finding is. A `path` that names no file as it is written is tried again without `file://`\nand with its `%20` decoded, in every form of output. `^` starts at what holds the finding, `{key}` is the key it\nwas under, and `{<field>}` in a key is what another field is. `path`, `line` and `column` are the first value\nof several. `dir` is what a `path` that is relative starts from."
         },
         "says": {
           "anyOf": [
@@ -1190,7 +1191,7 @@
             "string",
             "null"
           ],
-          "description": "The files that hold the output. A name alone is in `{scratch}`: `report.json`, `*.trx`. A path is in the project, and\nonly the files this run wrote are read: `**/target/test-reports/*.xml`."
+          "description": "The files that hold the output. A name alone is in `{scratch}`: `report.json`, `*.trx`. A path is in the\nproject, and only the files this run wrote are read: `**/target/test-reports/*.xml`."
         },
         "uninstalled": {
           "type": [
@@ -1499,7 +1500,7 @@
             "string",
             "null"
           ],
-          "description": "The operation that prints what the tool runs with for `{file}`: the list of codes when it has `findings`, else its\nconfiguration as JSON. Left out, the files are read."
+          "description": "The operation that prints what the tool runs with for `{file}`: the list of codes when it has `findings`, else\nits configuration as JSON. Left out, the files are read."
         },
         "flag": {
           "type": [
@@ -1618,7 +1619,7 @@
               "type": "null"
             }
           ],
-          "description": "The keys, relative to the tool's settings, holding the codes its config selects, each a whole code or the start of\nseveral (ruff's `F`): what a rule's `only: selected` asks about."
+          "description": "The keys, relative to the tool's settings, holding the codes its config selects, each a whole code or the\nstart of several (ruff's `F`): what a rule's `only: selected` asks about."
         },
         "all": {
           "type": [
@@ -1632,7 +1633,7 @@
             "string",
             "null"
           ],
-          "description": "The operation that lists the codes on where nothing is selected, asked once for each release. Its `{file}` is the\nconfiguration file being judged."
+          "description": "The operation that lists the codes on where nothing is selected, asked once for each release. Its `{file}` is\nthe configuration file being judged."
         }
       },
       "required": [

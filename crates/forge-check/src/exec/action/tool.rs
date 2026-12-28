@@ -7,9 +7,9 @@ use std::path::PathBuf;
 use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind};
 use forge_core::relpath::name_of;
-use forge_model::UnitId;
+use forge_model::{EnforcementHere, UnitId};
 use forge_packs::ids::EcosystemId;
-use forge_packs::model::items::{Action, Takes};
+use forge_packs::model::items::{Action, Enforcement, Takes};
 use forge_packs::model::support::{InEach, Operation};
 use forge_tools::config::says::{LayerSays, unstated_text};
 use forge_tools::config::{self, LayerEntry, LayerFiles};
@@ -31,14 +31,20 @@ pub(super) fn tool_op(
     let unavailable = |refusal: Refusal| Skip::Unavailable(refusal.note());
     let bound = exec.tools.bind(&job.unit.dir, call).map_err(unavailable)?;
     let (taken, told) = codes_told(exec, job, (call, takes), bound.decl());
-    let bound = if taken.is_empty() || bound.decl().select.is_empty() {
-        bound
-    } else {
+    let selects = !bound.decl().select.is_empty();
+    let bound = if let Some(taken) = taken.as_ref().filter(|_| selects) {
+        // no code of the rule is on here: there is nothing to run for
+        if taken.is_empty() {
+            return Ok(Performed { ended: Ended::NothingToRead, command: String::new(), notes: Vec::new() });
+        }
         // a release that has none of them has nothing to check (06.52)
         let had = taken.iter().map(|code| code_on_release(bound.spec(), code, bound.version()));
         had.reduce(Result::or).transpose().map_err(unavailable)?;
         bound.selecting(&told)
+    } else {
+        bound
     };
+    let taken = taken.unwrap_or_default();
     let work = exec.scratch_dir(&format!("{}/{}/{}", job.rule.id, call.tool, call.op), &job.unit.dir);
     let state_dir = bound.keeps_state().then(|| super::super::shell::state_dir(exec, job)).transpose()?;
     if bound.reads_base() {
@@ -63,6 +69,7 @@ pub(super) fn tool_op(
                 bound: &bound,
                 takes,
                 told: &told,
+                own_codes: &taken,
                 work: &work,
                 state_dir: state_dir.as_deref(),
                 config: config.as_deref(),
@@ -93,36 +100,41 @@ pub(super) fn tool_op(
     Ok(Performed { ended, command, notes })
 }
 
-/// The codes `job` takes of the operation `call`, and those it is told: its own for a fix; else those of every rule of the
+/// The codes `job` takes of the operation `call` (`None`: every finding), a fix that names none those its rule
+/// switches on on the command line (06.173); and those it is told: its own for a fix, else those of every rule of the
 /// run that takes codes of the operation in the units of the job's files, so that they share one run (06.72, 06.173).
 fn codes_told(
     exec: &Exec<'_>,
     job: &Job<'_>,
     (call, takes): (&OpCall, &Takes),
     op: &Operation,
-) -> (BTreeSet<String>, Vec<String>) {
-    let switched_on = || match (job.part, &job.codes) {
-        (Part::Enforcement(i), Codes::Only(codes)) if !op.select.is_empty() => {
-            job.rule.enforce.get(i)?.tool_check().map(|_| codes.clone())
+) -> (Option<BTreeSet<String>>, Vec<String>) {
+    let units = exec.plan.facts().units();
+    let of_files: BTreeSet<UnitId> = job.files.iter().map(|f| units.of_path(f)).collect();
+    // what a `tool` enforcement switches on, where the operation is told it on its command line
+    let told_it = |here: &&EnforcementHere<'_>| {
+        !op.select.is_empty() && here.enforcement.tool_check().is_some_and(|check| check.tool == call.tool)
+    };
+    let own: Option<BTreeSet<String>> = match (&takes.codes, job.part, &job.codes) {
+        (Some(codes), ..) => Some(codes.iter().cloned().collect()),
+        (None, Part::Fix, _) => {
+            let rule = exec.plan.rules().filter(|r| r.rule.id == job.rule.id).flat_map(|r| &r.units);
+            let there = rule.filter(|ru| of_files.contains(&ru.unit)).flat_map(|ru| &ru.enforcements);
+            let checks: Vec<_> = there.filter(told_it).map(|here| here.codes_on().unwrap_or_default()).collect();
+            (!checks.is_empty()).then(|| checks.into_iter().flatten().collect())
+        }
+        (None, Part::Enforcement(i), Codes::Only(codes)) if !op.select.is_empty() => {
+            job.rule.enforce.get(i).and_then(Enforcement::tool_check).map(|_| codes.clone())
         }
         _ => None,
     };
-    let own = takes.codes.as_ref().map(|codes| codes.iter().cloned().collect()).or_else(switched_on);
-    let own: BTreeSet<String> = own.unwrap_or_default();
-    let mut told = own.clone();
-    if !own.is_empty() && !matches!(job.work, Work::Fix(_)) {
-        let units = exec.plan.facts().units();
-        let of_files: BTreeSet<UnitId> = job.files.iter().map(|f| units.of_path(f)).collect();
+    let mut told = own.clone().unwrap_or_default();
+    if !told.is_empty() && !matches!(job.work, Work::Fix(_)) {
         let rules = exec.plan.rules().filter(|r| exec.only.is_none_or(|only| only.contains(&r.rule.id)));
         let there = rules.flat_map(|r| &r.units).filter(|ru| of_files.contains(&ru.unit));
         for here in there.flat_map(|ru| &ru.enforcements).filter(|here| here.in_effect()) {
-            match here.enforcement.tool_check() {
-                Some(check) if check.tool == call.tool && !op.select.is_empty() => {
-                    told.extend(here.codes_on().unwrap_or_default());
-                }
-                Some(_) => {}
-                None => told.extend(here.enforcement.actions().filter_map(|a| codes_taken(a, call)).flatten().cloned()),
-            }
+            told.extend(Some(here).filter(told_it).and_then(EnforcementHere::codes_on).into_iter().flatten());
+            told.extend(here.enforcement.actions().filter_map(|a| codes_taken(a, call)).flatten().cloned());
         }
     }
     (own, told.into_iter().collect())
@@ -145,8 +157,8 @@ fn unstated(job: &Job<'_>, tool: &ToolId, layer: &LayerSays) -> (Vec<String>, bo
     (texts, matches!(&job.codes, Codes::Only(codes) if count > 0 && codes.len() == count))
 }
 
-/// 08.26: in a scratch run, the configuration a tool the scratch rules ask is given, written in `work`: Forge's layer of
-/// those rules alone, whatever the project's holds. `None` outside one, and for a tool no run can be given a
+/// 08.26: in a scratch run, the configuration a tool the scratch rules ask is given, written in `work`: Forge's layer
+/// of those rules alone, whatever the project's holds. `None` outside one, and for a tool no run can be given a
 /// configuration.
 fn scratch_config(exec: &Exec<'_>, bound: &BoundOp, work: &std::path::Path) -> Result<Option<PathBuf>, String> {
     let spec = bound.spec();

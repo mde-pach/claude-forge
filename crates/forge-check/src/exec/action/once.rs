@@ -1,12 +1,14 @@
 //! One run of a bound tool operation (06 Formats, "Runs"): from the unit's directory, one of its directories or a
 //! directory of Forge's copies; its output read by the operation's findings.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use forge_core::hash::short;
 use forge_core::output::{Finding, Severity};
+use forge_model::UnitId;
 use forge_packs::model::items::Takes;
 use forge_packs::model::support::Formats;
 use forge_sdk::action::{Attribution, BaseRun};
@@ -31,6 +33,8 @@ pub(super) struct One<'b> {
     pub(super) takes: &'b Takes,
     /// The codes the run is told: those of every rule that shares it (06.72); empty for one that takes every finding.
     pub(super) told: &'b [String],
+    /// Of them, the rule's.
+    pub(super) own_codes: &'b BTreeSet<String>,
     /// The scratch directory of the rule's runs of the operation.
     pub(super) work: &'b Path,
     pub(super) state_dir: Option<&'b Path>,
@@ -108,8 +112,8 @@ impl One<'_> {
     }
 
     /// What the operation's findings read in the output (`run_dir`: where it ran; `mirror`: the copies'), of which the
-    /// rule takes its own; an operation without findings is judged by its status, its output what it says; one that prints
-    /// `text`, its file, formatted, by whether that is another text (04.79).
+    /// rule takes its own; an operation without findings is judged by its status, its output what it says; one that
+    /// prints `text`, its file, formatted, by whether that is another text (04.79).
     fn read(
         &self,
         out: &ToolOutput,
@@ -149,7 +153,10 @@ impl One<'_> {
             ..ReadContext::of(self.bound, exec.repo)
         };
         let mut hits = match forge_tools::read::read(&findings, out, &ctx) {
-            ReadOutcome::Hits(hits) => hits,
+            ReadOutcome::Hits(hits, unread) => {
+                readout.notes.extend(unread);
+                hits
+            }
             ReadOutcome::Unread => return Ended::Read(readout),
             ReadOutcome::Skipped(note) => return Ended::Skipped(Skip::Unavailable(note)),
         };
@@ -186,8 +193,30 @@ impl One<'_> {
     /// Whether a hit is the rule's: of the codes it takes, and in a scratch run of those switched on. One that says the
     /// tool could not read the file is about every code (06.72).
     fn takes(&self, h: &Hit) -> bool {
-        let taken = |codes: &Vec<String>| self.code(h).is_some_and(|code| codes.contains(&code));
-        h.unread || (self.job.codes.keeps(h.code.as_deref()) && self.takes.codes.as_ref().is_none_or(taken))
+        let code = self.code(h);
+        let taken = |codes: &Vec<String>| code.as_ref().is_some_and(|code| codes.contains(code));
+        let ours = self.job.codes.keeps(code.as_deref()) && self.takes.codes.as_ref().is_none_or(taken);
+        h.unread || ours || self.of_a_group(h)
+    }
+
+    /// Whether a hit whose code no rule of the run names may be the rule's (06.173): told only their codes, the tool
+    /// found it for one that is a group. It is that of the rule whose code its own starts with, else of every rule.
+    fn of_a_group(&self, h: &Hit) -> bool {
+        let code = self.code(h).unwrap_or_default();
+        let starts = |told: &String| code.starts_with(told.as_str());
+        self.bound.decl().is_told_codes()
+            && !self.told.is_empty()
+            && !self.told.contains(&code)
+            && (self.own_codes.iter().any(starts) || !self.told.iter().any(starts))
+            && !self.is_off(h, &code)
+    }
+
+    /// Whether a pack switches `code`, a hit's, off where its file is (04.47).
+    fn is_off(&self, h: &Hit, code: &str) -> bool {
+        let plan = self.exec.plan;
+        let at = h.path.as_ref().or(self.job.files.first()).map_or(UnitId::ROOT, |f| plan.facts().units().of_path(f));
+        let mut off = plan.activation().codes_off(self.exec.catalog, (&self.bound.spec().id, at));
+        off.any(|(_, off)| off.code == code)
     }
 
     /// A hit's code as the tool file writes it, whatever its release calls it (06.54).
@@ -204,6 +233,7 @@ impl One<'_> {
             self.job.says().clone_into(&mut f.message);
         }
         f.code = self.code(hit);
+        f.unread |= self.of_a_group(hit);
         f
     }
 }

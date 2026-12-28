@@ -13,7 +13,6 @@ use crate::model::condition::Site;
 use crate::model::items::{
     Action, Enforcement, Executable, Fix, Phase, Rule, RuleCase, RuleTests, Scope, ScopeFiles, Scratch, Takes,
 };
-use crate::model::tool_findings::Prepared;
 use crate::model::values::{FilePattern, Polarity};
 use crate::wire::OneOrMany;
 use crate::wire::rule as wr;
@@ -148,8 +147,7 @@ fn fix(fx: &wr::Action, enforce: &[Enforcement], here: &Here<'_>, ctx: &mut Ctx<
             reports = true;
             *takes = Takes { codes: takes.codes.take(), ..lint.clone() };
         }
-        let told = !does.select.is_empty() || does.prepares.values().any(Prepared::names_a_code);
-        if takes.codes.is_some() && !reports && !told {
+        if takes.codes.is_some() && !reports && !does.is_told_codes() {
             let why = format!(
                 "{tool}/{op} is not told the codes it fixes, and what it finds is not the result of a lint of the rule (04.68)"
             );

@@ -211,13 +211,13 @@ impl Copies {
         Ok(OpInputs { files, cwd: Some(self.dir.clone()), copies: None, ..inputs.clone() })
     }
 
-    /// Those of `files`, given from the directory `from`, whose copies the run changed (06.175).
+    /// Those of `files`, given from the directory `from`, whose copies the run changed or deleted (06.175).
     pub fn changed<'f>(&self, from: &std::path::Path, files: &'f [String]) -> Vec<&'f str> {
         let hidden = self.hidden();
         let changed = |f: &&String| {
             let texts = hidden.iter().map(|(a, b)| (*a, b.as_str()));
             let given = forge_core::fs::read_replacing(&from.join(f), texts);
-            std::fs::read(self.dir.join(place(f))).is_ok_and(|left| given.is_ok_and(|given| given != left))
+            given.is_ok_and(|given| std::fs::read(self.dir.join(place(f))).ok() != Some(given))
         };
         files.iter().filter(changed).map(String::as_str).collect()
     }
