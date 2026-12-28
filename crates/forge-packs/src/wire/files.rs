@@ -1,6 +1,7 @@
 //! What an enforcement asks of files, as written (spec 04.56–04.66), compiled by `load/items/files.rs`; and the file set
 //! (04.57) every enforcement names its files with.
 
+use forge_core::pattern::Replacement;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
@@ -10,7 +11,7 @@ use super::{OneOrMany, True, marker};
 use crate::fields::part;
 use crate::model::file_set::{Attribute, Change};
 use crate::model::items::{BaseRef, Phase};
-use crate::model::steps::{Part, Step};
+use crate::model::steps::{Part, Step, replacement};
 
 /// Which of the files of the rule's scope an entry is about, all that is written here holding for each; left out, all of
 /// them. `content`, `key` and the tests read the file as it is now; as it was before the change, when `change` asks for a
@@ -22,6 +23,7 @@ pub(crate) struct FileSet {
     /// a role, `@role/**/*.sql` those of them that match; `!` takes out.
     pub(crate) files: Option<OneOrMany<String>>,
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Held>")]
     pub(crate) held: Held,
     /// What the file must not hold; of a list, none of them.
     pub(crate) not: Option<OneOrMany<Held>>,
@@ -66,6 +68,7 @@ impl<'de> Deserialize<'de> for Ignored {
 #[schemars(deny_unknown_fields)]
 pub(crate) struct Entry {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<FileSet>")]
     pub(crate) set: FileSet,
     /// The language the files are of.
     pub(crate) language: Option<String>,
@@ -84,6 +87,7 @@ pub(crate) struct Entry {
 ))]
 pub(crate) struct Files {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Entry>")]
     pub(crate) entry: Entry,
     /// The files may not be there. The finding stands at the first place that `content` or `key` matched, else at the
     /// file; for files named by a glob that ends in `/**` and nothing more, it is said once, at the directory. With
@@ -134,13 +138,23 @@ impl<'de> Deserialize<'de> for Forbidden {
     }
 }
 
-/// A path where `{file}` is the file, `{dir}` its folder, `{stem}` its name without extension; or a `replace` step that
-/// makes the name from its own.
+/// A path where `{file}` is the file, `{dir}` its folder, `{stem}` its name without extension; or its name made from the
+/// file's.
 #[derive(Debug, Clone, JsonSchema)]
 #[schemars(untagged)]
 pub(crate) enum BesidePath {
     Path(String),
-    Made(Step),
+    Made(Renamed),
+}
+
+/// A name made from another.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Renamed {
+    /// What matches the first is replaced by the second, where `${1}` is a group.
+    #[serde(deserialize_with = "replacement")]
+    #[schemars(with = "(String, String)")]
+    pub(crate) replace: Replacement,
 }
 
 impl<'de> Deserialize<'de> for BesidePath {

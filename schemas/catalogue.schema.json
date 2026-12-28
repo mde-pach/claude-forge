@@ -50,7 +50,6 @@
   "$defs": {
     "Reads": {
       "type": "object",
-      "additionalProperties": false,
       "properties": {
         "language": {
           "type": [
@@ -69,7 +68,34 @@
             }
           ],
           "description": "The files that match; beside `language`, of those. A glob is relative to the unit, or to the repository when it\nstarts with `/`; `@role` is the files of a role, `@role/**/*.sql` those of them that match; `!` takes out."
+        }
+      },
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/Held_fields"
+        }
+      ],
+      "description": "The files something reads: all that is written here holds for each."
+    },
+    "OneOrMany": {
+      "anyOf": [
+        {
+          "type": "string"
         },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "Held_fields": {
+      "type": "object",
+      "description": "What a file holds: a text, or a value at a key.",
+      "properties": {
         "content": {
           "anyOf": [
             {
@@ -108,22 +134,7 @@
           ],
           "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
         }
-      },
-      "description": "The files something reads: all that is written here holds for each."
-    },
-    "OneOrMany": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      ],
-      "description": "One value or a list of them."
+      }
     },
     "Content": {
       "anyOf": [

@@ -54,6 +54,7 @@ pub(crate) struct RuleFile {
 #[schemars(deny_unknown_fields, extend("minProperties" = 1))]
 pub(crate) struct Scope {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Reads>")]
     pub(crate) reads: Reads,
     /// Files of no project too: those the agent writes outside the repository.
     pub(crate) outside_repository: Option<True>,
@@ -71,6 +72,7 @@ pub(crate) struct Reads {
     /// starts with `/`; `@role` is the files of a role, `@role/**/*.sql` those of them that match; `!` takes out.
     pub(crate) files: Option<OneOrMany<String>>,
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Held>")]
     pub(crate) held: Held,
 }
 
@@ -138,6 +140,7 @@ impl<'de> Deserialize<'de> for Enforcement {
 #[schemars(deny_unknown_fields)]
 pub(crate) struct AstGrep {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Entry>")]
     pub(crate) entry: Entry,
     /// An ast-grep rule, as ast-grep writes them.
     #[serde(rename = "ast-grep")]
@@ -181,6 +184,7 @@ pub(crate) struct AstSearch {
 ))]
 pub(crate) struct Grep {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Entry>")]
     pub(crate) entry: Entry,
     /// What a line matches; with `records`, a record; with `table`, `{key}` and `{<field>}` are those of the row. The
     /// files of `@prose` are left out unless `files` names it, here or in the scope.
@@ -229,8 +233,10 @@ pub(crate) struct ToolEnforcement {
 #[schemars(deny_unknown_fields, extend("dependentRequired" = {"files_via": ["on_files"]}))]
 pub(crate) struct Run {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Entry>")]
     pub(crate) entry: Entry,
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Judging>")]
     pub(crate) whole: Judging,
     /// When in a check it runs; left out, `lint`.
     pub(crate) phase: Option<Phase>,
@@ -250,6 +256,7 @@ pub(crate) struct Run {
 #[schemars(deny_unknown_fields)]
 pub(crate) struct Format {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Entry>")]
     pub(crate) entry: Entry,
     /// The tool: its file says which of its operations check, write and read standard input.
     pub(crate) format: String,
@@ -264,6 +271,7 @@ pub(crate) struct Format {
 ))]
 pub(crate) struct Judging {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Action>")]
     pub(crate) action: Action,
     /// Only what the project did not have before the change, wherever it is.
     pub(crate) only_new: Option<True>,

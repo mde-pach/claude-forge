@@ -251,8 +251,7 @@ impl Compile<'_, '_> {
     fn beside_paths(&mut self, list: &[wf::BesidePath], pointer: &str) -> Option<Vec<BesidePath>> {
         self.each(list, pointer, |_, path| match path {
             wf::BesidePath::Path(text) => BesidePath::try_from(text.clone()),
-            wf::BesidePath::Made(Step::Replace(name)) => Ok(BesidePath::Renamed(name.clone())),
-            wf::BesidePath::Made(_) => Err("a name is made from the file's by `replace`".to_owned()),
+            wf::BesidePath::Made(name) => Ok(BesidePath::Renamed(name.replace.clone())),
         })
     }
 

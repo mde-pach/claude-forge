@@ -20,6 +20,7 @@ use crate::model::values::{LiteralPath, Pattern, Place};
 #[schemars(deny_unknown_fields)]
 pub(crate) struct Settings {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Entry>")]
     pub(crate) entry: Entry,
     /// Where the settings are, when it is not all of `files`.
     pub(crate) settings: Option<Places>,

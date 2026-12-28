@@ -21,5 +21,5 @@ and the spec defines it as such; "might be useful" is not a reason.
 - ExecutableFile.executable: a test of a rule on executable files says which are (04.83)
 - ExecutableFile.text: a test of a rule on executable files says which are (04.83)
 - FileSet.executable: a project asks its scripts to be executable, or its data not to be (04.57)
-- Format.language: an entry of a rule on several languages is about the files of one (04.57)
-- KeyTest.equals: a file is told by the value of a key, a number or a boolean included, as `private: true` (03.38)
+- Entry.language: an entry of a rule on several languages is about the files of one (04.57)
+- ValueTest.equals: a file is told by the value of a key, a number or a boolean included, as `private: true` (03.38)

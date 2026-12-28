@@ -58,6 +58,7 @@ pub(crate) struct Nearest {
     pub(crate) files: OneOrMany<String>,
     /// What it holds.
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Held>")]
     pub(crate) held: Held,
     /// What it must not hold; of a list, none of them.
     pub(crate) not: Option<OneOrMany<Held>>,

@@ -3,13 +3,14 @@
 
 use std::borrow::Cow;
 use std::fmt::Display;
+use std::marker::PhantomData;
 
 use schemars::generate::SchemaSettings;
 use schemars::transform::RecursiveTransform;
-use schemars::{JsonSchema, Schema, SchemaGenerator};
+use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use serde_path_to_error::Segment;
 
 use crate::issues::ptr;
@@ -58,11 +59,43 @@ pub(crate) fn part<T: DeserializeOwned>(value: &Value, at: &str) -> Result<T, St
     })
 }
 
-/// A struct whose fields stand beside its holder's (`#[serde(flatten, deserialize_with = "flat")]`): serde reads one
-/// without saying which of its fields it refuses.
+/// A struct whose fields stand beside its holder's (`#[serde(flatten, deserialize_with = "flat")]` with
+/// `#[schemars(with = "Flat<T>")]`): serde reads one without saying which of its fields it refuses.
 pub(crate) fn flat<'de, D: Deserializer<'de>, T: DeserializeOwned>(d: D) -> Result<T, D::Error> {
     let fields = serde_json::Map::<String, Value>::deserialize(d)?;
     part(&Value::Object(fields), "").map_err(serde::de::Error::custom)
+}
+
+/// The schema of a struct read by [`flat`]: its holder refers to its fields, which a schema has once.
+pub(crate) struct Flat<T>(PhantomData<T>);
+
+impl<T: JsonSchema> JsonSchema for Flat<T> {
+    fn schema_name() -> Cow<'static, str> {
+        Fields::<T>::schema_name()
+    }
+
+    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
+        json_schema!({"allOf": [generator.subschema_for::<Fields<T>>()]})
+    }
+}
+
+/// The fields of `T`, others allowed beside them.
+struct Fields<T>(PhantomData<T>);
+
+/// What the name of a [`Fields`] ends with, after that of its type.
+const FIELDS: &str = "_fields";
+
+impl<T: JsonSchema> JsonSchema for Fields<T> {
+    fn schema_name() -> Cow<'static, str> {
+        format!("{}{FIELDS}", T::schema_name()).into()
+    }
+
+    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
+        let mut fields = T::json_schema(generator);
+        fields.remove("additionalProperties");
+        fields.remove("unevaluatedProperties");
+        fields
+    }
 }
 
 impl<T> OneOrMany<T> {
@@ -210,7 +243,17 @@ pub(crate) fn words(schema: &mut Schema) {
 /// reads as in Rust (`false`, an empty list) may be a value the field does not take (a marker's).
 pub(crate) fn schema_of<T: JsonSchema>() -> Value {
     let settings = SchemaSettings::default().with_transform(RecursiveTransform(no_empty_default));
-    settings.into_generator().into_root_schema_for::<T>().to_value()
+    let mut schema = settings.into_generator().into_root_schema_for::<T>().to_value();
+    // a type that also stands on its own is its fields and no other
+    if let Some(Value::Object(types)) = schema.get_mut("$defs") {
+        let shared: Vec<String> =
+            types.keys().filter_map(|name| name.strip_suffix(FIELDS)).map(str::to_owned).collect();
+        for name in shared {
+            let closed = json!({"$ref": format!("#/$defs/{name}{FIELDS}"), "unevaluatedProperties": false});
+            types.entry(name).and_modify(|own| *own = closed);
+        }
+    }
+    schema
 }
 
 fn no_empty_default(schema: &mut Schema) {

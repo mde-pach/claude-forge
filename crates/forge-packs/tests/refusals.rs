@@ -347,6 +347,29 @@ fn s02_52_each_mistake_is_said_once_with_what_may_be_written(#[case] with: Value
     let p = Load::new();
     p.pack(&Pack::new("t").tool("gg", merge(gg(), with)));
 
+    says_only(&p, said);
+}
+
+/// Of a form that shares its fields with others too: a wrong value makes no other field unknown.
+#[rstest]
+#[case::a_shared_field(json!({"files": 3}), &[("/enforce/0/files", "none of the accepted forms: a text or a list")])]
+#[case::and_an_unknown_one(json!({"files": 3, "colour": 1}), &[
+    ("/enforce/0/colour", "colour is not a field here (02.49): it takes"),
+    ("/enforce/0/files", "none of the accepted forms: a text or a list"),
+])]
+#[case::misspelt(json!({"contnt": "a"}), &[("/enforce/0/contnt", "did you mean content?")])]
+#[case::inside(json!({"not": {"key": "a", "matchs": "b"}}), &[("/enforce/0/not/matchs", "did you mean matches?")])]
+fn s02_52_a_mistake_in_a_shared_field_is_said_once(#[case] with: Value, #[case] said: &[(&str, &str)]) {
+    let p = Load::new();
+    let mut rule = marker_rule();
+    rule["enforce"] = json!([merge(json!({"grep": "MARK", "content": "x", "says": "No."}), with)]);
+    p.pack(&Pack::new("acme").rule("marker", rule));
+    says_only(&p, said);
+}
+
+/// Asserts that the packs are refused at these places alone, each message holding its text.
+#[track_caller]
+fn says_only(p: &Load, said: &[(&str, &str)]) {
     let mut errors = p.load_errors();
     errors.sort_by_key(|e| e["pointer"].to_string());
     let found: Vec<_> = errors

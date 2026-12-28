@@ -305,6 +305,7 @@ impl<'de> Deserialize<'de> for CaseFile {
 #[schemars(deny_unknown_fields)]
 struct CaseCall {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<CallFields>")]
     call: CallFields,
     /// Claude Code's own settings hold it, and decide for its sandboxed commands too. Left out, Forge decides, and says
     /// why.
@@ -381,6 +382,7 @@ impl<'de> Deserialize<'de> for CallFile {
 #[schemars(deny_unknown_fields)]
 struct CallFields {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<CommandFields>")]
     command: CommandFields,
     /// A tool, as Claude Code's permission rules name it: `WebFetch(domain:example.com)`, `mcp__serena__*`.
     tool: Option<OneOrMany<String>>,
