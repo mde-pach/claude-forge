@@ -462,6 +462,14 @@ pub fn modified(path: &Path) -> Option<Duration> {
     fs::symlink_metadata(path).and_then(|m| m.modified()).ok().and_then(since_epoch)
 }
 
+/// How far behind the clock a file system may stamp what is written now: it takes the time of the kernel's last tick.
+const TICK: Duration = Duration::from_millis(10);
+
+/// Whether the file at `path` was written at `time` or after it.
+pub fn written_since(path: &Path, time: SystemTime) -> bool {
+    fs::metadata(path).and_then(|m| m.modified()).is_ok_and(|at| at + TICK >= time)
+}
+
 fn since_epoch(t: SystemTime) -> Option<Duration> {
     t.duration_since(UNIX_EPOCH).ok()
 }
@@ -506,22 +514,30 @@ impl Identity {
     }
 }
 
+/// Whether `a` and `b` are one file, whatever their paths.
+pub fn is_same_file(a: &Path, b: &Path) -> bool {
+    let id = |path: &Path| fs::metadata(path).ok().map(|m| (m.dev(), m.ino()));
+    id(a).is_some_and(|a| Some(a) == id(b))
+}
+
 /// Whether `path` is a regular file with an execute bit.
 pub fn is_executable(path: &Path) -> bool {
     fs::metadata(path).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
 }
 
-/// Copies `src` to `dst` (its directory made) with each `from` of `texts` replaced by its `to`, on the file's bytes:
-/// a file that is not UTF-8 is copied as well, its matching bytes replaced the same way.
+/// The bytes of `src` with each `from` of `texts` replaced by its `to`, those of a file that is not UTF-8 as well.
+pub fn read_replacing<'t>(src: &Path, texts: impl IntoIterator<Item = (&'t str, &'t str)>) -> io::Result<Vec<u8>> {
+    let replaced = |bytes: Vec<u8>, (from, to): (&str, &str)| replace_bytes(&bytes, from.as_bytes(), to.as_bytes());
+    Ok(texts.into_iter().fold(fs::read(src)?, replaced))
+}
+
+/// Copies `src` to `dst` (its directory made) as [`read_replacing`] reads it.
 pub fn copy_replacing<'t>(
     src: &Path,
     dst: &Path,
     texts: impl IntoIterator<Item = (&'t str, &'t str)>,
 ) -> Result<(), (PathBuf, io::Error)> {
-    let mut bytes = fs::read(src).map_err(|e| (src.to_path_buf(), e))?;
-    for (from, to) in texts {
-        bytes = replace_bytes(&bytes, from.as_bytes(), to.as_bytes());
-    }
+    let bytes = read_replacing(src, texts).map_err(|e| (src.to_path_buf(), e))?;
     if let Some(d) = dst.parent() {
         fs::create_dir_all(d).map_err(|e| (d.to_path_buf(), e))?;
     }

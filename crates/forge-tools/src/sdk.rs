@@ -109,13 +109,16 @@ impl PackTools<'_> {
             ..ReadContext::of(bound, &read_root)
         };
         let hits = match crate::read::read(findings, &out, &ctx) {
-            ReadOutcome::Hits(h) => h,
+            ReadOutcome::Hits(h, None) => h,
             ReadOutcome::Unread => return Err(failure(format!("not checked: {tool} failed ({})", reason()))),
-            ReadOutcome::Skipped(note) => return Err(SdkError::ToolUnavailable(note)),
+            ReadOutcome::Hits(_, Some(note)) | ReadOutcome::Skipped(note) => {
+                return Err(SdkError::ToolUnavailable(note));
+            }
         };
+        // what a run that was told its codes finds is of them, whatever it calls them (06.173)
         let asked = |h: &Hit| {
             let named = |c: &String| call.codes.contains(c);
-            call.codes.is_empty() || h.unread || h.code.as_ref().is_some_and(named)
+            call.codes.is_empty() || decl.is_told_codes() || h.unread || h.code.as_ref().is_some_and(named)
         };
         let found = hits
             .into_iter()

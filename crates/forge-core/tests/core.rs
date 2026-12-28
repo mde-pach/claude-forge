@@ -6,7 +6,7 @@
 
 use std::borrow::Cow;
 
-use forge_core::archive::{ArchiveError, ArchiveKind, extract};
+use forge_core::archive::{ArchiveError, extract, is_read};
 use forge_core::glob::{Dialect, Filling, Glob, GlobTemplate, Globs, literal_path};
 use forge_core::ini::{self, Ini, IniError};
 use forge_core::json_edit::JsonDoc;
@@ -209,10 +209,11 @@ fn keypath_value(#[case] path: &str, #[case] want: Option<Value>) {
 
 #[test]
 fn keypath_matches_carry_captures_and_keys() {
-    let m = KeyPath::parse("items[name=*].v").expect("a key path").matches(&doc());
+    let doc = doc();
+    let m = KeyPath::parse("items[name=*].v").expect("a key path").matches(&doc);
     let caps: Vec<Vec<String>> = m.iter().map(|m| m.caps.clone()).collect();
     assert_eq!(caps, [vec!["x".to_owned()], vec!["y".to_owned()]]);
-    assert_eq!(m[1].value, json!(2));
+    assert_eq!(*m[1].value, json!(2));
 }
 
 /// The key a value is found under: the last a wildcard matched, whatever list or name comes after it.
@@ -237,7 +238,8 @@ fn keypath_matches_carry_the_key_a_wildcard_matched(#[case] path: &str, #[case] 
 
 #[test]
 fn keypath_matches_without_a_wildcard_are_under_no_key() {
-    let found = KeyPath::parse("items.name|tool.ruff.select.*").expect("a key path").matches(&doc());
+    let doc = doc();
+    let found = KeyPath::parse("items.name|tool.ruff.select.*").expect("a key path").matches(&doc);
     assert!(found.iter().all(|m| m.key.is_none()), "{found:?}");
 }
 
@@ -327,11 +329,33 @@ fn names_of_a_path_whose_names_are_templates(#[case] path: &str, #[case] want: O
     assert_eq!(keypath::names_of(path).ok(), want);
 }
 
+#[rstest]
+#[case::equal("[k=a].n", &[1])]
+#[case::not_equal_or_absent("[k!=a].n", &[2, 3])]
+#[case::two_filters("[k!=a][k!=b].n", &[3])]
+#[case::a_path_that_reaches_it("[in.*.s=x].n", &[1])]
+#[case::a_path_that_does_not("[in.*.s!=x].n", &[2, 3])]
+#[case::an_item_of_a_list("1.n", &[2])]
+#[case::any_depth("**.n", &[1, 2, 3, 4])]
+fn keypath_filters_and_depth(#[case] path: &str, #[case] want: &[i64]) {
+    let doc = json!([{"k": "a", "n": 1, "in": [{"s": "y"}, {"s": "x"}]}, {"k": "b", "n": 2}, {"n": 3, "in": [[{"s": "n", "n": 4}]]}]);
+    let found = KeyPath::parse(path).expect("a key path").matches(&doc);
+    assert_eq!(found.iter().filter_map(|m| m.value.as_i64()).collect::<Vec<_>>(), want);
+    assert!(
+        found.iter().all(|m| m.place.segments().iter().try_fold(&doc, |v, k| match v {
+            Value::Array(a) => a.get(k.parse::<usize>().ok()?),
+            v => v.get(k),
+        }) == Some(m.value)),
+        "each place is where its value is: {found:?}"
+    );
+}
+
 #[test]
 fn keypath_reads_each_item_of_a_list() {
     let d = json!({"a": [{"b": 1}, {"b": 2}], "c": [1, 2]});
-    let at =
-        |p: &str| KeyPath::parse(p).expect("a key path").matches(&d).into_iter().map(|m| m.value).collect::<Vec<_>>();
+    let at = |p: &str| {
+        KeyPath::parse(p).expect("a key path").matches(&d).into_iter().map(|m| m.value.clone()).collect::<Vec<_>>()
+    };
     assert_eq!(at("a.b"), [json!(1), json!(2)]);
     assert_eq!(at("c.*"), [json!(1), json!(2)]);
 }
@@ -1271,6 +1295,86 @@ fn s04_63_a_text_keeps_the_lines_of_what_a_replacement_leaves() {
     assert_eq!(replaced("seven", "x"), Traced::of("one\n# two\n# three\nfour five\nsix").part(0..31));
 }
 
+/// `tool-1.0/{README,tool}`, made by `xz -9e` 5.
+const TAR_XZ: &[u8] =
+    b"\xfd\x37\x7a\x58\x5a\x00\x00\x04\xe6\xd6\xb4\x46\x04\xc0\x9b\x01\x80\x1c\x21\x01\x1c\x00\x00\x00\x00\
+    \x00\x00\x00\xd7\xdc\x42\x93\xe0\x0d\xff\x00\x93\x5d\x00\x3a\x1b\xec\xd8\x2d\x0d\x45\x7a\x19\x7b\x9a\
+    \xfc\xbe\x1a\x7b\x74\xd2\xa2\xad\xd8\x2a\xbd\x96\x7f\xa5\x35\xfd\x95\x00\x5c\xff\x52\x6a\x21\x25\xd5\
+    \xf8\x69\xea\x32\xb5\x3a\x6b\xca\xbf\x13\x88\x28\x18\x42\x54\x0c\x3d\x60\xe1\x71\x81\x27\x31\x5e\xd6\
+    \xd6\xb7\xbb\xb4\x3f\x92\x58\xc5\xc5\x5d\x01\xf2\x0d\xab\xbf\x0b\xb7\xfa\xd1\xd6\x6e\x34\xcf\x7a\xe2\
+    \xc6\x78\x4f\xd5\x98\x98\xee\xfc\xb5\x4a\x03\x21\x3e\xc4\x6a\x15\x21\xf6\x93\x0f\x83\xf2\x5a\x98\x3f\
+    \x19\xab\xdf\x86\x44\x10\x1a\x88\x20\xdc\xc1\xa8\x92\xee\x01\x41\xee\x3c\x75\xc5\x39\xf7\x73\xe4\xf0\
+    \xe2\xd5\x3e\xa1\x6e\xd9\x48\xe5\x89\x41\x00\x00\x00\xa2\x06\xa4\x99\xfd\xae\x63\x4b\x00\x01\xb7\x01\
+    \x80\x1c\x00\x00\x8f\x32\x9f\x01\xb1\xc4\x67\xfb\x02\x00\x00\x00\x00\x04\x59\x5a";
+
+/// The same, made by `zstd -19` 1.6.
+const TAR_ZST: &[u8] =
+    b"\x28\xb5\x2f\xfd\x64\x00\x0d\x7d\x04\x00\x22\xc6\x14\x17\x60\x57\x1b\xd7\x5f\xbf\x78\x02\xaf\x2f\x2b\
+    \x94\x34\xe2\xea\x1d\x3b\x2e\x0d\x02\x34\x2e\x03\x59\x41\xce\x03\xa0\xab\x51\x51\xd3\x02\x41\x1d\x17\
+    \x88\x08\xbc\x29\x1f\xe6\x59\x4f\x64\x5e\x55\x66\x23\x51\x90\x23\x59\xf0\x47\x8b\xc1\xae\x0c\x3b\xb1\
+    \x1d\x5f\x9f\xc5\x77\x8d\x65\xdd\xd6\x3c\x66\xb7\xfb\x8f\xed\x84\x0e\x52\x55\x61\x01\x16\x20\x10\x6b\
+    \x16\x17\x78\xf1\x59\x05\xf6\x0f\x88\x02\x09\xac\x75\x8c\xda\x32\xb7\xe9\xb2\x19\xcb\x06\x88\x16\xe8\
+    \x51\x0f\x58\xd5\x20\x57\x38\xca\xb3\x06\x28\x80\x74\x14\x80\x23\x80\xa5\x13\x48\x4d\x01\x40\xf0\x3a\
+    \x37\x71\x24\xb8\x26\xfa\x1b";
+
+#[rstest]
+#[case::xz("tool-1.0.tar.xz", TAR_XZ)]
+#[case::zstd("tool-1.0.tar.zst", TAR_ZST)]
+fn s06_88_b_a_tarball_is_unpacked_whatever_compresses_it(#[case] name: &str, #[case] bytes: &[u8]) {
+    let dir = tempfile::tempdir().expect("a directory");
+    let asset = dir.path().join(name);
+    std::fs::write(&asset, bytes).expect("written");
+    extract(&asset, name, &["tool"], dir.path()).expect("unpacked");
+    assert_eq!(std::fs::read(dir.path().join("tool")).expect("the executable"), b"#!/bin/sh\necho tool\n");
+    std::fs::write(&asset, &bytes[..bytes.len() / 2]).expect("cut short");
+    let cut = extract(&asset, name, &["tool"], dir.path());
+    assert!(matches!(cut, Err(ArchiveError::Io(_) | ArchiveError::Missing(_))), "{cut:?}");
+}
+
+/// `pzstd` writes frames one after the other, each after one that decoders skip.
+#[test]
+fn s06_88_c_every_frame_of_a_zstd_tarball_is_read() {
+    let mut tar = Vec::new();
+    let mut whole = ruzstd::decoding::StreamingDecoder::new(TAR_ZST).expect("a frame");
+    std::io::Read::read_to_end(&mut whole, &mut tar).expect("the tarball");
+    let frame = |part: &[u8]| {
+        let skipped: &[u8] = b"\x50\x2a\x4d\x18\x04\0\0\0size";
+        [skipped, &ruzstd::encoding::compress_to_vec(part, ruzstd::encoding::CompressionLevel::Fastest)].concat()
+    };
+    let (first, rest) = tar.split_at(700);
+    let dir = tempfile::tempdir().expect("a directory");
+    let asset = dir.path().join("tool.tar.zst");
+    std::fs::write(&asset, [frame(first), frame(rest)].concat()).expect("written");
+    extract(&asset, "tool.tar.zst", &["tool"], dir.path()).expect("unpacked");
+    assert_eq!(std::fs::read(dir.path().join("tool")).expect("the executable"), b"#!/bin/sh\necho tool\n");
+    // the checksum at the end of the last frame is another content's
+    let mut other = [frame(first), frame(rest)].concat();
+    let last = other.last_mut().expect("a byte");
+    *last = !*last;
+    std::fs::write(&asset, other).expect("written");
+    let wrong = extract(&asset, "tool.tar.zst", &["tool"], dir.path());
+    assert!(matches!(wrong, Err(ArchiveError::Io(_))), "{wrong:?}");
+}
+
+/// The parts of a gzipped file are one file, as `gzip -d` reads them; a name that says an archive no part of Forge
+/// unpacks is no executable.
+#[test]
+fn s06_88_d_an_asset_is_read_whole_or_refused() {
+    let dir = tempfile::tempdir().expect("a directory");
+    let asset = dir.path().join("tool.gz");
+    let gz = |part: &[u8]| {
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        std::io::Write::write_all(&mut gz, part).expect("compressed");
+        gz.finish().expect("compressed")
+    };
+    std::fs::write(&asset, [gz(b"#!/bin/sh\n"), gz(b"echo tool\n")].concat()).expect("written");
+    extract(&asset, "tool.gz", &["tool"], dir.path()).expect("unpacked");
+    assert_eq!(std::fs::read(dir.path().join("tool")).expect("the executable"), b"#!/bin/sh\necho tool\n");
+    assert!(!is_read("tool-1.2.tar.bz2") && is_read("tool-1.2") && is_read("tool.txz"));
+    let refused = extract(&asset, "tool.7z", &["tool"], dir.path());
+    assert!(matches!(refused, Err(ArchiveError::Form(_))), "{refused:?}");
+}
+
 #[test]
 fn s06_88_a_gzipped_executable_is_unpacked_under_its_name() {
     let dir = tempfile::tempdir().expect("a directory");
@@ -1278,7 +1382,7 @@ fn s06_88_a_gzipped_executable_is_unpacked_under_its_name() {
     let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
     std::io::Write::write_all(&mut gz, b"#!/bin/sh\n").expect("compressed");
     std::fs::write(&asset, gz.finish().expect("compressed")).expect("written");
-    let kind = ArchiveKind::of("tool-aarch64.gz");
+    let kind = "tool-aarch64.gz";
     extract(&asset, kind, &["tool"], dir.path()).expect("unpacked");
     assert_eq!(std::fs::read(dir.path().join("tool")).expect("the executable"), b"#!/bin/sh\n");
     let two = extract(&asset, kind, &["tool", "other"], dir.path());

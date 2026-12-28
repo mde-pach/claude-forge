@@ -242,6 +242,13 @@ ordered, and the first one there is is used.
   `run.bun = true`), Playwright runs as `node_modules/.bin/playwright`, not `bun run --bun playwright`.
 - **06.22** A `path` entry yields the first executable named one of `programs` (default: the tool id) on the search path, with
   provenance `machine`, or `pin` when it is in Forge's path directory.
+- **06.171** One of `programs` that starts with `./` (`./gradlew`) is a file of the repository. A `project` entry yields it, with
+  provenance `repo`, before what 06.17 gives: the first that can run, in the unit's directory, then in each directory above.
+  Such a tool names `project` in its `source`, or its file is refused when it loads. Any other of `programs` is a name: one with a
+  folder in it is refused.
+- **06.172** An operation with `program` runs that one of `programs`, beside the one the tool was found by, or in its place in
+  a launcher's words. When it is not there, or cannot be executed, the operation does not run: `skipped: <program> is not installed`. One
+  that names none runs the program the tool was found by. A name that is not in `programs` is refused when the tool file loads.
 - **06.23** The search path is Forge's path directories (06.100), followed by the `PATH` that Forge read once at
   startup without Forge's launcher directories (06.102). Forge never changes its own process environment.
 - **06.24** A `pinned` entry yields the installed pin (provenance `pin`). If the pin is absent and downloads are
@@ -547,10 +554,25 @@ ordered, and the first one there is is used.
   say what to read (`{args}`), none but those. `reads` keeps of them the ones whose name matches. With none left, it
   does not run, and the rule did not run by it (08.22). It runs once per file (`{file}`), once in each directory of its files
   (`in_each: directory`), else once.
-- **06.168** An operation with `in_each: <manifest>` checks one project, the one of the manifest beside which it
+- **06.168** An operation with `in_each: <name>`, a file or a folder (`go.mod`, `app/`; any other text is refused when the tool file loads), checks one project, the one of the directory that holds it, where it
   runs. It runs once in the directory of each project (03.76) the run is about, whether or not that directory is a unit
-  (08.72). It is given no files: with `{file}`, `{files}`, `reads` or `copies`, or with a manifest no
-  ecosystem lists in `workspaces.units`, the tool file is refused when it loads.
+  (08.72). It is given no files: with `{file}`, `{files}`, `reads` or `copies` the tool
+  file is refused when it loads.
+- **06.169** `findings: {data: <name>}` reads as the data file `<name>` says, a map of the options of `findings`: `sarif` and `junit`
+  are bundled. An option written beside `data` stands for the reader's own; of `fields`, only the fields written do. A tool's
+  operation and a rule's shell command say it alike. A data file that reads as `findings` is there for the tools of
+  projects: it is not refused when nothing names it (02.38).
+- **06.170** `findings.report` names the files that hold a run's output. A name without a `/` (`report.json`, `*.trx`) is in the run's
+  `{scratch}`, which it does not name itself. A path is from where the run was made, in the project, `**` any folders: sbt, Maven and Gradle write a file for each
+  test class, `**/target/test-reports/*.xml`. Only the files written since the run started are read, each on its own, and their
+  findings are added up: a report of an earlier run says nothing. A report named whole that was not written is an empty output;
+  a glob may match nothing. One that cannot be read takes nothing from the others: their findings stand, and a `forge-failure`
+  note names it, `not checked: <tool>'s report could not be read: <file>: <why>`.
+- **06.175** A run may have a finding that its output does not name. A file whose copy the run changed or deleted (`copies`), and that no
+  finding names, is one, at the file: a tool that only writes says so what it would change. A run that failed (06.73, 06.80)
+  has none of these: its copies may be half written. An operation that reads no form of finding
+  (`lines`, `gnu`, `json`, `data`) has one, about its run, when it ends with a status of `exits.found`. Its message is `findings.says`, else the
+  rule's description; it has no level, and blocks.
 - **06.72** A rule's action may take only some codes of an operation (`codes`, chapter 04): the findings of the others
   are left out. Every rule that takes codes of the same run shares it: the operation runs once with the codes of all of
   them, which the files it `prepares` may name (`{code}`). A finding that says the tool could not read the file is taken by
@@ -558,9 +580,22 @@ ordered, and the first one there is is used.
   are, by the values of their fields (ruff's code `invalid-syntax`, ESLint's message `Parsing error: *`): each field named
   has the value, one of the values, or matches the glob; `""` is a field that was not read. Without it, they are those that
   have no code, when the operation's findings have a `code`.
+- **06.173** `select` is the words that switch codes on, on the command line of an operation, `{codes}` standing for the codes
+  with commas between: `[--only, "{codes}"]`. The `tool` enforcements that name codes of the tool, and the actions that
+  take codes of the operation, share one run of it (06.72), told the codes of all of them, each by its name on the
+  installed release; a fix is told its rule's alone: those its `codes` names, else those that the rule's `tool` enforcements switch on. The words come after the operation's own. No server knows them, so
+  the command always runs, and what the project's own configuration selects is another run. Told their codes alone, the tool
+  may report one that no rule of the run names: a code may be a group (RuboCop's `Style` is `Style/StringLiterals`, sqlfluff's
+  `layout` is `LT01`). It is never dropped, unless a pack switches its code off (04.47): the rule whose code it starts with has it, else every rule of the run, and it is
+  reported once, as 06.72 says of a file that could not be read. An operation whose `prepares` names the codes (06.72) is told them too. A `tool` enforcement runs as
+  the rule that runs the tool's operations with `select` for every finding: the first in the unit, else the first of the
+  catalog; without one it says `skipped: no rule says how <tool> runs with an operation that takes codes`. It needs no
+  configuration of the tool, writes none, takes no `settings`, and is not audited. A `select` that does not name
+  `{codes}`, that is in a tool that has `config.codes`, or whose operation reads findings without a `code`, is refused when
+  the tool file loads. A code is one word, without a comma, that does not start with `-`: any other is refused where a rule names it.
 - **06.73** `findings.exits` says what the exit status means. `ok`: the tool checked, whatever it found: its output is
   read, and it may contain nothing. `found`: the tool found something; when nothing is read in that case, the tool could
-  not run. Any other status means the tool could not run, which gives the `forge-failure` note `not checked: <tool>
+  not run. No status is in both. Any other status means the tool could not run, which gives the `forge-failure` note `not checked: <tool>
   could not run[ on <file>| in <dir>] (exit <status>: <why>)`, `on` for a run on one file, `in` for one in a
   directory. An `ok` output that cannot be read gives `not checked: <tool>'s report could not be read: <why>`. Without
   `exits`, 06.80 holds.
@@ -579,8 +614,11 @@ ordered, and the first one there is is used.
   `path:line[:column]: message`. The finding's text is `says`: one template of its fields, or
   `{by: <field>, cases: {<value or glob>: <template>}}`, the closest case holding (the value itself, else the glob with the most
   text of its own); without it, the field `message`, else the line. A name in it that is no field read, and a group that nothing reads
-  (a finding reads `path`, `line`, `column`, `code`, `message` and `level`), is refused at load.
-- **06.76** With `findings.json`, the lines of `findings.lines` are those the tool prints beside its documents (trivy's log
+  (a finding reads `dir`, `path`, `line`, `column`, `code`, `message` and `level`), is refused at load.
+- **06.76** With `findings.json`, the output is a JSON or an XML document. XML is read as the tree JSON is (03.59), from its
+  declaration, else from the first line that starts with `<`, to the last line that ends with `>`; it needs the shape of
+  `json` as JSON does. It is read in UTF-8: a text that says another encoding and does not read as UTF-8, and elements
+  more than 128 deep, are a report that cannot be read. The lines of `findings.lines` are those the tool prints beside its documents (trivy's log
   names the files it cannot parse), and there is no `gnu`. Forge reads the first JSON document in the output (or in the `report` file) that has the
   shape of `json`, trying the first `[` or `{` of the output and then each line that starts with one. `json`
   is a key path (chapter 04 Formats, "Key path") or a list of them, each read: `*` each element of a list or each value of an object. `""` is the
@@ -593,11 +631,14 @@ ordered, and the first one there is is used.
   the value of the longest leading part of `json` that is not a list, ESLint's `^filePath` for
   `*.messages.*`), `{key}` the key the item was found under: the last one of an object that a `*`, a `"re:"` (its first group when it has one)
   or a `{a,b}` of the path matched, PHPStan's file for `files.*.messages.*`), or a list of paths (the first giving a
-  value); a number or a boolean is read as its text. Several values of one path are joined with `, `, but a finding is at
-  one place: `path`, `line` and `column` take the first.
+  value); a number or a boolean is read as its text. `{<field>}` in a path is what another field of the item is (SARIF's
+  `^tool.driver.rules.*[id={code}].defaultConfiguration.level`); a path that names a field without a value gives none, and one
+  that names no field, or fields that name one another, are refused at load. Several values of one path are joined with `, `, but a finding is at
+  one place: `dir`, `path`, `line` and `column` take the first.
 - **06.77** Paths in findings are made relative to the repository: Forge's copy, base and scratch directories are removed,
   then the repository root, then `./`; one that names no file as it is written is tried without `file://` and percent-decoded, in
-  every form of output; a path left relative is relative to the directory the tool ran in. A path that
+  every form of output; a path left relative is relative to the finding's field `dir` when it has one (SARIF's
+  `originalUriBaseIds`), else to the directory the tool ran in. A path that
   names no file of the repository (absolute elsewhere, or above its root) stays as the tool printed it. This is done
   once, where the output is read: a path from a unit's run is never joined to the unit again. A finding that has a path
   but no line, or the line 0, is about the whole file. One that names no path is about the file of a run on one file; one of a run in a directory
@@ -605,7 +646,8 @@ ordered, and the first one there is is used.
 - **06.78** `findings.counts_from: 0` says that the tool counts lines and columns from 0; findings count from 1.
 - **06.79** `findings.levels` says what each value of a finding's `level` field does: `blocks` or `advises` (it
   never blocks; 08 says when it is shown); a value may be a glob (`*`: any other). A finding without that field takes
-  the run's exit status for its value. A value it does not name is no finding. Without `levels`, every finding blocks.
+  the run's exit status for its value, else `""`, the value of a finding without a level. A value it does not name is no
+  finding. Without `levels`, every finding blocks.
 - **06.80** Without `exits`, any status but 0 fails the check: what is read are its findings, and when nothing is, its
   output is the finding (08.47). So does an operation without `findings`, run by a phase enforcement (chapter 08).
 - **06.81** An operation that fixes says how its output names a code it fixed (`fixed`, a pattern with the group
@@ -632,9 +674,15 @@ ordered, and the first one there is is used.
   `The downloaded <tool> <version> (<url>) does not match its pinned sha256 <want> (got <got>), so it was not installed`,
   and records the install state `failed`. Nothing is extracted or run before the sha256 matches.
 - **06.88** Only the tool's executables (its first of `programs`, and those its pin's `linked` names) are extracted (from
-  `.tar.gz` or `.zip`; a binary alone, bare or in `.gz`, is taken under the tool's executable name). The
+  a `.zip` or a `.tar`, bare or in `.gz`, `.xz` or `.zst`, `.tgz`, `.txz` and `.tzst` being the same; a binary alone, bare or
+  compressed so, is taken under the tool's executable name). Every part of a file that was compressed in several is read. A name that
+  says another archive (`.tar.bz2`, `.7z`) is refused when the tool file loads. The
   directory is renamed into place, so `<cache>/tools/<tool>/<version>/` exists only when it is complete.
-- **06.89** A package pin is installed by the installer for its ecosystem after that installer is itself provisioned. The
+- **06.89** A package pin is installed by the installer for its ecosystem: Forge's own copy, itself provisioned first, or, for a
+  tool without a pin (`go`, `gem`), the machine's, found on the search path; without one there,
+  `<installer> could not install <tool> <version> (<installer> is not installed on this machine)`. An `installer` in a file
+  with neither a `pin` nor the source `path` is refused at load. With `launch`, each of the tool's `programs` that the package has gets a launcher, in `{dir}/bin`,
+  so an install that puts one of them there itself fails: `<installer> could not install <tool> <version> (it puts <program> in bin/, …)`. The
   installer runs from the tool directory, with the installer's `args` and `env` (a variable that is `null` is taken away), once its `files` are written there. No project's or person's config for the installer applies.
 - **06.91** A package install counts as installed only once its marker is written, and the marker is written last. A
   directory without the marker is `incomplete`. It is removed and installed again when downloads are `allowed`.
@@ -666,7 +714,7 @@ ordered, and the first one there is is used.
   rules binding everyone), of every tool an MCP server it
   sets up (10.32) runs on (the server's tool, and the tools and pins the language servers given to it run or take a file of, 06.123), of every
   tool their `values` come from (06.151), and of every installer they need. It prints `forge: installed <tool> <version>, …` and one note per failure. A failure that is
-  shared, such as an installer, is noted once.
+  shared, that of an installer for the same reason, is noted once.
 - **06.100** The executables a pin's `linked` names are linked into `<cache>/path/<tool>/` when the pin is installed;
   anything else at that path (a link, a file) is replaced by the directory. `<cache>/path/` contains nothing else: any
   other entry is removed.
@@ -899,6 +947,16 @@ ordered, and the first one there is is used.
   line. The run failed (its status is 1, else 0) when one of them blocks. A `served` of a tool without `language_server`, an operation whose served diagnostics no `findings`
   read, a `listed_by` that is not an operation of the tool,
   and a `listed_by` with `workspace/diagnostic` are refused at load.
+- **06.174** `textDocument/diagnostic` takes what a server announces by itself (`textDocument/publishDiagnostics`) as the
+  answer, where the server's `initialize` answer has no `diagnosticProvider`: the last announcement for the file since its
+  text was shown, of that version when it names one. One without a finding is taken once the server has said nothing for half a
+  second: it may announce what it has read so far. A server that registers `textDocument/diagnostic` after its start
+  (`client/registerCapability`) is asked. A server that asks to know of saves is told that the text is the one on disk
+  (`textDocument/didSave`). While a server says that it works (`$/progress`), but for what it says of Forge's own question, no
+  file is called clean, whether files or the whole repository are asked: its end is waited for, and what was asked meanwhile is
+  asked once more. All of this has 5 seconds, less than a question has, and ends when nobody waits for the answer. A server that
+  did not settle in that time is waited for no more while it lives: it answers when it is settled already, else the command line
+  runs.
 - **06.157** A unit has one running server for each tool that has a `language_server`, and it is known by the tool: requests,
   `forge status` and notes name it so. A language's code questions go to the tool of that language whose servers have `code`; its linters each
   run their own.
@@ -972,7 +1030,7 @@ ordered, and the first one there is is used.
 | `description` | string | One line. |
 | `label` | string | Name used in notes for the tool when it is missing, and for its MCP server (06.31). Default: the id after substitution. |
 | `source` | list of `project`, `pinned`, `path` | Where the executable comes from, in order (06.17–06.24). Required. |
-| `programs` | list | The names its executable can have, tried in order; a pin's executable has the first. Default: the id. |
+| `programs` | list | The names its executable can have, tried in order; a pin's executable has the first. `./gradlew` is a file of the repository (06.171). Default: the id. |
 | `runs_on` | list of tool | What can run the tool (`[node]`): it is never launched by an environment that runs on another (06.21). |
 | `package` | `<ecosystem>:<name>`, or a list | The tool's package, without a version (`npm:@redocly/cli`): a `project` entry uses it (06.18, 06.20), and so do `version.from: package` and the pin. Of several, the project's is the first it has, Forge's the first. |
 | `substitutes` | list | Tools that stand in for this one (06.26). |
@@ -1041,10 +1099,12 @@ operations:
 | `args` | | Its words, by release (06.38). Left out only beside `served`, where the server alone can answer (06.155). |
 | `stdin` | none | `true`: it reads a file on its standard input. Never read as a usage error. `formats: stdin` says so already. |
 | `formats` | none | `check`, `write` or `stdin`: its part when a rule says `format: <tool>` (06.148). |
+| `program` | the one the tool was found by | Which of `programs` it runs (06.172). |
+| `select` | none | The words that switch codes on, after its own: `[--only, "{codes}"]` (06.173). |
 | `reads` | every file | Names (globs) of the files it reads, of those it is given (06.71). |
-| `in_each` | none | It runs once in each `file` or `directory` of its files (06.71), or in each project that has this package manifest (`go.mod`): the tool checks one project a run, the one it runs in, and never enters another below (06.168). |
+| `in_each` | none | It runs once in each `file` or `directory` of its files (06.71), or in each directory that holds this file or folder (`go.mod`, `app/`): the tool checks one project a run, the one it runs in, and never enters another below (06.168). |
 | `prepares` | none | map name → the file of that name in `{scratch}`, written before the run: a text (a line naming `{code}` is written once per code, 06.72), `{data: <data>.<key>}` (an entry of `data/<data>.yaml`, which must exist) or `{keep: [key]}` (these top-level blocks of the project's config, found as 06.56 says: its settings that hold beside Forge's). |
-| `copies` | none | `true`: it runs from a directory that holds only Forge's copies of its files, so no ignore file or config beside them is read; `{hide: [text]}`: each such text is replaced by as many `x` in the copies. |
+| `copies` | none | `true`: it runs from a directory that holds only Forge's copies of its files, so no ignore file or config beside them is read; `{hide: [text]}`: each such text is replaced by as many `x` in the copies. A copy that the run changed is a finding when no other names it (06.175). |
 | `not_ready` | none | `[{matches, says}]` (06.74). |
 | `findings` | none | How its output becomes findings (below), or the name of the operation of this tool whose findings they are (06.70). |
 | `fixed` | none | The form of a line naming a code it fixed: its group `code` (06.81). |
@@ -1058,6 +1118,7 @@ operations:
 |---|---|---|
 | `within` | all of it | The part of the output that is read, in whole lines: `from` is the line it starts with, and every such line starts one. It ends with the line `through` matches, before the line `until` matches (each: else with the output), or with the line that closes what its first line opens (`balance: "()"`); with `from` alone it is that one line. |
 | `lines` | none | A form of a finding in a text, or a list of them (06.75). |
+| `data` | none | A reader kept in a data file, by its name; what is written beside it stands for its own (06.169). |
 | `gnu` | `false` | `true`: `path:line[:column]: message` is one too (06.75). |
 | `json` | none | The key path, or paths, of each finding in a JSON output, one document or one a line (06.76). |
 | `fields` | none | map field → key path or paths in it, or `{key}` (06.76). |
@@ -1067,7 +1128,7 @@ operations:
 | `exits` | any but 0 fails the check | `{ok: [int], found?: [int]}` (06.73, 06.80). |
 | `same_as` | `[code, message]` | The fields that say two findings are one (06.83). |
 | `counts_from` | `1` | `0`: the tool counts lines and columns from 0 (06.78). |
-| `report` | its output | The file of `{scratch}` the tool writes its report in, read instead. |
+| `report` | its output | The files that hold the output, read instead: a name or a glob in `{scratch}`, a path with a `/` in the project (06.170). |
 | `uninstalled` | none | The form of a message about a module that is not installed: its group `module` (06.82). |
 
 ```yaml
@@ -1241,6 +1302,7 @@ is refused at load (06.38).
 | | `{tools}` | the installer's shared cache and runtimes (`<cache>/tools/.shared/<installer>/`) |
 | | `{package}`, `{version}`, `{program}` | the package, the pin, the name of the package's executable |
 | `installer.launch` | `{installer}` | the installer's executable |
+| | `{dir}` | the pin's install directory |
 | | `{path}` | where the package's executable was installed |
 | `config.codes[].on_at`, `options_at` | `{code}`, the named groups of the entry's `matches` | the code and its parts (06.145, 06.146) |
 | `audit.example_config` | `{unique}` (in the file's name), `{file}` (in its text) | a name no other file has, the test's file (06.109) |

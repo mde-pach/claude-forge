@@ -66,7 +66,7 @@
 
 ### Units
 
-- **03.19** The units are the root and every workspace package: directories named by a workspace declaration of a project root (`workspaces.members`), and, under a root that declares none, each directory holding a manifest an ecosystem lists in `workspaces.units`. A declaration lists its members at a `key`, or on the `lines` of a text, whose group `path` is a member's directory or a glob; `.` is the root itself, and a list.
+- **03.19** The units are the root and every workspace package: directories named by a workspace declaration of a project root (`workspaces.members`), and, under a root that declares none, each directory holding a manifest an ecosystem lists in `workspaces.units`: a file, whose name can be a glob (`*.cabal`), or a folder (`cue.mod/`); any other text is refused at load. A declaration lists its members at a `key`, or on the `lines` of a text, whose group `path` is a member's directory or a glob; `.` is the root itself, and a list.
 - **03.20** Under a project root that declares a workspace, a directory it does not name is not a unit.
 - **03.76** A project of a manifest (`Cargo.toml`) is a directory holding one, unless it is a member of the workspace
   that such a project above it declares (`workspaces.members` of the pack listing the manifest, or of a pack under it). A directory the
@@ -257,7 +257,10 @@
 - **03.58** A language's `comments` are the prefixes that start a line that is only a comment; a file takes those of
   its first language (03.39) that has some. `ignore: [comments]` (04.57) and `names` (04.63) leave
   those lines out; a file of no such language has no comment lines.
-- **03.59** `config-formats` maps a file name, `*` in it standing for any text, to its format; a file whose settings a rule checks
+- **03.59** `config-formats` maps a file name, `*` in it standing for any text, to its format (TOML, JSON, JSONC, YAML, dotted
+  YAML, INI, `key=value` lines, Java's properties, XML, text). XML is read, never written, as a tree: an attribute is `@name`, an
+  element's own text `#text`, and the elements of one name in another are always a list, whatever their number; the root is under
+  its name, names are without their prefix (`Project.ItemGroup.*.PackageReference.*.@Include`). A file whose settings a rule checks
   or reads (04.50), a file a condition or a `nearest` reads by its keys, a dependency source's `files`, a workspace declaration's `files`, a file whose
   keys a role reads (Formats, Source) and an environment's `package_manifest` take their file name's format, else that of
   the longest pattern it matches, else they are refused at load. The files of one dependency source have one format; a source whose

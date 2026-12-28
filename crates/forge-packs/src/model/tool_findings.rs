@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use forge_core::glob::{Dialect, Glob};
 use forge_core::keypath::KeyPath;
 use forge_core::output::Severity;
 use forge_core::pattern::escape;
@@ -12,9 +13,9 @@ use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
-use crate::fields::{OneOrMany, True, many_of_text, marker, of_text, one_or_many, some_of_text, told_apart};
+use crate::fields::{OneOrMany, True, many_of_text, marker, of_text, one_or_many, part, some_of_text, told_apart};
 use crate::model::holes::names;
 use crate::model::reading::Field;
 use crate::model::steps::{End, Part};
@@ -99,7 +100,7 @@ fn blocks_of<'de, D: Deserializer<'de>>(d: D) -> Result<Part, D::Error> {
 }
 
 /// The run is made from a directory holding only Forge's copies of its files (`copies`), so the project's own files
-/// there (an ignore file, a config) are not read.
+/// there (an ignore file, a config) are not read. A copy it changed is a finding, with `says`, when no other names it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Copies {
@@ -125,7 +126,7 @@ pub struct NotReady {
 pub struct Exits {
     /// It checked, whatever it found.
     pub ok: Vec<i32>,
-    /// It found something.
+    /// It found something. Where no form is read (`lines`, `gnu`, `json`, `data`), that is one finding, with `says`.
     #[serde(default)]
     pub found: Vec<i32>,
 }
@@ -221,12 +222,15 @@ pub(crate) enum Weight {
 #[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Findings {
+    /// A reader kept in a data file: `sarif`. An option written beside it stands for the reader's own; of `fields`,
+    /// only the fields written.
+    pub(crate) data: Option<String>,
     /// Only this part of the output is read.
     pub within: Option<Part>,
-    /// Forms of a finding in a text, the first that fits; its named groups are the fields. A form is tried from the start
-    /// of each line that is not blank, and may go on over the next lines, to the end of the part read; the lines it took
-    /// are not read again. `.` stops at the end of a line; `\s` and `[^:]` do not, but a `path` or a `name` never holds
-    /// the end of a line: such a match is none.
+    /// Forms of a finding in a text, the first that fits; its named groups are the fields. A form is tried from the
+    /// start of each line that is not blank, and may go on over the next lines, to the end of the part read; the
+    /// lines it took are not read again. `.` stops at the end of a line; `\s` and `[^:]` do not, but a `path` or a
+    /// `name` never holds the end of a line: such a match is none.
     #[serde(default, deserialize_with = "many_of_text")]
     #[schemars(with = "Option<OneOrMany<String>>")]
     pub lines: Vec<Pattern>,
@@ -234,15 +238,16 @@ pub struct Findings {
     #[serde(default, deserialize_with = "marker")]
     #[schemars(with = "Option<True>")]
     pub gnu: bool,
-    /// The findings in a JSON output: the values at these keys. The output is read as one document when the key's first
-    /// step is there in it; else as a list, with one entry for each line that is a document. For a tool that prints one a
-    /// line, that step says which: `*[reason=compiler-message]`.
+    /// The findings in a JSON or an XML output: the values at these keys, where `**` is any depth. The output is read
+    /// as one document when the key's first step is there in it; else as a list, with one entry for each line that is
+    /// a document. For a tool that prints one a line, that step says which: `*[reason=compiler-message]`.
     #[serde(default, deserialize_with = "one_or_many")]
     #[schemars(with = "Option<OneOrMany<String>>")]
     pub json: Vec<KeyPath>,
     /// Where each field of a finding is. A `path` that names no file as it is written is tried again without `file://`
     /// and with its `%20` decoded, in every form of output. `^` starts at what holds the finding, `{key}` is the key it
-    /// was under. `path`, `line` and `column` are the first value of several.
+    /// was under, and `{<field>}` in a key is what another field is. `path`, `line` and `column` are the first value
+    /// of several. `dir` is what a `path` that is relative starts from.
     #[serde(default)]
     #[schemars(with = "IndexMap<String, Field>")]
     pub fields: IndexMap<String, Field>,
@@ -267,7 +272,8 @@ pub struct Findings {
     #[serde(default = "one")]
     #[schemars(range(min = 0, max = 0))]
     pub counts_from: u32,
-    /// The file of the run's scratch directory the tool writes its report in, read instead of its output.
+    /// The files that hold the output. A name alone is in `{scratch}`: `report.json`, `*.trx`. A path is in the
+    /// project, and only the files this run wrote are read: `**/target/test-reports/*.xml`.
     pub report: Option<String>,
     /// A message about a module (its group `module`) that is not installed: one a declared dependency provides is the
     /// machine's state, not a finding (08.45).
@@ -289,12 +295,38 @@ fn each_many<'de, D: Deserializer<'de>, T: DeserializeOwned>(d: D) -> Result<Ind
 }
 
 /// The fields a finding is made of.
-const FIELDS: &[&str] = &["path", "line", "column", "code", "message", "level"];
+const FIELDS: &[&str] = &["dir", "path", "line", "column", "code", "message", "level"];
 
 impl Findings {
+    /// Whether it says a form of finding to read in an output.
+    pub fn reads_a_form(&self) -> bool {
+        self.in_json() || self.gnu || !self.lines.is_empty()
+    }
+
+    /// Whether its findings have codes.
+    pub(crate) fn reads_codes(&self) -> bool {
+        self.fields.contains_key("code") || self.lines.iter().any(|l| l.groups().any(|g| g == "code"))
+    }
+
     /// Whether its findings are values of JSON documents.
     pub fn in_json(&self) -> bool {
         !self.json.is_empty()
+    }
+
+    /// The fields of a value of `json`, each after those its keys name; `Err`: those that wait for one another.
+    pub fn in_order(&self) -> Result<Vec<(&str, &Field)>, Vec<&str>> {
+        let mut left: Vec<(&str, &Field)> = self.fields.iter().map(|(name, field)| (name.as_str(), field)).collect();
+        let mut out = Vec::new();
+        while !left.is_empty() {
+            let waits = |(_, field): &(&str, &Field)| field.names().any(|n| left.iter().any(|(other, _)| *other == n));
+            let (waiting, ready): (Vec<_>, Vec<_>) = left.iter().copied().partition(waits);
+            if ready.is_empty() {
+                return Err(left.into_iter().map(|(name, _)| name).collect());
+            }
+            out.extend(ready);
+            left = waiting;
+        }
+        Ok(out)
     }
 
     /// What a finding read with these `fields` weighs, on a run that ended with `status`; `None`: it is none (06.79).
@@ -304,7 +336,7 @@ impl Findings {
         }
         let weight = match fields.get("level") {
             Some(level) => self.levels.get(level),
-            None => self.levels.get(&status.to_string()),
+            None => self.levels.get(&status.to_string()).or_else(|| self.levels.get("")),
         };
         weight.map(|w| match w {
             Weight::Blocks => Severity::Error,
@@ -316,8 +348,7 @@ impl Findings {
     pub fn unread(&self, fields: &BTreeMap<String, String>) -> bool {
         let field = |name: &str| fields.get(name).map_or("", String::as_str);
         if self.unreadable.is_empty() {
-            let coded = self.fields.contains_key("code") || self.lines.iter().any(|l| l.groups().any(|g| g == "code"));
-            return coded && field("code").is_empty();
+            return self.reads_codes() && field("code").is_empty();
         }
         self.unreadable.iter().all(|(name, values)| values.iter().any(|value| stands_for(value, field(name))))
     }
@@ -342,10 +373,34 @@ impl Findings {
             let says = "`json` says where the findings are, `fields` what they hold";
             out.push(("/fields".to_owned(), says.to_owned()));
         }
-        let read = if self.in_json() { !self.gnu } else { self.gnu || !self.lines.is_empty() };
-        if !read {
-            let says = "findings are read from `lines` (or `gnu`), or from `json` (and the `lines` beside it)";
+        let reads_part = self.within.is_some() || self.report.is_some() || self.uninstalled.is_some();
+        let judged = (self.says.is_some() || self.exits.is_some()) && !reads_part && self.unreadable.is_empty();
+        if self.in_json() && self.gnu || !self.reads_a_form() && !judged {
+            let says = "findings are read from `lines` (or `gnu`), or from `json` (and the `lines` beside it); without them, \
+                        `says` and `exits` alone say what a run found (06.175)";
             out.push((String::new(), says.to_owned()));
+        }
+        for (name, field) in &self.fields {
+            for other in field.names().filter(|other| !self.fields.contains_key(*other)) {
+                let why = format!("`{{{other}}}` is the field `{other}`, and nothing here reads it");
+                out.push((crate::issues::ptr("/fields", name), why));
+            }
+        }
+        if let Err(waiting) = self.in_order() {
+            out.push(("/fields".to_owned(), format!("each of {} names another of them", waiting.join(", "))));
+        }
+        if let Some(Err(why)) = self.report.as_ref().map(|report| Glob::new(report, Dialect::Names)) {
+            out.push(("/report".to_owned(), why.to_string()));
+        }
+        if self.report.as_ref().is_some_and(|report| report.contains("{scratch}")) {
+            out.push(("/report".to_owned(), "a name alone is in `{scratch}`: `report.json` (06.170)".to_owned()));
+        }
+        let both = |exits: &Exits| exits.found.iter().copied().find(|status| exits.ok.contains(status));
+        if let Some(status) = self.exits.as_ref().and_then(both) {
+            out.push((
+                "/exits/found".to_owned(),
+                format!("{status} is in `ok` too: a status means one of them (06.73)"),
+            ));
         }
         let groups = self.lines.iter().flat_map(Pattern::groups);
         let known: BTreeSet<&str> =
@@ -383,7 +438,47 @@ pub(crate) enum FindingsOf {
     /// As this operation of the tool reads them.
     As(String),
     /// Its own.
-    Own(Box<Findings>),
+    Own(#[schemars(with = "Findings")] Box<WrittenFindings>),
+}
+
+/// Findings as a file writes them, whose reader may be kept in a data file (`data`).
+#[derive(Debug, Clone)]
+pub(crate) struct WrittenFindings {
+    pub(crate) own: Findings,
+    written: Value,
+}
+
+impl<'de> Deserialize<'de> for WrittenFindings {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<WrittenFindings, D::Error> {
+        let written = Value::deserialize(d)?;
+        let own = part(&written, "").map_err(serde::de::Error::custom)?;
+        Ok(WrittenFindings { own, written })
+    }
+}
+
+impl WrittenFindings {
+    /// The findings of the data file `reader`, with what is written beside its name in place of its own; `None` when
+    /// that file does not read.
+    pub(crate) fn over(&self, reader: &BTreeMap<String, Value>) -> Option<Findings> {
+        let mut whole: Map<String, Value> = reader.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+        for (option, written) in self.written.as_object().into_iter().flatten().filter(|(k, _)| *k != "data") {
+            match (whole.get_mut(option), written) {
+                (Some(Value::Object(fields)), Value::Object(own)) if option == "fields" => {
+                    fields.extend(own.iter().map(|(k, v)| (k.clone(), v.clone())));
+                }
+                _ => {
+                    whole.insert(option.clone(), written.clone());
+                }
+            }
+        }
+        Findings::deserialize(Value::Object(whole)).ok()
+    }
+}
+
+/// Whether the data file `read` holds a reader of findings.
+pub(crate) fn is_reader(read: &Value) -> bool {
+    Findings::deserialize(read)
+        .is_ok_and(|findings| findings.data.is_none() && findings.reads_a_form() && findings.wrong().is_empty())
 }
 
 told_apart!(FindingsOf { Value::is_string => FindingsOf::As; FindingsOf::Own });

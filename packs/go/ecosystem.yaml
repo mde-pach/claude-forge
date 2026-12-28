@@ -49,4 +49,6 @@ languages:
   go:
     files: ["*.go"]
     comments: ["//"]
+    grammar: go
+    parses: [go]
     ecosystem: go

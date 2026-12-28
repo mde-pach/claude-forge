@@ -4,10 +4,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_packs::ProjectConfig;
+use forge_core::ids::ToolId;
 use forge_packs::ids::PackId;
 use forge_packs::model::condition::{Atom, Condition, Plan};
-use forge_packs::model::items::{Level, Pack};
+use forge_packs::model::items::{Level, Pack, ToolOff};
+use forge_packs::{Catalog, ProjectConfig};
 
 use crate::eval::{Moment, PerUnit, PlanState};
 use crate::facts::ProjectFacts;
@@ -64,7 +65,8 @@ pub struct Activation<'c> {
 
 impl<'c> Activation<'c> {
     /// Activates the catalog's packs over `facts` for a plan of `level`, with `forge.yaml`'s pack selection (ignored
-    /// at user level: there is no `forge.yaml`, 07.5). Their conditions are judged in `state`, which gets each active pack.
+    /// at user level: there is no `forge.yaml`, 07.5). Their conditions are judged in `state`, which gets each active
+    /// pack.
     pub(crate) fn compute(
         facts: &ProjectFacts<'c>,
         config: &ProjectConfig,
@@ -98,6 +100,16 @@ impl<'c> Activation<'c> {
     /// Whether a pack is active in a unit.
     pub fn is_active(&self, pack: &PackId, unit: UnitId) -> bool {
         self.active.get(pack).is_some_and(|w| w.contains(unit))
+    }
+
+    /// The codes of `tool` that packs of `catalog` active in `unit` switch off, each with its pack (04.47).
+    pub fn codes_off<'a>(
+        &'a self,
+        catalog: &'c Catalog,
+        (tool, unit): (&'a ToolId, UnitId),
+    ) -> impl Iterator<Item = (&'c PackId, &'c ToolOff)> + 'a {
+        let there = catalog.packs().filter(move |p| self.is_active(&p.id, unit));
+        there.flat_map(|p| p.tool_off.iter().map(move |off| (&p.id, off))).filter(move |(_, off)| off.tool == *tool)
     }
 
     /// The active packs, by id, with their units.

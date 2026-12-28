@@ -3,11 +3,20 @@
 
 use std::borrow::Cow;
 
+use forge_core::holes;
 use forge_core::template::{Hole, Template};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
 use crate::model::support::ENVIRONMENT_VALUE;
+
+holes! {
+    /// What the words that switch codes on name (`select`).
+    pub SelectHole {
+        /// The codes, with commas between.
+        Codes,
+    }
+}
 
 /// One word of an operation's template.
 #[derive(Debug, Clone, PartialEq, Eq, JsonSchema)]

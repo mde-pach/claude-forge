@@ -219,14 +219,25 @@ fn unit_dirs(eco: &EcosystemIndex, files: &RepoFiles) -> Result<Vec<(String, Opt
 /// shallow first so a directory's project root is known before it is judged. A manifest's directory may be a
 /// project of its own, and a directory a declaration names is a member whether or not it holds a manifest (03.19).
 fn candidates<'f>(eco: &EcosystemIndex, files: &'f RepoFiles) -> (BTreeSet<&'f str>, Vec<&'f str>) {
-    let packages: Vec<PathPattern> = eco.workspace_packages.iter().filter_map(|p| PathPattern::named(p)).collect();
-    let manifests: BTreeSet<&str> =
-        files.matching(&packages).into_iter().map(dir_of).filter(|d| !d.is_empty()).collect();
+    let named = eco.workspace_packages.iter().flat_map(|name| holding(files, name));
+    let manifests: BTreeSet<&str> = named.filter(|d| !d.is_empty()).collect();
     // the directories a declaration names are asked with it ([`declared`])
     let candidates = dirs_of(files.paths().iter().map(String::as_str));
     let mut ordered: Vec<&str> = candidates.into_iter().filter(|d| !skipped(eco, files, d)).collect();
     ordered.sort_by_key(|d| (d.matches('/').count(), *d));
     (manifests, ordered)
+}
+
+/// The directories holding `name`, what makes one a unit: a file, whose name can be a glob, or a folder (`cue.mod/`).
+fn holding<'f>(files: &'f RepoFiles, name: &str) -> Vec<&'f str> {
+    let Some(named) = PathPattern::named(name.trim_end_matches('/')) else { return Vec::new() };
+    if !name.ends_with('/') {
+        return files.matching(&[named]).into_iter().map(dir_of).collect();
+    }
+    let folders = dirs_of(files.paths().iter().map(String::as_str)).into_iter();
+    let found = folders.filter(|d| named.glob.is_match(name_of(d))).map(dir_of).collect();
+    files.asked_dirs(&[named]);
+    found
 }
 
 /// 03.21: whether nothing looks for packages in `dir`, nor in what it holds.
@@ -245,14 +256,7 @@ fn skipped(eco: &EcosystemIndex, files: &RepoFiles, dir: &str) -> bool {
 pub(crate) fn projects(eco: &EcosystemIndex, files: &RepoFiles, manifest: &str) -> Result<Vec<String>, FactsError> {
     let members: Vec<Members> =
         eco.workspace_members.iter().filter(|m| m.of.iter().any(|of| of == manifest)).cloned().collect();
-    let named: Vec<PathPattern> = PathPattern::named(manifest).into_iter().collect();
-    let mut dirs: Vec<&str> = match manifest.strip_suffix('/') {
-        Some(folder) => {
-            let dirs = dirs_of(files.paths().iter().map(String::as_str)).into_iter();
-            dirs.filter(|d| name_of(d) == folder).map(dir_of).collect()
-        }
-        None => files.matching(&named).into_iter().map(dir_of).collect(),
-    };
+    let mut dirs = holding(files, manifest);
     dirs.retain(|d| d.is_empty() || !skipped(eco, files, d));
     dirs.sort_by_key(|d| (d.split('/').count(), !d.is_empty(), *d));
     let mut found: BTreeMap<String, Option<Globs>> = BTreeMap::new();

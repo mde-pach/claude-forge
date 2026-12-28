@@ -499,14 +499,14 @@
               "type": "null"
             }
           ],
-          "description": "The forms of what names a package: from the start of a line, and over the next ones if need be. Every match that\nstarts on the line counts. Its groups are `name` and `version`; any other is a field for `package` or `refers`. A\nmatch without a name is no package."
+          "description": "The forms of what names a package: from the start of a line, and over the next ones if need be. Every match that\nstarts on the line counts. Its groups are `name` and `version`; any other is a field for `package` or\n`refers`. A match without a name is no package."
         },
         "fields": {
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/Field"
           },
-          "description": "Where a value says its `name` and its `version`: `.` is the value itself, `{key}` the key it is under, `{path}` the\npath of the file and `{stem}` its name without extension. Left out: its keys `name` and `version`. Any other name is\na field for `package`.",
+          "description": "Where a value says its `name` and its `version`: `.` is the value itself, `{key}` the key it is under,\n`{path}` the path of the file and `{stem}` its name without extension. Left out: its keys `name` and\n`version`. Any other name is a field for `package`.",
           "minProperties": 1
         },
         "package": {
@@ -603,7 +603,7 @@
             "string",
             "null"
           ],
-          "description": "What says so. A key: what holds it is replaced by the entry. A group of the package's `lines`: what the entry says\nis added to the package. Left out, the value itself says so and is replaced."
+          "description": "What says so. A key: what holds it is replaced by the entry. A group of the package's `lines`: what the entry\nsays is added to the package. Left out, the value itself says so and is replaced."
         },
         "matches": {
           "type": [
@@ -628,14 +628,14 @@
             "string",
             "null"
           ],
-          "description": "Where the entry is: `{key}` is the key the package was under, `{name}` a group of `matches` or of the package's line."
+          "description": "Where the entry is: `{key}` is the key the package was under, `{name}` a group of `matches` or of the\npackage's line."
         },
         "lines": {
           "type": [
             "string",
             "null"
           ],
-          "description": "In place of `key`, where the file is a text without keys: the entry, read as the `lines` of packages are, its groups\nbeing the fields."
+          "description": "In place of `key`, where the file is a text without keys: the entry, read as the `lines` of packages are, its\ngroups being the fields."
         }
       },
       "description": "A value that names an entry elsewhere (`workspace = true`, `catalog:`, `version.ref`)."
@@ -1287,7 +1287,7 @@
           "items": {
             "type": "string"
           },
-          "description": "What makes the directory that holds it a unit: a file (`go.mod`), whose name can be a glob (`*.cabal`)."
+          "description": "What makes the directory that holds it a unit: a file (`go.mod`), whose name can be a glob (`*.cabal`), or a\nfolder (`cue.mod/`)."
         },
         "skip": {
           "type": [

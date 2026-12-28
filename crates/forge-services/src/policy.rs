@@ -33,6 +33,8 @@ pub struct Waits {
     pub question: Duration,
     /// A request a language server answers.
     pub language_request: Duration,
+    /// What a language server says by itself, once in its life: a part of a question, whose asker has other means.
+    pub language_settles: Duration,
     /// How long a stopped server's socket may take to go away.
     pub socket_gone: Duration,
     /// The pause between two polls (a lock, a socket, a child).
@@ -67,6 +69,7 @@ pub const WAITS: Waits = Waits {
     ping: Duration::from_secs(2),
     question: Duration::from_secs(20),
     language_request: Duration::from_secs(60),
+    language_settles: Duration::from_secs(5),
     socket_gone: Duration::from_secs(5),
     poll: Duration::from_millis(20),
 };

@@ -144,9 +144,9 @@ pub(super) fn declared<'h>(tool: &ToolId, op: &OpName, here: &Here<'h>) -> Optio
     here.env.tools.get(tool)?.operations.get(op)
 }
 
-/// An operation of which only some findings are taken says findings (04.70).
+/// An operation of which only some findings are taken says findings, or is told which (04.70).
 fn says_findings((tool, op): (&ToolId, &OpName), here: &Here<'_>, at: &str, ctx: &mut Ctx<'_>) {
-    if declared(tool, op, here).is_some_and(|o| o.findings.is_none()) {
+    if declared(tool, op, here).is_some_and(|o| o.findings.is_none() && !o.is_told_codes()) {
         ctx.issues.error(here.file, at, format!("{tool} {op} says no findings to choose from (04.70)"));
     }
 }
@@ -165,27 +165,38 @@ fn forge(name: &str, with: Map<String, Value>, here: &Here<'_>, pointer: String,
 /// A shell command, and how what it prints is read.
 #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
 fn shell(a: &wr::Action, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Option<Action> {
-    let wrong = a.findings.iter().flat_map(|findings| findings.wrong()).map(|(at, why)| {
-        ctx.issues.error(here.file, format!("{pointer}/findings{at}"), why);
-    });
-    let wrong = wrong.count();
+    let findings = a.findings.as_ref();
+    let findings = findings.map(|written| ctx.findings(written, here.file, &ptr(pointer, "findings")));
     let pointer = ptr(pointer, "shell");
     let text =
         Template::parse(a.shell.as_ref()?).map_err(|e| ctx.issues.error(here.file, pointer.clone(), e.to_string()));
-    let mut findings = a.findings.clone();
-    if let Some(findings) = &mut findings {
+    let findings = findings.map(|mut findings| {
         // the statuses of every shell command (04.74), where it says no others
         findings.exits.get_or_insert_with(|| Exits { ok: vec![0], found: vec![1] });
-    }
+        Box::new(findings)
+    });
     let script = Script { text: text.ok()?, findings };
     let unknown = script.text.holes().filter(|hole| !names_loaded(hole, here, &pointer, ctx)).count();
-    (unknown + wrong == 0).then(|| Action::Shell(script))
+    (unknown == 0).then(|| Action::Shell(script))
+}
+
+/// A code goes on a command line with commas between it and the others (06.173): it is one word.
+pub(super) fn are_codes(codes: &[String], file: &FileRef, at: &str, ctx: &mut Ctx<'_>) {
+    let one_word = |code: &str| !code.is_empty() && !code.starts_with('-') && !code.contains([',', ' ']);
+    for (i, code) in codes.iter().enumerate().filter(|(_, code)| !one_word(code)) {
+        let why =
+            format!("{code:?} is no code: a code is one word, without a comma, that does not start with `-` (06.173)");
+        ctx.issues.error(file, ptr(at, i), why);
+    }
 }
 
 /// The codes of its operation's findings that the rule takes.
 fn codes(a: &wr::Action, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Option<Vec<String>> {
     a.codes.as_ref().map(|codes| match codes {
-        wr::FindingCodes::These(codes) => codes.clone(),
+        wr::FindingCodes::These(codes) => {
+            are_codes(codes, here.file, &ptr(pointer, "codes"), ctx);
+            codes.clone()
+        }
         wr::FindingCodes::Data { data } => {
             let at = ptr(&ptr(pointer, "codes"), "data");
             let listed = ctx.data_entry(data, here.file, at.clone()).map(|entry| {

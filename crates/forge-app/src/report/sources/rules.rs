@@ -74,8 +74,8 @@ fn overridden(p: &Provenance) -> Option<String> {
 }
 
 impl<'c> Sources<'_, 'c> {
-    /// Why enforcement `e` is not enforced in the unit at `dir`: not in effect there, a package its types come from is not
-    /// installed there, or a tool it needs is unavailable there; `None` when it is enforced there.
+    /// Why enforcement `e` is not enforced in the unit at `dir`: not in effect there, a package its types come from
+    /// is not installed there, or a tool it needs is unavailable there; `None` when it is enforced there.
     fn why_not_in(&self, e: &Enforcement, here: &EnforcementHere<'_>, dir: &str) -> Option<String> {
         match &here.effect {
             Effect::NotInEffect(n) => Some(not_in_effect(n)),
@@ -109,7 +109,9 @@ impl<'c> Sources<'_, 'c> {
             }
         }
         // 06.113: an unsatisfied audit leaves the rule not enforced by its tool, and says why.
-        let audit = e.tool_check().map(|t| self.audit(&r.rule.id, &t.tool));
+        let catalog = self.plan().facts().catalog();
+        let audited = e.tool_check().filter(|t| catalog.tool(&t.tool).is_some_and(|tool| tool.audited_by().is_some()));
+        let audit = audited.map(|t| self.audit(&r.rule.id, &t.tool));
         if let Some(AuditStatus::Unsatisfied(how)) = audit.as_ref().filter(|_| enforced) {
             enforced = false;
             why = Some(how.clone());

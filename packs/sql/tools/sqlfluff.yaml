@@ -38,10 +38,14 @@ operations:
       1.3.0: [lint, --format, github-annotation-native, --nocolor, "{files}", "{args}"]
       3.0.0: null
       3.0.1: [lint, --format, github-annotation-native, --nocolor, "{files}", "{args}"]
+    select: [--rules, "{codes}"]
     reads: ["*.sql"]
     findings:
       lines:
-        - '^::\w+ title=(?P<code>[^,]*),file=(?P<path>[^,]*),line=(?P<line>[0-9]+),col=(?P<column>[0-9]+)[^:]*::(?P<message>.*)$'
+        - '^::\w+ title=[^,]*,file=(?P<path>[^,]*),line=(?P<line>[0-9]+),col=(?P<column>[0-9]+)[^:]*::(?P<code>\w+): (?P<message>.*)$'
+      says: "{code}: {message}"
+      # what it cannot parse, lex or template, whatever rules it is told
+      unreadable: {code: [PRS, LXR, TMP]}
       exits: {ok: [0], found: [1]}
 config:
   files:

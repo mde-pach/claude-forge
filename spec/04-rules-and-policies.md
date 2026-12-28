@@ -106,9 +106,12 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 #### Pattern enforcements: `ast-grep`
 
 - **04.21** An `ast-grep` enforcement needs a `language`, of the entry or of the scope, and the language a grammar
-  (chapter 03); otherwise refused.
+  (chapter 03); otherwise refused. Of a page of PHP the code alone is judged, what is in `<?php … ?>` or `<?= … ?>`; a match with text of the
+  page in it is reported, and never rewritten.
 - **04.22** Its `rule`, `constraints`, `utils` and `transform` are ast-grep's rule objects, passed as written; a rule that
-  does not compile is refused at load.
+  does not compile is refused at load. So is `$_POST` in a pattern of PHP, which stands for any code: the variable is said by
+  a constraint, `extract($A)` with `constraints: {A: {regex: '^\$_POST$'}}`. C and Go read a call alone as something else: `free($A);` in C, and in Go a
+  pattern with its context.
 - **04.23** Without a `mode`, each match in a judged file is a finding at the match's first line, whatever line of
   the file it is on.
 - **04.24** With a `mode`, the matches are counted: the count is the number of matches over the change's files the entry
@@ -166,7 +169,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 #### Tool enforcements: `tool`
 
 - **04.43** A `tool` enforcement names a tool (chapter 06) and the `codes` it switches on in that tool's
-  configuration, its `settings`, or both; a tool without an `audit` section (chapter 06) is refused at load, and so are
+  configuration, or on its command line where an operation of it says `select` (06.173), its `settings`, or both; a tool
+  with neither `select` nor an `audit` section (chapter 06) is refused at load, and so are
   codes for a tool that declares no place for them (06.145).
 - **04.44** A rule has at most one `tool` enforcement per tool. The grain is one rule per tool configuration: a
   tool's codes are grouped in one rule, or in a rule per group of codes switched on together
@@ -177,7 +181,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.46** `settings` is a map in the tool's configuration schema, relative to the tool's own table; codes are never
   switched on, nor given options, through `settings`. A tool whose config extends no file (06.64) takes no `settings`:
   Forge has no file of its own to write them in.
-- **04.47** A `tool` enforcement is in effect only where its tool is configured in the unit (chapter 06) and its codes
+- **04.47** A `tool` enforcement is in effect only where its tool is configured in the unit (chapter 06; codes on a command line
+  need no configuration, 06.173) and its codes
   are not switched off by an active pack (`tool_off`, chapter 02); whether the configuration really enforces them is
   the audit (chapter 06).
 - **04.48** A `tool` enforcement produces no finding of its own in a run that takes a rule that runs the tool
@@ -323,7 +328,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   (Forge's own code) and `shell` (a shell command), with what it takes beside it: `args`, `codes`, `only_new` and
   `new_file` are of a tool's operation, `with` of Forge's own code, `findings` of a shell command; one beside another is
   refused at load, and so is one that does nothing where the action stands: a `fix` has no `only_new` nor `new_file`,
-  and `codes` only where its operation is told them (`prepares`, 06.72) or its result is the lint's (04.81).
+  and `codes` only where its operation is told them (`prepares`, 06.72; `select`, 06.173) or its result is the lint's (04.81).
 - **04.69** A shell command of `on_files` holds `{files}`, or `{file}` with `in_each: file`; otherwise refused at load.
   An operation that takes no files is run as it is: the tool finds what changed itself.
 - **04.70** A tool operation runs through the tool table (chapter 06); its output is read by the operation's `findings`, each
@@ -778,12 +783,14 @@ A version requirement allows from its lowest version (`*` and `<5` from `0.0.0`)
 (`>=0.9.17,<1`, `==0.10.*`), then in npm's. A value that is neither is no version: with `at_least`, a finding when
 `missing` is `reported` and no other match of the key is one.
 
-Key path: dot-separated names, `*`, `"re:<regex>"`, `{a,b}`, each optionally `[k=v]` or `[k=*]`; `a|b` the first path
-present; `.` the whole value. A name is quoted (`tool."ruff.lint"`) when it is empty, has a space at either end, starts
+Key path: dot-separated names, `*`, `**`, `"re:<regex>"`, `{a,b}`, each with any number of the filters `[k=v]`, `[k!=v]` and
+`[k=*]`; `a|b` the first path present; `.` the whole value. `**` is the map it is on and every map below it, at any depth. A
+filter keeps the maps where the key path `k` reaches the value `v`, or with `!=` those where it does not, for want of a value
+too; filters alone, without a name, are on the value itself (`[state=gone].state`). A name is quoted (`tool."ruff.lint"`) when it is empty, has a space at either end, starts
 with `re:`, or holds any of `. | * " [ ] { } , =` or `\`; inside the quotes `\"` is `"`, `\\` is `\` and `\:` is `:`
 (`"re\:x"` is the name `re:x`). A `"re:<regex>"` keeps its own escapes as they are. Forge writes a key
 path this way, so what it writes reads back as the same key. A name met on a list
-reads each item's; `*` on a list is each item. Where one key is meant (the `key` of a table of `settings`, a path of a
+reads each item's, and a number is the item at that index; `*` on a list is each item. Where one key is meant (the `key` of a table of `settings`, a path of a
 setup's `set`, 05.110), a key path is names only. A TOML inline table is a table.
 
 `says` placeholders: `{file}`, `{table}` (the place of the settings in the file, before a key: `tool.ruff.`, `[pytest] `),

@@ -43,6 +43,7 @@ pub mod tree;
 pub mod undo;
 pub mod version;
 pub mod world;
+pub mod xml;
 pub mod yaml;
 pub mod yaml_edit;
 

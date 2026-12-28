@@ -1,7 +1,7 @@
 //! Installing a pinned release into the tool cache, for Forge's own releases (spec 12.31–12.32) and the tools' pins
-//! (06.86–06.88) alike: under the release's lock ([`crate::fs::Lock`] of its place), the asset downloaded beside its place and checked against its
-//! sha256 before anything is extracted, and its executables taken out into a stage directory that the caller renames
-//! into place, so the place exists only when complete.
+//! (06.86–06.88) alike: under the release's lock ([`crate::fs::Lock`] of its place), the asset downloaded beside its
+//! place and checked against its sha256 before anything is extracted, and its executables taken out into a stage
+//! directory that the caller renames into place, so the place exists only when complete.
 
 use std::fs;
 use std::io;
@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use tempfile::TempDir;
 
-use crate::archive::{self, ArchiveError, ArchiveKind};
+use crate::archive::{self, ArchiveError};
 use crate::hash::Sha256Hex;
 use crate::world::http::{Http, HttpError};
 
@@ -57,6 +57,6 @@ pub fn fetch(http: &Http, url: &str, sha256: &Sha256Hex, files: &[&str], place: 
         .permissions(fs::Permissions::from_mode(0o700))
         .tempdir_in(dir)
         .map_err(cache("cannot create its directory"))?;
-    archive::extract(&download, ArchiveKind::of(url), files, stage.path()).map_err(FetchError::Extract)?;
+    archive::extract(&download, url, files, stage.path()).map_err(FetchError::Extract)?;
     Ok(stage)
 }

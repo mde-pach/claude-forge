@@ -22,6 +22,7 @@ operations:
     args:
       [run, --output.json.path=stdout, --show-stats=false, --path-mode=abs, --max-issues-per-linter=0,
        --max-same-issues=0, --allow-serial-runners, ./..., "{args}"]
+    select: [--enable-only, "{codes}"]
     in_each: go.mod
     not_ready:
       - {matches: "no go files to analyze", says: "golangci-lint did not check {dir}: no Go file there is built on this platform"}
@@ -35,6 +36,7 @@ operations:
     args:
       [run, --output.json.path=stdout, --show-stats=false, --path-mode=abs, --max-issues-per-linter=0,
        --max-same-issues=0, --allow-serial-runners, ".", "{args}"]
+    select: [--enable-only, "{codes}"]
     reads: ["*.go"]
     in_each: directory
     not_ready:
@@ -42,6 +44,7 @@ operations:
     findings: lint
   fix:
     args: [run, --fix, --show-stats=false, --allow-serial-runners, "."]
+    select: [--enable-only, "{codes}"]
     reads: ["*.go"]
     in_each: directory
 usage: {exit: [3], matches: "^Error: unknown (flag|shorthand flag|command)"}

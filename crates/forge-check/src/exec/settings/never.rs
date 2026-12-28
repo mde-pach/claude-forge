@@ -132,8 +132,8 @@ impl Eval<'_> {
         }
     }
 
-    /// The codes `tool` selects where its config, the file at `config`, names none, as the release the unit runs says them;
-    /// none when it cannot run.
+    /// The codes `tool` selects where its config, the file at `config`, names none, as the release the unit runs says
+    /// them; none when it cannot run.
     fn by_default(&self, tool: &ToolId, at: &CodeAt, config: &str) -> Vec<String> {
         let (exec, dir) = (self.tree.exec, &self.tree.job.unit.dir);
         let (Some(op), Some(timeout)) = (&at.by_default, exec.remaining()) else { return Vec::new() };
@@ -152,7 +152,7 @@ struct Selected<'s> {
 
 impl<'s> Selected<'s> {
     fn by(at: &'s CodeAt, doc: &Value) -> Selected<'s> {
-        let codes = all_matches(&at.selected_by, doc).iter().flat_map(|(_, m)| texts(&m.value)).collect();
+        let codes = all_matches(&at.selected_by, doc).iter().flat_map(|(_, m)| texts(m.value)).collect();
         Selected { codes, all: at.all.as_deref() }
     }
 
@@ -168,7 +168,7 @@ impl<'s> Selected<'s> {
 }
 
 /// The matches of the check's keys on both sides, paired by path and wildcards.
-fn pairs(c: &Check, f: &Compared) -> Vec<(Option<Match>, Option<Match>)> {
+fn pairs<'f>(c: &Check, f: &'f Compared) -> Vec<(Option<Match<'f>>, Option<Match<'f>>)> {
     let mut now = all_matches(&c.keys, &f.after);
     let mut out = Vec::new();
     for (i, m) in all_matches(&c.keys, &f.before) {
@@ -183,7 +183,7 @@ fn pairs(c: &Check, f: &Compared) -> Vec<(Option<Match>, Option<Match>)> {
 fn changed(c: &Check, never: &Never, f: &Compared) -> Vec<Hit> {
     let mut out = Vec::new();
     for (base, now) in pairs(c, f) {
-        let read = |m: &Option<Match>| m.as_ref().map(|m| value_at(c, &m.value).clone()).filter(|v| !v.is_null());
+        let read = |m: &Option<Match>| m.as_ref().map(|m| value_at(c, m.value).clone()).filter(|v| !v.is_null());
         let (before, mut after) = (read(&base), read(&now));
         // the level of a group holds for the settings under it that are not there
         if let (Never::Lower(_), Some(m), None) = (never, &base, &now) {

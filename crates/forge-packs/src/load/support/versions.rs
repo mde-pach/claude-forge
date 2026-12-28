@@ -56,10 +56,23 @@ pub(super) fn operations(
             }
         }
         if let Some(FindingsOf::Own(findings)) = &operation.findings_of {
-            for (at, why) in findings.wrong() {
-                ctx.issues.error(file, format!("{p}/findings{at}"), why);
+            operation.findings = Some(Arc::new(ctx.findings(findings, file, &ptr(&p, "findings"))));
+        }
+        if let Some(program) = &operation.program
+            && !w.programs.iter().flatten().any(|p| p == program)
+        {
+            let why = format!("{program} is none of the tool's `programs` (06.172)");
+            ctx.issues.error(file, ptr(&p, "program"), why);
+        }
+        if !operation.select.is_empty() {
+            let p = ptr(&p, "select");
+            if operation.select.iter().all(|word| word.holes().next().is_none()) {
+                ctx.issues.error(file, p.clone(), "it names no `{codes}` (06.173)");
             }
-            operation.findings = Some(Arc::new((**findings).clone()));
+            if w.config.iter().flat_map(|c| c.changes()).any(|(_, c)| c.is_some_and(|c| !c.codes.is_empty())) {
+                let why = "the tool's codes are switched on in one place: `config.codes`, or `select` (06.173)";
+                ctx.issues.error(file, p, why);
+            }
         }
         if operation.args.changes().next().is_none() && operation.served.is_none() {
             let why = "it says no words: `args`, or `served` where only the tool's server can answer (06.38)";
@@ -77,19 +90,12 @@ pub(super) fn operations(
                 ctx.issues.error(file, ptr(&p, "formats"), why);
             }
         }
-        if let Some(InEach::Holding(manifest)) = &operation.in_each {
-            let p = ptr(&p, "in_each");
-            if !ctx.names.package_manifests.contains(manifest) {
-                let why = format!(
-                    "{manifest} is neither `file`, `directory` nor a package manifest: no ecosystem lists it in \
-                     `workspaces.units`"
-                );
-                ctx.issues.error(file, p, why);
-            } else if operation.reads_files() || !operation.reads.is_empty() {
-                let why = "an operation run in each project is given no files: no {file}, {files}, `reads` or `copies` \
-                           (06.168)";
-                ctx.issues.error(file, p, why);
-            }
+        if matches!(operation.in_each, Some(InEach::Holding(_)))
+            && (operation.reads_files() || !operation.reads.is_empty())
+        {
+            let why = "an operation run in each project is given no files: no {file}, {files}, `reads` or `copies` \
+                       (06.168)";
+            ctx.issues.error(file, ptr(&p, "in_each"), why);
         }
         operations.insert(n, operation);
     }
@@ -108,6 +114,12 @@ pub(super) fn operations(
         }
         if let Some(operation) = operations.get_mut(&n) {
             operation.findings = findings;
+        }
+    }
+    for (n, operation) in operations.iter().filter(|(_, o)| !o.select.is_empty()) {
+        if operation.findings.as_ref().is_some_and(|findings| !findings.reads_codes()) {
+            let why = "its findings have no `code`: nothing says which rule each is of (06.173)";
+            ctx.issues.error(file, format!("/operations/{n}/select"), why);
         }
     }
     operations
@@ -135,8 +147,8 @@ pub(super) fn check_releases(w: &wt::ToolFile, file: &crate::issues::FileRef, ct
     }
 }
 
-/// What every run of an operation has: its scratch directory, a cache in it, the directory it runs from, and the calling
-/// rule's state directory (04.131).
+/// What every run of an operation has: its scratch directory, a cache in it, the directory it runs from, and the
+/// calling rule's state directory (04.131).
 const OF_THE_RUN: &[&str] = &["scratch", "cache", "dir", "state_dir"];
 
 /// 06.38: every placeholder of an operation's words is a call's, the run's or a value of the tool; and its words name

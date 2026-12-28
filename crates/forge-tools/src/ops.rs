@@ -14,10 +14,10 @@ use forge_core::world::proc::Invocation;
 use forge_packs::ids::OpName;
 
 use crate::output::ToolOutput;
-use crate::resolve::{ResolvedTool, ToolTable, Unavailable};
+use crate::resolve::{ResolvedTool, ToolTable, Unavailable, run_as};
 use crate::runner::{RunFailure, ToolRunner};
 use forge_packs::model::support::{Operation, Tool, Usage};
-use forge_packs::model::tool_ops::{OpHole, Word};
+use forge_packs::model::tool_ops::{OpHole, SelectHole, Word};
 
 use crate::unit::UnitView;
 use forge_packs::Catalog;
@@ -174,6 +174,12 @@ pub struct Copies {
     pub dir: PathBuf,
 }
 
+/// Where the copy of the given file `f` is, in the directory of the copies: an absolute one by its name.
+fn place(f: &str) -> PathBuf {
+    let p = std::path::Path::new(f);
+    if p.is_absolute() { PathBuf::from(p.file_name().unwrap_or_default()) } else { p.to_path_buf() }
+}
+
 impl Copies {
     /// Each text hidden, with what stands for it.
     fn hidden(&self) -> Vec<(&str, String)> {
@@ -196,14 +202,24 @@ impl Copies {
         let hidden = self.hidden();
         let mut files = Vec::new();
         for f in &inputs.files {
-            let p = std::path::Path::new(f);
-            let at = if p.is_absolute() { PathBuf::from(p.file_name().unwrap_or_default()) } else { p.to_path_buf() };
+            let at = place(f);
             let texts = hidden.iter().map(|(a, b)| (*a, b.as_str()));
-            forge_core::fs::copy_replacing(&from.join(p), &self.dir.join(&at), texts)
+            forge_core::fs::copy_replacing(&from.join(f), &self.dir.join(&at), texts)
                 .map_err(|(p, e)| format!("{}: {e}", p.display()))?;
             files.push(at.to_string_lossy().into_owned());
         }
         Ok(OpInputs { files, cwd: Some(self.dir.clone()), copies: None, ..inputs.clone() })
+    }
+
+    /// Those of `files`, given from the directory `from`, whose copies the run changed or deleted (06.175).
+    pub fn changed<'f>(&self, from: &std::path::Path, files: &'f [String]) -> Vec<&'f str> {
+        let hidden = self.hidden();
+        let changed = |f: &&String| {
+            let texts = hidden.iter().map(|(a, b)| (*a, b.as_str()));
+            let given = forge_core::fs::read_replacing(&from.join(f), texts);
+            given.is_ok_and(|given| std::fs::read(self.dir.join(place(f))).ok() != Some(given))
+        };
+        files.iter().filter(changed).map(String::as_str).collect()
     }
 }
 
@@ -269,11 +285,20 @@ pub struct BoundOp {
     resolved: ResolvedTool,
     op: OpName,
     decl: Operation,
+    /// The program it runs, with the words before its own.
+    argv: Vec<String>,
     template: Vec<Word>,
     args: Vec<String>,
+    /// The words that switch on the codes it is told (`select`), after its own.
+    selected: Vec<String>,
 }
 
 impl BoundOp {
+    /// The command line of a run with `inputs`.
+    pub fn command_line(&self, inputs: &OpInputs) -> Vec<String> {
+        self.argv.iter().cloned().chain(self.words(inputs)).collect()
+    }
+
     /// The tool's spec (after substitution).
     pub fn spec(&self) -> &Tool {
         &self.spec
@@ -298,6 +323,22 @@ impl BoundOp {
     /// The call's arguments.
     pub fn args(&self) -> &[String] {
         &self.args
+    }
+
+    /// The words that switch on the codes it was told; none when it was told none.
+    pub fn selected(&self) -> &[String] {
+        &self.selected
+    }
+
+    /// This call told `codes`, each by its name on this release, one it does not have left out: its command runs, no
+    /// server knows them (06.173).
+    pub fn selecting<'k>(mut self, codes: impl IntoIterator<Item = &'k String>) -> BoundOp {
+        let names = codes.into_iter().filter_map(|code| code_on_release(&self.spec, code, self.version()).ok());
+        let names = names.collect::<Vec<_>>().join(",");
+        self.selected =
+            self.decl.select.iter().map(|word| word.fill(|SelectHole::Codes| names.as_str().into())).collect();
+        self.decl.served = None;
+        self
     }
 
     /// Its declaration.
@@ -347,6 +388,7 @@ impl BoundOp {
                 },
             }
         }
+        out.extend(self.selected.iter().cloned());
         if let (Some(layer), Some(flag)) = (
             inputs.config.as_ref().or(self.resolved.personal_layer.as_ref()),
             self.spec.config.as_ref().and_then(|c| c.flag.as_ref()),
@@ -380,8 +422,7 @@ impl BoundOp {
 
     /// The invocation of this call through `runner` (06.43, 06.44).
     pub fn invocation(&self, runner: &ToolRunner<'_>, inputs: &OpInputs) -> Invocation {
-        let argv: Vec<String> = self.resolved.argv.iter().cloned().chain(self.words(inputs)).collect();
-        let mut inv = runner.invocation(&self.spec, &argv);
+        let mut inv = runner.invocation(&self.spec, &self.command_line(inputs));
         if let Some(d) = &inputs.cwd {
             inv = inv.cwd(d);
         }
@@ -484,9 +525,17 @@ fn bind_spec(spec: Arc<Tool>, resolved: ResolvedTool, call: &OpCall) -> Result<B
         .get(&call.op)
         .cloned()
         .ok_or_else(|| Refusal::NoOperation { tool: resolved.tool.clone(), op: call.op.clone() })?;
+    let argv = match &decl.program {
+        None => resolved.argv.clone(),
+        Some(program) => run_as(&resolved.argv, program).ok_or_else(|| {
+            let looked = vec![resolved.provenance];
+            Refusal::Unavailable(Unavailable::NotInstalled { label: program.clone(), looked })
+        })?,
+    };
     let Some(version) = resolved.version.clone() else {
         let template = decl.args.always().cloned().unwrap_or_default();
-        return Ok(BoundOp { spec, resolved, op: call.op.clone(), decl, template, args: call.args.clone() });
+        let (op, args) = (call.op.clone(), call.args.clone());
+        return Ok(BoundOp { spec, resolved, op, decl, argv, template, args, selected: Vec::new() });
     };
     if !spec.covers(&version) {
         // 06.36
@@ -501,7 +550,8 @@ fn bind_spec(spec: Arc<Tool>, resolved: ResolvedTool, call: &OpCall) -> Result<B
         let need = need.map(|(from, end)| Box::new(((*from).clone(), end.cloned())));
         return Err(Refusal::Cannot { tool: resolved.tool.clone(), version, op: call.op.clone(), need });
     };
-    Ok(BoundOp { spec, resolved, op: call.op.clone(), decl, template, args: call.args.clone() })
+    let (op, args) = (call.op.clone(), call.args.clone());
+    Ok(BoundOp { spec, resolved, op, decl, argv, template, args, selected: Vec::new() })
 }
 
 /// The name `version` uses for `code` ([`forge_packs::model::tool_release::Codes::name_on`]); refused with

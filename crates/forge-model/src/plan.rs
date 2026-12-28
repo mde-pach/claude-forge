@@ -119,8 +119,8 @@ pub struct SwitchedOff<'c> {
 
 /// Why an enforcement of an active rule is not in effect in a unit (04.86), as far as the plan decides it. Whether
 /// a tool is configured there is the tool table's answer, asked through [`crate::ToolConfigs`]; whether the unit's
-/// environment holds the packages an enforcement's types come from is found at run time (`UnitView::lacks`). A rule that binds
-/// nobody here (07) has no unit at all ([`PlannedRule::units`]).
+/// environment holds the packages an enforcement's types come from is found at run time (`UnitView::lacks`). A rule
+/// that binds nobody here (07) has no unit at all ([`PlannedRule::units`]).
 #[derive(Debug, Clone)]
 pub enum NotInEffect<'c> {
     /// Its tool is not configured in the unit (04.47, 06.20).
@@ -532,8 +532,8 @@ impl<'f, 'c> Plan<'f, 'c> {
         tool.packages.iter().any(|p| self.facts.depends_on(unit, &p.ecosystem, &p.name))
     }
 
-    /// Whether `tool` applies in the unit (06.105): one of its config files is at its top, the unit uses it, or what its
-    /// audit's `also_when` says holds there.
+    /// Whether `tool` applies in the unit (06.105): one of its config files is at its top, the unit uses it, or what
+    /// its audit's `also_when` says holds there.
     pub fn applies(&self, tool: &Tool, unit: UnitId) -> bool {
         let files = self.facts.units().get(unit).files();
         let configs = tool.config.iter().flat_map(|c| &c.files);
@@ -709,18 +709,15 @@ impl<'c> Placer<'_, 'c> {
         }
         if let Some(t) = e.tool_check() {
             let catalog = self.facts.catalog();
-            let off: Vec<SwitchedOff<'c>> = catalog
-                .packs()
-                .filter(|p| self.activation.is_active(&p.id, unit))
-                .flat_map(|p| p.tool_off.iter().map(move |o| (p, o)))
-                .filter(|(_, o)| o.tool == t.tool && t.codes.contains(&o.code))
-                .map(|(p, o)| SwitchedOff { code: &o.code, pack: &p.id, reason: &o.reason })
-                .collect();
+            let off = self.activation.codes_off(catalog, (&t.tool, unit)).filter(|(_, o)| t.codes.contains(&o.code));
+            let off: Vec<SwitchedOff<'c>> =
+                off.map(|(pack, o)| SwitchedOff { code: &o.code, pack, reason: &o.reason }).collect();
             let on: Vec<&'c str> =
                 t.codes.iter().map(String::as_str).filter(|c| !off.iter().any(|o| o.code == *c)).collect();
             return match (on.is_empty(), off.is_empty()) {
                 (true, false) => Effect::NotInEffect(NotInEffect::CodesOff(off)),
-                _ if !self.tools.configured(&t.tool, dir) => {
+                // codes on a command line need no configuration (06.173)
+                _ if !self.tools.configured(&t.tool, dir) && !catalog.tool(&t.tool).is_some_and(|t| t.selects()) => {
                     Effect::NotInEffect(NotInEffect::NotConfigured { tool: &t.tool, on })
                 }
                 (_, true) => Effect::InEffect,

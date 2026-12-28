@@ -22,6 +22,7 @@ releases:
 operations:
   lint:
     args: [--format, json, --force-exclusion, --display-only-fail-level-offenses, "{files}", "{args}"]
+    select: [--only, "{codes}"]
     findings:
       json: files.*.offenses.*
       fields: {path: ^path, line: location.start_line, column: location.start_column, code: cop_name, message: message}
@@ -30,6 +31,7 @@ operations:
       exits: {ok: [0], found: [1]}
   fix:
     args: [--autocorrect, --format, emacs, --force-exclusion, --fail-level, fatal, "{files}", "{args}"]
+    select: [--only, "{codes}"]
     served: {method: textDocument/formatting}
     fixed: ': \[Corrected\] (?P<code>[A-Z][A-Za-z]*/[A-Za-z/]+): '
 usage: {exit: [2], matches: "^(invalid|ambiguous|missing) (option|argument): "}

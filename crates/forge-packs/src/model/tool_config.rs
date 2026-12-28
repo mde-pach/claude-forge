@@ -133,8 +133,9 @@ impl Location {
     pub fn held(&self, text: &str) -> Result<Option<(Within, Value)>, String> {
         let Some(key) = &self.key else { return Ok(Some((Within::File, Value::String(text.to_owned())))) };
         let format = self.format.ok_or_else(|| format!("{} has no format", self.file))?;
-        let found = key.matches(&format.parse(text)?).into_iter().find(|m| m.value.is_object());
-        Ok(found.map(|m| (self.part(m.place), m.value)))
+        let doc = format.parse(text)?;
+        let found = key.matches(&doc).into_iter().find(|m| m.value.is_object());
+        Ok(found.map(|m| (self.part(m.place), m.value.clone())))
     }
 
     /// Every value at its key in `text`, this place's file; `None`: it is not the tool's.
@@ -142,7 +143,7 @@ impl Location {
         let Some(text) = text else { return Ok(None) };
         let Some(key) = &self.key else { return Ok(Some(vec![Value::String(text.to_owned())])) };
         let format = self.format.ok_or_else(|| format!("{} has no format", self.file))?;
-        let found: Vec<Value> = key.matches(&format.parse(text)?).into_iter().map(|m| m.value).collect();
+        let found: Vec<Value> = key.matches(&format.parse(text)?).into_iter().map(|m| m.value.clone()).collect();
         Ok((self.always || !found.is_empty()).then_some(found))
     }
 
@@ -292,15 +293,15 @@ pub struct CodeAt {
     /// The key holding the code's options.
     #[schemars(with = "Option<String>")]
     pub options_at: Option<CodePath>,
-    /// The keys, relative to the tool's settings, holding the codes its config selects, each a whole code or the start of
-    /// several (ruff's `F`): what a rule's `only: selected` asks about.
+    /// The keys, relative to the tool's settings, holding the codes its config selects, each a whole code or the
+    /// start of several (ruff's `F`): what a rule's `only: selected` asks about.
     #[serde(default, deserialize_with = "one_or_many")]
     #[schemars(with = "Option<OneOrMany<String>>")]
     pub selected_by: Vec<KeyPath>,
     /// The word that selects every code there.
     pub all: Option<String>,
-    /// The operation that lists the codes on where nothing is selected, asked once for each release. Its `{file}` is the
-    /// configuration file being judged.
+    /// The operation that lists the codes on where nothing is selected, asked once for each release. Its `{file}` is
+    /// the configuration file being judged.
     #[schemars(with = "Option<String>")]
     pub by_default: Option<OpName>,
 }
@@ -394,8 +395,8 @@ pub struct Config {
     #[serde(default)]
     #[schemars(with = "BTreeMap<String, Value>")]
     pub all_off: BTreeMap<Segments, Value>,
-    /// The operation that prints what the tool runs with for `{file}`: the list of codes when it has `findings`, else its
-    /// configuration as JSON. Left out, the files are read.
+    /// The operation that prints what the tool runs with for `{file}`: the list of codes when it has `findings`, else
+    /// its configuration as JSON. Left out, the files are read.
     #[schemars(with = "Option<String>")]
     pub shown_by: Option<OpName>,
     /// The option of the tool's command line that gives it a config file.

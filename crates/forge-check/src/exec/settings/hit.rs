@@ -67,7 +67,7 @@ pub(super) fn number(v: &Value) -> Option<f64> {
 
 /// What `path` reaches in an entry, its texts joined by spaces (`{entry.<path>}`).
 pub(super) fn texts_at(path: &KeyPath, entry: &Value) -> String {
-    path.matches(entry).iter().flat_map(|m| texts(&m.value)).collect::<Vec<_>>().join(" ")
+    path.matches(entry).iter().flat_map(|m| texts(m.value)).collect::<Vec<_>>().join(" ")
 }
 
 /// A value as the agent reads it: `unset` when absent, `{…}` for a map.

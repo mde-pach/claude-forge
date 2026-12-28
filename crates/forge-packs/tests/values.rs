@@ -74,6 +74,41 @@ fn s03_59_properties_are_read_as_java_does_and_dots_join_levels() {
 }
 
 #[test]
+fn s03_59_c_xml_is_read_as_a_tree() {
+    let text = "<?xml version=\"1.0\"?>\n<!DOCTYPE Project>\n<Project xmlns=\"urn:x\" Sdk=\"Web\">\n  <ItemGroup>\n    <PackageReference Include=\"A\" Version=\"1.2\" />\n    <!-- none -->\n    <PackageReference Include=\"B\">\n      <Version> 3 </Version>\n    </PackageReference>\n  </ItemGroup>\n</Project>\n";
+
+    let read = DataFormat::Xml.parse(text).expect("XML");
+
+    let packages = serde_json::json!([
+        {"@Include": "A", "@Version": "1.2"}, {"@Include": "B", "Version": [{"#text": "3"}]}
+    ]);
+    assert_eq!(read, serde_json::json!({"Project": {"@Sdk": "Web", "ItemGroup": [{"PackageReference": packages}]}}));
+    let line = |path: &[&str]| DataFormat::Xml.line_of(text, &Segments::new(path.iter().copied()));
+    assert_eq!(line(&["Project"]), Some(3));
+    assert_eq!(line(&["Project", "ItemGroup", "0", "PackageReference", "0", "@Version"]), Some(5));
+    assert_eq!(line(&["Project", "ItemGroup", "0", "PackageReference", "1", "Version", "0", "#text"]), Some(8));
+    assert_eq!(line(&["Project", "PropertyGroup"]), None);
+    let why = DataFormat::Xml.parse("<a>\n<b></a>").expect_err("a tag is not closed");
+    assert!(why.contains("2:"), "{why}");
+}
+
+/// serde_json's own name for a raw value is a key like another, and a text nested too deep is refused.
+#[test]
+fn s03_59_d_a_nested_key_of_the_json_library_is_a_key_like_another() {
+    let nested = |levels: usize| {
+        let open = r#"{"$serde_json::private::RawValue":"#;
+        format!("{}\"1,2\"{}", open.repeat(levels), "}".repeat(levels))
+    };
+    for format in [DataFormat::Json, DataFormat::Jsonc] {
+        let read = format.parse(&nested(2)).expect("JSON");
+
+        let key = "$serde_json::private::RawValue";
+        assert_eq!(read, serde_json::json!({key: {key: "1,2"}}));
+        assert!(format.parse(&nested(100_000)).is_err());
+    }
+}
+
+#[test]
 fn s03_59_b_dotted_yaml_joins_levels_however_they_are_written() {
     let text = "spring:\n  jpa.show-sql: true\n  jpa:\n    hibernate.ddl-auto: update\nspring.main.lazy: 1\n";
 

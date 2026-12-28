@@ -13,7 +13,7 @@ use forge_packs::model::support::Tool;
 use forge_packs::model::tool_ops::Word;
 use serde::{Deserialize, Serialize};
 
-use crate::resolve::ResolvedTool;
+use crate::resolve::{ResolvedTool, run_as};
 use crate::unit::{UnitView, environments_of};
 use crate::versions::Identity;
 
@@ -22,8 +22,6 @@ use crate::versions::Identity;
 pub struct Launch {
     /// The program and the words before the tool's own (the resolution's `argv`).
     pub argv: Vec<String>,
-    /// The executable name the resolution runs, when `argv` ends with it (a launcher's `{tool}`) or is it.
-    pub name: String,
     /// Each operation's leading words and value words.
     pub ops: Vec<LaunchOp>,
     /// What keeps it.
@@ -54,6 +52,8 @@ pub enum KeptBy {
 /// One operation of a [`Launch`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LaunchOp {
+    /// The program it runs; `None`: whichever the tool is found by.
+    pub program: Option<String>,
     /// The template's words before its first option or placeholder (`[check]`): a call starting with them is this
     /// operation.
     pub lead: Vec<String>,
@@ -67,19 +67,15 @@ impl Launch {
         let release = resolved.version.as_ref().filter(|v| spec.covers(v));
         let ops = release
             .into_iter()
-            .flat_map(|v| spec.operations.values().filter_map(|op| op.args.at(v)))
-            .map(|template| LaunchOp {
+            .flat_map(|v| spec.operations.values().filter_map(|op| Some((op, op.args.at(v)?))))
+            .map(|(op, template)| LaunchOp {
+                program: op.program.clone(),
                 lead: template.iter().map_while(|w| w.literal().filter(|w| !w.starts_with('-'))).collect(),
                 values: template.iter().filter_map(|w| flagged(resolved, w)).collect(),
             })
             .filter(|op| !op.values.is_empty())
             .collect();
         let exe = Path::new(&resolved.argv[0]);
-        let name = match resolved.argv.as_slice() {
-            [_] => exe.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
-            [.., last] => last.clone(),
-            [] => String::new(),
-        };
         let dir = unit.root().join(unit.dir());
         let mut kept_by = vec![KeptBy::Path(exe.to_path_buf()), KeptBy::Path(dir.clone())];
         for found in environments_of(unit, spec) {
@@ -87,7 +83,7 @@ impl Launch {
         }
         kept_by.extend(crate::asked::kept_of(spec, (unit.root(), unit.dir()), env, &resolved.values));
         let identities = identities(&kept_by, env);
-        Launch { argv: resolved.argv.clone(), name, ops, kept_by, identities }
+        Launch { argv: resolved.argv.clone(), ops, kept_by, identities }
     }
 
     /// Whether what it was made from is unchanged.
@@ -99,18 +95,9 @@ impl Launch {
     /// one, or in its place in a launcher's words), then `args` with the value words of the operation they start
     /// with inserted after its leading words; `None` when `name` cannot be run from it.
     pub fn call(&self, name: &str, args: &[String]) -> Option<Vec<String>> {
-        let mut argv = self.argv.clone();
-        if name != self.name {
-            match argv.as_mut_slice() {
-                [one] => *one = Path::new(one).with_file_name(name).to_string_lossy().into_owned(),
-                [.., last] => *last = name.to_owned(),
-                [] => return None,
-            }
-            if argv.len() == 1 && !Path::new(&argv[0]).is_file() {
-                return None;
-            }
-        }
-        let starts = |op: &&LaunchOp| args.starts_with(&op.lead);
+        let mut argv = run_as(&self.argv, name)?;
+        let runs = |op: &&LaunchOp| op.program.as_deref().is_none_or(|p| p == name);
+        let starts = |op: &&LaunchOp| runs(op) && args.starts_with(&op.lead);
         let longest = self.ops.iter().filter(starts).map(|op| op.lead.len()).max();
         let mut added: Vec<String> = Vec::new();
         let mut flags: Vec<&str> = Vec::new();

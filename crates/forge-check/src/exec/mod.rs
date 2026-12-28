@@ -76,6 +76,8 @@ pub(crate) struct Exec<'a> {
     /// At a base an extension is asked at in the working tree (08.71): the empty file that stands for each one the
     /// base does not have.
     pub(crate) in_place: Option<&'a Path>,
+    /// Only these rules run (`forge check --rules`); `None`: every rule the policy runs.
+    pub(crate) only: Option<&'a BTreeSet<RuleId>>,
     /// In a scratch run, what the scratch rules ask of each tool: its runs are configured by it alone (08.26).
     pub(crate) scratch_checks: &'a ScratchChecks<'a>,
 }

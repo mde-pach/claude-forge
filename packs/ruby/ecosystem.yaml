@@ -68,4 +68,6 @@ languages:
   ruby:
     files: ["*.rb", "*.rake", "*.gemspec", "*.ru", Gemfile, Rakefile]
     comments: ["#"]
+    grammar: ruby
+    parses: [rb]
     ecosystem: rubygems

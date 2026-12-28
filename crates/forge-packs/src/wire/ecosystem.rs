@@ -172,7 +172,8 @@ pub(crate) struct DepSource {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Workspaces {
-    /// What makes the directory that holds it a unit: a file (`go.mod`), whose name can be a glob (`*.cabal`).
+    /// What makes the directory that holds it a unit: a file (`go.mod`), whose name can be a glob (`*.cabal`), or a
+    /// folder (`cue.mod/`).
     pub(crate) units: Option<Vec<String>>,
     /// Directories never searched for packages.
     pub(crate) skip: Option<Vec<String>>,

@@ -8,12 +8,13 @@ use serde_json::{Map, Value};
 use super::Ctx;
 use super::items::RELATED_KEY;
 use super::layout::Layout;
-use crate::fields::refusal;
+use crate::fields::{refusal, schema_of};
 use crate::ids::{DataName, LanguageId};
 use crate::issues::{FileRef, Issues, ptr};
 use crate::model::data::{EngineData, LanguageBlocks, TEST_BLOCKS};
 use crate::model::ecosystem::Language;
 use crate::model::file_set::RelatedRule;
+use crate::model::tool_findings::{Findings, is_reader};
 use crate::source::{Kind, TreeFile};
 use crate::wire::shape::Shape;
 
@@ -72,7 +73,10 @@ pub(super) fn check_data(data: &DataSet, files: &DataFiles, ctx: &mut Ctx<'_>) {
     ctx.names.data_read.extend(engine.keys().cloned());
     for name in data.keys() {
         let list = files.get(name).map(Vec::as_slice).unwrap_or_default();
-        if !ctx.names.data_read.contains(name) {
+        // a reader of findings is there for the tools of a project (06.169)
+        if list.iter().all(|(_, value)| is_reader(value)) {
+            ctx.readers.insert(name.clone());
+        } else if !ctx.names.data_read.contains(name) {
             let m = format!("no code entry, rule enforcement or tool reads the data {name} (02.38)");
             list.iter().for_each(|(file, _)| ctx.issues.error(file, "", m.clone()));
             continue;
@@ -80,7 +84,8 @@ pub(super) fn check_data(data: &DataSet, files: &DataFiles, ctx: &mut Ctx<'_>) {
         if ctx.related_data.contains(name) {
             check_related(list, &mut ctx.issues);
         }
-        let schema = engine.get(name).cloned().or_else(|| ctx.inventory.data_schema(name));
+        let reader = || ctx.readers.contains(name).then(schema_of::<Findings>);
+        let schema = engine.get(name).cloned().or_else(reader).or_else(|| ctx.inventory.data_schema(name));
         check_schema(name, schema, list, ctx);
     }
 }
@@ -120,7 +125,9 @@ fn check_schema(name: &DataName, schema: Option<Value>, list: &[(FileRef, Value)
     for (file, value) in list {
         let mut errors = shape.errors(value);
         if errors.is_empty() {
-            let refused = EngineData::refusal(name.as_str(), value).or_else(|| ctx.inventory.data_refusal(name, value));
+            let reader = || ctx.readers.contains(name).then(|| refusal::<Findings>(value)).flatten();
+            let refused = EngineData::refusal(name.as_str(), value).or_else(reader);
+            let refused = refused.or_else(|| ctx.inventory.data_refusal(name, value));
             errors.extend(refused);
         }
         for (at, message) in errors {

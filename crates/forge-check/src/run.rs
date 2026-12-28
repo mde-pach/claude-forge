@@ -209,6 +209,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             shared: seat.shared,
             overlay: None,
             in_place: None,
+            only: self.only,
             scratch_checks: seat.scratch_checks,
         }
     }

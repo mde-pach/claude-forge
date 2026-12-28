@@ -1,0 +1,4 @@
+# project files, the files of central versions, and package descriptions
+"*.csproj": xml
+"*.props": xml
+"*.nuspec": xml

@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use forge_core::ids::{OpName, ToolId};
-use forge_core::output::{Finding, Location, Position, Severity};
+use forge_core::output::{Finding, Location, Note, Position, Severity};
 use forge_core::pattern::{self, Fixed};
 use forge_core::relpath::seen_from;
 use forge_core::shell::quote;
@@ -89,7 +89,7 @@ fn once(exec: &Exec<'_>, job: &Job<'_>, script: &Script, one: &One<'_>, budget: 
     let stdout = out.stdout_text();
     let both = format!("{stdout}{}", out.stderr_text());
     // the lines of a shell command are an unread output (08.47)
-    let read = |findings, status, read| {
+    let read = |findings, status, read, unread: Option<Note>| {
         Ended::Read(Readout {
             findings,
             status,
@@ -98,7 +98,7 @@ fn once(exec: &Exec<'_>, job: &Job<'_>, script: &Script, one: &One<'_>, budget: 
             read,
             keyed: None,
             layer: LayerSays::default(),
-            notes: Vec::new(),
+            notes: unread.into_iter().collect(),
         })
     };
     // a failure nothing is read of is its output (04.130)
@@ -116,6 +116,7 @@ fn once(exec: &Exec<'_>, job: &Job<'_>, script: &Script, one: &One<'_>, budget: 
                 tool: None,
                 root: exec.repo,
                 copies: &[exec.root.to_path_buf()],
+                changed: &[],
                 scratch: Some(&scratch),
                 dir: Some(one.dir),
                 file: one.file,
@@ -124,7 +125,7 @@ fn once(exec: &Exec<'_>, job: &Job<'_>, script: &Script, one: &One<'_>, budget: 
             };
             let out = ToolOutput::of(&out);
             match forge_tools::read::read(findings, &out, &ctx) {
-                ReadOutcome::Hits(hits) => {
+                ReadOutcome::Hits(hits, unread) => {
                     let found = hits.iter().map(|h| {
                         let mut f = h.finding(job.rule.id.clone());
                         if f.message.is_empty() {
@@ -132,7 +133,7 @@ fn once(exec: &Exec<'_>, job: &Job<'_>, script: &Script, one: &One<'_>, budget: 
                         }
                         f
                     });
-                    read(found.collect(), out.code().unwrap_or(-1), Reading::Decided)
+                    read(found.collect(), out.code().unwrap_or(-1), Reading::Decided, unread)
                 }
                 // its `exits` are always said (04.74)
                 _ if findings
@@ -140,19 +141,19 @@ fn once(exec: &Exec<'_>, job: &Job<'_>, script: &Script, one: &One<'_>, budget: 
                     .as_ref()
                     .is_some_and(|e| out.code().is_some_and(|code| e.found.contains(&code))) =>
                 {
-                    read(vec![unread()], FOUND_STATUS, Reading::Plain)
+                    read(vec![unread()], FOUND_STATUS, Reading::Plain, None)
                 }
-                ReadOutcome::Unread => read(Vec::new(), FOUND_STATUS, Reading::Plain),
+                ReadOutcome::Unread => read(Vec::new(), FOUND_STATUS, Reading::Plain, None),
                 ReadOutcome::Skipped(note) => Ended::Skipped(Skip::Unavailable(note)),
             }
         }
-        (ExitStatus::Exited(0), None) => read(Vec::new(), 0, Reading::Decided),
+        (ExitStatus::Exited(0), None) => read(Vec::new(), 0, Reading::Decided, None),
         (ExitStatus::Exited(FOUND_STATUS), None) => {
             let mut findings: Vec<Finding> = lines(exec, job, one, &both).into_iter().map(|f| one.about(f)).collect();
             if findings.is_empty() {
                 findings.push(unread());
             }
-            read(findings, FOUND_STATUS, Reading::Plain)
+            read(findings, FOUND_STATUS, Reading::Plain, None)
         }
         (ExitStatus::Exited(status) | ExitStatus::Signalled(status), None) => {
             // what its output says, never a line picked by position (06.73)
@@ -271,6 +272,5 @@ fn op_line(exec: &Exec<'_>, job: &Job<'_>, tool: &ToolId, op: &OpName) -> Result
         .map_err(|e| Skip::CouldNotStart(e.to_string()))?;
     let base = base.map(|b| b.to_string_lossy().into_owned());
     let inputs = OpInputs { state_dir, base, scratch: Some(scratch), ..OpInputs::default() };
-    let words: Vec<String> = bound.resolved().argv.iter().cloned().chain(bound.words(&inputs)).collect();
-    Ok(forge_core::shell::join(&words))
+    Ok(forge_core::shell::join(&bound.command_line(&inputs)))
 }

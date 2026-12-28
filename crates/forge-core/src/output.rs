@@ -1,8 +1,8 @@
 //! What Forge says, typed by its reader (spec 11): a [`Finding`] for the agent, a [`Note`] for the person.
 //!
-//! The text forms here are the only ones: the agent reads [`Finding::agent_text`] (never a rule id, spec 11), the person
-//! reads [`Finding::person_text`] (rule id first, spec 11) and [`Note`]'s `Display` (`<subject>: <text>`, spec 11).
-//! Capabilities, the third output, belong to the capability crate.
+//! The text forms here are the only ones: the agent reads [`Finding::agent_text`] (never a rule id, spec 11), the
+//! person reads [`Finding::person_text`] (rule id first, spec 11) and [`Note`]'s `Display` (`<subject>: <text>`, spec
+//! 11). Capabilities, the third output, belong to the capability crate.
 
 use std::fmt;
 
@@ -94,7 +94,8 @@ pub struct Finding {
     pub code: Option<String>,
     /// The message, as the agent reads it after the location.
     pub message: String,
-    /// Whether it says that its tool could not read the file: each rule of the run is told, and it is said once (06.72).
+    /// Whether it is no rule's own: that its tool could not read the file (06.72), or a code no rule of the run names
+    /// (06.173). Each rule of the run is told, and it is said once.
     pub unread: bool,
 }
 
