@@ -41,7 +41,7 @@ usage: {exit: [2], matches: "^For more information, try .--help."}
 | `description` | What it is. Required. `label` is how notes name it; by default, its id. |
 | `source` | Where the executable comes from, in order. Required. |
 | `package` | The package that provides it (`pypi:ruff`). |
-| `programs` | The names its executable can have. By default, its id. |
+| `programs` | The names its executable can have. By default, its id. An operation that runs another of them says so in `program`. |
 | `version` | How its version is read. |
 | `releases`, `operations` | The releases it covers, and what each operation runs. Without them, Forge finds the tool but does not drive it. |
 | `requires` | What the project must be on for the tool to work: `[pypi:python >=3.0.0]`. |
@@ -58,7 +58,8 @@ usage: {exit: [2], matches: "^For more information, try .--help."}
 The first `source` that gives an executable wins:
 
 - `project`: the project's own install, in the unit's [environment](../ecosystems-and-languages/#environments) or run
-  through its package manager;
+  through its package manager. A program with a path (`programs: [./mvnw]`) is the repository's own file, the nearest one
+  from the unit up to the root;
 - `pinned`: the release Forge installs, its `pin`;
 - `path`: an executable of the tool's name on the search path.
 
@@ -78,7 +79,8 @@ value, and nothing when there is none.
 | `stdin: true` | It is given the file's text on its input. |
 | `formats` | It is what `format: <tool>` runs to `check` the project, to `write` files, or to format its input (`stdin`). |
 | `reads` | Of the files given, only those whose name matches. |
-| `in_each` | It runs once in each `directory` of its files, or in each project of a manifest (`go.mod`). |
+| `in_each` | It runs once in each `directory` of its files, or in each project that a file or folder marks (`go.mod`, `app/`). |
+| `select` | The words that switch on the codes the rules name, for a tool that [takes them on its command line](#codes-on-the-command-line). |
 | `prepares`, `copies` | Files Forge writes for the run; that it runs on copies of its files, and what they hide. |
 | `not_ready` | Output that says the machine lacks something: a note, not a finding. |
 | `fixed` | For one that fixes: how its output names the codes it fixed. |
@@ -105,6 +107,12 @@ every rule and norm about the tool is inactive, and `forge status` says why.
 - `exits`: the statuses of a run that worked, `ok` and `found`; any other is a note. Without it, any status but 0 fails
   the check.
 - `unreadable`: the findings that say the tool could not read the file.
+- `report`: the files that hold the output, when the tool writes it to files. A name is in the run's `{scratch}`; a path is
+  in the project, and can match many: `**/target/test-reports/*.xml`. Only what this run wrote is read.
+- `data`: a format that a data file describes. `sarif` and `junit` are bundled: a tool of yours that writes one of them
+  needs no more than `findings: {data: sarif}`.
+
+A tool that only writes files has nothing to read: with `copies`, each file it would change is a finding.
 
 An operation with the same output as another names it: `findings: lint`. Cargo prints one JSON document a line, and a
 diagnostic can have several places:
@@ -136,6 +144,21 @@ codes:
 renamed:
   0.8.0: {TCH004: TC004}
 ```
+
+### Codes on the command line
+
+Some tools take the codes to check as arguments. `select` says how, and the project then needs no config of the tool:
+
+```yaml
+# packs/ruby/rubocop/tools/rubocop.yaml (excerpt)
+operations:
+  lint:
+    args: [--format, json, --force-exclusion, --display-only-fail-level-offenses, "{files}", "{args}"]
+    select: [--only, "{codes}"]
+```
+
+`{codes}` is the codes of every rule that runs the operation, with commas between: they share one run. A rule can name a
+group of codes (`Style`), and gets every finding in it.
 
 ## Config, layers and the audit
 

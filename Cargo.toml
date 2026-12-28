@@ -27,9 +27,9 @@ forge-app = { path = "crates/forge-app" }
 forge-launcher = { path = "crates/forge-launcher" }
 forge-test-packs = { path = "crates/forge-test-packs" }
 forge-tests = { path = "crates/forge-tests" }
-ast-grep-config = "=0.45.3"
-ast-grep-core = "=0.45.3"
-ast-grep-language = { version = "=0.45.3", default-features = false }
+ast-grep-config = "=0.51.4"
+ast-grep-core = "=0.51.4"
+ast-grep-language = { version = "=0.51.4", default-features = false }
 clap = { version = "4.6", features = ["derive"] }
 fancy-regex = "0.19"
 flate2 = "1.1"
@@ -65,7 +65,7 @@ toml_edit = { version = "0.25", features = ["serde"] }
 vt100 = "0.18"
 tree-sitter = "0.27"
 tree-sitter-bash = "0.25"
-tree-sitter-php = "0.24"
+tree-sitter-php = "0.25"
 ureq = { version = "3.5", default-features = false, features = ["rustls", "platform-verifier"] }
 zip = { version = "9.1", default-features = false, features = ["deflate-flate2"] }
 signal-hook = "0.3"

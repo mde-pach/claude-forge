@@ -103,6 +103,10 @@ the unit's type service about a metavariable (`{type: {module, name}}`, `{declar
 `$H.hexdigest()` above matches only an `hmac.HMAC`. `typed_by` names the packages that give those types: the entry
 applies only where they are installed.
 
+The languages are C, Go, HCL, Java, PHP, Python, Ruby, Rust, TSX, TypeScript and YAML. In Go a call alone reads as a
+conversion of a type, so give the pattern its context: `{context: "func f() { f($A) }", selector: call_expression}`. In C
+write its `;`: `free($A);`. In PHP `$_POST` would be a wildcard: match a variable, and name it in `constraints`.
+
 | Beside it | Meaning |
 |---|---|
 | `mode: no-increase` | Existing matches are accepted: a finding when the change leaves more of them than there were. `no-decrease` is the opposite. Without `mode`, no match may be there. |

@@ -18,7 +18,7 @@ the CLI, schemas and specification). The specification is [`spec/`](spec/).
 
 ## Install
 
-Any one of:
+Any one of (the last builds Forge, and needs a C compiler):
 
 ```sh
 curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh

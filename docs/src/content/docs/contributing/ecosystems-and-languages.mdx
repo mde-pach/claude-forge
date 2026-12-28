@@ -14,7 +14,8 @@ Every pack's `ecosystem.yaml` is read whether the pack is active or not. The ful
 ## Units
 
 A **unit** is the repository root or one workspace package. `workspaces` in `ecosystem.yaml` says how units are found:
-which manifests make a directory a package, and where a project root lists its members.
+which manifests make a directory a package (a name, a glob such as `*.csproj`, or a folder such as `cue.mod/`), and where a
+project root lists its members.
 
 ```yaml
 # packs/python/uv/ecosystem.yaml (excerpt)
