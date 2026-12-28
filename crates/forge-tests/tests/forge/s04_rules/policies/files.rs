@@ -68,6 +68,33 @@ fn s04_95_the_hook_gives_the_reason_on_file_tools_only() {
 }
 
 #[test]
+fn s04_95_b_the_hook_gives_the_reason_on_the_tools_of_a_server_a_pack_describes() {
+    let policy = |tool: &str| {
+        Pack::new("acme").policy(
+            "no-memories",
+            json!({
+                "description": "Notes go in docs/.",
+                "deny": {"tool": tool},
+                "tests": {"match": [format!("{tool}({{}})")], "no_match": ["mcp__serena__read_memory({})"]},
+            }),
+        )
+    };
+    let p = ready(&[policy("mcp__serena__write_memory")]);
+    let s = p.session();
+    s.pre_tool(&s.call("mcp__serena__write_memory", json!({"content": "x"}))).denies("Notes go in docs/.");
+    s.pre_tool(&s.call("mcp__serena__read_memory", json!({"name": "x"}))).not_refused();
+    let run = p.pack_test(&["acme/no-memories"]);
+    run.success();
+    run.assert_cases_pass("acme/no-memories");
+
+    // no pack describes this server: the hook is not asked about its tools
+    let p = Project::new();
+    p.pack(&policy("mcp__other__write_memory"));
+    let refused = p.assert_refused_at("acme/policies/no-memories.yaml", "/deny/tool");
+    assert!(refused.to_string().contains("mcp__other needs `via: settings`"), "{refused}");
+}
+
+#[test]
 fn s04_96_an_entry_on_files_matches_as_claude_code_reads_the_path() {
     let p = ready(&[Pack::new("acme").policy(
         "paths",

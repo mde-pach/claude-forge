@@ -95,7 +95,7 @@ pub(crate) fn compile(
     }
     let policies = read::<wp::PolicyFile, RuleId>(found.policies, Kind::Policy, (&mut replaces, ctx));
     for (id, f, read) in policies {
-        items.policies.extend(policy::policy(id.clone(), &f, read, ctx).map(|p| (id, p)));
+        items.policies.extend(policy::policy(id.clone(), &f, read, env.tools, ctx).map(|p| (id, p)));
     }
     policy::check_sandbox_keys(&items.policies, ctx);
     let class = Kind::Capability;

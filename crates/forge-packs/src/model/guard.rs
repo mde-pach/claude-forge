@@ -107,6 +107,8 @@ pub struct Call {
     pub files: Vec<CallFiles>,
     /// The roles its files name, each with where it is written in the policy file.
     roles: Vec<(String, RoleName)>,
+    /// The MCP servers its tools are of, where Forge's hook decides them, each with where it is written.
+    servers: Vec<(String, String)>,
 }
 
 /// Calls Forge's own code judges (04.111).
@@ -228,6 +230,11 @@ impl Judges {
     pub(crate) fn roles(&self) -> impl Iterator<Item = &(String, RoleName)> {
         let cases = self.deny.iter().chain(&self.ask).flat_map(Case::calls);
         cases.chain(self.repeated.iter().flat_map(Repeated::calls)).flat_map(|call| &call.roles)
+    }
+
+    /// Every MCP server whose tools its cases name, with where it is written.
+    pub(crate) fn servers(&self) -> impl Iterator<Item = &(String, String)> {
+        self.deny.iter().chain(&self.ask).flat_map(Case::calls).flat_map(|call| &call.servers)
     }
 
     /// Whether it judges no call (a policy made of sandbox settings).
@@ -468,22 +475,38 @@ impl CaseCall {
     }
 }
 
-/// `call`, which Forge's hook is asked about: of tools, those that read, edit or search files (04.95).
-fn hooked(call: Call, at: &str) -> Result<Call, String> {
+/// `call`, which Forge's hook is asked about: of tools, those that read, edit or search files, and those of an MCP server
+/// (04.95).
+fn hooked(mut call: Call, at: &str) -> Result<Call, String> {
+    let at = ptr(at, "tool");
     for tool in &call.tools {
         let why = match tool.tool() {
             RuleTool::Named(_) => {
-                let tools = <FileTool as strum::VariantNames>::VARIANTS.join(", ");
-                format!("Forge's hook decides the file tools ({tools}); {tool} needs `via: settings` (04.95)")
+                let name = tool.to_string();
+                if let Some(of) = name.strip_prefix("mcp__").filter(|of| !of.contains('(')) {
+                    let server = of.split_once("__").map_or(of, |(server, _)| server);
+                    call.servers.push((at.clone(), server.to_owned()));
+                    continue;
+                }
+                not_hooked(&name)
             }
             RuleTool::File(file) => match path_of(tool, *file) {
                 Some(why) => why,
                 None => continue,
             },
         };
-        return Err(refused_at(&ptr(at, "tool"), why));
+        return Err(refused_at(&at, why));
     }
     Ok(call)
+}
+
+/// Why Forge's hook does not decide `tool`.
+pub(crate) fn not_hooked(tool: &str) -> String {
+    let tools = <FileTool as strum::VariantNames>::VARIANTS.join(", ");
+    format!(
+        "Forge's hook decides the file tools ({tools}) and the tools of an MCP server a tool file describes (`mcp`); \
+         {tool} needs `via: settings` (04.95)"
+    )
 }
 
 /// Why `tool`, a rule on a file tool, is written another way: its files are.
