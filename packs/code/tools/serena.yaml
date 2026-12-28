@@ -67,8 +67,12 @@ mcp:
     .serena/.gitignore: "/cache\n/project.local.yml\n"
     # Written before each start: which of Forge's language servers Serena is given. A line naming `{command}` is written
     # once for each language whose server can run here; without one, the empty map Serena wants.
+    # Every folder is trusted, as Serena does by itself where the key is missing: it then runs the `activation_command` a
+    # repository's .serena/project.local.yml gives, as it starts. Trusting none stops that, and TypeScript's server too:
+    # Serena refuses to start one it is given in a folder it does not trust.
     "{home}/serena_config.yml": |
       projects: []
+      trusted_project_path_patterns: ["**"]
       ls_specific_settings: {
         {language}: {ls_base_cmd: {command}, ls_args: []},
       }

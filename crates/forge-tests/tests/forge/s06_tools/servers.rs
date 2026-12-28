@@ -1412,8 +1412,8 @@ fn s06_139_a_serenas_configuration_is_written_whole_with_forges_servers() {
     fs::write(&file, "projects: [\"/a\"]\nls_specific_settings:\n  go:\n    x: 1\nlog_level: 20\n")
         .expect("test setup");
 
-    let forge = first.split('"').nth(1).expect("Forge's executable").to_owned();
-    let none = "projects: []\nls_specific_settings: {\n}\n";
+    let forge = first.split('"').find(|t| t.ends_with("/claude-forge")).expect("Forge's executable").to_owned();
+    let none = "projects: []\ntrusted_project_path_patterns: [\"**\"]\nls_specific_settings: {\n}\n";
     let python = format!("  python_ty: {{ls_base_cmd: [\"{forge}\",\"serve\",\"lsp\",\"python_ty\"], ls_args: []}},\n");
     assert_eq!(first, none.replace("{\n", &format!("{{\n{python}")));
     // what another start, or Serena, left there goes
