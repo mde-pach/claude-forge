@@ -25,13 +25,14 @@ use std::sync::Arc;
 use rayon::prelude::*;
 
 use crate::catalog::Catalog;
-use crate::ids::{CodeName, DataName, EcosystemId, PackId, RoleName, RuleId, ToolId};
+use crate::ids::{CodeName, DataName, EcosystemId, OpName, PackId, RoleName, RuleId, ToolId};
 use crate::issues::{FileRef, Issues, Origin, ptr};
 use crate::model::ast::AstRule;
 use crate::model::code::{Builtin, BuiltinRef, CodeEntry, CodeKind, CodeRef, Inventory, kind};
 use crate::model::condition::{Condition, Plan, Run, Site};
 use crate::model::data::EngineData;
 use crate::model::package::PackageOf;
+use crate::model::support::{Operation, OperationOf, Tool};
 use crate::model::values::{DataEntry, DataFormat};
 use crate::model::{Owner, Provenance};
 use crate::source::{BundledChecks, Inputs, TreeFile};
@@ -80,6 +81,8 @@ pub(crate) struct Ctx<'a> {
     pub(crate) related_data: BTreeSet<DataName>,
     /// Code entries' raw `data`, `roles` and `tools`, checked once every name is known (02.45).
     pending_code: BTreeMap<(CodeKind, CodeName), code::PendingCode>,
+    /// The operations asked with no argument, checked once the tools are read.
+    asked: Vec<(OperationOf, FileRef, String)>,
     /// The ast-grep rules to compile (04.22), all at once once the items are read.
     ast_grep_checks: Vec<AstGrepCheck>,
 }
@@ -171,6 +174,13 @@ impl Ctx<'_> {
         self.names.resolve(s, file, pointer, &mut self.issues)
     }
 
+    /// The operation `asked` at `pointer`: of a loaded tool, and one it has ([`check_asked`]).
+    pub(crate) fn asks(&mut self, asked: &OperationOf, file: &FileRef, pointer: String) {
+        if self.resolve::<ToolId>(asked.tool.as_str(), file, pointer.clone()).is_some() {
+            self.asked.push((asked.clone(), file.clone(), pointer));
+        }
+    }
+
     /// The packages at `pointer` that a test's project declares: of ecosystems loaded, each at one version.
     pub(crate) fn test_packages(&mut self, packages: &[PackageOf], pointer: &str, file: &FileRef) {
         for (i, package) in packages.iter().enumerate() {
@@ -252,6 +262,7 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
         code: BTreeMap::new(),
         related_data: BTreeSet::new(),
         pending_code: BTreeMap::new(),
+        asked: Vec::new(),
         ast_grep_checks: Vec::new(),
     };
 
@@ -298,6 +309,7 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
     let ecosystems = eco::compile(eco_wire, &commands, &mut ctx);
     let roles = support::compile_roles(roles_found, &ecosystems.locks, &mut ctx);
     let tools = support::compile_tools(tools_found, &ecosystems, &mut ctx);
+    check_asked(&tools, &mut ctx);
     for pack in packs.values() {
         for (i, norm) in pack.norms.iter().enumerate() {
             let named: Vec<&ToolId> = norm.tools.iter().collect();
@@ -355,6 +367,22 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
         configured: std::mem::take(&mut ctx.names.configured),
         warnings: issues,
     })
+}
+
+/// 06.40, 06.41: an operation asked by its name alone is one of its tool's, and needs no argument.
+fn check_asked(tools: &BTreeMap<ToolId, Tool>, ctx: &mut Ctx<'_>) {
+    for (OperationOf { tool, op }, file, at) in std::mem::take(&mut ctx.asked) {
+        let Some(operations) = tools.get(&tool).map(|t| &t.operations) else { continue };
+        let why = match operations.get(&op).map(Operation::params) {
+            Some(0) => continue,
+            Some(n) => format!("{tool} {op} takes {n} argument(s), and nothing gives it any here"),
+            None => {
+                let named: Vec<&str> = operations.keys().map(OpName::as_str).collect();
+                format!("{tool} has no operation {op}: it has {}", named.join(", "))
+            }
+        };
+        ctx.issues.error(&file, at, why);
+    }
 }
 
 /// 02.15: no two packs nest the same two names in opposite orders.

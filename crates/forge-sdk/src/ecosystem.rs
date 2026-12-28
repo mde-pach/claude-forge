@@ -8,6 +8,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 pub use forge_packs::model::code::{Allowed, Written};
+pub use forge_packs::model::support::EnvironmentValue;
 use serde_json::Value;
 
 use crate::files::FileView;
@@ -78,8 +79,8 @@ pub type PrepareFn = fn(&PrepareInput<'_>, &Ports<'_>) -> Result<Vec<EnvVar>, No
 pub struct Probed {
     /// The environment's root.
     pub root: PathBuf,
-    /// Its values by name (`interpreter`, `packages`, `version`), each a list of items.
-    pub values: std::collections::BTreeMap<String, Vec<String>>,
+    /// Its values, each a list of items.
+    pub values: std::collections::BTreeMap<EnvironmentValue, Vec<String>>,
 }
 
 /// How an ecosystem's `code` reads an environment: the environment at the absolute path a way found (a directory, or

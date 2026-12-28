@@ -1297,6 +1297,24 @@ fn s06_166_a_command_model_in_no_notation_is_refused(#[case] model: Value, #[cas
 
     assert!(issue["message"].as_str().unwrap_or_default().contains(says), "{issue:#}");
 }
+#[rstest]
+#[case::operation(json!({"test_install": "uv/nope"}), "/test_install", "uv has no operation nope: it has ")]
+#[case::argument(json!({"test_install": "check-jsonschema/schema"}), "/test_install", "takes")]
+#[case::tool(json!({"test_install": "nope/install"}), "/test_install", "nope")]
+#[case::kept_by(json!({"environment": {"folder": "x", "find": [{"run": ["where"], "kept_by": ["{config}/x.toml"]}]}}),
+                "/environment/find/0/kept_by/0", "only {config_dir} can stand here")]
+fn s03_an_ecosystem_that_names_what_is_not_there_is_refused(
+    #[case] ecosystem: Value,
+    #[case] at: &str,
+    #[case] says: &str,
+) {
+    let p = Load::new();
+    p.pack(&Pack::new("t").ecosystem(json!({"ecosystems": {"acmeeco": ecosystem}})));
+
+    let issue = p.assert_refused_at("t/ecosystem.yaml", &format!("/ecosystems/acmeeco{at}"));
+
+    assert!(issue["message"].as_str().unwrap_or_default().contains(says), "{issue:#}");
+}
 #[test]
 fn s06_9_b_two_command_models_answering_to_one_alias_are_refused() {
     // the bundled `fly` answers to `flyctl` too
@@ -1400,7 +1418,22 @@ fn s06_38_a_an_undeclared_placeholder_or_words_that_take_other_things_on_another
 #[case("/operations/lint/findings/says", "{what}", "/operations/lint/findings", "what")]
 #[case("/operations/lint/findings/same_as", json!(["resource"]), "/operations/lint/findings", "resource")]
 #[case("/operations/lint/findings/json", "*", "/operations/lint/findings", "`fields` what they hold")]
-#[case("/values/v", json!({"run": "gg/lint", "kept_by": ["{nope}/*.pth"]}), "/values/v/kept_by/0", "{nope}")]
+#[case("/values/v", json!({"run": ["gg"], "kept_by": ["{nope}/*.pth"]}), "/values/v/kept_by/0", "{nope}")]
+#[case("/values/v", json!({"run": "gitleaks/nope"}), "/values/v/run", "gitleaks has no operation nope: it has ")]
+#[case("/values/v", json!({"run": ["gg"], "kept_by": ["{environment.package}/*.pth"]}), "/values/v/kept_by/0",
+       "only {environment.interpreter}, {environment.packages}, {environment.version}, {v} can stand here")]
+#[case(
+    "/operations/lint/args/1",
+    "{environment.interpeter}",
+    "/operations/lint/args/1",
+    "{environment.interpeter} is no placeholder here: only {1}, {args}, {file}, {files}, {base}, {scratch}, "
+)]
+#[case(
+    "/operations/lint/args/1",
+    "{environment.interpeter:--python}",
+    "/operations/lint/args/1",
+    "environment.interpeter"
+)]
 #[case("/audit", "nope", "/audit", "nope")]
 #[case("/audit", json!({"op": "nope"}), "/audit/op", "nope")]
 #[case("/config", json!({"files": ["gg.toml"], "shown_by": "nope"}), "/config/shown_by", "nope")]

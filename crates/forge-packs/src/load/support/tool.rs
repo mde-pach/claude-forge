@@ -6,7 +6,7 @@ use forge_core::version::Version;
 use indexmap::IndexMap;
 
 use super::serve::{check_language_server, check_served, mcp};
-use super::versions::{check_releases, check_templates, declared_op, is_value, operations};
+use super::versions::{check_releases, check_templates, declared_op, operations, refused, value_names};
 use crate::ids::{EcosystemId, LanguageId, OpName, ToolId};
 use crate::issues::{FileRef, Origin, ptr};
 use crate::load::{Ctx, Found};
@@ -42,7 +42,6 @@ pub(crate) fn compile_tools(
     ctx: &mut Ctx<'_>,
 ) -> BTreeMap<ToolId, Tool> {
     let read: Vec<ReadTool> = found.into_iter().filter_map(|f| read_tool(f, &ecosystems.languages, ctx)).collect();
-    check_providers(&read, ctx);
     check_cycles(&read, &ecosystems.environments, ctx);
     check_servers(&read, ctx);
     read.into_iter().map(|t| (t.id.clone(), tool(t, ctx))).collect()
@@ -59,24 +58,6 @@ fn asked(values: Option<&IndexMap<String, OneOrMany<Asked>>>) -> impl Iterator<I
             .enumerate()
             .map(move |(i, a)| (name.as_str(), if one { at.clone() } else { ptr(&at, i) }, a))
     })
-}
-
-/// 06.151: an entry of `values` that asks a tool names another loaded one and one of its operations, as an operation
-/// call must (06.40, 06.41).
-fn check_providers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
-    for t in read {
-        for (name, at, value) in asked(t.wire.values.as_ref()) {
-            let AskedRun::Operation(run) = &value.run else { continue };
-            let from = read.iter().find(|o| o.id == run.tool);
-            let has = |o: &ReadTool| o.wire.operations.as_ref().is_some_and(|ops| ops.contains_key(run.op.as_str()));
-            let why = match from {
-                None => format!("invalid tool: {} takes {name} from {}, which no pack defines", t.id, run.tool),
-                Some(o) if !has(o) => format!("invalid tool: {} has no operation {}", o.id, run.op),
-                Some(_) => continue,
-            };
-            ctx.issues.error(&t.found.file.file, ptr(&at, "run"), why);
-        }
-    }
 }
 
 /// The package a tool's pin is a copy of; `None` for a download, and without a pin.
@@ -258,7 +239,7 @@ fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
     let newest = configs.values().next_back().cloned();
     check_served(&operations, w.language_server.as_ref(), &file, ctx);
     if let Some(serves) = &w.language_server {
-        check_language_server(serves, &|name| is_value(name, w.values.as_ref()), (&file, &f.owner), ctx);
+        check_language_server(serves, &value_names(w.values.as_ref()), (&file, &f.owner), ctx);
     }
     let mcp = w.mcp.take().map(|m| mcp(m, &file, ctx));
     let requires = (w.requires.iter().flat_map(OneOrMany::as_slice).enumerate())
@@ -352,15 +333,25 @@ fn audit(a: wt::Audit, operations: &BTreeMap<OpName, Operation>, file: &FileRef,
     Audit { op, also_when, example_config }
 }
 
-/// The files an entry of `values` depends on name values of the tool (06.150).
+/// What an entry of `values` asks is an operation there is (06.151), and the files it depends on name values of the tool
+/// (06.150).
 fn check_values(values: Option<&IndexMap<String, OneOrMany<Asked>>>, file: &FileRef, ctx: &mut Ctx<'_>) {
+    let names = value_names(values);
     for (_, at, asked) in asked(values) {
-        for (i, keep) in asked.kept_by.iter().enumerate() {
-            let AskedKeep::Files(glob) = keep else { continue };
-            for hole in glob.holes().filter(|h| !is_value(h.as_str(), values)) {
-                let why = format!("{{{}}} is no value of this tool (06.150)", hole.as_str());
-                ctx.issues.error(file, ptr(&ptr(&at, "kept_by"), i), why);
-            }
+        if let AskedRun::Operation(run) = &asked.run {
+            ctx.asks(run, file, ptr(&at, "run"));
+        }
+        check_kept_by(asked, &names, (file, &at), ctx);
+    }
+}
+
+/// What the answer of `asked`, written at `at`, is kept by names only what `takes` lists.
+pub(crate) fn check_kept_by(asked: &Asked, takes: &[impl AsRef<str>], (file, at): (&FileRef, &str), ctx: &mut Ctx<'_>) {
+    for (i, keep) in asked.kept_by.iter().enumerate() {
+        let AskedKeep::Files(glob) = keep else { continue };
+        for hole in glob.holes().filter(|h| !takes.iter().any(|name| name.as_ref() == h.as_str())) {
+            let why = refused(hole.as_str(), takes.iter().map(AsRef::as_ref));
+            ctx.issues.error(file, ptr(&ptr(at, "kept_by"), i), why);
         }
     }
 }

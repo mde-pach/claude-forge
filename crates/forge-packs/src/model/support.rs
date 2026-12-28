@@ -81,6 +81,42 @@ pub struct Role {
 /// What the name of a value of the unit's environment starts with, in a template (03.69).
 pub(crate) const ENVIRONMENT_VALUE: &str = "environment.";
 
+/// The placeholder of the person's configuration directory, in what the search for an environment is kept by (03.68).
+pub const CONFIG_DIR: &str = "config_dir";
+
+/// What a probe says of an environment (03.69): each a list of items.
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    serde::Serialize,
+    serde::Deserialize,
+    strum::Display,
+    strum::EnumString,
+    strum::VariantArray,
+)]
+#[serde(rename_all = "lowercase")]
+#[strum(serialize_all = "lowercase")]
+pub enum EnvironmentValue {
+    /// Its interpreter.
+    Interpreter,
+    /// The directories its packages are in.
+    Packages,
+    /// Its interpreter's version, `<major>.<minor>`.
+    Version,
+}
+
+impl EnvironmentValue {
+    /// The name a template gives it: `environment.interpreter`.
+    pub fn name(self) -> String {
+        format!("{ENVIRONMENT_VALUE}{self}")
+    }
+}
+
 /// Where a tool's executable comes from (spec 06 `source`), tried in order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
@@ -402,7 +438,7 @@ pub struct Usage {
 }
 
 /// Why a run failed, as its output says (06.73): the lines `errors` matches, of standard error first, else the last
-/// lines of standard error, or of standard output when that is empty.
+/// lines of standard error, then those of standard output.
 pub fn failure(errors: Option<&Pattern>, stdout: &str, stderr: &str) -> String {
     let declared = errors.map(|errors| move |line: &str| errors.is_match(line));
     forge_core::failure::reason(stderr, stdout, declared.as_ref().map(|f| f as &dyn Fn(&str) -> bool))
@@ -531,6 +567,13 @@ impl Tool {
     /// The newest release the tool file has been proven on.
     pub fn tested(&self) -> Option<&Version> {
         self.releases.as_ref().map(|r| &r.tested)
+    }
+
+    /// Whether something its file says holds on some releases only: words, a config, a code.
+    pub fn changes_by_release(&self) -> bool {
+        self.operations.values().any(|o| o.args.changes().len() > 1)
+            || self.configs.changes().len() > 1
+            || !(self.codes.added.is_empty() && self.codes.renamed.is_empty())
     }
 
     /// Whether its sources take Forge's pin (a `pinned` entry, 06.24): the one answer to "is it pinned".

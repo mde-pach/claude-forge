@@ -8,7 +8,7 @@ use std::time::Duration;
 use forge_core::glob::{Filling, GlobTemplate};
 use forge_core::ids::ToolId;
 use forge_core::world::env::Env;
-use forge_packs::model::support::{Asked, AskedKeep, AskedRun, Tool};
+use forge_packs::model::support::{Asked, AskedKeep, AskedRun, CONFIG_DIR, Tool};
 use forge_packs::model::tool_ops::ValueHole;
 
 use crate::launch::{KeptBy, identities};
@@ -19,9 +19,6 @@ use crate::unit::UnitView;
 
 /// How long what is asked may take (06.165): it may build what it answers from on its first run, and a hook waits for it.
 const LIMIT: Duration = Duration::from_secs(60);
-
-/// The user's configuration directory, where `kept_by` names a file of it.
-const CONFIG_DIR: &str = "config_dir";
 
 /// Values, by name, each a list of items (06.150).
 pub(crate) type Values = BTreeMap<String, Vec<String>>;

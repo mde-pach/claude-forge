@@ -36,8 +36,22 @@ impl<T> ByRelease<T> {
     }
 
     /// Each release something changes at, oldest first, with what holds from there.
-    pub fn changes(&self) -> impl DoubleEndedIterator<Item = (Option<&Version>, Option<&T>)> {
+    pub fn changes(&self) -> impl DoubleEndedIterator<Item = (Option<&Version>, Option<&T>)> + ExactSizeIterator {
         self.0.iter().map(|(from, value)| (from.as_ref(), value.as_ref()))
+    }
+
+    /// The releases that have a value, in a file that covers those from `covers` on: from the first of them, up to the
+    /// one without it again.
+    pub fn spans<'a>(&'a self, covers: &'a Version) -> Vec<(&'a Version, Option<&'a Version>)> {
+        let mut spans: Vec<(&Version, Option<&Version>)> = Vec::new();
+        for (from, value) in self.changes() {
+            match (value, spans.last_mut()) {
+                (Some(_), Some((_, None))) | (None, None) => {}
+                (Some(_), _) => spans.push((from.unwrap_or(covers), None)),
+                (None, Some((_, end))) => *end = end.or(from),
+            }
+        }
+        spans
     }
 
     /// Every value, the oldest release's first.

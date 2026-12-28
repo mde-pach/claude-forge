@@ -15,7 +15,7 @@ use forge_sdk::ecosystem::Installed;
 use serde::{Deserialize, Serialize};
 
 use forge_packs::model::package::PackageOf;
-use forge_packs::model::support::Tool;
+use forge_packs::model::support::{EnvironmentValue, Tool};
 
 /// A unit's environment of one ecosystem, as its package manager made it (spec 03.66–03.70): found once per run,
 /// read by every consumer.
@@ -33,8 +33,8 @@ pub struct EnvironmentRecord {
     pub launch: Option<Vec<Template<LaunchHole>>>,
     /// The tool `launch` runs the unit's tools on (06.21).
     pub runs_on: Option<ToolId>,
-    /// The probe's values (`interpreter`, `packages`, `version`), 03.69.
-    pub values: BTreeMap<String, Vec<String>>,
+    /// The probe's values (03.69).
+    pub values: BTreeMap<EnvironmentValue, Vec<String>>,
     /// The way that found it, as `forge status` says it (`VIRTUAL_ENV`, `.venv`, `poetry env info --path`).
     pub found_by: String,
 }
@@ -96,7 +96,7 @@ pub fn package_dir(unit: &dyn UnitView, ecosystem: &Ecosystem, name: &str) -> Op
     let (env, manifest) = (ecosystem.environment.as_ref()?, ecosystem.package_manifest.as_ref()?);
     let record = unit.environments().iter().find(|r| r.ecosystem == ecosystem.id.as_str());
     let own: Vec<PathBuf> = record
-        .map(|r| match r.values.get("packages") {
+        .map(|r| match r.values.get(&EnvironmentValue::Packages) {
             Some(dirs) => dirs.iter().map(PathBuf::from).collect(),
             None => r.root.iter().cloned().collect(),
         })

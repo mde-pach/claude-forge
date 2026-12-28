@@ -21,12 +21,13 @@ use crate::model::ecosystem::{
 use crate::model::environment::{PackageManifest, Way, WrittenManifest};
 use crate::model::reading::PackageRead;
 use crate::model::steps::Step;
-use crate::model::support::{Asked, AskedRun, CommandModel};
+use crate::model::support::{AskedRun, CONFIG_DIR, CommandModel};
 use crate::model::values::DataFormat;
 use crate::wire::Kind;
 use crate::wire::ecosystem as w;
 
 use super::layout::{Layout, PackDir};
+use super::support::check_kept_by;
 
 /// One read `ecosystem.yaml`.
 pub(crate) struct EcoFile {
@@ -89,9 +90,8 @@ fn parsed<'a, I, T>(
     entries.into_iter().flatten().filter_map(one).collect()
 }
 
-/// Declared names: ecosystems (03.53), facts with their values and time (03.8, 03.31, 03.32), source names,
-/// languages.
-/// The names `ecosystem.yaml`s declare, with the file that declared each first.
+/// The names `ecosystem.yaml`s declare: ecosystems (03.53) and languages, each with the file that declared it first, and
+/// facts with their values and time (03.8, 03.31, 03.32).
 #[derive(Default)]
 struct Declared {
     ecosystems: BTreeMap<EcosystemId, FileRef>,
@@ -370,7 +370,7 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
         }
     }
     if let Some(install) = &e.test_install {
-        ctx.resolve::<ToolId>(install.tool.as_str(), file, ptr(&p, "test_install"));
+        ctx.asks(install, file, ptr(&p, "test_install"));
     }
     let test_manifest = e.test_manifest.as_ref().and_then(|m| {
         let format = match &m.add {
@@ -450,7 +450,9 @@ fn signal(s: &w::Signal, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Ranked<Si
 
 /// 03.68: what a way asks is a command: a tool resolves in the environment that is looked for.
 fn check_way(way: &Way, file: &FileRef, at: String, ctx: &mut Ctx<'_>) {
-    if let Way::Asked(Asked { run: AskedRun::Operation(_), .. }) = way {
+    let Way::Asked(asked) = way else { return };
+    check_kept_by(asked, &[CONFIG_DIR], (file, &at), ctx);
+    if let AskedRun::Operation(_) = asked.run {
         let why = "the environment is found before any tool is: write the words of the command (03.68)";
         ctx.issues.error(file, ptr(&at, "run"), why);
     }

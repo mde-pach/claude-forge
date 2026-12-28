@@ -649,6 +649,15 @@ fn s04_114_the_detail_says_how_the_manager_adds_them(#[case] manager: &str, #[ca
 }
 
 #[rstest]
+#[case::bun("npm", "bun install zod", "`npm install zod`")]
+#[case::pnpm("npm", "pnpm install zod", "`npm install zod`")]
+#[case::the_project("npm", "pnpm install", "`npm ci` installs the project's environment")]
+fn s04_114_an_install_that_names_packages_adds_them(#[case] manager: &str, #[case] line: &str, #[case] says: &str) {
+    let reason = managed("js.pm", manager, line, true);
+    assert!(reason.contains(says), "{line:?}: {reason}");
+}
+
+#[rstest]
 #[case::requirements("pip install -r requirements.txt")]
 #[case::the_project("pip install -e .")]
 #[case::another_manager("uv add httpx")]

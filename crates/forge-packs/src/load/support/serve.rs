@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use indexmap::IndexMap;
 
+use super::versions::refused;
 use crate::ids::{EcosystemId, OpName, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Owner};
@@ -18,7 +19,7 @@ use crate::wire;
 /// The section's names, each resolved; `value` says whether a name is one of the tool's values (06.150).
 pub(super) fn check_language_server(
     serves: &LanguageServer,
-    value: &dyn Fn(&str) -> bool,
+    values: &[String],
     (file, owner): (&FileRef, &Owner),
     ctx: &mut Ctx<'_>,
 ) {
@@ -45,8 +46,9 @@ pub(super) fn check_language_server(
         for (at, hole) in values_of(server) {
             let name = hole.as_str();
             // `personal_layer`: Forge's layer of the tool's configuration (06.45)
-            if name != "personal_layer" && !server.files.contains_key(name) && !value(name) {
-                ctx.issues.error(file, format!("{p}{at}"), format!("{{{name}}} is no value of this tool (06.150)"));
+            let takes = || values.iter().chain(server.files.keys()).map(String::as_str).chain(["personal_layer"]);
+            if !takes().any(|n| n == name) {
+                ctx.issues.error(file, format!("{p}{at}"), refused(name, takes()));
             }
         }
     }

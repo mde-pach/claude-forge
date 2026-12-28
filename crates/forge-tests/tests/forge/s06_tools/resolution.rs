@@ -33,6 +33,20 @@ fn s06_12_a_version_is_kept_in_the_facts_cache_across_runs() {
     assert!(some_file_has(&p.facts_dir(), &git_version()), "{} holds git's version", p.facts_dir().display());
 }
 
+/// That a tool prints no version is an answer like another: it is asked once, not at every run.
+#[test]
+fn s06_12_b_that_a_tool_prints_no_version_is_kept_too() {
+    let mut tool = gg();
+    tool["version"] = json!({"args": ["-c", "alias.v=!echo asked >> \"$HOME/asked\"", "v"]});
+    let p = with_tool(tool);
+
+    p.check_all().exit(1);
+    p.check_all().exit(1);
+
+    let asked = std::fs::read_to_string(p.home().join("asked")).unwrap_or_default();
+    assert_eq!(asked, "asked\n");
+}
+
 #[test]
 fn s06_13_an_uncached_version_is_never_kept() {
     let mut tool = gg();
@@ -313,6 +327,24 @@ fn s06_29_c_a_tool_that_prints_no_version_is_the_newest_its_file_was_proven_on()
 
     run.exit(1);
     assert_eq!(run.finding_paths(RULE), ["app.txt"], "{run:?}");
+    // nothing its file says depends on the release: nothing is assumed
+    assert!(
+        !run.notes().iter().any(|n| n["text"].as_str().is_some_and(|t| t.contains("prints no version"))),
+        "{run:?}"
+    );
+}
+
+#[test]
+fn s06_29_d_a_release_that_is_assumed_is_said_where_the_file_changes_by_release() {
+    let mut tool = released("1.0.0", json!({"1.0.0": ["grep", "-e", "nothing", "--", "{files}"], "2.0.0": LINT_TODO}));
+    tool["version"] = json!({"args": ["rev-parse", "--is-inside-work-tree"]});
+    let p = with_tool(tool);
+
+    let run = p.check_all();
+
+    run.exit(1).has_finding_at(RULE, "app.txt");
+    let says = "gg prints no version; Forge drives it as 99.0.0, the newest it knows";
+    assert!(run.notes().iter().any(|n| n["text"] == says), "{run:?}");
 }
 
 #[test]

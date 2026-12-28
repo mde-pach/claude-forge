@@ -12,6 +12,8 @@ tests:
     - {command: "yarn add zod", files: {package.json: "{}\n", bun.lock: "{}\n"}}
     # two lock files: the pinned package manager decides
     - {command: "npm install", files: {package.json: "{\"packageManager\": \"pnpm@10.16.0\"}\n", package-lock.json: "{}\n", pnpm-lock.yaml: ""}}
+    - {command: "bun install zod", files: {package.json: "{}\n", package-lock.json: "{}\n"}}
+    - {command: "pnpm install zod", files: {package.json: "{}\n", package-lock.json: "{}\n"}}
   no_match:
     - {command: "npm install zod", files: {package.json: "{}\n", package-lock.json: "{}\n"}}
     - {command: "pnpm install --frozen-lockfile", files: {package.json: "{}\n", pnpm-lock.yaml: ""}}

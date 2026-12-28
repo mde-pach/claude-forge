@@ -801,7 +801,7 @@ fn file_uri_leads_back_to_a_path_that_is_not_utf_8() {
 
 #[rstest]
 #[case::declared_wherever_it_is("note\nerror: no such path\n", "[]\n", true, "error: no such path")]
-#[case::errors_tail("a\nb\n", "[]\n", false, "a | b")]
+#[case::both_tails("a warning\n", "1\n2\n3\n4\n5\nthe reason\n", false, "a warning | 2 | 3 | 4 | 5 | the reason")]
 #[case::other_tail("", "1\n2\n3\n4\n5\n6\n", false, "2 | 3 | 4 | 5 | 6")]
 #[case::nothing("  \n", "", false, "it printed nothing")]
 fn s06_73_the_reason_of_a_failure(

@@ -6,10 +6,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use forge_core::glob::Polarity;
 use forge_core::ids::{AgentNames, RuleId, ToolId};
 use forge_core::state::{StateError, StateFile};
-use forge_model::{Answers, By, FactValue, PathPattern, PathRules, Places, Plan, RepoFiles, SavedScope, UnitId, Where};
+use forge_model::{Answers, FactValue, PathRules, Places, Plan, RepoFiles, SavedScope, UnitId, Where};
 use forge_packs::hook::KnownServer;
 use forge_packs::ids::RoleName;
 use forge_packs::model::code::Builtin;
@@ -17,14 +16,13 @@ use forge_packs::model::guard::Judges;
 use forge_packs::model::items::{Action, Enforcement};
 use forge_packs::model::package::PackageOf;
 use forge_packs::model::support::{RoleMarker, Source, Tool};
-use forge_packs::model::tool_config::Location;
 use forge_packs::model::values::FilePatterns;
 use forge_packs::{Catalog, HookPacks, Saved};
 use serde::{Deserialize, Serialize};
 
 use crate::error::ProjectError;
 use crate::project::Project;
-use crate::stages::Stages;
+use crate::stages::{Recorded, Stages};
 
 /// A tool on the agent's PATH: Forge's launcher under each of its executables' names (06.101, 06.102).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -200,9 +198,9 @@ fn personal_layers(catalog: &Catalog, root: &Path) -> Vec<PersonalLayer> {
 }
 
 /// The tools put on the agent's PATH (06.101): only a tool the project uses itself. One without a pin when a rule
-/// in effect calls it; a pinned one where a unit declares its package, or, unless its pin is `only_declared`, where the
-/// project configures it, or, for a tool that has no configuration, where its pack is active and it is taken from the
-/// `PATH`: never where only Forge's rules run it. The catalog lists tools in id order.
+/// in effect calls it; a pinned one where a unit declares its package, or, unless its pin is `only_declared`, where a
+/// unit's own directory holds its configuration, or, for a tool that has no configuration, where its pack is active and
+/// it is taken from the `PATH`: never where only Forge's rules run it. The catalog lists tools in id order.
 fn exposed<'c>(plan: &Plan<'_, 'c>, catalog: &'c Catalog) -> Vec<Exposed> {
     let facts = plan.facts();
     let called: BTreeSet<&ToolId> = plan
@@ -221,16 +219,11 @@ fn exposed<'c>(plan: &Plan<'_, 'c>, catalog: &'c Catalog) -> Vec<Exposed> {
     };
     let depends = |p: &PackageOf| facts.units().all().iter().any(|u| facts.depends_on(u.id(), &p.ecosystem, &p.name));
     let declared = |t: &Tool| t.packages.iter().any(|p| keeps_its_own(t, p) && depends(p));
+    let files = Recorded(facts.files());
+    let configures =
+        |t: &Tool, dir: &str| forge_tools::config::location(t, &files, dir).is_some_and(|found| found.dir == dir);
     let uses = |t: &Tool| match &t.config {
-        Some(config) => {
-            let configures = |l: &Location, file: &str| {
-                l.key.is_none() || facts.files().text(file).is_some_and(|text| matches!(l.held(&text), Ok(Some(_))))
-            };
-            config.files.iter().any(|l| {
-                let named = PathPattern::new(Polarity::Include, By::Repository, l.anywhere.clone());
-                facts.files().matching(&[named]).into_iter().any(|file| configures(l, file))
-            })
-        }
+        Some(_) => facts.units().all().iter().any(|u| configures(t, u.dir())),
         None => {
             let active = t.provenance.owner.pack().is_none_or(|p| plan.activation().at(p).is_some());
             active && t.sources.contains(&Source::Path)

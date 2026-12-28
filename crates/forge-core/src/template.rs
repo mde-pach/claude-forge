@@ -93,10 +93,13 @@ macro_rules! holes {
 
 /// [`Hole::parse`] of a closed list of names: `H`'s strum words.
 pub fn one_of<H: FromStr + strum::VariantNames>(name: &str) -> Result<H, String> {
-    name.parse().map_err(|_| {
-        let names: Vec<String> = H::VARIANTS.iter().map(|v| format!("{{{v}}}")).collect();
-        format!("only {} can stand here", names.join(", "))
-    })
+    name.parse().map_err(|_| only(H::VARIANTS))
+}
+
+/// What a place takes, for the author: the placeholders `names`.
+pub fn only(names: &[impl AsRef<str>]) -> String {
+    let names: Vec<String> = names.iter().map(|name| format!("{{{}}}", name.as_ref())).collect();
+    format!("only {} can stand here", names.join(", "))
 }
 
 /// A placeholder its place does not define.
