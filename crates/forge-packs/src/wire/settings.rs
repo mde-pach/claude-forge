@@ -1,4 +1,4 @@
-//! A rule's `settings` enforcement as written (spec 04 Formats `settings`).
+//! A rule's `check` of settings as written (spec 04 Formats `check`).
 
 use std::borrow::Cow;
 
@@ -8,56 +8,59 @@ use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
-use super::{OneOrMany, True, marker, one_or_many};
+use super::files::Entry;
+use super::{OneOrMany, one_or_many};
 use crate::fields::part;
 use crate::model::file_test::KeyTest;
 use crate::model::settings::{Cut, SettingValue};
-use crate::model::values::{LiteralPath, Pattern};
+use crate::model::values::{LiteralPath, Pattern, Place};
 
-/// Checks of the values in the project's configuration files.
+/// Values in configuration files.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+#[schemars(deny_unknown_fields)]
 pub(crate) struct Settings {
-    /// The files whose settings are checked.
-    pub(crate) settings: Places,
-    /// How a file that the change created or deleted is compared: with an empty one. Left out: it is not.
+    #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    pub(crate) entry: Entry,
+    /// Where the settings are, when it is not all of `files`.
+    pub(crate) settings: Option<Places>,
+    /// A file the change created or deleted is compared with an empty one; left out, it is not compared.
     pub(crate) missing_file: Option<MissingFile>,
-    /// The setup action (`<setup id>#<action id>`) that a file created during a turn gets first.
-    pub(crate) new_file_gets: Option<String>,
+    /// What a file the change created gets before it is checked.
+    pub(crate) new_file: Option<NewFile>,
+    /// What is asked of each setting.
     #[schemars(length(min = 1))]
     pub(crate) check: Vec<Check>,
 }
 
-/// The files a `settings` enforcement checks.
-#[derive(Debug, Clone, JsonSchema)]
-#[schemars(with = "PlacesFile", rename = "SettingsFiles")]
-pub(crate) enum Places {
-    /// The configuration files of this tool.
-    Tool(String),
-    /// Each of these files.
-    Files(Vec<File>),
-    /// The first of these files that exists.
-    FirstExisting(Vec<File>),
-}
-
-#[derive(Deserialize, JsonSchema)]
+/// What a file the change created gets.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct FirstExisting {
-    /// The files, the first that exists read.
-    first_existing: Vec<File>,
+#[schemars(rename = "SettingsNewFile")]
+pub(crate) struct NewFile {
+    /// An action of a setup: `python/uv/setup#cooldown`.
+    #[schemars(regex(pattern = r"^[a-z0-9/-]+#[a-z0-9-]+$"))]
+    pub(crate) setup: String,
 }
 
-#[derive(JsonSchema)]
-#[schemars(untagged)]
-#[expect(dead_code, reason = "the schema of `settings`")]
-enum PlacesFile {
-    /// A tool's id: with `never`, each of its configuration files that changed; with `must`, the one it reads for the
-    /// unit.
+/// Where settings are.
+#[derive(Debug, Clone, JsonSchema)]
+#[schemars(untagged, rename = "SettingsPlaces")]
+pub(crate) enum Places {
+    /// A tool: with `never`, each of its configuration files that changed; with `must`, the one it reads for the unit.
     Tool(String),
-    /// Each of these files.
-    Files(Vec<File>),
-    /// The first of these files that exists.
-    First(FirstExisting),
+    /// Tables of files.
+    Files(#[schemars(length(min = 1))] Vec<File>),
+    /// The first file there is.
+    First(First),
+}
+
+/// The files, the first there is read.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(rename = "SettingsFirst")]
+pub(crate) struct First {
+    #[schemars(length(min = 2))]
+    pub(crate) first: Vec<File>,
 }
 
 // a text is a tool, a list the files, a mapping the first of them, each read with its own error
@@ -66,48 +69,40 @@ impl<'de> Deserialize<'de> for Places {
         let read = match Value::deserialize(d)? {
             Value::String(tool) => Ok(Places::Tool(tool)),
             files @ Value::Array(_) => part(&files, "").map(Places::Files),
-            first => part(&first, "").map(|FirstExisting { first_existing }| Places::FirstExisting(first_existing)),
+            first => part(&first, "").map(Places::First),
         };
         read.map_err(serde::de::Error::custom)
     }
 }
 
-/// A file whose settings are checked: a path or glob relative to the unit, and the table of it that holds them.
+/// A file, or the table of it that holds the settings.
 #[derive(Debug, Clone, JsonSchema)]
-#[schemars(with = "FileFile", rename = "SettingsFile")]
-pub(crate) struct File {
-    pub(crate) file: Glob,
-    pub(crate) key: Option<Segments>,
+#[schemars(untagged, rename = "SettingsFile")]
+pub(crate) enum File {
+    /// A path or glob relative to the unit.
+    Whole(#[schemars(with = "String")] Glob),
+    Table(Table),
 }
 
-#[derive(Deserialize, JsonSchema)]
+/// A table of files.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[schemars(rename = "SettingsPart")]
-struct FilePart {
-    /// The path or glob.
-    #[schemars(with = "String")]
-    file: Glob,
+#[schemars(rename = "SettingsTable")]
+pub(crate) struct Table {
+    /// Paths or globs relative to the unit.
+    #[schemars(with = "OneOrMany<String>")]
+    pub(crate) files: OneOrMany<Glob>,
     /// The table that holds the settings, a key path (an INI file's section is its one name).
     #[schemars(with = "String")]
-    key: Segments,
+    pub(crate) key: Segments,
 }
 
-#[derive(JsonSchema)]
-#[schemars(untagged)]
-#[expect(dead_code, reason = "the schema of a file")]
-enum FileFile {
-    /// A path or glob relative to the unit.
-    Whole(String),
-    /// A part of such a file.
-    Part(FilePart),
-}
-
-// a text is a whole file, a mapping a part of one, each read with its own error
+// a text is a whole file, a mapping a table of one, each read with its own error
 impl<'de> Deserialize<'de> for File {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<File, D::Error> {
         let read = match Value::deserialize(d)? {
-            path @ Value::String(_) => part(&path, "").map(|file| File { file, key: None }),
-            shared => part(&shared, "").map(|FilePart { file, key }| File { file, key: Some(key) }),
+            path @ Value::String(_) => part(&path, "").map(File::Whole),
+            table => part(&table, "").map(File::Table),
         };
         read.map_err(serde::de::Error::custom)
     }
@@ -122,49 +117,82 @@ pub(crate) enum MissingFile {
     Empty,
 }
 
-/// One check of the settings: a change that is refused (`never`) or what a value must be (`must`).
+/// One setting, and the change it may not have (`never`) or what it must be (`must`).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(rename = "SettingsCheck")]
 pub(crate) struct Check {
-    /// The key path of the setting; `a|b` is the first that exists, a list all of them.
+    /// Where the setting is; `a|b` is the first that is there, a list all of them.
     #[serde(deserialize_with = "one_or_many")]
     #[schemars(with = "OneOrMany<String>")]
     pub(crate) key: Vec<KeyPath>,
-    /// Checked only where another setting holds one of these entries.
+    /// Only where another setting is so.
     pub(crate) when: Option<KeyTest>,
+    /// The change it may not have.
     pub(crate) never: Option<Never>,
+    /// What it must be.
     pub(crate) must: Option<Must>,
-    /// With `must`: whether a setting that is not there is reported.
+    /// Beside `must`: what a setting that is not there is.
     pub(crate) missing: Option<Missing>,
-    /// The finding's message.
-    #[schemars(length(min = 1))]
-    pub(crate) says: String,
-    /// How a text is cut into entries; two cuts are made one after the other.
+    /// How its text is cut into entries, one cut after the other.
     #[serde(default, deserialize_with = "one_or_many")]
     #[schemars(with = "Option<OneOrMany<Cut>>")]
     pub(crate) entries: Vec<Cut>,
-    /// Only the entries that one of these regular expressions matches.
-    #[serde(default, deserialize_with = "one_or_many")]
-    #[schemars(with = "Option<OneOrMany<Pattern>>")]
-    pub(crate) only: Vec<Pattern>,
-    /// Not these entries.
-    #[serde(default, deserialize_with = "one_or_many")]
-    #[schemars(with = "Option<OneOrMany<String>>")]
-    pub(crate) except: Vec<String>,
-    /// Only a code that the tool's config selected before (with `add`), or selects no longer (with `remove`).
-    pub(crate) only_if: Option<OnlyIf>,
-    /// The key that holds the value where the setting is a map (`{level: error}`).
+    /// Only these entries. `selected`, for a tool's codes: with `add`, one that the configuration selected before the
+    /// change; with `remove`, one that it selects no longer. `re:…`: those that match, or match one of a list.
+    pub(crate) only: Option<Only>,
+    /// Where the value is when the setting is a map: `level` in `{level: error}`.
     pub(crate) value_at: Option<String>,
-    /// With `never: lower`: the values from the lowest level to the highest, those of one level in a list. `unset`
-    /// stands for a setting that is not there, which without it is not compared.
+    /// Beside `lower`: the values from the lowest, equal ones in a list; `unset` is a setting that is not there, which
+    /// without it is not compared.
+    #[schemars(length(min = 2))]
     pub(crate) levels: Option<Vec<OneOrMany<String>>>,
-    /// With a duration: how the setting writes one, the unit of a bare number, `text` (`3d`, `7 days`, `P3D`), or both.
-    #[serde(default, deserialize_with = "one_or_many")]
-    #[schemars(with = "Option<OneOrMany<Unit>>")]
-    pub(crate) unit: Vec<Unit>,
-    /// With `matches`: only the names listed in another file.
-    pub(crate) listed_in: Option<ListedIn>,
+    /// Beside a duration: what a number alone counts.
+    pub(crate) numbers_are: Option<Unit>,
+    /// Only the names that are listed there; `{listed_at}` is the key that lists one.
+    pub(crate) listed_in: Option<ValueAt>,
+    /// The message for this setting; left out, the entry's.
+    #[schemars(length(min = 1))]
+    pub(crate) says: Option<String>,
+}
+
+/// Which entries count.
+#[derive(Debug, Clone)]
+pub(crate) enum Only {
+    /// Codes that the tool's configuration selected, or selects no longer.
+    Selected,
+    /// Those one of these matches.
+    Matching(Vec<Pattern>),
+}
+
+impl JsonSchema for Only {
+    fn schema_name() -> Cow<'static, str> {
+        "OnlyEntries".into()
+    }
+
+    fn json_schema(_: &mut SchemaGenerator) -> Schema {
+        json_schema!({
+            "description": "`selected`, or the entries that `re:…` matches, or one of a list of them.",
+            "anyOf": [
+                {"type": "string", "pattern": "^(selected$|re:.)"},
+                {"type": "array", "items": {"type": "string", "pattern": "^re:."}, "minItems": 1},
+            ],
+        })
+    }
+}
+
+impl<'de> Deserialize<'de> for Only {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Only, D::Error> {
+        let written = OneOrMany::<String>::deserialize(d)?;
+        if matches!(&written, OneOrMany::One(word) if word == "selected") {
+            return Ok(Only::Selected);
+        }
+        let read = |text: &String| match Pattern::after_re(text) {
+            Some(pattern) => pattern.map_err(serde::de::Error::custom),
+            None => Err(serde::de::Error::custom(format!("{text:?}: only takes `selected`, or a pattern `re:…`"))),
+        };
+        written.as_slice().iter().map(read).collect::<Result<_, _>>().map(Only::Matching)
+    }
 }
 
 /// A change of a setting that is refused.
@@ -187,50 +215,8 @@ pub(crate) enum Never {
     RaiseOrRemoveLimit,
     /// A value that was on (true, 1, yes, on) is anything else.
     TurnOffOrRemove,
-    /// The value is this one now and was not before. A setting that is not there has no value.
-    Become(Become),
-}
-
-/// Values a setting may not get.
-#[derive(Debug, Clone, JsonSchema)]
-#[schemars(with = "BecomeFile")]
-pub(crate) enum Become {
-    /// One of these.
-    One(Vec<SettingValue>),
-    /// Any value but these.
-    Not(Vec<SettingValue>),
-}
-
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(rename = "BecomeNot")]
-struct Not {
-    /// Any value but this one, or these.
-    #[serde(deserialize_with = "one_or_many")]
-    #[schemars(with = "OneOrMany<SettingValue>")]
-    not: Vec<SettingValue>,
-}
-
-#[derive(JsonSchema)]
-#[schemars(untagged)]
-#[expect(dead_code, reason = "the schema of `become`")]
-enum BecomeFile {
-    /// This value.
-    One(SettingValue),
-    /// One of these values.
-    Many(Vec<SettingValue>),
-    /// Any other value.
-    Not(Not),
-}
-
-impl<'de> Deserialize<'de> for Become {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Become, D::Error> {
-        let read = match Value::deserialize(d)? {
-            other @ Value::Object(_) => part(&other, "").map(|Not { not }| Become::Not(not)),
-            one => part::<OneOrMany<SettingValue>>(&one, "").map(|v| Become::One(v.into_vec())),
-        };
-        read.map_err(serde::de::Error::custom)
-    }
+    /// It gets this value, or one of these. A setting that is not there has none.
+    Become(OneOrMany<SettingValue>),
 }
 
 /// What a setting must be.
@@ -239,7 +225,7 @@ impl<'de> Deserialize<'de> for Become {
 pub(crate) enum Must {
     /// It is there.
     BeSet,
-    /// A duration at least this long (`3d`, with `unit`), or a version requirement that allows nothing older than this
+    /// A duration at least this long (`3d`), or a version requirement that allows nothing older than this
     /// version (`0.9.17`; `npm@11.10.0`: a value that names another program is passed over).
     AtLeast(String),
     /// It holds one of these entries.
@@ -247,21 +233,24 @@ pub(crate) enum Must {
     /// Its value matches this regular expression.
     Matches(Pattern),
     /// It is a version in the range that another file holds.
-    BeInRangeOf(OtherKey),
+    BeInRangeOf(ValueAt),
     /// Its version requirement is on the same major version.
     SameMajorAs(SameMajor),
 }
 
-/// A setting of another file.
+/// A value in another file.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct OtherKey {
+pub(crate) struct ValueAt {
     /// The file.
-    pub(crate) file: LiteralPath,
-    /// The key path, or several, all of them read.
+    pub(crate) files: LiteralPath,
+    /// Where the value is; of several, each is read.
     #[serde(deserialize_with = "one_or_many")]
     #[schemars(with = "OneOrMany<String>")]
     pub(crate) key: Vec<KeyPath>,
+    /// Where the file is looked for; left out, in the unit and the directories above it, the nearest read.
+    #[serde(rename = "in")]
+    pub(crate) places: Option<OneOrMany<Place>>,
 }
 
 /// What a version requirement shares its major version with.
@@ -307,44 +296,15 @@ pub(crate) enum Missing {
     Allowed,
 }
 
-/// Which of the codes a tool's config selects (`config.codes.selected_by`) a check is about.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-#[schemars(transform = crate::wire::words)]
-pub(crate) enum OnlyIf {
-    /// It was selected before the change.
-    WasSelected,
-    /// It is selected no longer.
-    NoLongerSelected,
-}
-
-/// How a setting writes a duration.
+/// What a number alone counts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 #[schemars(transform = crate::wire::words, rename = "DurationUnit")]
 pub(crate) enum Unit {
-    /// A number of days.
+    /// Days.
     Days,
-    /// A number of minutes.
+    /// Minutes.
     Minutes,
-    /// A number of seconds.
+    /// Seconds.
     Seconds,
-    /// A text: `3d`, `7 days`, `P3D`.
-    Text,
-}
-
-/// The names another file lists: those a wildcard of `key` matches, else the entries of its value.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct ListedIn {
-    /// The file, from the unit's directory or the nearest one above that has it.
-    pub(crate) file: LiteralPath,
-    /// The key path, or several; `{listed_at}` is the first that lists the name.
-    #[serde(deserialize_with = "one_or_many")]
-    #[schemars(with = "OneOrMany<String>")]
-    pub(crate) key: Vec<KeyPath>,
-    /// The file is read in every package of the unit's workspace.
-    #[serde(default, deserialize_with = "marker")]
-    #[schemars(with = "Option<True>")]
-    pub(crate) every_package: bool,
 }

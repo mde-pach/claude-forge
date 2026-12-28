@@ -199,6 +199,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             host: self.host,
             engine: Engine { catalog: self.catalog(), code: self.host, facts: self.facts(), approved: self.approved },
             catalog: self.catalog(),
+            plan: self.plan,
             settings: self.settings,
             scratch: seat.scratch,
             repo_id: self.repo,

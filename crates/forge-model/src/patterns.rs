@@ -166,14 +166,17 @@ pub trait Places {
     fn vendored(&self) -> &Vendored;
 
     /// Whether the entry `e` of a list judged in the unit at `unit` takes `path` (03.18, 04.7). A unit glob is matched within the unit, one starting with `/` against the repository path, a role
-    /// by its files; outside the repository only a unit glob takes a path, the absolute one (04.8).
+    /// by its files, those its own glob matches within the unit; outside the repository only a unit glob takes a path, the absolute one (04.8).
     fn takes(&self, e: &FilePattern, unit: &str, path: ScopePath<'_>) -> bool {
         match (path, e) {
             (ScopePath::Repository(p), FilePattern::Glob { anchor, glob, .. }) => {
                 let by = if *anchor == Anchor::Unit { By::Unit } else { By::Repository };
                 self.vendored().hits(by, glob, unit, p)
             }
-            (ScopePath::Repository(p), FilePattern::Role { role, .. }) => self.has_role(p, role),
+            (ScopePath::Repository(p), FilePattern::Role { role, within: of_them, .. }) => {
+                self.has_role(p, role)
+                    && of_them.as_ref().is_none_or(|glob| within(unit, p).is_some_and(|rel| glob.is_match(rel)))
+            }
             (ScopePath::Outside(p), FilePattern::Glob { anchor: Anchor::Unit, glob, .. }) => {
                 glob.is_match(p.trim_start_matches('/'))
             }

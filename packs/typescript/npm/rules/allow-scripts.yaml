@@ -1,13 +1,13 @@
 description: "No new install-script approvals: package.json allowScripts gains no entry that is not false, and .npmrc gains no ignore-scripts=false, allow-scripts entry or dangerously-allow-all-scripts=true. npm 12 blocks dependency install scripts by default; the user approves them, not Claude."
 hint: Restore it, or ask the user to accept this change.
 enforce:
-  - settings: [package.json]
+  - files: [package.json]
     missing_file: empty
     check:
       - key: allowScripts.*
-        never: {become: {not: false}}
+        never: {become: 're:^(?!false$)'}
         says: allowScripts approves {1} (its install scripts would run); the user approves it, not Claude
-  - settings: [.npmrc]
+  - files: [.npmrc]
     missing_file: empty
     check:
       - key: ignore-scripts

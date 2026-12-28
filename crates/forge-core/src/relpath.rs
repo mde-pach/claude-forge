@@ -81,6 +81,12 @@ pub fn name_of(path: &str) -> &str {
     path.rsplit_once('/').map_or(path, |(_, name)| name)
 }
 
+/// The name of the file at `path` without its last extension.
+pub fn stem_of(path: &str) -> &str {
+    let name = name_of(path);
+    name.rsplit_once('.').map_or(name, |(stem, _)| stem)
+}
+
 /// `dir` and each directory above it, the top (`""`) last.
 pub fn ancestors(dir: &str) -> impl Iterator<Item = &str> {
     let mut next = Some(dir);

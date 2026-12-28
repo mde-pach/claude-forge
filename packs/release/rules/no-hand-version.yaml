@@ -2,12 +2,12 @@ description: "A changed package.json version or pyproject.toml [project] version
 scope: {files: ["**/package.json", "**/pyproject.toml"]}
 severity: advice
 enforce:
-  - settings: ["**/package.json"]
+  - files: ["**/package.json"]
     check:
       - key: version
         never: change
         says: the version changed ({before} -> {after}); the release tooling sets versions, so revert it unless this change is the release itself
-  - settings: ["**/pyproject.toml"]
+  - files: ["**/pyproject.toml"]
     check:
       - key: project.version
         never: change

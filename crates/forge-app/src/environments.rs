@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use forge_core::glob::{Glob, expand};
 use forge_core::ids::ToolId;
-use forge_core::relpath::{named, upward};
+use forge_core::relpath::{ancestors, named, upward};
 use forge_core::template::Template;
 use forge_core::world::World;
 use forge_project::PackHost;
@@ -316,8 +316,7 @@ impl Finder<'_, '_> {
 
     /// The unit's directory, then each directory above it up to the repository root.
     fn up(&self, unit: UnitId) -> Vec<PathBuf> {
-        let dir = self.root.join(self.facts.units().get(unit).dir());
-        dir.ancestors().take_while(|d| d.starts_with(self.root)).map(Path::to_path_buf).collect()
+        ancestors(self.facts.units().get(unit).dir()).map(|dir| self.root.join(dir)).collect()
     }
 
     /// A manager's answer: kept while what it is `kept_by` is unchanged and the path it gave exists (03.68); a

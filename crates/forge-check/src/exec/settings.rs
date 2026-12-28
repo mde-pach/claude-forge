@@ -1,4 +1,4 @@
-//! `settings` enforcements (04.49–04.55, 04.128): the project's configuration files read by format, and the values at
+//! The checks of settings (04.49–04.55, 04.128): the project's configuration files read by format, and the values at
 //! key paths checked.
 //!
 //! Two kinds of check: a **`never`** compares each changed file with its base copy (04.51, 04.52); a **`must`** is
@@ -18,13 +18,18 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use forge_core::ids::ToolId;
+use forge_core::keypath::Segments;
 use forge_core::output::{self, Finding, Note, Severity};
+use forge_core::template::Template;
+use forge_packs::model::file_set::EntryFiles;
+use forge_packs::model::items::ScopeFiles;
 use forge_packs::model::settings::{Check, Place, Places, SettingHole, SettingWord, Settings, Test};
-use forge_packs::model::values::DataFormat;
+use forge_packs::model::values::{DataFormat, FilePatterns};
 use forge_tools::config::{self, Location, ProjectFiles};
 
 use self::hit::{Hit, line, texts_at};
 use self::tree::{Loaded, Side, SideFiles, Tree};
+use super::files::{self, Set};
 use super::{Done, Exec, Job};
 use crate::change::Coverage;
 use crate::outcome::{Candidate, Part, Ran, RuleRun};
@@ -35,28 +40,24 @@ struct Eval<'t> {
     tree: &'t Tree<'t>,
     settings: &'t Settings,
     severity: Severity,
-    /// The files its places name, each with its place: every literal one, and those a glob matches (04.50).
-    files: Vec<(String, Place)>,
+    sources: Vec<Source>,
     findings: Vec<Finding>,
     notes: Vec<Note>,
     /// Files already said not to parse.
     broken: BTreeSet<String>,
-    /// The places of the rule's earlier `settings` enforcements, which say their files do not parse.
-    said_elsewhere: Vec<Place>,
 }
 
-/// Runs a `settings` enforcement.
+/// Runs the checks of settings.
 pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, settings: &Settings) -> Done {
-    let tree = Tree { exec, job };
+    let tree = Tree { exec, job, files: files::Tree::new(exec, job) };
     let mut eval = Eval {
         tree: &tree,
         settings,
         severity: super::rule_severity(job.rule),
-        files: files(&tree, &places_of(exec, settings)),
+        sources: sources(&tree, settings),
         findings: Vec::new(),
         notes: Vec::new(),
         broken: BTreeSet::new(),
-        said_elsewhere: earlier_places(exec, job),
     };
     for c in &settings.checks {
         match &c.test {
@@ -88,78 +89,112 @@ pub(crate) fn config_changed(
     [Side::Now, Side::Base].into_iter().filter_map(read).any(|found| coverage.is_changed(&found.file))
 }
 
-/// The places of an enforcement: its files, or its tool's configuration files, in any directory of the unit.
-fn places_of(exec: &Exec<'_>, settings: &Settings) -> Vec<Place> {
-    let place =
-        |l: &Location| Place { file: l.anywhere.clone(), format: format_of(l.format), key: l.within.settings() };
+/// A file whose settings are read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Source {
+    /// Repository-relative.
+    path: String,
+    format: DataFormat,
+    /// The table holding the settings.
+    key: Option<Segments>,
+}
+
+/// The files `settings` reads (04.50), each once for each table of it: every one named by its path, there or not, then
+/// those a glob matches.
+fn sources(tree: &Tree<'_>, settings: &Settings) -> Vec<Source> {
     match &settings.places {
-        Places::Files(files) | Places::FirstExisting(files) => files.clone(),
-        Places::Tool(tool) => {
-            let config = exec.tools.catalog().tool(tool).and_then(|s| s.config.as_ref());
-            config.into_iter().flat_map(|c| &c.files).map(place).collect()
+        None => whole_files(tree, &settings.of),
+        Some(Places::Files(files) | Places::First(files)) => tables(tree, files),
+        Some(Places::Tool(tool)) => {
+            let place = |l: &Location| Place {
+                file: l.anywhere.clone(),
+                format: format_of(l.format),
+                key: l.within.settings(),
+            };
+            let config = tree.exec.tools.catalog().tool(tool).and_then(|s| s.config.as_ref());
+            tables(tree, &config.into_iter().flat_map(|c| &c.files).map(place).collect::<Vec<_>>())
         }
     }
 }
 
-/// The format of a tool's configuration file: text where no entry names it (a module).
-fn format_of(format: Option<DataFormat>) -> DataFormat {
-    format.unwrap_or(DataFormat::Text)
-}
-
-/// The places of the `settings` enforcements of the job's rule before the job's own.
-fn earlier_places(exec: &Exec<'_>, job: &Job<'_>) -> Vec<Place> {
-    let Part::Enforcement(own) = job.part else {
-        return Vec::new();
+/// The files `of` names, else the rule's scope.
+fn whole_files(tree: &Tree<'_>, of: &EntryFiles) -> Vec<Source> {
+    let scope = match &tree.job.rule.scope.files {
+        ScopeFiles::Matching(files) => Some(files),
+        ScopeFiles::All => None,
     };
-    let before = &job.rule.enforce[..own.min(job.rule.enforce.len())];
-    before.iter().filter_map(|e| e.settings()).flat_map(|s| places_of(exec, s)).collect()
+    let named = of.set.files.as_ref().or(scope).into_iter().flat_map(FilePatterns::literals);
+    let candidates = tree.candidates().into_iter().map(|path| tree.files.path_of(&path));
+    let mut paths: Vec<String> = Vec::new();
+    for path in named.chain(candidates) {
+        if !paths.contains(&path) {
+            paths.push(path);
+        }
+    }
+    let formats = tree.exec.catalog.engine();
+    let source = |path: String| Source {
+        format: format_of(formats.format_of(&path).ok()),
+        path: tree.files.repo(&path),
+        key: None,
+    };
+    Set::of_the_scope(&tree.files, of, &[]).take(paths).into_iter().map(source).collect()
 }
 
-/// The files `places` name (repository-relative), each once per place: a file may hold several (pyproject.toml's
-/// tables).
-fn files(tree: &Tree<'_>, places: &[Place]) -> Vec<(String, Place)> {
-    let mut out: Vec<(String, Place)> = Vec::new();
-    let mut push = |f: String, p: &Place| {
-        if !out.iter().any(|(g, q)| *g == f && q == p) {
-            out.push((f, p.clone()));
+/// The files `places` name: a file may hold several tables (pyproject.toml's).
+fn tables(tree: &Tree<'_>, places: &[Place]) -> Vec<Source> {
+    let mut out: Vec<Source> = Vec::new();
+    let mut push = |path: String, p: &Place| {
+        let source = Source { path, format: p.format, key: p.key.clone() };
+        if !out.contains(&source) {
+            out.push(source);
         }
     };
     for p in places.iter().filter(|p| p.file.is_literal()) {
-        push(tree.repo(p.file.as_str()), p);
+        push(tree.files.repo(p.file.as_str()), p);
     }
-    for c in tree.candidates() {
-        let rel = tree.job.unit.relative(&c);
+    for path in tree.candidates() {
+        let rel = tree.job.unit.relative(&path);
         for p in places.iter().filter(|p| !p.file.is_literal() && p.file.is_match(&rel)) {
-            push(c.clone(), p);
+            push(path.clone(), p);
         }
     }
     out
 }
 
+/// The format of a file: text where nothing says one (a module).
+fn format_of(format: Option<DataFormat>) -> DataFormat {
+    format.unwrap_or(DataFormat::Text)
+}
+
+/// The checks of settings of the job's rule before the job's own, which say that their files do not parse.
+fn earlier<'j>(job: &Job<'j>) -> impl Iterator<Item = &'j Settings> {
+    let own = if let Part::Enforcement(own) = job.part { own } else { 0 };
+    job.rule.enforce.iter().take(own).filter_map(|e| e.settings())
+}
+
 impl Eval<'_> {
-    /// The first of `first_existing` that exists on `side`.
-    fn first(&self, side: Side) -> Option<&(String, Place)> {
-        self.files.iter().find(|(f, _)| self.tree.files(side).is_file(f))
+    /// The first file there is on `side` (`first`).
+    fn first(&self, side: Side) -> Option<&Source> {
+        self.sources.iter().find(|s| self.tree.side(side).is_file(&s.path))
     }
 
-    /// A file read at its place on `side`.
-    fn load(&self, side: Side, file: &str, place: &Place) -> Loaded {
-        self.tree.load(side, file, place.format, place.key.as_ref())
+    /// A file read at its table on `side`.
+    fn load(&self, side: Side, source: &Source) -> Loaded {
+        self.tree.load(side, &source.path, source.format, source.key.as_ref())
     }
 
     /// The file `tool` reads its settings from in the unit, on a side (06.57).
     fn configured(&self, tool: &ToolId, side: Side) -> Option<Loaded> {
         let (tree, exec) = (self.tree, self.tree.exec);
-        let found = config::location(exec.tools.catalog().tool(tool)?, &tree.files(side), &tree.job.unit.dir)?;
+        let found = config::location(exec.tools.catalog().tool(tool)?, &tree.side(side), &tree.job.unit.dir)?;
         Some(tree.load(side, &found.file, format_of(found.format), found.within.settings().as_ref()))
     }
 
     /// A changed file that no longer parses (04.55), said once.
     fn unparsed(&mut self, l: &Loaded) {
         let Some(e) = &l.error else { return };
-        let rel = self.tree.job.unit.relative(&l.path);
-        let said = |p: &Place| p.file.is_match(&rel) || p.file.as_str().trim_start_matches("**/") == rel;
-        if self.said_elsewhere.iter().any(said) || !self.broken.insert(l.path.clone()) {
+        let said = |s: &Settings| sources(self.tree, s).iter().any(|source| source.path == l.path);
+        if !self.broken.insert(l.path.clone()) || earlier(self.tree.job).any(said) {
             return;
         }
         let first = e.lines().next().unwrap_or(e);
@@ -179,11 +214,16 @@ impl Eval<'_> {
                 word => h.vars.get(word).map_or("", String::as_str).into(),
             }
         };
-        let message = c.says.fill(|hole| match hole {
-            SettingHole::Word(w) => word(w),
-            SettingHole::Captured(n) => h.caps.get(n - 1).map_or("", String::as_str).into(),
-            SettingHole::EntryAt(path) => h.entry.as_ref().map_or_else(String::new, |(_, v)| texts_at(path, v)).into(),
-        });
+        let fill = |says: &Template<SettingHole>| {
+            says.fill(|hole| match hole {
+                SettingHole::Word(w) => word(w),
+                SettingHole::Captured(n) => h.caps.get(n - 1).map_or("", String::as_str).into(),
+                SettingHole::EntryAt(path) => {
+                    h.entry.as_ref().map_or_else(String::new, |(_, v)| texts_at(path, v)).into()
+                }
+            })
+        };
+        let message = c.says.as_ref().map_or_else(|| self.tree.job.rule.description.clone(), fill);
         let location = match line(l, h) {
             Some(n) => output::Location::line(l.path.clone(), n),
             None => output::Location::file(l.path.clone()),

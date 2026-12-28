@@ -297,19 +297,23 @@ impl GitRepo {
         Ok(split_nul(&out).map(|p| p.trim_end_matches('/').to_owned()).collect())
     }
 
-    /// Whether git's ignore patterns match `path`, tracked or not.
-    pub fn is_ignored(&self, path: &str) -> bool {
-        self.run(&["check-ignore", "-q", "--no-index", "--", path]).is_ok()
+    /// Those of `paths` git ignores: a tracked one is not, but with `tracked`, where its patterns match it. Outside a
+    /// repository, none.
+    pub fn ignored(&self, paths: &[String], tracked: bool) -> HashSet<String> {
+        if paths.is_empty() {
+            return HashSet::new();
+        }
+        let asked = paths.iter().flat_map(|p| [p.as_bytes(), b"\0"]).flatten().copied().collect();
+        let mut args = vec!["check-ignore", "-z", "--stdin"];
+        args.extend(tracked.then_some("--no-index"));
+        // it fails when none of them is ignored
+        self.run_with_input(&args, asked).map(|out| split_nul(&out).collect()).unwrap_or_default()
     }
 
-    /// The `paths` git does not ignore: a tracked one is never ignored. Outside a repository, all of them.
+    /// The `paths` git does not ignore. Outside a repository, all of them.
     pub fn not_ignored(&self, mut paths: Vec<String>) -> Vec<String> {
-        let asked = paths.iter().flat_map(|p| [p.as_bytes(), b"\0"]).flatten().copied().collect();
-        // it fails when none of them is ignored
-        if let Ok(out) = self.run_with_input(&["check-ignore", "-z", "--stdin"], asked) {
-            let ignored: HashSet<String> = split_nul(&out).collect();
-            paths.retain(|p| !ignored.contains(p));
-        }
+        let ignored = self.ignored(&paths, false);
+        paths.retain(|p| !ignored.contains(p));
         paths
     }
 

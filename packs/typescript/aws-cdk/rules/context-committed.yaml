@@ -1,8 +1,8 @@
 description: cdk.context.json is not git-ignored in a CDK app (cdk.json present); CDK caches context lookups there, and it is committed so synth stays deterministic.
 enforce:
-  - shell: 'if [ -f cdk.json ] && git check-ignore -q cdk.context.json; then echo "cdk.context.json is git-ignored: commit it (CDK caches context lookups there for deterministic synth)"; false; fi'
-    phase: lint
-    when_changed: [.gitignore, "**/.gitignore", cdk.json]
+  - files: [cdk.json]
+    beside: {first: ["{dir}/cdk.context.json"], git_ignored: false}
+    says: "is git-ignored: commit it (CDK caches context lookups there for deterministic synth)"
 tests:
   match:
     - files: {cdk.json: "{\"app\": \"npx tsx bin/app.ts\"}\n", .gitignore: "node_modules\ncdk.out\ncdk.context.json\n"}

@@ -212,7 +212,7 @@ chapter that restates a term uses this definition.
 - **Base tree copy**: a copy of the repository with the change undone, on which a run reruns an action to see what was
   already there (08).
 - **Base-relative enforcement**: one whose findings exist only against a base: a ratchet mode, a `never` of
-  `settings`, a `files` `pair` or `immutable` (04).
+  `settings`, or files asked by what the change made of them (04.66).
 - **Budget**: a limit on time, count or size that a run (08.6) or a session (chapter 09, Budgets) keeps to; past it,
   Forge stops and leaves a note.
 - **Bundled pack**: a pack of Forge's own `packs/` directory, built into the binary (02).

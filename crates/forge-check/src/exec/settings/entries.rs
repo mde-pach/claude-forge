@@ -59,9 +59,9 @@ fn written(cuts: &[Cut], v: &Value) -> Vec<(String, Value)> {
     }
 }
 
-/// Whether an entry counts: one of `only` matches it, and it is none of `except`.
+/// Whether an entry counts: one of `only` matches it.
 fn counts(e: &Entries, entry: &str) -> bool {
-    (e.only.is_empty() || e.only.iter().any(|p| p.is_match(entry))) && !e.except.iter().any(|x| x == entry)
+    e.only.is_empty() || e.only.iter().any(|p| p.is_match(entry))
 }
 
 /// The entries of a value that count, each once.
@@ -69,7 +69,7 @@ pub(super) fn entries(e: &Entries, v: &Value) -> Vec<Entry> {
     let raw = if e.cuts == [Cut::Matches] {
         let whole = text(v);
         let found = e.only.iter().flat_map(|p| p.find_iter(&whole)).map(|m| m.as_str().trim().to_owned());
-        found.filter(|s| !e.except.contains(s)).map(|s| (s.clone(), Value::String(s))).collect()
+        found.map(|s| (s.clone(), Value::String(s))).collect()
     } else {
         let mut raw = written(&e.cuts, v);
         raw.retain(|(s, _)| counts(e, s));

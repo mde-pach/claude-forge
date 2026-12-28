@@ -12,7 +12,7 @@ use super::checks::{self, Asked};
 use crate::hook::error::HookError;
 use crate::hook::turn::{RunSummary, Turn};
 
-/// Each setup action a `settings` enforcement in effect names (`new_file_gets`), with the unit it is in effect in, once.
+/// Each setup action a `settings` enforcement in effect names (`new_file`), with the unit it is in effect in, once.
 fn named_actions<'c>(
     plan: &'c Plan<'c, 'c>,
     facts: &ProjectFacts<'_>,
@@ -23,7 +23,7 @@ fn named_actions<'c>(
         for here in &rule.units {
             let dir = facts.units().get(here.unit).dir();
             let named = (here.enforcements.iter().filter(|e| e.in_effect()))
-                .filter_map(|e| e.enforcement.settings()?.new_file_gets.as_ref())
+                .filter_map(|e| e.enforcement.settings()?.new_file.as_ref())
                 .filter_map(|(setup, action)| Some((catalog.setup(setup)?, action)));
             for (setup, action) in named {
                 if !wanted.iter().any(|(s, a, d)| s.id == setup.id && *a == action && d == dir) {
@@ -48,7 +48,7 @@ impl Live<'_> {
     }
 
     /// The setup edits of 04.54, made before a run asserts: each file of a setup action a `settings` enforcement in
-    /// effect names (`new_file_gets`) that the change created (absent at the turn's base, present now; with `only`, one of
+    /// effect names (`new_file`) that the change created (absent at the turn's base, present now; with `only`, one of
     /// those files) gets that action's edit, written by forge-apply's one writer.
     fn setup_edits(&self, only: Option<&[String]>, base: Option<&TurnStart>) -> Result<Vec<ActionWritten>, HookError> {
         let project = self.project()?;

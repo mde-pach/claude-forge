@@ -2,18 +2,14 @@ description: A public name a turn adds to a module (in __all__, or a top-level d
 scope: {language: python, files: ["**/*.py"]}
 severity: advice
 enforce:
-  - files:
-      related:
-        files: ["**/*.py"]
-        names:
-          # the public names: __all__'s entries when it has one, else the top-level defs and classes
-          first:
-            - within: {from: '^__all__[ \t]*(:[^=]*)?\+?=', through: '[\])]'}
-              pattern: '["'']([A-Za-z_][A-Za-z0-9_]*)["'']'
-            - pattern: '^(?:(?:async[ \t]+)?def|class)[ \t]+([A-Za-z][A-Za-z0-9_]*)'
-        related: {files: ["**/*.pyi"], same: "{module}"}
-        package: [__init__.py, __init__.pyi]
-      says: "The stub {related} does not have {missing}, new in {file}; add it there too."
+  - beside:
+      every: ["**/{stem}.pyi"]
+      names:
+        # the public names: __all__'s entries when it has one, else the top-level defs and classes
+        first:
+          - [{from: '^__all__[ \t]*(:[^=]*)?\+?=', through: '[\])]'}, {capture: '["'']([A-Za-z_][A-Za-z0-9_]*)["'']'}]
+          - [{capture: '^(?:(?:async[ \t]+)?def|class)[ \t]+([A-Za-z][A-Za-z0-9_]*)'}]
+    says: "The stub {beside} does not have {missing}, new in {file}; add it there too."
 tests:
   match:
     - head:

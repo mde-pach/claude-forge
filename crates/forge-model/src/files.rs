@@ -165,7 +165,7 @@ impl RepoFiles {
 
     /// Every file, sorted. Not a recorded question: what a computation takes from the list it asks with
     /// [`RepoFiles::matching`] and the questions beside it.
-    pub(crate) fn paths(&self) -> &[String] {
+    pub fn paths(&self) -> &[String] {
         &self.paths
     }
 

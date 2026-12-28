@@ -2,7 +2,7 @@
 
 use forge_core::ids::ToolId;
 use forge_core::keypath::{Match, inherited, is_on, text};
-use forge_packs::model::settings::{Check, Never, Place, Places, SettingWord};
+use forge_packs::model::settings::{Check, Never, Places, SettingWord};
 use forge_packs::model::tool_config::CodeAt;
 use forge_packs::model::value_at::all_matches;
 use serde_json::{Map, Value};
@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 use super::entries::{Way, gained, value_at};
 use super::hit::{Hit, number, show, texts};
 use super::tree::Loaded;
-use super::{Eval, Side};
+use super::{Eval, Side, Source};
 
 /// A changed file at its base and now, with its settings on each side.
 struct Compared {
@@ -35,20 +35,20 @@ impl Eval<'_> {
     }
 
     /// The changed files, a file that one side lacks included only when it is read as empty (`missing_file: empty`);
-    /// with `first_existing`, the first file of each side.
+    /// with `first`, the first file of each side.
     fn compared(&mut self) -> Vec<Compared> {
         let tree = self.tree;
-        let changed = |f: &(String, Place)| tree.exec.coverage.is_changed(&f.0);
-        let pairs: Vec<_> = if matches!(self.settings.places, Places::FirstExisting(_)) {
+        let changed = |s: &Source| tree.exec.coverage.is_changed(&s.path);
+        let pairs: Vec<_> = if matches!(self.settings.places, Some(Places::First(_))) {
             let (base, now) = (self.first(Side::Base), self.first(Side::Now));
             base.or(now).zip(now.or(base)).into_iter().collect()
         } else {
-            self.files.iter().map(|f| (f, f)).collect()
+            self.sources.iter().map(|s| (s, s)).collect()
         };
         let pairs: Vec<(Loaded, Loaded)> = pairs
             .into_iter()
             .filter(|(b, n)| changed(b) || changed(n))
-            .map(|(b, n)| (self.load(Side::Base, &b.0, &b.1), self.load(Side::Now, &n.0, &n.1)))
+            .map(|(b, n)| (self.load(Side::Base, b), self.load(Side::Now, n)))
             .collect();
         pairs.into_iter().filter_map(|(base, now)| self.settings_of(base, now)).collect()
     }
@@ -102,12 +102,12 @@ impl Eval<'_> {
     /// What a `never` other than a plain `remove` refuses in a file. `when` is asked of the side the change's loss or
     /// gain is on: the file now for what is added or becomes, its base for the others.
     fn refused(&self, c: &Check, never: &Never, f: &Compared) -> Vec<Hit> {
-        let gains = matches!(never, Never::Add { .. } | Never::AddOrChange | Never::Become(_) | Never::BecomeOther(_));
+        let gains = matches!(never, Never::Add { .. } | Never::AddOrChange | Never::Become(_));
         if !c.asked_of(if gains { &f.after } else { &f.before }) {
             return Vec::new();
         }
         let codes = || match &self.settings.places {
-            Places::Tool(tool) => Some((tool, self.tree.exec.tools.catalog().tool(tool)?.selects_codes()?)),
+            Some(Places::Tool(tool)) => Some((tool, self.tree.exec.tools.catalog().tool(tool)?.selects_codes()?)),
             _ => None,
         };
         match never {
@@ -222,7 +222,6 @@ fn is_refused(never: &Never, before: Option<&Value>, after: Option<&Value>) -> b
         }
         Never::TurnOffOrRemove => before.is_some_and(is_on) && !after.is_some_and(is_on),
         Never::Become(values) => becomes(&|t| values.iter().any(|v| v.is(t))),
-        Never::BecomeOther(values) => becomes(&|t| !values.iter().any(|v| v.is(t))),
         Never::Add { .. } | Never::Remove { .. } => false, // entries, not values
     }
 }

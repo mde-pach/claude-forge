@@ -37,7 +37,7 @@ fn acme_pm(exec: &str) -> forge_tests::Value {
 fn no_stray(says: &str) -> forge_tests::Value {
     json!({
         "description": "No stray files.",
-        "enforce": [{"files": {"says": says, "forbidden": {"files": ["**/*.stray"]}}}],
+        "enforce": [{"files": "**/*.stray", "forbidden": true, "says": says}],
         "tests": {"match": [{"files": {"a.stray": "x\n"}}]},
     })
 }
@@ -51,7 +51,7 @@ fn acme_language() -> forge_tests::Value {
 fn frozen_rule() -> forge_tests::Value {
     json!({
         "description": ".acfg files are not changed.",
-        "enforce": [{"files": {"says": "{file} is frozen", "immutable": {"files": ["*.acfg"], "compare": {"comments": true}}}}],
+        "enforce": [{"files": "*.acfg", "change": ["modified", "deleted"], "ignore": ["comments"], "forbidden": true, "says": "{file} is frozen"}],
         "tests": {"match": [{"head": {"app.acfg": "value = 1\n"}, "files": {"app.acfg": "value = 2\n"}}]},
     })
 }
@@ -93,7 +93,7 @@ fn s03_59_config_formats_give_a_settings_file_its_format() {
             .data("config-formats", json!({"settings.acme": "toml"}))
             .rule("named", json!({
                 "description": "settings.acme names the project.",
-                "enforce": [{"settings": ["settings.acme"], "check": [{"key": "name", "must": "be_set", "says": "{key} is missing"}]}],
+                "enforce": [{"files": ["settings.acme"], "check": [{"key": "name", "must": "be_set", "says": "{key} is missing"}]}],
                 "tests": {"match": [{"files": {"settings.acme": "other = 1\n"}}]},
             })),
     );
@@ -106,7 +106,7 @@ fn s03_59_config_formats_give_a_settings_file_its_format() {
         json!({
             "description": "A strict project keeps no a.txt.",
             "when": {"key": "strict", "files": "settings.acme"},
-            "enforce": [{"files": {"says": "{file} is there", "forbidden": {"files": ["a.txt"]}}}],
+            "enforce": [{"files": "a.txt", "forbidden": true, "says": "{file} is there"}],
             "tests": {"match": [{"files": {"settings.acme": "strict = true\n", "a.txt": "x\n"}}]},
         }),
     ));
@@ -116,10 +116,10 @@ fn s03_59_config_formats_give_a_settings_file_its_format() {
     let q = Project::new();
     q.pack(&Pack::new("acme").rule("named", json!({
         "description": "settings.zzz names the project.",
-        "enforce": [{"settings": ["settings.zzz"], "check": [{"key": "name", "must": "be_set", "says": "{key} is missing"}]}],
+        "enforce": [{"files": ["settings.zzz"], "check": [{"key": "name", "must": "be_set", "says": "{key} is missing"}]}],
         "tests": {"match": [{"files": {"settings.zzz": "other = 1\n"}}]},
     })));
-    q.assert_refused_at(".forge/packs/acme/rules/named.yaml", "/enforce/0/settings/0");
+    q.assert_refused_at(".forge/packs/acme/rules/named.yaml", "/enforce/0/files");
 }
 
 #[test]

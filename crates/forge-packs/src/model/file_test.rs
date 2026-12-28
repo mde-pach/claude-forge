@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use forge_core::keypath::{KeyPath, scalar};
+use forge_core::keypath::{KeyPath, Match, scalar};
 use forge_core::lines::at_offset;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -81,6 +81,11 @@ impl KeyTest {
     /// Whether `doc` holds a value that passes.
     pub fn holds(&self, doc: &Value) -> bool {
         self.found(doc).is_some_and(|(_, passes)| passes)
+    }
+
+    /// The values of `doc` that pass.
+    pub fn passing(&self, doc: &Value) -> Vec<Match> {
+        all_matches(&self.keys, doc).into_iter().map(|(_, m)| m).filter(|m| self.value.passes(&m.value)).collect()
     }
 }
 
@@ -172,8 +177,20 @@ impl FileTest {
 
     /// Whether a file of `text`, whose values `document` reads (`None`: it does not parse), holds it.
     pub fn holds(&self, text: &str, document: &dyn Fn() -> Option<Value>) -> bool {
-        self.content.as_ref().is_none_or(|c| c.line(text).is_some())
-            && self.key.as_ref().is_none_or(|key| document().is_some_and(|doc| key.holds(&doc)))
+        self.places(text, document).is_some()
+    }
+
+    /// Where a file that holds it does: the line of the text, from 1, and the first value that passes.
+    pub fn places(&self, text: &str, document: &dyn Fn() -> Option<Value>) -> Option<(Option<usize>, Option<Match>)> {
+        let line = match &self.content {
+            Some(content) => Some(content.line(text)?),
+            None => None,
+        };
+        let value = match &self.key {
+            Some(key) => Some(key.passing(&document()?).into_iter().next()?),
+            None => None,
+        };
+        Some((line, value))
     }
 }
 

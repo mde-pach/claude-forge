@@ -7,141 +7,105 @@ use forge_core::pattern::Replacement;
 use forge_core::relpath::name_of;
 use forge_core::template::Template;
 use schemars::JsonSchema;
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
 
-use crate::issues::RefusedEntry;
-use crate::model::file_test::Nearest;
+use crate::ids::{LanguageId, RoleName};
+use crate::model::file_test::{FileTest, Nearest};
 use crate::model::steps::Part;
-use crate::model::values::{Anchor, FilePattern, FilePatterns, GlobEntry, LiteralPath, Pattern, Written};
+use crate::model::values::{Anchor, FilePattern, FilePatterns, Pattern, Written};
 
 /// What the change made of a file.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema, strum::IntoStaticStr)]
+#[serde(rename_all = "lowercase")]
+#[strum(serialize_all = "lowercase")]
+#[schemars(transform = crate::fields::words)]
 pub enum Change {
     /// The base did not have it.
     Created,
-    /// The base had it, and it is there.
+    /// The base had it, and its text is another.
     Modified,
     /// It is not there any more.
     Deleted,
 }
 
-/// A file set (04.57): what is given of it, a file must pass.
+/// A file set (04.57): a file of it passes each test given.
 #[derive(Debug, Clone)]
 pub struct FileSet<F = FilePatterns> {
     /// Its files; absent: the rule's files.
     pub files: Option<F>,
-    /// Name globs the files also match.
-    pub matching: Option<Matching>,
-    /// What the file holds: as it is now, or as it was where only a file that was there is asked for.
-    pub content: Option<Content>,
-    /// What the change made of the file, one of these; none: nothing is asked.
+    /// What a file holds.
+    pub holds: FileTest,
+    /// What it does not hold: none of these.
+    pub not: Vec<FileTest>,
+    /// What the change made of it, one of these; empty: the set does not say.
     pub change: Vec<Change>,
-    /// What is no change of the file.
-    pub ignore: Option<Ignore>,
-    /// The nearest file of a name, which it has.
-    pub nearest: Option<Nearest>,
+    /// What is no change of it, each taken out of its texts before they are compared.
+    pub ignore: Vec<Ignored>,
     /// A git attribute it has or lacks.
     pub attribute: Option<Attribute>,
     /// It is over this size, in bytes, and was not before the change.
     pub size_over: Option<u64>,
+    /// Git marks it executable.
+    pub executable: bool,
+    /// The nearest file of a name, which it has.
+    pub nearest: Option<Nearest>,
 }
 
 impl<F> FileSet<F> {
-    /// The set of `files`, nothing else asked.
-    pub(crate) fn of(files: Option<F>) -> FileSet<F> {
-        let (matching, content, ignore, nearest, attribute, size_over) = (None, None, None, None, None, None);
-        FileSet { files, matching, content, change: Vec::new(), ignore, nearest, attribute, size_over }
+    /// Whether it asks nothing of a file but where it is.
+    pub fn is_of_places(&self) -> bool {
+        let FileSet { files: _, holds, not, change, ignore: _, attribute, size_over, executable, nearest } = self;
+        holds.is_empty()
+            && not.is_empty()
+            && change.is_empty()
+            && attribute.is_none()
+            && size_over.is_none()
+            && !executable
+            && nearest.is_none()
+    }
+
+    /// The set with its files read by `files`.
+    pub(crate) fn with<G>(self, files: impl FnOnce(F) -> G) -> FileSet<G> {
+        let FileSet { files: own, holds, not, change, ignore, attribute, size_over, executable, nearest } = self;
+        FileSet { files: own.map(files), holds, not, change, ignore, attribute, size_over, executable, nearest }
+    }
+}
+
+/// The files an entry of `enforce` is about (04.57): of the files of the rule's scope.
+#[derive(Debug, Clone)]
+pub struct EntryFiles {
+    /// The set.
+    pub set: FileSet,
+    /// The language they are of.
+    pub language: Option<LanguageId>,
+}
+
+impl EntryFiles {
+    /// Whether it is every file of the rule's scope.
+    pub(crate) fn is_every_file(&self) -> bool {
+        self.set.files.is_none() && self.set.is_of_places() && self.language.is_none()
     }
 }
 
 impl FileSet<GroupFiles> {
     /// The set for the group at `dir`.
     pub fn at(&self, dir: &str) -> FileSet {
-        let FileSet { files, matching, content, change, ignore, nearest, attribute, size_over } = self.clone();
-        let files = files.map(|files| files.at(dir));
-        FileSet { files, matching, content, change, ignore, nearest, attribute, size_over }
+        self.clone().with(|files| files.at(dir))
     }
 }
 
-/// Name globs (`matching`): a path matches when one of them matches it or its file name. They exclude nothing: a
-/// `!` is refused (04.57).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(transparent)]
-#[schemars(with = "Vec<String>", inline)]
-pub struct Matching(Vec<NameGlob>);
-
-impl Matching {
-    /// Whether `path` or its file name matches one of the globs.
-    pub fn is_match(&self, path: &str) -> bool {
-        self.0.iter().any(|NameGlob(glob)| glob.is_match(path) || glob.is_match(name_of(path)))
-    }
-}
-
-/// An entry of `matching`.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(try_from = "String")]
-struct NameGlob(Glob);
-
-impl TryFrom<String> for NameGlob {
-    type Error = String;
-
-    fn try_from(text: String) -> Result<NameGlob, String> {
-        let entry = GlobEntry::parse(&text, Dialect::Files).map_err(|e| e.to_string())?;
-        match entry.polarity {
-            Polarity::Include => Ok(NameGlob(entry.glob)),
-            Polarity::Exclude => Err(format!("{text}: these globs exclude nothing (04.57)")),
-        }
-    }
-}
-
-/// A content test: a pattern over the first `lines` lines (all without).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(rename = "ContentTest")]
-pub struct Content {
-    /// The pattern; its first group is what the test gives.
-    pub(crate) pattern: Pattern,
-    /// How many lines it reads.
-    pub(crate) lines: Option<u32>,
-}
-
-impl Content {
-    /// Whether the test holds on `text`, and its first group.
-    pub fn test(&self, text: &str) -> Option<Option<String>> {
-        let head;
-        let t = match self.lines {
-            Some(n) => {
-                head = text.lines().take(usize::try_from(n).unwrap_or(usize::MAX)).collect::<Vec<_>>().join("\n");
-                head.as_str()
-            }
-            None => text,
-        };
-        let caps = self.pattern.captures(t)?;
-        Some(caps.get(1).map(|m| m.as_str().to_owned()))
-    }
-}
-
-/// What is no change of a file: blank lines, and these.
-#[derive(Debug, Clone)]
-pub struct Ignore {
-    /// The lines left out, by the first entry that takes one.
-    pub parts: Vec<Ignored>,
-    /// Indentation too.
-    pub indent: bool,
-    /// Of the lines left, all but what this matches, spaces read as one.
-    pub only: Option<Pattern>,
-}
-
-/// Lines left out of a comparison.
+/// What is no change of a file.
 #[derive(Debug, Clone)]
 pub enum Ignored {
-    /// Those that are only a comment, as the file's language writes them (03.58).
+    /// The lines that are only a comment, as the file's language writes them (03.58).
     Comments,
+    /// What this matches.
+    Matches(Pattern),
     /// Parts of the text.
     Part(Part),
 }
 
-/// A test of a git attribute (04.62): `name` (it is set) or `name=value`; `!` before it negates it.
+/// A test of a git attribute (04.57): `name` (it is set) or `name=value`; `!` before it negates it.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(try_from = "String")]
 #[schemars(with = "String", inline)]
@@ -159,7 +123,7 @@ impl TryFrom<String> for Attribute {
         let (negated, rest) = text.strip_prefix('!').map_or((false, text.as_str()), |rest| (true, rest));
         let (name, value) = rest.split_once('=').map_or((rest, None), |(n, v)| (n, Some(v.to_owned())));
         if name.is_empty() || name.contains(char::is_whitespace) {
-            return Err(format!("{text:?} is no attribute: name, name=value, or either after ! (04.62)"));
+            return Err(format!("{text:?} is no attribute: name, name=value, or either after ! (04.57)"));
         }
         Ok(Attribute { name: name.to_owned(), value, negated })
     }
@@ -183,58 +147,64 @@ holes! {
         /// The group's directory.
         Dir,
     }
-    /// A path or a mention made of a file's own (04.63).
+    /// A path or a mention made of a file's own (04.59).
     pub OwnPath {
         /// The file.
         File,
         /// Its directory.
         Dir,
-        /// Its name.
-        Name,
         /// Its name without its extension.
         Stem,
-        /// Its path below its package.
-        Module,
     }
 }
 
-/// The files of a need: patterns whose globs may name the directory of the group it is asked for (`{dir}`).
+/// The files a change needs: patterns whose globs may name the directory of the group it is asked for (`{dir}`).
 #[derive(Debug, Clone)]
 pub struct GroupFiles(Vec<GroupPattern>);
 
+/// An entry of [`GroupFiles`].
 #[derive(Debug, Clone)]
-enum GroupPattern {
+pub(crate) enum GroupPattern {
+    /// The same in every group.
     Everywhere(FilePattern),
+    /// A glob that names the group's directory.
     InGroup { polarity: Polarity, anchor: Anchor, glob: GlobTemplate<OfGroup> },
 }
 
-impl GroupFiles {
-    /// Reads a file-pattern list whose globs may hold `{dir}`.
+impl GroupPattern {
+    /// Compiles one entry, whose glob may hold `{dir}`.
     #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-    pub(crate) fn parse(list: &[String]) -> Result<GroupFiles, RefusedEntry> {
-        RefusedEntry::each(list, |text| {
-            if let Written::Glob { polarity, anchor, glob } = Written::of(text) {
-                let template = GlobTemplate::parse(glob, Dialect::Files).map_err(|e| e.to_string())?;
-                if template.holes().next().is_some() {
-                    return Ok(GroupPattern::InGroup { polarity, anchor, glob: template });
-                }
+    pub(crate) fn parse(text: &str) -> Result<GroupPattern, String> {
+        if let Written::Glob { polarity, anchor, glob } = Written::of(text) {
+            let template = GlobTemplate::parse(glob, Dialect::Files).map_err(|e| e.to_string())?;
+            if template.holes().next().is_some() {
+                return Ok(GroupPattern::InGroup { polarity, anchor, glob: template });
             }
-            FilePattern::parse(text).map(GroupPattern::Everywhere)
-        })
-        .map(GroupFiles)
+        }
+        FilePattern::parse(text).map(GroupPattern::Everywhere)
     }
 
-    /// The list of a place with no group, which `{dir}` cannot stand in.
-    pub(crate) fn everywhere(&self) -> Result<FilePatterns, RefusedEntry> {
-        let entry = |e: &GroupPattern| match e {
-            GroupPattern::Everywhere(p) => Ok(p.clone()),
-            GroupPattern::InGroup { glob, .. } => Err(format!(
-                "{glob}: {{dir}} is the directory of a group, which only the needs of a pair with group have (04.58)"
-            )),
-        };
-        RefusedEntry::each(&self.0, entry).map(FilePatterns::from)
+    /// The role it names.
+    pub(crate) fn role(&self) -> Option<&RoleName> {
+        match self {
+            GroupPattern::Everywhere(FilePattern::Role { role, .. }) => Some(role),
+            GroupPattern::Everywhere(FilePattern::Glob { .. }) | GroupPattern::InGroup { .. } => None,
+        }
     }
 
+    /// Whether it names the group's directory.
+    pub(crate) fn is_of_a_group(&self) -> bool {
+        matches!(self, GroupPattern::InGroup { .. })
+    }
+}
+
+impl From<Vec<GroupPattern>> for GroupFiles {
+    fn from(entries: Vec<GroupPattern>) -> GroupFiles {
+        GroupFiles(entries)
+    }
+}
+
+impl GroupFiles {
     /// The list for the group at `dir`.
     pub(crate) fn at(&self, dir: &str) -> FilePatterns {
         let entry = |e: &GroupPattern| match e {
@@ -249,38 +219,33 @@ impl GroupFiles {
     }
 }
 
-/// The files beside a file, by each of these in turn.
-#[derive(Debug, Clone)]
-pub struct Beside {
-    /// How each is found.
-    pub paths: Vec<BesidePath>,
-    /// The markers of a package directory (`{module}`).
-    pub package: Vec<LiteralPath>,
-}
-
-impl Beside {
-    /// Those of `paths`, which say no `{module}`.
-    pub(crate) fn of(paths: Vec<BesidePath>) -> Beside {
-        Beside { paths, package: Vec::new() }
-    }
-}
-
 /// How a file beside another is found.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Deserialize)]
+#[serde(try_from = "String")]
 pub enum BesidePath {
-    /// The one at a path.
+    /// The one at a path; with a `/` at its end, a directory.
     At(Template<OwnPath>),
     /// Those a glob matches.
     Glob(GlobTemplate<OwnPath>),
     /// The one in its directory whose name is the file's with some of it replaced; none where the name does not match.
     Renamed(Replacement),
-    /// The others of a list for which a text reads as it does for the file.
-    Same {
-        /// The list.
-        files: FilePatterns,
-        /// The text.
-        text: Template<OwnPath>,
-    },
+}
+
+impl TryFrom<String> for BesidePath {
+    type Error = String;
+
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
+    fn try_from(text: String) -> Result<BesidePath, String> {
+        if text.starts_with(['@', '!', '/']) {
+            return Err(format!("{text}: a file beside another is written as a path from the unit, or from {{dir}}"));
+        }
+        let path: Template<OwnPath> = Template::parse(&text).map_err(|e| e.to_string())?;
+        if has_wildcard(&path.fill(|_| "".into())) {
+            GlobTemplate::parse(&text, Dialect::Files).map(BesidePath::Glob).map_err(|e| e.to_string())
+        } else {
+            Ok(BesidePath::At(path))
+        }
+    }
 }
 
 /// One rule of a `files_via` data's `related` entry: a file whose name matches `named` is replaced by the files its
@@ -289,36 +254,32 @@ pub enum BesidePath {
 #[serde(deny_unknown_fields)]
 pub struct RelatedRule {
     /// Globs of the file's unit-relative path or name.
-    #[schemars(length(min = 1))]
-    pub named: Matching,
-    /// Path templates (`{file}`, `{dir}`, `{name}`, `{stem}`), a template with a wildcard a glob.
-    #[serde(deserialize_with = "via")]
     #[schemars(length(min = 1), with = "Vec<String>")]
-    pub related: Beside,
+    named: Vec<NameGlob>,
+    /// Path templates (`{file}`, `{dir}`, `{stem}`), a template with a wildcard a glob.
+    #[schemars(length(min = 1), with = "Vec<String>")]
+    pub related: Vec<BesidePath>,
 }
 
-fn via<'de, D: Deserializer<'de>>(d: D) -> Result<Beside, D::Error> {
-    Ok(Beside::of(Vec::<Via>::deserialize(d)?.into_iter().map(|Via(path)| path).collect()))
+impl RelatedRule {
+    /// Whether it is about `path`.
+    pub fn is_about(&self, path: &str) -> bool {
+        self.named.iter().any(|NameGlob(glob)| glob.is_match(path) || glob.is_match(name_of(path)))
+    }
 }
 
-/// An entry of `related`.
-#[derive(Deserialize)]
+/// An entry of `named`.
+#[derive(Debug, Clone, Deserialize)]
 #[serde(try_from = "String")]
-struct Via(BesidePath);
+struct NameGlob(Glob);
 
-impl TryFrom<String> for Via {
+impl TryFrom<String> for NameGlob {
     type Error = String;
 
-    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-    fn try_from(text: String) -> Result<Via, String> {
-        let path: Template<OwnPath> = Template::parse(&text).map_err(|e| e.to_string())?;
-        if path.holes().any(|hole| *hole == OwnPath::Module) {
-            return Err(format!("{text}: nothing here says what a package is, so {{module}} says nothing"));
-        }
-        if has_wildcard(&path.fill(|_| "".into())) {
-            GlobTemplate::parse(&text, Dialect::Files).map(|g| Via(BesidePath::Glob(g))).map_err(|e| e.to_string())
-        } else {
-            Ok(Via(BesidePath::At(path)))
+    fn try_from(text: String) -> Result<NameGlob, String> {
+        match Polarity::read(&text) {
+            (Polarity::Include, glob) => Glob::new(glob, Dialect::Files).map(NameGlob).map_err(|e| e.to_string()),
+            (Polarity::Exclude, _) => Err(format!("{text}: these globs exclude nothing (04.129)")),
         }
     }
 }

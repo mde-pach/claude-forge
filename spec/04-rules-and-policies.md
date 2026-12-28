@@ -19,7 +19,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **Mode** (pattern kinds): `forbid` (each match is a finding), `no-increase`, `no-decrease` (the change's count of
   matches against its base's; the two **ratchet** modes).
 - **Base-relative enforcement**: one whose findings exist only against a base: a ratchet mode, a `never` of `settings`,
-  a `files` `pair` or `immutable`.
+  a `forbidden` with `change`, `needs`, and `beside` but for `git_ignored`.
 - **Severity** (of a rule): `error` (its findings block), `advice` (its findings never block), `advice-in-turn`
   (advice in the agent's turn, an error in commit, pull-request and full-report runs).
 - **Action**: what a `run` enforcement or a fix does: a **tool operation** (chapter 06), Forge's own code, or a **shell
@@ -67,8 +67,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.6** With `scope.language`, a rule judges only the files the language declares (chapter 03); a language no
   loaded pack declares is refused at load.
 - **04.7** `scope.files` globs are relative to each unit the rule is active in; a file is in scope when it matches one
-  entry and no `!` entry. `@<role>` stands for the role's files there (chapter 03); a role with no files there
-  matches nothing.
+  entry and no `!` entry. `@<role>` stands for the role's files there (chapter 03), `@<role>/<glob>` for those of them the
+  glob matches; a role with no files there matches nothing.
 - **04.8** A `scope.files` glob starting with `/` is anchored at the repository root and never matches a file outside
   the repository; a glob not anchored matches a file outside the repository by its absolute path.
 - **04.9** A rule judges scratch files (chapter 09) only with `scope.scratch: true`.
@@ -193,38 +193,39 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   options, are refused at load;
   a code's options never go in `settings`.
 
-#### Settings enforcements: `settings`
+#### Settings: `check`
 
-- **04.49** A `settings` enforcement checks the values in the project's configuration files. `settings` says which files
-  (04.50), `check` lists its checks: each names a setting by its `key` (a key path, or a list of them whose matches are
-  checked together), says what the change may never do to it (`never`, 04.51) or what it must be (`must`, 04.53), exactly
-  one of them, and what the agent reads (`says`). A `never` compares the change with its base; a `must` is a requirement.
-  The engine knows formats, key paths and tests; which files, keys and values matter is the rule's. A parameter that the
-  check's test does not take, and a placeholder of `says` that nothing fills (Formats), are refused at load. With
-  `when`, a key test (03.38: `key` with `is`, `equals` or `matches`), a check is asked only where it holds: in the file
-  now for what is added, set or required now, at the base for what is lost and for what the base already failed.
-- **04.50** `settings` is a list of files (each a path or a glob from the unit's directory, or `{file, key}`: only the
-  table at `key` of that file; an INI file's section is its one name), `{first_existing: [files]}`, or a tool's id: its
-  configuration files (chapter 06). The `config-formats` data gives each file's format by its name (03.59); a file it
-  does not know is refused at load. Of a list, each changed file is checked. Of `first_existing`, the first file that
-  exists, before the change and after it on its own; a pattern there is refused at load. Of a tool, a `never` checks each
-  of its configuration files that changed, and a `must` the one it reads for the unit (06.56, 06.57), which may be in a
-  directory above it: a change of that file is the unit's, wherever it is, and so is a finding in it (04.10); where the
+- **04.49** A `check` asks something of the values in the project's configuration files. Each of its items names a setting
+  by its `key` (a key path, or a list of them whose matches are checked together) and says what the change may never do to
+  it (`never`, 04.51) or what it must be (`must`, 04.53), exactly one of them. A `never` compares the change with its
+  base; a `must` is a requirement. The engine knows formats, key paths and tests; which files, keys and values matter is
+  the rule's. A parameter that the item's test does not take, and a placeholder of `says` that nothing fills (Formats),
+  are refused at load. With `when`, a key test (03.38: `key` with `equals` or `matches`), an item is asked only where it
+  holds: in the file now for what is added, set or required now, at the base for what is lost and for what the base
+  already failed.
+- **04.50** The files checked are those of the entry (04.57), else those the rule's scope names: each that changed, and for
+  a `must` each named by its path, there or not. Where the settings are not a whole file of those, `settings` says where
+  they are, instead of files of the entry: a list of files with a table of at least one (each a path or a glob from the
+  unit's directory, or `{files, key}`: only the table at `key`; an INI file's section is its one name), `{first: [files]}`,
+  or a tool's id: its configuration files (chapter 06). The `config-formats` data gives each file's format by its name
+  (03.59); a file it does not know is refused at load. Of a list, each changed file is checked. Of `first`, the first file
+  that exists, before the change and after it on its own; a pattern there is refused at load. Of a tool, a `never` checks
+  each of its configuration files that changed, and a `must` the one it reads for the unit (06.56, 06.57), which may be in
+  a directory above it: a change of that file is the unit's, wherever it is, and so is a finding in it (04.10); where the
   tool reads none, nothing is checked.
 - **04.51** `never` names a change that is refused: `add`, `remove`, `change`, `add_or_change`, `lower`,
   `lower_or_remove`, `raise_or_remove_limit`, `turn_off_or_remove` or `{become: <value>}` (Formats). Each changed file is
   compared with its base copy, a setting being the same one when its key's wildcards match the same names. `add` and
   `remove` compare entries: a list's items, a map's keys, a text cut as `entries` says, any other value as one entry;
-  where the key ends in a wildcard, each match is an entry, named by what the wildcard matched. `only` and `except` say
-  which entries count. Without `only_if`, an entry that moved to another file of the enforcement is not removed. A file
+  where the key ends in a wildcard, each match is an entry, named by what the wildcard matched. `only` says which entries
+  count. Without `only: selected`, an entry that moved to another file of the enforcement is not removed. A file
   that exists only before or only after the change is not compared, or with `missing_file: empty` as a file without
   settings.
 - **04.52** A config **ratchet** is a rule of `never` checks over a tool's configuration: it refuses loosening; a
   stricter value, an added selection, a removed ignore are never findings. Where `settings` is a tool
-  whose file says which codes its config selects (06.167; another is refused at load), `add` with
-  `only_if: was_selected` finds only an added entry that names a code selected before the change, itself or one it
-  starts, those the unit's release selects by default where the config selected none; and `remove` with `only_if:
-  no_longer_selected` only a removed entry that is selected no longer. `lower` compares levels: `levels` lists them from
+  whose file says which codes its config selects (06.167; another is refused at load), `only: selected` finds with `add`
+  only an added entry that names a code selected before the change, itself or one it starts, those the unit's release
+  selects by default where the config selected none; and with `remove` only a removed entry that is selected no longer. `lower` compares levels: `levels` lists them from
   the lowest, those of one level in a list; `unset` among them is the level of a setting that is not there, which is not
   compared without it. A value that is no level is not compared. A setting that is gone has the level its group was given
   (`style: off` holds for `style.x`).
@@ -233,78 +234,81 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   fails in a file the change created, is the change's; what the base lacked already is not. A file named by its path that
   is not there has none of its settings. Every `must` but `be_set` says `missing: reported` or `missing: allowed`:
   whether a setting that is not there is a finding. A test that compares two settings (`be_in_range_of`, `same_major_as`, `listed_in`) takes only `allowed`.
-- **04.54** With `new_file_gets: <setup id>#<action id>` (the `id` of a `set` action, chapter 05; another is refused at
+- **04.54** With `new_file: {setup: <setup id>#<action id>}` (the `id` of a `set` action, chapter 05; another is refused at
   load), in an after-edit or turn-end run a file of that action's edit that the change created gets that edit before it
   is checked, and the agent reads the advice `<file>: added <path> = <value>.`, one `<path> = <value>` per value the edit
   added, joined by `, `, in the action's order (`<path>`: as the action's `set` writes it; `<value>`: a string as it is,
   any other value as JSON).
-- **04.55** A finding reads `<file>:<line> <says>` at the key's or entry's line (a value the change
+- **04.55** An item's message is its `says`, else the entry's, else the rule's description; an entry's that no item needs is
+  refused at load. A finding reads `<file>:<line> <says>` at the key's or entry's line (a value the change
   unset: the line of the nearest table left around it), `<file> <says>` when the file lacks it and for an entry that
-  `remove` finds without `only_if`; a changed file that no longer parses is the finding `<file> cannot be parsed
+  `remove` finds without `only: selected`; a changed file that no longer parses is the finding `<file> cannot be parsed
   (<why>)`.
-- **04.128** With `listed_in: {file, key}`, a `{matches}` is asked only of the settings whose name (what the last
-  wildcard of the check's `key` matched) another file lists: the names that a wildcard at the end of its `key` matches,
-  else the entries of its value. The file is the nearest one, from the unit's directory up; with `every_package: true`,
-  that of each package of the unit's workspace. A
-  check whose `key` has no wildcard is refused.
+- **04.128** With `listed_in: {files, key}`, a `{matches}` is asked only of the settings whose name (what the last
+  wildcard of the item's `key` matched) another file lists: the names that a wildcard at the end of its `key` matches,
+  else the entries of its value. An item whose `key` has no wildcard is refused. Another file that an item reads
+  (`listed_in`, `be_in_range_of`) is one path, looked for in the unit and the directories above it, the nearest read; with
+  `in`, in each of the places it names (chapter 03, "Condition").
 
 #### File enforcements: `files`
 
-- **04.56** A `files` enforcement holds exactly one form: `pair` (files that change together, or a file and its
-  companion), `immutable` (files the base had stay as they were), `forbidden` (files that do not belong in the
-  change), `related` (names a file declares that its related files name). It names file sets, never a tool.
-- **04.57** A file set is `files` (globs, `@role`, `!`), narrowed by `matching` (globs) and `content`
-  (`{pattern, lines}`); `compare` says what counts as a change: `skip` patterns, `comments: true` (lines that are only
-  a comment in the file's language, 03.58), `blocks` (`from` … `through`/`until`/
-  `balance`, one of them), `indent`, `only`; two texts read alike are no change. A `files` list with no entry that adds
-  files is refused at load, and so is a pattern where one path is read: a group's `nearest`, `at`'s `marker`,
-  `unignored_sibling`, `related`'s `package`, a file of `first_existing` and the `file` of `be_in_range_of` and
-  `listed_in`.
-- **04.58** `pair` with `needs`: each changed file of `changed` (deleted ones with `deleted: true`) needs a changed
-  file in each `needs` set (a `/` glob is asked of the whole repository's change; `added: true`: created; `key`: that key's value differs from the base's; `any`: one of
-  several sets); with `group: {nearest, unless}` the need is per directory holding `nearest`, `{dir}` in texts, a directory where the key test `unless` (03.38) holds of that file left out; `if`
-  sets must exist in the project for the pair to assert. A need whose roles hold no files here makes the pair assert
-  nothing.
-- **04.59** `pair` with `companion: {first, line, unmatched}`: each file of `changed` has the first existing
-  companion of `first`, holding a line `line` matches; a file with none is `says`, one whose companion lacks the line
-  is `unmatched`, each a finding at the changed file. `first` templates take `{file}` and `{dir}`; `says` takes
-  `{file}`, `unmatched` takes `{file}` and `{companion}` (the companion's repository path).
-- **04.60** `pair` `report: each` (default) gives a finding per changed file (`says` taking `{file}`), or per
-  group with `group` (no location; `{dir}`, the group's directory as a repository path, `.` for the root, and `{value}`, the value the
-  need's `key` holds now, `unset` when none); `report: once` one finding for all, with no location (`{files}`: the
-  first three files joined by `, `, then ` and <n> more` when there are more; `{groups}`: every group's directory
-  joined by `, `). Every `pair` text also takes `{if}`: the first group of the first `if` set's `content` match
-  (empty when it has no `content` or no group).
-- **04.61** `immutable`: each file of the set the base had and the change modified or deleted is a finding (`{what}`:
-  `modified`, `deleted`); `content` is asked of the base copy; `compare` says what may change.
-- **04.62** `forbidden`: each changed file of `files` (each project file in the full report) is a finding, narrowed
-  by `content`, `attribute` (git sets it; `!` before it: git does not), `added` (created by the change), `size_over`
-  (bytes: a file over it, or taken past it), `copy_of: {pattern, original}` (its name matches `pattern` and the file
-  `original` renders exists, `{original}` in texts), `unignored_sibling: <name>` (git does not ignore the path of that
-  name beside it: the finding is there; a changed `.gitignore` asks every file of the set in its directory and below).
-  `at` places the finding at the shallowest directory concerned (`<dir>/`): `at: {marker: [file name]}` the one holding
-  one of these files, `at: directory` the one all of whose files are of the set; it is refused with
-  `unignored_sibling`.
-- **04.63** `related`: each changed file of `files` declares names (`names.first`: sources tried in order, a `pattern`
-  or a `within` block with `has`), those its base copy had by any source left out; its related
-  files (`templates` with `{file}`, `{dir}`, `{name}`, `{stem}`, `{module}`, or project `files` whose `same` template
-  reads alike) must name each as a whole word (a `$` before it is not part of it), or, with `mention`, name the file's
-  template, asked only where the first related file names another file of the set beside it that declares names; their
-  comment lines (03.58) are not read. Without `mention`, each related file that lacks
-  some of the names is one finding with no location, `says` taking `{file}`, `{dir}`, `{stem}`, `{related}` (the
-  related file's repository path) and `{missing}` (the names it lacks, in declaration order, joined by `, `); with
-  `mention`, each name of a file whose first related file does not name the file's template is one finding at
-  that name's line, `says` taking `{file}`, `{dir}`, `{stem}`, `{related}` (the first related file) and `{name}`.
-- **04.64** In any text of a `files` enforcement, `{managers[<fact>].<key>}` is a command (`add`, `sync` or `exec`) of the
-  package manager the unit's `<fact>` names, an ecosystem's `manager` fact (03.75), else the fact's value. In a message
-  `{file}` is the file's repository path. A placeholder the form does not say (Formats), or a fact no ecosystem names as
-  its `manager`, is refused at load.
-- **04.65** `phase` (default `lint`) and `base` (`change` or `branch`, chapter 08) apply to the enforcement; a rule's
-  `files` enforcements share one `phase` and one `base`, and do not mix `forbidden` with another form; otherwise
-  refused.
-- **04.66** `pair`, `immutable` and `related` compare with the base themselves: their findings are taken as they are
-  (chapter 08, origin `self-attributed`); a `forbidden` finding is attributed by the file it names, a path placed once
-  per rule, a file under a directory with a finding being that directory's.
+- **04.56** An enforcement asks one thing of files: `forbidden` (they are not there, or not so), `needs` (another change
+  comes with theirs) or `beside` (a file beside each is there, and what it holds). Its file set (04.57) says which files
+  of the rule's scope; it names no tool.
+- **04.57** A file set asks of a file all that it writes: `files` (globs, `@role`, `@role/<glob>`, `!`), `language`, what
+  it holds (`content`, `key` with `equals` or `matches`, 03.38), what it does not hold (`not`), what the change made of it
+  (`change`: `created`, `modified`, `deleted`), a git `attribute`, `size_over` (bytes: over it now, and not already over it
+  before the change), `executable`, and the `nearest` file of a name in its directory or above, with what that one holds.
+  Without `files`, every file of the scope; those of a set of the scope narrow it. What it holds is read as the file is now; as it was at the base when `change`
+  asks for a file that was there and not for a created one, or the file is not there any more. Text that is not UTF-8 is
+  read with its other bytes replaced.
+  One thing is meant by a change: a file is `created` or `deleted` when it is there on one side only, whatever it holds,
+  and `modified` when its text differs once what `ignore` names is taken out of both (`comments`: the lines that are only
+  a comment, 03.58; `re:…`: what it matches; a part of the text), blank lines aside. A new mode alone is no change. Only a
+  file is there: a link counts as the file it leads to, one to a directory or to nothing as none.
+- **04.58** `needs`: files of the set that changed (created or modified when `change` is left out) come with a change of
+  each entry: a file of that set, created or modified when its own `change` is left out, or, with `key`, another value there
+  that passes the test; `any` is one of several sets. Its globs are of the unit, `/` ones of the whole repository's change. With
+  `nearest`, the files under one nearest file are a group, asked together, and `{dir}` in the globs of `needs` is its
+  directory. An entry whose roles have no patterns here, or whose `key` no file of it has, before or now, asks nothing.
+- **04.59** `beside`: the file beside each: `first` of these that is there, or `every` one that is there. A path is a
+  template of `{file}`, `{dir}` and `{stem}` from the unit's directory, a glob when it has a wildcard, or a `replace`
+  step that makes another name from the file's own; it can lead to the file itself. Alone, `first` asks that one is there; `content` what it holds;
+  `git_ignored` that git's patterns name it (`true`, tracked or not) or that git does not ignore it (`false`), there or
+  not. A file is asked about when it was created or modified, and when the change made, changed or removed the one meant
+  beside it or one before it; for `git_ignored`, also when it touched a `.gitignore` above that one. A hidden directory is
+  one like any other.
+- **04.60** A message (`says`, else the rule's description) is said as often as what it names: once for all when it has
+  `{files}` (the first three files joined by `, `, then ` and <n> more`) or `{groups}` (every group's directory joined by
+  `, `); once for each group when it has `{dir}` (the directory of the nearest file as a repository path, `.` for the root);
+  else once for each file. The first two have no location, and can say of the others only `{value}`, for a group. A
+  finding for a file can say `{file}`, `{beside}`, `{missing}` (04.63), `{what}` (04.62) and `{value}` (the first value a needed
+  `key` has now, `unset` when none). One a check does not give is refused at load, the message naming those it does.
+- **04.61** `forbidden` with `change: [modified, deleted]` says that files the base had stay as they were; `ignore` says what
+  may change.
+- **04.62** `forbidden`: each file of the set is a finding (each project file in the full report, where nothing is asked
+  of the change), `{what}` what the change made of it (`created`, `modified`, `deleted`). With `beside`, only where one
+  of its files is there, `{beside}`. It stands at the first line that `content` or `key` matched in the file as it is
+  now, else at the file; when the set asks only where files are, those under a directory that one of its globs, or of the globs
+  of a role it names, takes whole (`<dir>/**`) are one finding at the shallowest such directory (`<dir>/`). When `change`
+  is left out, a file is asked again when the change touched its `nearest` file or the one beside it.
+- **04.63** `beside` with `names`: the steps (Formats, "Step") that take the names a file declares, or the `first` of several whose
+  part is in the file, even if it names nothing there. The names the change adds (those the base copy had by any source
+  left out) must stand in the file beside it as whole words (a `$` before one is not part of it), where that one already
+  holds a name of the file; its comment lines (03.58) are not read. Each file that lacks some is one finding with no location,
+  `{missing}` the names it lacks, in the order they are declared. With `mention`, a template that stands for the names:
+  one of the files beside holds it, asked only where the first one there holds that of another file of the set in the
+  same directory that declares names; the finding stands at the first new name. Steps that take no name are refused at
+  load.
+- **04.64** In a message, `{managers[<fact>].<key>}` is a command (`add`, `sync` or `exec`) of the package manager the
+  unit's `<fact>` names, an ecosystem's `manager` fact (03.75), else the fact's value. `{file}` and `{beside}` are
+  repository paths. A fact no ecosystem names as its `manager` is refused at load.
+- **04.65** `phase` (default `lint`) and `base` (`change` or `branch`, chapter 08) apply to the enforcement. Refused at
+  load, each entry at its own place and all of them at once: a list with no entry that adds files, a pattern that cannot be
+  read, a role no pack has, a `key` read in a file of no known format (03.59), an `ignore` where no modified file is asked
+  for, a `{dir}` in `needs` without `nearest`, `every` with nothing asked of the files.
+- **04.66** What compares with the base (`needs`, `beside` but for `git_ignored`, `forbidden` with `change`) does not apply
+  in the full report. The findings are taken as they are (chapter 08, origin `self-attributed`), a place once.
 
 #### Run enforcements: `run`, `shell`
 
@@ -360,7 +364,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   refused.
 - **04.129** `files_via: {data: <name>}` maps each of the run's files through the `related` entry of the data
   `<name>` (`data/<name>.yaml`, Formats); a data name that is not loaded, or whose data has no `related` entry or a
-  malformed one, is rejected at load. A file takes the first rule of the entry whose `named` matches its name, and is replaced by the files its
+  malformed one, is rejected at load. A file takes the first rule of the entry whose `named` matches its path or its name, and is replaced by the files its
   `related` templates name that exist (a template with a wildcard: the project's files it matches); a file no rule
   names is dropped. `files_via: tool` gives the files action no file: the tool finds the change's files itself; it
   is accepted only when the files action is a tool operation. A run whose mapping leaves no file runs nothing.
@@ -408,7 +412,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   writes for that project (Forge's layers and their includes, 06.59–06.64). A `match` case passes when the rule reports at least one finding (advice
   counts) and none of its actions failed: a run stopped at its timeout, or a tool that failed with an output nothing
   reads as findings, is no finding of the rule. A `no_match` case passes when the rule reports no error, and, for a
-  rule whose severity is `advice`, no advice either. A case whose rule run is skipped fails. A passing case of a
+  rule whose severity is `advice`, no advice either; it passes too where the rule's own `when` does not hold in the case's
+  project. A case whose rule run is skipped fails. A passing case of a
   rule that calls an operation a server serves (06.155) is run again with every operation's command line, and passes
   only when both runs find the same. The cases of one
   language and one set of declared packages share a repository: each case's files are written, run and removed in
@@ -675,43 +680,43 @@ service reports as unknown matches no spec.
 | `settings` | map merged into Forge's tool configuration |
 | `options` | `{<code>: <value>}`: options of codes of `codes` (04.127) |
 
-### `settings`
+### `check`
 
 ```yaml
 enforce:
-  - settings: [.npmrc]
+  - files: [.npmrc]
     check:
       - key: min-release-age
         must: {at_least: 3d}
-        unit: days
+        numbers_are: days
         missing: reported
         says: "{key} is {value}; set {key}={want} (days) or more"
 ```
 
 | Field | Meaning |
 |---|---|
-| `settings` | `[<file> \| {file, key}]`, `{first_existing: [<file> \| {file, key}]}` or a tool id (04.50) |
-| `check` | the checks, at least one |
+| `check` | the items, at least one |
+| the files of the entry | which are checked whole (04.50, 04.57) |
+| `settings` | instead of them: `[<file> \| {files, key}]` with at least one table, `{first: [<file> \| {files, key}]}` or a tool id (04.50) |
 | `missing_file` | `empty`: a file that exists only before or after the change is compared as one without settings; with a `never` |
-| `new_file_gets` | `<setup id>#<action id>` (04.54) |
+| `new_file` | `{setup: <setup id>#<action id>}` (04.54) |
+| `says` | the message of the items that have none (04.55) |
 
-A check:
+An item:
 
 | Field | Taken by | Meaning |
 |---|---|---|
 | `key` | all | a key path, or a list of them |
 | `never` \| `must` | | the test, one of them |
 | `says` | all | the message |
-| `when` | all | key test: `key`, + `is`, `equals`, `matches` (03.38), of the same file: asked only where it holds |
+| `when` | all | key test: `key`, + `equals`, `matches` (03.38), of the same file: asked only where it holds |
 | `entries` | `add`, `remove`, `have_one_of` | how a text is cut: `words`, `lines` (a line's spaces do not count), `commas` (`--name=a,b` is `--name=a` and `--name=b`), a list of cuts made one after the other; or `matches`, the pieces that `only` finds. Left out: a text is one entry |
-| `only` | `add`, `remove` | a regular expression, or a list: only the entries one of them matches |
-| `except` | `add`, `remove` | an entry, or a list: not these |
-| `only_if` | `add`, `remove` | `was_selected` with `add`, `no_longer_selected` with `remove` (04.52) |
+| `only` | `add`, `remove` | `re:<regex>`, or a list: only the entries one of them matches; `selected`: the codes a tool's config selected, or selects no longer (04.52) |
 | `value_at` | every `never` | the key that holds the value where the setting is a map (`{level: error}`) |
 | `levels` | `lower` | the levels, lowest first; each a value or a list of them, or `unset` |
 | `missing` | every `must` but `be_set` | `reported` \| `allowed` (04.53) |
-| `unit` | `at_least` with a duration | the unit of a bare number (`days`, `minutes`, `seconds`), `text` where the setting writes a duration as text, or both in a list |
-| `listed_in` | `matches` | `{file, key, every_package?}` (04.128) |
+| `numbers_are` | `at_least` with a duration | what a number alone counts: `days`, `minutes`, `seconds`. Left out, a number is no duration; a text (`3d`) always is one |
+| `listed_in` | `matches` | `{files, key, in?}` (04.128) |
 
 | `never` | Finding for |
 |---|---|
@@ -723,7 +728,7 @@ A check:
 | `lower_or_remove` | a number smaller than the base's, or gone |
 | `raise_or_remove_limit` | a number bigger than the base's, or gone; 0 or less is no limit |
 | `turn_off_or_remove` | a value that was on (`true`, `1`, `yes`, `on`) and is no longer |
-| `{become: <value>}` | a value that is this one, or one of a list, now and was not at the base; `{become: {not: <value>}}`: that is anything else now and was it, or unset, at the base |
+| `{become: <value>}` | a value that is this one, or one of a list, now and was not at the base |
 
 A value of `become` is a text, a number, `true` or `false`, compared as text without case, or `"re:<regex>"`, a text
 the expression matches. A setting that is not there has no value, so removing it never makes it become one.
@@ -735,7 +740,7 @@ the expression matches. A setting that is not there has no value, so removing it
 | `{at_least: <version>}` | is a version requirement that allows nothing older. `npm@11.10.0`: the program's version; a value `<program>@<version>` that names another program is passed over, a build (`+sha512.…`) left out |
 | `{have_one_of: <entry>}` | has this entry, or one of a list |
 | `{matches: <regex>}` | is matched by the expression; each match of the key on its own |
-| `{be_in_range_of: {file, key}}` | is a version in the range at `key` in that file of the unit, or in each of a list's. A partial version names its line as a version manager reads it (`22` is any 22.x, `v` ignored), and is in a range that holds a release of the line |
+| `{be_in_range_of: {files, key, in?}}` | is a version in the range at `key` in that file (04.128), or in each of a list's. A partial version names its line as a version manager reads it (`22` is any 22.x, `v` ignored), and is in a range that holds a release of the line |
 | `{same_major_as: [<key path>]}` | is a version requirement whose lowest version has the same major as the one at each of these keys; `each_other`: the matches of the key have the same |
 
 Where a key has several matches, `matches`, `{at_least: <version>}` and `each_other` read all of them, the other tests
@@ -752,7 +757,7 @@ present; `.` the whole value. A name is quoted (`tool."ruff.lint"`) when it is e
 with `re:`, or holds any of `. | * " [ ] { } , =` or `\`; inside the quotes `\"` is `"`, `\\` is `\` and `\:` is `:`
 (`"re\:x"` is the name `re:x`). A `"re:<regex>"` keeps its own escapes as they are. Forge writes a key
 path this way, so what it writes reads back as the same key. A name met on a list
-reads each item's; `*` on a list is each item. Where one key is meant (the `key` of a file of `settings`, a path of a
+reads each item's; `*` on a list is each item. Where one key is meant (the `key` of a table of `settings`, a path of a
 setup's `set`, 05.110), a key path is names only. A TOML inline table is a table.
 
 `says` placeholders: `{file}`, `{table}` (the place of the settings in the file, before a key: `tool.ruff.`, `[pytest] `),
@@ -768,39 +773,25 @@ setup's `set`, 05.110), a key path is names only. A TOML inline table is a table
 | `be_in_range_of` | `{value}`, `{range}`, `{range_key}` |
 | `same_major_as` | `{name}`, `{value}`, `{major}`, `{with}`, `{with_value}`, `{with_major}` |
 
-### `files`
-
-A `files` enforcement is one map: the common fields, and exactly one of the form keys `pair`, `immutable`,
-`forbidden`, `related`, whose value is a map of that form's fields (04.56).
+### Files: `forbidden`, `needs`, `beside`
 
 ```yaml
 enforce:
-  - files:
-      says: "{file} changed without its migration"
-      pair:
-        changed: {files: ["**/models.py"]}
-        needs: [{files: ["**/migrations/*.py"], added: true}]
+  - files: ["**/models.py"]
+    needs: [{files: ["**/migrations/*.py"], change: created}]
+    says: "{file} changed without its migration"
 ```
 
-| Where | Fields |
+| Field | Value |
 |---|---|
-| common | `says` (required, the finding's text), `phase` (default `lint`), `base` (`change` \| `branch`) |
-| `pair` | `changed: <set>`, `needs: [<set>]`, `if: [<set>]`, `group: {nearest, unless?}`, `companion: {first: [template], line: regex, unmatched: text}`, `report: each \| once` |
-| `immutable` | the file set fields |
-| `forbidden` | `files`, `content`, `attribute`, `added: true`, `size_over` (bytes), `copy_of: {pattern, original}`, `unignored_sibling: name`, `at: directory \| {marker: [file name]}` |
-| `related` | `files`, `names: {first: [{pattern?, within?: <block>, has?}]}` (required), `related: {templates?: [template], files?: [glob], same?: template}` (required), `package: [file name]`, `mention` |
+| the file set (04.57) | `files`, `content`, `key` with `equals` or `matches`, `not`, `change`, `ignore`, `attribute` (`name`, `name=value`, `!` before it), `size_over`, `executable: true`, `nearest: {files, content, key, equals, matches, not}` |
+| `language`, `says`, `phase` (default `lint`), `base` (`change` \| `branch`) | |
+| one of `forbidden` | `true` \| `{beside: {first: [path]}}` |
+| `needs` | a list of file sets, or `{any: [file set, …]}` |
+| `beside` | `first` or `every: [path]`, with `content`, `names: [step] \| {first: [[step], …]}`, `mention` (beside `names`), `git_ignored: true \| false` |
 
-Text placeholders, per form: `pair` `{file}` (per file), `{dir}` and `{value}` (per group), `{files}` and `{groups}`
-(`report: once`), `{if}` (04.60), `companion.unmatched` `{file}`, `{companion}` (04.59); `immutable` `{file}`,
-`{what}` (04.61); `forbidden` `{file}`, `{original}` (`copy_of`) (04.62); `related` `{file}`, `{dir}`, `{stem}`,
-`{related}`, and `{missing}` or (with `mention`) `{name}` (04.63); every form `{<data>[<fact>].<key>}` (04.64).
-
-File set fields: `files` (globs, `@role`, `!`), `matching` (globs), `content: {pattern, lines?}`, `compare`.
-A `<set>` of `pair` is a map of the file set fields plus `added: true`, `deleted: true`, `key` (a key path whose
-value must differ from the base's), and `any: [<set>]` (one of several sets).
-
-`compare`: `skip: [regex]`, `comments: true`, `blocks: [<block>]`, `indent: true`, `only` (regex). A block:
-`{from, through | until | balance}`: regexes, `balance` an opening and a closing character (`"()"`).
+A path is a template of `{file}`, `{dir}` and `{stem}`, or `{replace: [pattern, text]}` of the file's name. What a message
+can say is in 04.60.
 
 ### Actions
 
@@ -834,7 +825,7 @@ Shell placeholders: `{files}`, `{file}`, `{base}`, `{tmp}`, `{state_dir}`, `{rol
 `{setting.<key>}`, `{op:<tool>/<op>}` (04.73). Exit statuses: 0 pass, 1 findings, 77 skip (04.130).
 
 `data/<name>.yaml` (read by `files_via: {data: <name>}`): `related: [{named: [glob], related: [template]}]`, rules in
-order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `{name}`, `{stem}`.
+order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `{stem}`.
 
 ### `fix`
 

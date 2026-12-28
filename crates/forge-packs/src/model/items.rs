@@ -421,8 +421,9 @@ pub enum Enforcement {
     Grep(Box<Grep>),
     /// `tool`.
     Tool(ToolCheck),
-    /// `settings`.
-    Settings(Settings),
+    /// `check`.
+    #[strum(serialize = "check")]
+    Settings(Box<Settings>),
     /// `files`.
     Files(Box<FilesCheck>),
     /// `run`.
@@ -451,20 +452,20 @@ pub fn type_tools<'e>(
 
 impl Enforcement {
     /// Whether it compares the change with its base, so that it does not apply where there is no base (04
-    /// Definitions, 08.28): a ratchet pattern (`no-increase`, `no-decrease`), `settings` whose every check is a `never`,
+    /// Definitions, 08.28): a ratchet pattern (`no-increase`, `no-decrease`), a `check` whose every entry is a `never`,
     /// a `files` pair or immutable, a `run` whose function reads only the change.
     pub fn compares_with_base(&self) -> bool {
         match self {
             Enforcement::Grep(g) => g.mode != PatternMode::Forbid,
             Enforcement::AstGrep(a) => a.mode != PatternMode::Forbid,
             Enforcement::Settings(s) => s.compares_with_base(),
-            Enforcement::Files(f) => f.form.compares_with_base(),
+            Enforcement::Files(f) => f.compares_with_base(),
             Enforcement::Run(r) => r.whole.reads_a_change(),
             Enforcement::Tool(_) => false,
         }
     }
 
-    /// Its name as written (`ast-grep`, `grep`, `tool`, `settings`, `files`, `run`).
+    /// Its name as written (`ast-grep`, `grep`, `tool`, `check`, `files`, `run`).
     pub fn kind(&self) -> &'static str {
         self.into()
     }
@@ -510,7 +511,7 @@ impl Enforcement {
         }
     }
 
-    /// A `settings` enforcement.
+    /// A `check` of settings.
     pub fn settings(&self) -> Option<&Settings> {
         match self {
             Enforcement::Settings(s) => Some(s),

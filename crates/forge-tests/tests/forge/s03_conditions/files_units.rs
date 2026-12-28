@@ -100,10 +100,11 @@ fn s03_18_the_glob_rules_hold_at_every_site() {
 /// 03.18, 04.7: what a run watches and a file set follow the glob rules a scope does, and a deleted file is of its role.
 #[test]
 fn s03_18_b_a_run_and_a_file_set_take_the_files_a_scope_does() {
-    let pair = |files: &str| {
-        let changed = json!({"files": [files], "deleted": true});
-        let pair = json!({"changed": changed, "needs": [{"files": ["NOTES.md"]}], "report": "once"});
-        files_rule("Changes are noted.", json!({"says": "{files}: not noted", "pair": pair}))
+    let noted = |files: &str| {
+        let change = ["created", "modified", "deleted"];
+        let needs = [json!({"files": "NOTES.md"})];
+        let entry = json!({"files": files, "change": change, "needs": needs, "says": "{files}: not noted"});
+        files_rule("Changes are noted.", entry)
     };
     let shell = json!({"shell": "echo ran; exit 1", "phase": "lint", "when_changed": ["**/*.cfg"]});
     let watch = rule_with("Watches.", shell, "x\n");
@@ -112,8 +113,8 @@ fn s03_18_b_a_run_and_a_file_set_take_the_files_a_scope_does() {
         &Pack::new("acme")
             .role("notes", role(json!({"files": ["notes/*.txt"]})))
             .rule("watched", watch)
-            .rule("noted", pair("**/*.cfg"))
-            .rule("role-noted", pair("@notes")),
+            .rule("noted", noted("**/*.cfg"))
+            .rule("role-noted", noted("@notes")),
     );
     p.file("vendor/lib/a.cfg", "1\n").file("b.cfg", "1\n").file("notes/a.txt", "1\n").commit("base");
 

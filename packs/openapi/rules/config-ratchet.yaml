@@ -2,7 +2,7 @@ description: "The OpenAPI linter config is not loosened: in redocly.yaml or .spe
 scope: {files: [redocly.yaml, .redocly.yaml, .spectral.yaml, .spectral.yml, .redocly.lint-ignore.yaml]}
 hint: Restore it, or ask the user to accept this change.
 enforce:
-  - settings: [redocly.yaml, .redocly.yaml, .spectral.yaml, .spectral.yml]
+  - files: [redocly.yaml, .redocly.yaml, .spectral.yaml, .spectral.yml]
     check:
       - {key: extends, never: remove, says: "extends no longer has {entry}"}
       - key: rules.*
@@ -19,7 +19,7 @@ enforce:
       - {key: rules.*, value_at: severity, never: remove, says: "rule {1} no longer set (was {before})"}
       - {key: rules.*, value_at: severity, never: {become: ["off", false, -1]}, says: "rule {1} turned off"}
       - {key: overrides, never: add, says: overrides gains an entry}
-  - settings: [.redocly.lint-ignore.yaml]
+  - files: [.redocly.lint-ignore.yaml]
     check:
       - {key: "*.*.*", never: add, says: "ignores {2} in {1} at {entry}"}
 tests:

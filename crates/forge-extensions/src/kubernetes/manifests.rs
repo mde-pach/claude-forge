@@ -12,7 +12,7 @@ use forge_sdk::tools::ToolCall;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::support::text::{ancestors, dir_of, join};
+use crate::support::text::{dir_of, join, under};
 use crate::support::{Answer, Call, ExtError};
 
 /// The data the code reads.
@@ -82,9 +82,9 @@ fn is_manifest(call: &Call<'_>, says: &[Pattern], charts: &[&str], path: &str) -
     if !(path.ends_with(".yaml") || path.ends_with(".yml")) {
         return Ok(false);
     }
-    if call.in_role(TEMPLATES, path)? && ancestors(dir_of(path)).any(|d| charts.contains(&d)) {
+    if call.in_role(TEMPLATES, path)? && charts.iter().any(|chart| under(chart, path)) {
         return Ok(false);
     }
     let text = call.read(path)?.unwrap_or_default();
-    Ok(text.lines().any(|l| says.iter().any(|s| s.is_match(l))))
+    Ok(says.iter().any(|s| s.line_in(&text).is_some()))
 }

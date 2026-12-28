@@ -1,5 +1,5 @@
 //! Rules and policies (spec 04), capabilities and setups (spec 05): compiled, then checked against each other
-//! (replaces 02.20–02.22, `new_file_gets` setup references) and linted (warnings, 02.60).
+//! (replaces 02.20–02.22, `new_file` setup references) and linted (warnings, 02.60).
 
 mod action;
 mod catalogue;
@@ -70,7 +70,7 @@ struct Env<'a> {
     settings: BTreeMap<PackId, Shape>,
 }
 
-/// The setup action a `settings` enforcement names (`new_file_gets`), checked once setups are compiled.
+/// The setup action a `check` names (`new_file`), checked once setups are compiled.
 struct SetupRef {
     file: FileRef,
     pointer: String,

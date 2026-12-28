@@ -34,7 +34,7 @@ pub(super) fn rule(
         .enforce
         .iter()
         .enumerate()
-        .filter_map(|(i, e)| enforcement(e, ptr("/enforce", i), (&here, &scope), setup_refs, ctx))
+        .filter_map(|(i, e)| enforcement(e, ptr("/enforce", i), (&here, &scope, w.scope.as_ref()), setup_refs, ctx))
         .collect::<Vec<_>>();
     stand_ins_stand_in(&w.enforce, file, ctx);
     let fix = w.fix.as_ref().and_then(|fx| fix(fx, &enforce, &here, ctx));
@@ -84,7 +84,7 @@ fn scope(s: Option<&wr::Scope>, file: &FileRef, ctx: &mut Ctx<'_>) -> Scope {
 fn enforcement(
     e: &wr::Enforcement,
     p: String,
-    (here, scope): (&Here<'_>, &Scope),
+    (here, scope, written): (&Here<'_>, &Scope, Option<&wr::Scope>),
     setup_refs: &mut Vec<SetupRef>,
     ctx: &mut Ctx<'_>,
 ) -> Option<Enforcement> {
@@ -92,11 +92,10 @@ fn enforcement(
         wr::Enforcement::AstGrep(a) => ast_grep(a, ptr(&p, "ast-grep"), here, scope, ctx).map(Enforcement::AstGrep),
         wr::Enforcement::Grep(g) => Some(Enforcement::Grep(Box::new(grep(g, ptr(&p, "grep"), here.file, ctx)))),
         wr::Enforcement::Tool(t) => tool_check(t, ptr(&p, "tool"), here, ctx).map(Enforcement::Tool),
-        wr::Enforcement::Settings(s) => {
-            settings(s, &p, (here.file, here.env.tools), setup_refs, ctx).map(Enforcement::Settings)
-        }
+        wr::Enforcement::Settings(s) => settings(s, &p, (here.file, here.env.tools, written), setup_refs, ctx)
+            .map(|s| Enforcement::Settings(Box::new(s))),
         wr::Enforcement::Files(f) => {
-            super::files::files(f, &ptr(&p, "files"), here.file, ctx).map(|f| Enforcement::Files(Box::new(f)))
+            super::files::files(f, &p, here.file, ctx).map(|f| Enforcement::Files(Box::new(f)))
         }
         wr::Enforcement::Run(r) => run_check(r, p, here, ctx).map(|r| Enforcement::Run(Box::new(r))),
     }

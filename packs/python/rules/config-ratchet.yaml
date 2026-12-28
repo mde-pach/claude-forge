@@ -9,24 +9,24 @@ enforce:
     check:
       - key: lint.select|select
         never: remove
-        only_if: no_longer_selected
+        only: selected
         says: "{table}lint.select no longer selects {entry}"
       - key: lint.extend-select|extend-select
         never: remove
-        only_if: no_longer_selected
+        only: selected
         says: "{table}lint.extend-select no longer selects {entry}"
-      - {key: lint.ignore|ignore, never: add, only_if: was_selected, says: "{table}lint.ignore adds {entry}"}
+      - {key: lint.ignore|ignore, never: add, only: selected, says: "{table}lint.ignore adds {entry}"}
       - key: lint.extend-ignore|extend-ignore
         never: add
-        only_if: was_selected
+        only: selected
         says: "{table}lint.extend-ignore adds {entry}"
       - key: lint.per-file-ignores.*.*|per-file-ignores.*.*
         never: add
-        only_if: was_selected
+        only: selected
         says: "{table}lint.per-file-ignores adds {2} for {1}"
       - key: lint.extend-per-file-ignores.*.*|extend-per-file-ignores.*.*
         never: add
-        only_if: was_selected
+        only: selected
         says: "{table}lint.extend-per-file-ignores adds {2} for {1}"
       - {key: "{exclude,extend-exclude}", never: add, says: "{table}{1} adds {entry}"}
       - {key: "lint.{exclude,extend-exclude}", never: add, says: "{table}lint.{1} adds {entry}"}
@@ -39,19 +39,18 @@ enforce:
       - key: ini_options.addopts|addopts
         entries: words
         never: add
-        only: ^((--ignore(-glob)?|--deselect|-k|-m|--continue-on-collection-errors|--lf|--last-failed|--sw|--stepwise|(-p)?no:.*|--randomly-seed|--randomly-dont-reorganize|--force-enable-socket)(=.*)?)$
+        only: 're:^((--ignore(-glob)?|--deselect|-k|-m|--continue-on-collection-errors|--lf|--last-failed|--sw|--stepwise|(-p)?no:.*|--randomly-seed|--randomly-dont-reorganize|--force-enable-socket)(=.*)?)$'
         says: "{key} adds {entry}"
       - key: ini_options.addopts|addopts
         entries: words
         never: remove
-        only: ^(--strict-markers|--strict-config|--strict|--disable-socket)$
+        only: 're:^(--strict-markers|--strict-config|--strict|--disable-socket)$'
         says: "{key} no longer has {entry}"
       - key: ini_options.addopts|addopts
         entries: [words, commas]
         never: add
-        only: ^--allow-hosts=
         # loopback hosts are this machine, not the network: allowed
-        except: [--allow-hosts=127.0.0.1, --allow-hosts=localhost, "--allow-hosts=::1"]
+        only: 're:^--allow-hosts=(?!(127\.0\.0\.1|localhost|::1)$)'
         says: "{key} adds {entry}"
       - key: ini_options.testpaths|testpaths
         entries: words
@@ -65,19 +64,19 @@ enforce:
       - key: ini_options.filterwarnings|filterwarnings
         entries: lines
         never: remove
-        only: ^error
+        only: 're:^error'
         says: "{key} no longer has {entry}"
   # coverage: fail_under lowered; an omitted path or excluded line added
-  - settings: [{file: "**/pyproject.toml", key: tool.coverage}]
+  - settings: [{files: "**/pyproject.toml", key: tool.coverage}]
     check:
       - {key: report.fail_under, never: lower_or_remove, says: "{key} {before} -> {after}"}
       - {key: "{run,report}.omit", never: add, says: "{key} adds {entry}"}
       - {key: "report.{exclude_lines,exclude_also}", never: add, says: "{key} adds {entry}"}
   # mypy: a strictness setting turned off; a loosening setting turned on, globally or for a module
   - settings:
-      - {file: "**/pyproject.toml", key: tool.mypy}
-      - {file: "**/mypy.ini", key: mypy}
-      - {file: "**/.mypy.ini", key: mypy}
+      - {files: "**/pyproject.toml", key: tool.mypy}
+      - {files: "**/mypy.ini", key: mypy}
+      - {files: "**/.mypy.ini", key: mypy}
     check:
       - key: '"re:^(?:strict$|disallow_|warn_|strict_)"'
         never: turn_off_or_remove
@@ -88,7 +87,7 @@ enforce:
       - key: overrides[module=*].{ignore_missing_imports,ignore_errors}
         never: {become: [true, "1", "yes", "on"]}
         says: "{table}overrides adds {2} for {1}"
-  - settings: ["**/mypy.ini", "**/.mypy.ini"]
+  - files: ["**/mypy.ini", "**/.mypy.ini"]
     check:
       - key: '"re:^mypy-(.+)$".{ignore_missing_imports,ignore_errors}'
         never: {become: [true, "1", "yes", "on"]}
@@ -109,8 +108,8 @@ enforce:
   # unset
   - settings:
       - "**/pyrightconfig.json"
-      - {file: "**/pyproject.toml", key: tool.pyright}
-      - {file: "**/pyproject.toml", key: tool.basedpyright}
+      - {files: "**/pyproject.toml", key: tool.pyright}
+      - {files: "**/pyproject.toml", key: tool.basedpyright}
     check:
       - key: typeCheckingMode
         never: lower

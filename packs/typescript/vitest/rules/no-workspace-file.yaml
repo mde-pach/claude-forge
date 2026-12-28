@@ -3,9 +3,9 @@ description: No vitest.workspace file. Vitest 4 ignores it silently; declare tes
 when:
   dep: npm:vitest >=3.2.0
 enforce:
-  - shell: "! git ls-files -co --exclude-standard 'vitest.workspace.*' | grep ."
-    phase: lint
-    when_changed: ["vitest.*"]
+  - files: ["vitest.workspace.*"]
+    forbidden: true
+    says: "is not read by Vitest 4; declare test.projects in vitest.config and delete it"
 tests:
   match:
     - files: {vitest.workspace.ts: "export default [\"packages/*\"];\n"}

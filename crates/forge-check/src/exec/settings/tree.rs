@@ -1,16 +1,16 @@
-//! The files a `settings` enforcement reads, now and at the change's base.
+//! The files the checks of settings read, now and at the change's base.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
 use forge_core::keypath::Segments;
 use forge_core::relpath::{join, upward};
-use forge_packs::model::settings::ListedIn;
+use forge_packs::model::value_at::ValueAt;
 use forge_packs::model::values::DataFormat;
 use forge_tools::config::ProjectFiles;
 use serde_json::Value;
 
-use super::{Exec, Job};
+use super::{Exec, Job, files};
 use crate::change::Coverage;
 
 /// The side of the change a file is read on.
@@ -50,29 +50,26 @@ impl Loaded {
 pub(super) struct Tree<'e> {
     pub(super) exec: &'e Exec<'e>,
     pub(super) job: &'e Job<'e>,
+    /// The same as the file sets read it.
+    pub(super) files: files::Tree<'e>,
 }
 
 impl Tree<'_> {
-    /// A unit-relative path as the repository's.
-    pub(super) fn repo(&self, unit_relative: &str) -> String {
-        self.job.unit.repo_path(unit_relative)
-    }
-
     /// The repository's files on `side`.
-    pub(super) fn files(&self, side: Side) -> SideFiles<'_> {
+    pub(super) fn side(&self, side: Side) -> SideFiles<'_> {
         SideFiles { root: self.exec.root, coverage: self.exec.coverage, side }
     }
 
     /// The text of the file at `path` on `side`.
     pub(super) fn read(&self, side: Side, path: &str) -> Option<String> {
-        self.files(side).text(path)
+        self.side(side).text(path)
     }
 
     /// The files a glob place may match: the judged files and the unit's deleted ones; every file of the unit in
     /// the full report. Repository-relative.
     pub(super) fn candidates(&self) -> Vec<String> {
         match self.exec.coverage {
-            Coverage::Whole(_) => self.job.unit.listing.iter().map(|f| self.repo(f)).collect(),
+            Coverage::Whole(_) => self.job.unit.listing.iter().map(|f| self.job.unit.repo_path(f)).collect(),
             Coverage::Change(c) => {
                 let mut out: BTreeSet<String> = self.job.files.iter().cloned().collect();
                 out.extend(c.deleted().filter(|p| self.in_unit(p)).cloned());
@@ -96,21 +93,22 @@ impl Tree<'_> {
         Loaded { path: path.to_owned(), format, table: table.cloned(), text, doc, error }
     }
 
-    /// A whole file (repository-relative) parsed on `side`.
-    pub(super) fn document(&self, side: Side, path: &str, format: DataFormat) -> Option<Value> {
-        format.parse(&self.read(side, path)?).ok()
-    }
-
-    /// The documents that list the names of `listed` on `side`: its file in each package of the unit's workspace (its
-    /// project root and the root's members, spec 03), or the nearest one.
-    pub(super) fn listing(&self, side: Side, listed: &ListedIn) -> Vec<Value> {
-        let at = &listed.at;
-        if listed.every_package {
-            let files = self.job.unit.project.iter().filter_map(|dir: &String| join(dir, at.file.as_str()));
-            return files.filter_map(|f| self.document(side, &f, at.format)).collect();
-        }
-        let nearest = upward(&self.job.unit.dir, &[at.file.as_str()]).find_map(|(_, _, f)| self.read(side, &f));
-        nearest.and_then(|text| at.format.parse(&text).ok()).into_iter().collect()
+    /// The documents a value is read in on `side`, each with its file (repository-relative): its file in each of its
+    /// places, or the nearest one, in the unit's directory or above it.
+    pub(super) fn documents(&self, side: Side, at: &ValueAt) -> Vec<(String, Value)> {
+        let (file, dir) = (at.file.as_str(), self.job.unit.dir.as_str());
+        let units = self.exec.engine.facts.units();
+        let paths: Vec<String> = match &at.places {
+            Some(places) => {
+                let looked_in = units.of_dir(dir).map(|unit| units.in_places(places, unit)).unwrap_or_default();
+                looked_in.into_iter().filter_map(|unit| join(units.get(unit).dir(), file)).collect()
+            }
+            None => {
+                upward(dir, &[file]).map(|(_, _, path)| path).find(|p| self.side(side).is_file(p)).into_iter().collect()
+            }
+        };
+        let read = |path: String| Some((at.format.parse(&self.read(side, &path)?).ok()?, path));
+        paths.into_iter().filter_map(read).map(|(doc, path)| (path, doc)).collect()
     }
 }
 

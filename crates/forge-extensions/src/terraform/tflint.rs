@@ -5,6 +5,7 @@
 //! tool file's `lint` operation runs it and says its findings: every issue counts, whatever its severity; a
 //! file tflint cannot parse is reported at its line.
 
+use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::holes;
@@ -151,9 +152,22 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
 
 /// The text of the lock file of each directory, or of its nearest ancestor holding one.
 fn lock_texts(call: &Call<'_>, dirs: &BTreeSet<&str>) -> Result<Vec<String>, ExtError> {
-    let nearest = |d: &&str| upward(d, &[LOCK]).find_map(|(_, _, lock)| Some((call.read(&lock).transpose()?, lock)));
-    let found: BTreeMap<String, _> = dirs.iter().filter_map(nearest).map(|(text, lock)| (lock, text)).collect();
-    found.into_values().collect()
+    let mut read: BTreeMap<String, Option<String>> = BTreeMap::new();
+    for dir in dirs {
+        for (_, _, lock) in upward(dir, &[LOCK]) {
+            let text = match read.entry(lock) {
+                Entry::Occupied(known) => known.into_mut(),
+                Entry::Vacant(new) => {
+                    let text = call.read(new.key())?;
+                    new.insert(text)
+                }
+            };
+            if text.is_some() {
+                break;
+            }
+        }
+    }
+    Ok(read.into_values().flatten().collect())
 }
 
 /// The rulesets a lock file lists the provider of, with their pinned versions.

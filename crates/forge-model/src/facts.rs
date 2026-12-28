@@ -169,7 +169,7 @@ impl<'c> ProjectFacts<'c> {
                 FilePattern::Glob { polarity, glob, .. } => {
                     globs.push(PathPattern::new(*polarity, By::Unit, glob.clone()));
                 }
-                FilePattern::Role { polarity: Polarity::Include, role } => self.asked_role(role, Some(unit)),
+                FilePattern::Role { polarity: Polarity::Include, role, .. } => self.asked_role(role, Some(unit)),
                 // it only takes out of what the others hold
                 FilePattern::Role { .. } => {}
             }

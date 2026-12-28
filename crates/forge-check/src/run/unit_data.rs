@@ -7,7 +7,6 @@ use forge_packs::model::items::{Action, Enforcement, Rule};
 use forge_packs::model::shell::ShellHole;
 
 use super::Check;
-use crate::exec::UnitData;
 use crate::host::{Held, dependencies};
 
 impl<'c> Check<'_, '_, 'c> {
@@ -18,28 +17,17 @@ impl<'c> Check<'_, '_, 'c> {
         (held, judge): (&mut BTreeMap<UnitId, Held>, &Judge<'_, 'c>),
         rule: &Rule,
         unit: UnitId,
-    ) -> UnitData {
+    ) -> Held {
         if needs_unit_data(rule) {
             let held = held.entry(unit).or_insert_with(|| Held::of(self.plan, unit, judge)).clone();
-            return UnitData {
-                held: held.with_roles(self.plan, unit, &self.roles_of(rule)),
-                project: self.project_units(unit),
-            };
+            return held.with_roles(self.plan, unit, &self.roles_of(rule));
         }
-        let mut data = UnitData::at(self.facts().units().get(unit).dir());
+        let mut data = Held::at(self.facts().units().get(unit).dir());
         // A tool run drops the unresolved imports of declared dependencies (08.45).
         if rule.actions().any(|a| matches!(a, Action::Tool { .. })) {
-            data.held.dependencies = dependencies(self.plan, unit);
+            data.dependencies = dependencies(self.plan, unit);
         }
         data
-    }
-
-    /// The directories of the units of `unit`'s project (spec 03 "Project root"): its project root and that root's
-    /// workspace members, repository-relative.
-    fn project_units(&self, unit: UnitId) -> Vec<String> {
-        let units = self.facts().units();
-        let root = units.get(unit).project_root();
-        units.all().iter().filter(|u| u.project_root() == root).map(|u| u.dir().to_owned()).collect()
     }
 
     /// The roles a rule's actions name: `{role:x}` placeholders, extensions' declared roles.

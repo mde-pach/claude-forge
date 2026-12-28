@@ -6,6 +6,7 @@ use std::fmt;
 
 use forge_core::glob::{Dialect, GlobEntry, Globs};
 use forge_packs::model::ecosystem::{EcosystemIndex, Members};
+use forge_packs::model::values::{Place, Places};
 
 use crate::error::FactsError;
 use forge_core::relpath::{ancestors, dir_of, join, name_of, under, within};
@@ -128,6 +129,24 @@ impl Units {
     /// The unit of a directory, if one is.
     pub fn of_dir(&self, dir: &str) -> Option<UnitId> {
         self.units.iter().find(|u| u.dir == dir).map(|u| u.id)
+    }
+
+    /// The units `places` name from `unit`, in order.
+    pub fn in_places(&self, places: &Places, unit: UnitId) -> Vec<UnitId> {
+        let project = |u: UnitId| self.get(u).project_root();
+        let mut out: Vec<UnitId> = Vec::new();
+        let place = |p: Place| match p {
+            Place::Unit => vec![unit],
+            Place::Project => vec![project(unit)],
+            Place::Repository => vec![UnitId::ROOT],
+            Place::Workspace => self.all().iter().map(Unit::id).filter(|u| project(*u) == project(unit)).collect(),
+        };
+        for u in places.iter().flat_map(place) {
+            if !out.contains(&u) {
+                out.push(u);
+            }
+        }
+        out
     }
 
     /// The unit holding `id`'s directory, one level up; `None` at the root.

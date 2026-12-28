@@ -96,7 +96,7 @@ fn s04_49_a_settings_are_checked_by_format() {
         settings_rule(
             "Configs are named.",
             json!({
-                "settings": ["app.json", "tool.toml"],
+                "files": ["app.json", "tool.toml"],
                 "check": [{"key": "name", "must": "be_set", "says": "{key} is missing"}],
             }),
         ),
@@ -140,7 +140,7 @@ fn s04_49_b_a_quoted_segment_names_one_key_holding_a_dot() {
         settings_rule(
             "Lint is named.",
             json!({
-                "settings": [{"file": "tool.toml", "key": "tool.\"acme.lint\""}],
+                "settings": [{"files": "tool.toml", "key": "tool.\"acme.lint\""}],
                 "check": [{"key": "name", "must": "be_set", "says": "{key} is missing"},
                           {"key": "\"a.b\"", "must": {"matches": "^2$"}, "missing": "allowed", "says": "{key} is {value}"}],
             }),
@@ -159,7 +159,7 @@ fn s04_49_c_a_key_path_that_does_not_parse_is_a_load_issue() {
         "named",
         settings_rule(
             "Named.",
-            json!({"settings": ["app.json"], "check": [{"key": "a..b", "must": "be_set", "says": "{key}"}]}),
+            json!({"files": ["app.json"], "check": [{"key": "a..b", "must": "be_set", "says": "{key}"}]}),
         ),
     ));
     let issue = p.assert_refused_at(".forge/packs/acme/rules/named.yaml", "");
@@ -167,16 +167,16 @@ fn s04_49_c_a_key_path_that_does_not_parse_is_a_load_issue() {
 }
 
 #[test]
-fn s04_50_first_existing_checks_only_the_first_file_that_exists() {
+fn s04_50_first_checks_only_the_first_file_that_exists() {
     let check = json!([{"key": "name", "must": "be_set", "says": "{key} is missing"}]);
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
             .rule(
                 "first",
-                settings_rule("First.", json!({"settings": {"first_existing": ["a.toml", "b.toml"]}, "check": check})),
+                settings_rule("First.", json!({"settings": {"first": ["a.toml", "b.toml"]}, "check": check})),
             )
-            .rule("each", settings_rule("Each.", json!({"settings": ["a.toml", "b.toml"], "check": check}))),
+            .rule("each", settings_rule("Each.", json!({"files": ["a.toml", "b.toml"], "check": check}))),
     );
     p.file("a.toml", "x = 1\n").file("b.toml", "y = 1\n");
 
@@ -187,13 +187,13 @@ fn s04_50_first_existing_checks_only_the_first_file_that_exists() {
 
 /// The settings that count move from one file to another: what was in force before is compared with what is now.
 #[test]
-fn s04_50_g_the_first_existing_file_is_chosen_on_each_side() {
+fn s04_50_g_the_first_file_is_chosen_on_each_side() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
         "level",
         settings_rule(
             "The level never falls.",
-            json!({"settings": {"first_existing": ["a.toml", "b.toml"]}, "check": [
+            json!({"settings": {"first": ["a.toml", "b.toml"]}, "check": [
                 {"key": "level", "never": "lower_or_remove", "says": "{key} {before} -> {after}"},
             ]}),
         ),
@@ -256,12 +256,12 @@ fn s04_51_comparisons_pair_each_file_with_its_base_copy() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
-            .rule("strict", settings_rule("No new deps.", json!({"settings": ["conf/*.json"], "check": check})))
+            .rule("strict", settings_rule("No new deps.", json!({"files": ["conf/*.json"], "check": check})))
             .rule(
                 "empty",
                 settings_rule(
                     "No new deps, new files too.",
-                    json!({"settings": ["conf/*.json"], "missing_file": "empty", "check": check}),
+                    json!({"files": ["conf/*.json"], "missing_file": "empty", "check": check}),
                 ),
             ),
     );
@@ -297,7 +297,7 @@ fn s04_52_a_config_ratchet_refuses_loosening_only() {
         "level",
         settings_rule(
             "The level never loosens.",
-            json!({"settings": ["app.json"], "check": [
+            json!({"files": ["app.json"], "check": [
                 {"key": "level", "never": "lower", "levels": ["off", "warn", "error"], "says": "{key} loosened"},
             ]}),
         ),
@@ -342,7 +342,7 @@ fn s04_53_a_requirement_the_base_already_failed_is_not_the_changes() {
         "tagged",
         settings_rule(
             "Configs carry a tag.",
-            json!({"settings": ["conf/*.json"], "check": [
+            json!({"files": ["conf/*.json"], "check": [
                 {"key": "tags", "must": {"have_one_of": ["prod"]}, "missing": "reported", "says": "{key} lacks prod"},
             ]}),
         ),
@@ -375,8 +375,8 @@ fn s04_54_a_created_file_gets_the_setup_edit_before_it_is_checked() {
                 json!({
                     "description": "The tool runs in strict mode.",
                     "enforce": [{
-                        "settings": [{"file": "tool.toml", "key": "tool"}],
-                        "new_file_gets": "acme/cfg#defaults",
+                        "settings": [{"files": "tool.toml", "key": "tool"}],
+                        "new_file": {"setup": "acme/cfg#defaults"},
                         "check": [{"key": "mode", "must": "be_set", "says": "set mode = strict"}],
                     }],
                     "tests": {"match": [{"files": {"tool.toml": "[tool]\nother = 1\n"}}]},
@@ -400,7 +400,7 @@ fn s04_54_b_the_setup_edit_fills_a_nested_key_of_a_created_file_only() {
             "description": "The tool is limited.",
             "enforce": [{
                 "settings": [file],
-                "new_file_gets": format!("acme/cfg#{action}"),
+                "new_file": {"setup": format!("acme/cfg#{action}")},
                 "check": [{"key": key, "must": "be_set", "says": "set {key}"}],
             }],
             "tests": {"match": [{"files": {"README.md": "x\n"}}]},
@@ -416,8 +416,8 @@ fn s04_54_b_the_setup_edit_fills_a_nested_key_of_a_created_file_only() {
                     {"id": "age", "what": "set the age", "set": {"conf.yaml": {"limits.age": 7, "limits.pages": 9}}},
                 ]}),
             )
-            .rule("limited", limited(json!({"file": "tool.toml", "key": "tool"}), "nested", "limits.max"))
-            .rule("aged", limited(json!({"file": "conf.yaml", "key": "limits"}), "age", "age")),
+            .rule("limited", limited(json!({"files": "tool.toml", "key": "tool"}), "nested", "limits.max"))
+            .rule("aged", limited(json!({"files": "conf.yaml", "key": "limits"}), "age", "age")),
     );
     p.file("README.md", "x\n").file("conf.yaml", "other: 1\n").commit("init");
     p.apply();
@@ -438,7 +438,7 @@ fn s04_55_settings_findings_read_at_the_key_or_the_file() {
         "debug",
         settings_rule(
             "No debug, a name.",
-            json!({"settings": ["conf/*.json"], "check": [
+            json!({"files": ["conf/*.json"], "check": [
                 {"key": "debug", "must": {"matches": "^false$"}, "missing": "allowed", "says": "{key} is {value}"},
                 {"key": "name", "must": "be_set", "says": "{key} is missing"},
             ]}),
@@ -469,7 +469,7 @@ fn s04_55_b_a_new_entry_is_found_at_its_line_in_every_format() {
         settings_rule(
             "No new ignore.",
             json!({
-                "settings": ["a.json", "a.yaml", "a.toml", "a.ini"],
+                "files": ["a.json", "a.yaml", "a.toml", "a.ini"],
                 "check": [{
                     "key": "lint.ignore", "never": "add", "entries": "lines", "says": "{entry}: {before} to {after}",
                 }],
@@ -509,9 +509,9 @@ fn s04_51_c_a_never_become_is_about_the_value_now() {
         "modes",
         settings_rule(
             "Modes stay safe.",
-            json!({"settings": ["app.json"], "check": [
+            json!({"files": ["app.json"], "check": [
                 {"key": "mode", "never": {"become": ["off", "re:^un"]}, "says": "{key} {before} -> {after}"},
-                {"key": "level", "never": {"become": {"not": 3}}, "says": "{key} {before} -> {after}"},
+                {"key": "level", "never": {"become": "re:^[^3]"}, "says": "{key} {before} -> {after}"},
             ]}),
         ),
     ));
@@ -540,7 +540,7 @@ fn s04_53_b_a_must_beside_a_never_is_asked_in_the_full_report() {
         "both",
         settings_rule(
             "Named, and no new dependency.",
-            json!({"settings": ["app.json"], "check": [
+            json!({"files": ["app.json"], "check": [
                 {"key": "deps", "never": "add", "says": "{entry} is new"},
                 {"key": "name", "must": "be_set", "says": "{key} is missing"},
             ]}),
@@ -559,7 +559,7 @@ fn s04_53_c_at_least_a_version_reads_what_a_requirement_allows() {
         "recent",
         settings_rule(
             "The tool is recent.",
-            json!({"settings": ["conf/*.json"], "check": [
+            json!({"files": ["conf/*.json"], "check": [
                 {"key": "version", "must": {"at_least": "0.9.17"}, "missing": "allowed", "says": "version {value}"},
                 {"key": "manager", "must": {"at_least": "npm@11.10.0"}, "missing": "allowed", "says": "npm {value}"},
             ]}),
@@ -595,8 +595,8 @@ fn s04_53_d_a_missing_setting_is_reported_where_the_check_says_so() {
     let p = Project::new();
     let check = |missing: &str| {
         let must = json!({"at_least": "3d"});
-        json!({"settings": ["app.json"], "check": [
-            {"key": "age", "must": must, "unit": ["days", "text"], "missing": missing, "says": "{value}, not {want}: {duration}"},
+        json!({"files": ["app.json"], "check": [
+            {"key": "age", "must": must, "numbers_are": "days", "missing": missing, "says": "{value}, not {want}: {duration}"},
         ]})
     };
     p.pack(
@@ -619,17 +619,17 @@ fn s04_53_d_a_missing_setting_is_reported_where_the_check_says_so() {
     }
 }
 
-/// The names come from another file, the nearest one, unless that file says it does not list any.
+/// The names come from another file, the nearest one.
 #[test]
 fn s04_128_listed_in_asks_only_of_the_names_another_file_lists() {
     let p = Project::new();
     let mut rule = settings_rule(
         "A shared dependency is written shared.",
-        json!({"settings": ["app.json"], "check": [{
+        json!({"files": ["app.json"], "check": [{
             "key": "deps.*",
             "must": {"matches": "^shared$"},
             "missing": "allowed",
-            "listed_in": {"file": "shared.json", "key": ["pinned.*", "names"]},
+            "listed_in": {"files": "shared.json", "key": ["pinned.*", "names"]},
             "says": "{1} is {value}, listed at {listed_at}",
         }]}),
     );
@@ -652,7 +652,7 @@ fn s04_49_d_a_check_is_asked_where_its_when_holds() {
         "named",
         settings_rule(
             "What runs on push has a name.",
-            json!({"settings": ["*.json"], "check": [{
+            json!({"files": ["*.json"], "check": [{
                 "key": "name", "when": {"key": "on", "matches": "^(push|merge)$"}, "must": "be_set", "says": "{file}",
             }]}),
         ),
@@ -673,7 +673,7 @@ fn s04_53_majors_are_of_the_lowest_version_a_requirement_allows() {
         "together",
         settings_rule(
             "The parts share a major.",
-            json!({"settings": ["app.json"], "check": [{
+            json!({"files": ["app.json"], "check": [{
                 "key": "core", "must": {"same_major_as": ["plugin"]}, "missing": "allowed",
                 "says": "core {value} is {major}, plugin {with_value} is {with_major}",
             }]}),
@@ -686,4 +686,106 @@ fn s04_53_majors_are_of_the_lowest_version_a_requirement_allows() {
     assert_eq!(messages("~=5.1", ">=5,<6"), [""; 0]);
     assert_eq!(messages("~=5.1", "==6.*"), ["core ~=5.1 is 5, plugin ==6.* is 6"]);
     assert_eq!(messages("^5.1", "~=6.0"), ["core ^5.1 is 5, plugin ~=6.0 is 6"]);
+}
+
+/// 04.50: the files checked are the entry's, else the rule's; the entry's other tests narrow them.
+#[test]
+fn s04_50_h_the_files_checked_are_the_entrys_else_the_rules() {
+    let named = json!([{"key": "name", "must": "be_set", "says": "{file}"}]);
+    let rule = |entry: Value| {
+        let mut rule = settings_rule("Configs are named.", entry);
+        rule["scope"] = json!({"files": ["conf/*.json", "app.json"]});
+        rule
+    };
+    let p = Project::new();
+    p.pack(
+        &Pack::new("acme")
+            .rule("all", rule(json!({"check": named})))
+            .rule("some", rule(json!({"files": "conf/*.json", "check": named})))
+            .rule("on", rule(json!({"key": "on", "equals": true, "check": named}))),
+    );
+    p.file("conf/a.json", r#"{"on": true}"#).file("conf/b.json", "{}").file("other.json", "{}");
+
+    // app.json, named by its path, has none of its settings
+    let run = p.check_all();
+    assert_eq!(run.sorted_messages("acme/all"), ["app.json", "conf/a.json", "conf/b.json"], "{run:?}");
+    assert_eq!(run.sorted_messages("acme/some"), ["conf/a.json", "conf/b.json"]);
+    assert_eq!(run.finding_messages("acme/on"), ["conf/a.json"]);
+}
+
+/// 04.55: a check with no message of its own says its entry's, and without one the rule's description.
+#[test]
+fn s04_55_c_a_check_says_its_entrys_message() {
+    let p = Project::new();
+    let check = json!([{"key": "name", "must": "be_set"}, {"key": "age", "must": "be_set", "says": "no age"}]);
+    p.pack(
+        &Pack::new("acme")
+            .rule(
+                "said",
+                settings_rule("Named.", json!({"files": "app.json", "says": "{key} is missing", "check": check})),
+            )
+            .rule("described", settings_rule("Named.", json!({"files": "app.json", "check": check}))),
+    );
+    p.file("app.json", "{}\n");
+
+    let run = p.check();
+    assert_eq!(run.sorted_messages("acme/said"), ["name is missing", "no age"]);
+    assert_eq!(run.sorted_messages("acme/described"), ["Named.", "no age"]);
+}
+
+/// 04.128: a value of another file is read in the places `in` names; without it in the nearest one above.
+#[test]
+fn s04_128_b_another_file_is_looked_for_above_or_in_the_places_named() {
+    let p = Project::new();
+    p.pack(&units_pack());
+    let listed = |places: Value| {
+        let mut listed = json!({"files": "names.json", "key": "names"});
+        if !places.is_null() {
+            listed["in"] = places;
+        }
+        settings_rule(
+            "Listed.",
+            json!({"files": ["app.json"], "check": [{
+                "key": "deps.*", "must": {"matches": "^shared$"}, "missing": "allowed", "listed_in": listed, "says": "{1}",
+            }]}),
+        )
+    };
+    let within = settings_rule(
+        "Within.",
+        json!({"files": ["app.json"], "check": [{
+            "key": "version", "must": {"be_in_range_of": {"files": "names.json", "key": "range"}}, "missing": "allowed",
+            "says": "{value} is not in {range}",
+        }]}),
+    );
+    p.pack(
+        &Pack::new("acme")
+            .rule("nearest", listed(Value::Null))
+            .rule("own", listed(json!("unit")))
+            .rule("root", listed(json!("repository")))
+            .rule("within", within),
+    );
+    unit(&p, "own");
+    unit(&p, "under");
+    let app = r#"{"version": "3.0.0", "deps": {"a": "1", "b": "1"}}"#;
+    p.file("names.json", r#"{"names": ["a"], "range": "^2"}"#)
+        .file("own/names.json", r#"{"names": ["b"], "range": "^3"}"#)
+        .file("own/app.json", app)
+        .file("under/app.json", app);
+
+    let run = p.check();
+    let found = |rule: &str| -> Vec<String> {
+        let findings = run.findings_of(rule);
+        let mut found: Vec<String> = findings
+            .iter()
+            .map(|f| {
+                format!("{} {}", f["path"].as_str().unwrap_or_default(), f["message"].as_str().unwrap_or_default())
+            })
+            .collect();
+        found.sort();
+        found
+    };
+    assert_eq!(found("acme/nearest"), ["own/app.json b", "under/app.json a"], "{run:?}");
+    assert_eq!(found("acme/own"), ["own/app.json b"]);
+    assert_eq!(found("acme/root"), ["own/app.json a", "under/app.json a"]);
+    assert_eq!(found("acme/within"), ["under/app.json 3.0.0 is not in ^2"]);
 }

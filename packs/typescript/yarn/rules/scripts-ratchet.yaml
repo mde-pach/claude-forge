@@ -3,13 +3,13 @@ hint: Restore it, or ask the user to accept this change.
 when:
   facts: {js.yarn: berry}
 enforce:
-  - settings: [.yarnrc.yml]
+  - files: [.yarnrc.yml]
     missing_file: empty
     check:
       - key: enableScripts
         never: {become: true}
         says: "enableScripts: true runs every dependency's install scripts; the user approves it, not Claude"
-  - settings: ["**/package.json"]
+  - files: ["**/package.json"]
     missing_file: empty
     check:
       - key: dependenciesMeta.*.built

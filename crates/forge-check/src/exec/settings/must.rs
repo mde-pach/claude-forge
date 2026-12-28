@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_core::duration::{self, DAY, HOUR};
 use forge_core::keypath::{KeyPath, Match, text};
 use forge_core::output::{Finding, Location};
-use forge_packs::model::settings::{Check, ListedIn, Must, Places, SettingWord};
-use forge_packs::model::value_at::all_matches;
+use forge_packs::model::settings::{Check, Must, Places, SettingWord};
+use forge_packs::model::value_at::{ValueAt, all_matches};
 use serde_json::Value;
 
 use super::entries::{cut, entries};
@@ -43,7 +43,7 @@ impl Eval<'_> {
         let now = self.fails(c, must, missing_fails, Side::Now);
         let base = if tree.exec.whole() { Vec::new() } else { self.fails(c, must, missing_fails, Side::Base) };
         // where one file is chosen, the base may have chosen another
-        let each = matches!(self.settings.places, Places::Files(_));
+        let each = matches!(self.settings.places, None | Some(Places::Files(_)));
         let key = |(file, what, _): &Failed| (each.then(|| file.clone()), what.clone());
         let before: BTreeSet<_> = base.iter().map(key).collect();
         for f in now {
@@ -56,11 +56,11 @@ impl Eval<'_> {
 
     /// The files checked on a side: each, the first that exists, or the one the tool reads for the unit.
     fn read(&self, side: Side) -> Vec<Loaded> {
-        let load = |(f, p): &(String, _)| self.load(side, f, p);
+        let load = |source| self.load(side, source);
         match &self.settings.places {
-            Places::Files(_) => self.files.iter().map(load).collect(),
-            Places::FirstExisting(_) => self.first(side).map(load).into_iter().collect(),
-            Places::Tool(tool) => self.configured(tool, side).into_iter().collect(),
+            None | Some(Places::Files(_)) => self.sources.iter().map(load).collect(),
+            Some(Places::First(_)) => self.first(side).map(load).into_iter().collect(),
+            Some(Places::Tool(tool)) => self.configured(tool, side).into_iter().collect(),
         }
     }
 
@@ -101,9 +101,9 @@ impl Eval<'_> {
         let about_key = |hit: Option<Hit>| -> Vec<Failing> { hit.map(|h| Failing::new("", h)).into_iter().collect() };
         match must {
             Must::BeSet => about_key(if found.is_empty() { missing() } else { None }),
-            Must::LastAtLeast { seconds, unit, text } => {
-                let (least, want) = least(*seconds, *unit);
-                let short = |m: &Match| lasts(&m.value, *unit, *text).is_none_or(|s| s < least);
+            Must::LastAtLeast { seconds, number } => {
+                let (least, want) = least(*seconds, *number);
+                let short = |m: &Match| lasts(&m.value, *number).is_none_or(|s| s < least);
                 let hit = match found.first() {
                     None => missing(),
                     Some(m) => short(m).then(|| Hit::of(m, l).var(SettingWord::Value, show(Some(&m.value)))),
@@ -125,7 +125,7 @@ impl Eval<'_> {
             }
             Must::Match { .. } if found.is_empty() => about_key(missing()),
             Must::Match { pattern, listed_in } => {
-                let listed = listed_in.as_ref().map(|listed| names(listed, &tree.listing(side, listed)));
+                let listed = listed_in.as_ref().map(|listed| names(listed, tree.documents(side, listed)));
                 let failing = |m: &Match| {
                     let listed_at = match &listed {
                         Some(names) => names.get(m.caps.last()?)?.as_str(),
@@ -141,11 +141,12 @@ impl Eval<'_> {
                 found.iter().filter_map(failing).collect()
             }
             Must::BeInRangeOf(at) => {
-                let path = at.file.as_str();
-                let other = tree.document(side, &tree.repo(path), at.format);
-                let ranges = other.map(|doc| at.matches(&doc)).unwrap_or_default();
-                let out = found.first().map(|m| versions::out_of_range(m, &ranges, l)).unwrap_or_default();
-                out.into_iter().map(|f| f.beside(path)).collect()
+                let Some(m) = found.first() else { return Vec::new() };
+                let beside = |(path, doc): (String, Value)| {
+                    let out = versions::out_of_range(m, &at.matches(&doc), l);
+                    out.into_iter().map(move |f| f.beside(&path))
+                };
+                tree.documents(side, at).into_iter().flat_map(beside).collect()
             }
             Must::SameMajorAs(None) => versions::other_majors(&found, l),
             Must::SameMajorAs(Some(with)) => {
@@ -163,18 +164,18 @@ impl Eval<'_> {
     fn placed(&self, c: &Check, l: &Loaded, f: &Failing) -> Finding {
         let mut finding = self.finding(c, l, &f.hit);
         let changed = |p: &str| self.tree.exec.coverage.is_changed(p);
-        if let Some(other) = f.other.as_ref().map(|o| self.tree.repo(o))
+        if let Some(other) = &f.other
             && !changed(&l.path)
-            && changed(&other)
+            && changed(other)
         {
-            finding.location = Some(Location::file(other));
+            finding.location = Some(Location::file(other.clone()));
         }
         finding
     }
 }
 
-/// The least a duration of `seconds` is where a bare number is in units of `unit` seconds, a whole number of them, and
-/// how the setting writes it.
+/// The least a duration of `seconds` is where a number alone counts `unit` seconds, a whole number of them, and how the
+/// setting writes it.
 fn least(seconds: u64, unit: Option<u64>) -> (u64, String) {
     match unit {
         Some(unit) => {
@@ -197,23 +198,23 @@ fn words(seconds: u64) -> String {
     format!("{n} {word}{}", if n == 1 { "" } else { "s" })
 }
 
-/// The seconds a value gives as a duration: a bare number in units of `unit` seconds, and with `text` a text like `3d`.
-fn lasts(value: &Value, unit: Option<u64>, text: bool) -> Option<u64> {
+/// The seconds a value gives as a duration: a text like `3d`, or a number alone that counts `unit` seconds.
+fn lasts(value: &Value, unit: Option<u64>) -> Option<u64> {
     #[expect(clippy::cast_precision_loss, reason = "the seconds of a unit")]
     let seconds = match number(value) {
         Some(n) => n * unit? as f64,
-        None => value.as_str().filter(|_| text).and_then(duration::parse)?.as_secs_f64(),
+        None => value.as_str().and_then(duration::parse)?.as_secs_f64(),
     };
     #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "whole seconds; none below 0")]
     Some(seconds as u64)
 }
 
 /// The names `listed` lists in `docs`, each with the key path that lists it, the first in order.
-fn names(listed: &ListedIn, docs: &[Value]) -> BTreeMap<String, String> {
+fn names(listed: &ValueAt, docs: Vec<(String, Value)>) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
-    for doc in docs {
-        for (i, m) in listed.at.matches(doc) {
-            for name in listed_names(&listed.at.keys[i], &m) {
+    for (_, doc) in docs {
+        for (i, m) in listed.matches(&doc) {
+            for name in listed_names(&listed.keys[i], &m) {
                 out.entry(name).or_insert_with(|| m.path());
             }
         }
