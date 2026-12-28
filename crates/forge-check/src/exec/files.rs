@@ -249,7 +249,7 @@ fn findings(tree: &Tree<'_>, check: &FilesCheck, hits: Vec<Hit>) -> Vec<Finding>
         Per::Change if hits.is_empty() => Vec::new(),
         Per::Change => vec![finding(tree, check, &hits, &Hit { at: None, ..Hit::default() })],
         Per::Group => {
-            let first = hits.iter().filter(|hit| seen.insert((hit.dir.clone(), None)));
+            let first = hits.iter().filter(|hit| seen.insert((hit.dir.clone(), None, None)));
             first
                 .map(|hit| {
                     finding(
@@ -262,7 +262,9 @@ fn findings(tree: &Tree<'_>, check: &FilesCheck, hits: Vec<Hit>) -> Vec<Finding>
                 .collect()
         }
         Per::File => {
-            let first = hits.iter().filter(|hit| hit.at.is_none() || seen.insert((hit.at.clone(), hit.line)));
+            let first = hits
+                .iter()
+                .filter(|hit| hit.at.is_none() || seen.insert((hit.at.clone(), hit.line, hit.beside.clone())));
             first.map(|hit| finding(tree, check, &hits, hit)).collect()
         }
     }

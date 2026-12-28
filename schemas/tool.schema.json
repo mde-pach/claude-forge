@@ -1618,7 +1618,7 @@
               "type": "null"
             }
           ],
-          "description": "The keys, relative to the tool's settings, holding the codes its config selects, each a whole code or the start of\nseveral (ruff's `F`): what a rule's `only_if` asks about."
+          "description": "The keys, relative to the tool's settings, holding the codes its config selects, each a whole code or the start of\nseveral (ruff's `F`): what a rule's `only: selected` asks about."
         },
         "all": {
           "type": [

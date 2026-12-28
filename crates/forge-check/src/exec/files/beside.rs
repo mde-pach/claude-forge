@@ -186,13 +186,12 @@ impl Check<'_> {
         Hit { at: Some(file.path.clone()), beside: other.cloned(), file: file.path.clone(), ..Hit::default() }
     }
 
-    /// `file` has none beside it: that asks for one, unless only what git says of it is asked, or a mention, which a file
-    /// that is not there does not make usual.
+    /// `file` has none beside it: that asks for one, unless only what git says of it is asked, or names, which a file that
+    /// is not there holds none of (04.63).
     fn none(&self, file: &FileOf<'_>, first: Option<&String>) -> Option<Hit> {
-        let Beside { paths: _, every: _, content, names, mention, git_ignored } = self.asks;
-        let asked = content.is_some() || (names.is_some() && mention.is_none());
-        let alone = content.is_none() && names.is_none() && git_ignored.is_none();
-        (asked || alone).then(|| self.hit(file, first))
+        let Beside { paths: _, every: _, content, names, mention: _, git_ignored } = self.asks;
+        let alone = names.is_none() && git_ignored.is_none();
+        (content.is_some() || alone).then(|| self.hit(file, first))
     }
 
     /// The file beside `file` lacks what it is to hold.

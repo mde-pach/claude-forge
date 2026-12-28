@@ -13,7 +13,8 @@ when:
               files: pyproject.toml
             - files: [.pylintrc, pylintrc]
             - dep: [pypi:isort, pypi:pylint]
-scope: {language: python}
+# pyproject.toml too: ruff lints it
+scope: {files: ["**/*.py", "**/*.pyi", "**/pyproject.toml"]}
 enforce:
   - run: ruff/lint
     args: [.]

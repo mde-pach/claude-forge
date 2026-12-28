@@ -6,8 +6,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use forge_core::hash::short;
-use forge_core::output::Finding;
+use forge_core::output::{Finding, Severity};
 use forge_packs::model::items::Takes;
+use forge_packs::model::support::Formats;
 use forge_sdk::action::{Attribution, BaseRun};
 use forge_tools::config::says::LayerSays;
 use forge_tools::ops::Copies;
@@ -18,7 +19,7 @@ use forge_tools::runner::RunFailure;
 use forge_tools::{BoundOp, OpInputs, OpOutcome};
 
 use super::{Ended, Keyed, Reading, Readout, command_line};
-use crate::exec::{Exec, Job};
+use crate::exec::{Exec, Job, finding_at};
 use crate::outcome::Skip;
 
 /// One run of a bound operation.
@@ -52,6 +53,9 @@ impl One<'_> {
         let given: Vec<String> = files.iter().map(|f| in_sub(job.unit.relative(f))).collect();
         let cwd = exec.unit_dir(&run_dir);
         let op = self.bound.decl();
+        // what is no text is not the operation's to read
+        let text = files.first().filter(|_| op.reads_stdin());
+        let text = text.and_then(|f| std::fs::read_to_string(exec.root.join(f)).ok());
         let laid = prepared((self.bound.spec(), op), self.told, (exec.root, &job.unit.dir));
         // rules that each take their codes of the same run share it (06.72): it has a directory of its own
         let shared = (!self.told.is_empty()).then(|| {
@@ -73,7 +77,7 @@ impl One<'_> {
             base: exec.coverage.change().map(|c| c.base_copies.to_string_lossy().into_owned()),
             scratch: Some(scratch.clone()),
             state_dir: self.state_dir.map(Path::to_path_buf),
-            stdin: None,
+            stdin: text.clone().map(String::into_bytes),
             cwd: Some(cwd.clone()),
             timeout: self.timeout.min(exec.deadline.saturating_duration_since(std::time::Instant::now())),
             unit: Some(job.unit.dir.clone()),
@@ -92,7 +96,8 @@ impl One<'_> {
             Ok(OpOutcome::Ran(out)) => {
                 let changed =
                     mirror.iter().flat_map(|(_, copies)| copies.changed(&cwd, &inputs.files)).collect::<Vec<_>>();
-                self.read(&out, (files, &changed), (&run_dir, &scratch, mirror.as_ref().map(|(m, _)| m.as_path())))
+                let copies = mirror.as_ref().map(|(m, _)| m.as_path());
+                self.read(&out, (files, text.as_deref(), &changed), (&run_dir, &scratch, copies))
             }
             Ok(OpOutcome::Usage(u)) => Ended::Skipped(Skip::Unavailable(u.note())),
             Ok(OpOutcome::Failed(f)) => self.failed(f),
@@ -103,11 +108,12 @@ impl One<'_> {
     }
 
     /// What the operation's findings read in the output (`run_dir`: where it ran; `mirror`: the copies'), of which the
-    /// rule takes its own; an operation without findings is judged by its status, its output what it says.
+    /// rule takes its own; an operation without findings is judged by its status, its output what it says; one that prints
+    /// `text`, its file, formatted, by whether that is another text (04.79).
     fn read(
         &self,
         out: &ToolOutput,
-        (files, changed): (&[String], &[&str]),
+        (files, text, changed): (&[String], Option<&str>, &[&str]),
         (run_dir, scratch, mirror): (&str, &Path, Option<&Path>),
     ) -> Ended {
         let (exec, op) = (self.exec, self.bound.decl());
@@ -121,6 +127,14 @@ impl One<'_> {
             layer: LayerSays::default(),
             notes: Vec::new(),
         };
+        if op.formats == Some(Formats::Stdin) && out.code() == Some(0) {
+            let badly = !out.stdout.is_empty() && text.is_some_and(|text| text != out.stdout);
+            let at = files.first().filter(|_| badly);
+            let finding = |f| finding_at(&self.job.rule.id, Severity::Error, f, None, self.job.says().to_owned());
+            readout.findings.extend(at.map(|f| finding(f)));
+            readout.read = Reading::Decided;
+            return Ended::Read(readout);
+        }
         let of_copies = op.copies.as_ref().map(|_| Arc::default());
         let Some(findings) = op.findings.clone().or(of_copies) else { return Ended::Read(readout) };
         // the copies stand at their unit-relative paths

@@ -15,7 +15,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer};
 use serde_json::{Map, Value};
 
-use crate::fields::{OneOrMany, True, many_of_text, marker, of_text, one_or_many, part, some_of_text};
+use crate::fields::{OneOrMany, True, many_of_text, marker, of_text, one_or_many, part, some_of_text, told_apart};
 use crate::model::holes::names;
 use crate::model::reading::{CODE, Field};
 use crate::model::steps::{End, Part};
@@ -66,17 +66,7 @@ impl Prepared {
     }
 }
 
-// a text is the one, a mapping the other, each read with its own error
-impl<'de> Deserialize<'de> for Prepared {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Prepared, D::Error> {
-        let read = match Value::deserialize(d)? {
-            text @ Value::String(_) => part(&text, "").map(Prepared::Text),
-            data if data.get("data").is_some() => part(&data, "").map(Prepared::Data),
-            kept => part(&kept, "").map(Prepared::Kept),
-        };
-        read.map_err(serde::de::Error::custom)
-    }
-}
+told_apart!(Prepared { Value::is_string => Prepared::Text, |w| w.get("data").is_some() => Prepared::Data; Prepared::Kept });
 
 /// `{data: <data>.<key>}`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -198,16 +188,7 @@ pub enum Message {
     By(MessageBy),
 }
 
-// a text is the one, a mapping the other, each read with its own error
-impl<'de> Deserialize<'de> for Message {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Message, D::Error> {
-        let read = match Value::deserialize(d)? {
-            text @ Value::String(_) => part(&text, "").map(Message::Text),
-            by => part(&by, "").map(Message::By),
-        };
-        read.map_err(serde::de::Error::custom)
-    }
-}
+told_apart!(Message { Value::is_string => Message::Text; Message::By });
 
 impl Message {
     /// The text for a finding with these `fields`; `None`: it says none for them.
@@ -465,13 +446,4 @@ pub(crate) fn is_reader(read: &Value) -> bool {
         .is_ok_and(|findings| findings.data.is_none() && findings.reads_a_form() && findings.wrong().is_empty())
 }
 
-// a text is the one, a mapping the other, each read with its own error
-impl<'de> Deserialize<'de> for FindingsOf {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<FindingsOf, D::Error> {
-        let read = match Value::deserialize(d)? {
-            Value::String(op) => Ok(FindingsOf::As(op)),
-            own => part(&own, "").map(FindingsOf::Own),
-        };
-        read.map_err(serde::de::Error::custom)
-    }
-}
+told_apart!(FindingsOf { Value::is_string => FindingsOf::As; FindingsOf::Own });

@@ -3,12 +3,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use schemars::JsonSchema;
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
 use serde_json::Value;
 
 use super::OneOrMany;
 use super::file_test::Nearest;
-use crate::fields::part;
+use crate::fields::told_apart;
 use crate::model::role_config::{RoleGlob, RoleValue};
 use crate::model::steps::Step;
 use crate::model::support::RoleMarker;
@@ -92,24 +92,6 @@ pub(crate) struct SourcePart {
     pub(crate) steps: Vec<Step>,
 }
 
-// each form is told by how it is written, and read with its own error
-impl<'de> Deserialize<'de> for From {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<From, D::Error> {
-        let written = Value::deserialize(d)?;
-        let read = if written.get("first").is_some() {
-            part(&written, "").map(From::First)
-        } else {
-            part(&written, "").map(From::One)
-        };
-        read.map_err(serde::de::Error::custom)
-    }
-}
+told_apart!(From { |w| w.get("first").is_some() => From::First; From::One });
 
-impl<'de> Deserialize<'de> for Source {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Source, D::Error> {
-        match Value::deserialize(d)? {
-            Value::String(file) => Ok(Source::Whole(file)),
-            written => part(&written, "").map(Source::Part).map_err(serde::de::Error::custom),
-        }
-    }
-}
+told_apart!(Source { Value::is_string => Source::Whole; Source::Part });

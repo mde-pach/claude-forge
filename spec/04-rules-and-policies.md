@@ -58,7 +58,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   rule that has no message of its own.
 - **04.3** A rule has at least one enforcement; a rule file with an empty or missing `enforce` is refused.
 - **04.4** An enforcement entry has exactly one check: `ast-grep`, `grep`, `installs`, `tool`, `run`, `shell`, `format`,
-  `check`, `forbidden`, `needs` or `beside`; what says more of it stands beside it. An entry with none or two is refused, and an
+  `check`, `forbidden`, `needs` or `beside`; what says more of it stands beside it. An entry with none is refused, which says
+  which there are, and one with two, which names both; an
   unknown field anywhere in a rule is refused. A rule may have several entries of one kind. An entry is about the files
   of the rule's scope, or those of them its own file set names (04.57), beside its check; a `tool` entry has no file
   set: its codes are switched on for the scope. `says`, on an entry, is its message; left out, the rule's description.
@@ -270,8 +271,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   a comment, 03.58; `re:…`: what it matches; a part of the text), blank lines aside. A new mode alone is no change. Only a
   file is there: a link counts as the file it leads to, one to a directory or to nothing as none.
 - **04.58** `needs`: files of the set that changed (created or modified when `change` is left out) come with a change of
-  each entry: a file of that set, created or modified when its own `change` is left out, or, with `key`, another value there
-  that passes the test; `any` is one of several sets. Its globs are of the unit, `/` ones of the whole repository's change. With
+  each entry: a file of that set, created or modified when its own `change` is left out; with `key`, one whose value there
+  is another than before and passes the test, all else the entry says of the file holding too; `any` is one of several sets. Its globs are of the unit, `/` ones of the whole repository's change. With
   `nearest`, the files under one nearest file are a group, asked together, and `{dir}` in the globs of `needs` is its
   directory. An entry whose roles have no patterns here, or whose `key` no file of it has, before or now, asks nothing.
 - **04.59** `beside`: the file beside each: `first` of these that is there, or `every` one that is there. A path is a
@@ -293,7 +294,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   of the change), `{what}` what the change made of it (`created`, `modified`, `deleted`). With `beside`, only where one
   of its files is there, `{beside}`. It stands at the first line that `content` or `key` matched in the file as it is
   now, else at the file; when the set asks only where files are, those under a directory that one of its globs, or of the globs
-  of a role it names, takes whole (`<dir>/**`) are one finding at the shallowest such directory (`<dir>/`). When `change`
+  of a role it names, takes whole (`<dir>/**`) are one finding at the shallowest such directory (`<dir>/`), which `{file}` then says; a file that `accept` holds (07.30)
+  is not one of them. When `change`
   is left out, a file is asked again when the change touched its `nearest` file or the one beside it.
 - **04.63** `beside` with `names`: the steps (Formats, "Step") that take the names a file declares, or the `first` of several whose
   part is in the file, even if it names nothing there. The names the change adds (those the base copy had by any source
@@ -354,7 +356,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   passes Forge's context. A run with no change has no base copy: a command naming `{base}` is skipped there, with a
   `not-enforced` note. Any other brace is the command's own (`awk '{print}'`, `{a,b}`, `HEAD^{commit}`, `${name}`), but
   one near a placeholder is refused at load: a name of three letters or more with one letter added, left out or two
-  neighbours swapped (`{filez}`, `{rol:sources}`). `\{files}` writes `{files}`. The same holds
+  neighbours swapped (`{filez}`, `{rol:sources}`), and `{tmp}`, which is `{scratch}`. `\{files}` writes `{files}`. The same holds
   wherever Forge fills a text of another language: an operation's template, a hook manager's block, an MCP server's
   file, a test's or an example's file, an install line.
 - **04.74** A shell command's output is read as its `findings` say, as a tool operation's are (06.75–06.79), its `exits`
@@ -367,15 +369,18 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   the files no such directory below it holds. A finding that names no path is about the file of its run, or says the
   directory before its message. Beside a tool's operation it stands for the operation's own (06.168). Refused at load:
   beside Forge's own code, which has all its files at once; `file` or `directory` beside an operation that takes no files;
-  anything but `file` beside one that takes one file.
-- **04.76** `when_changed` (globs, `@role`) makes the run due, whole, when one of these files outside the entry's changed:
+  anything but `file` beside one that takes one file; `dir`, `files` and the like, for the word that is meant.
+- **04.76** `when_changed` (globs, `@role`) makes the run due, whole, when one of these files changed, `!` leaving out as everywhere:
   a file below the unit, those of its members included (or of the repository, for a glob starting with `/`), or the
   configuration its tool reads for the unit, now or at the base, wherever it is (06.56). Of a file several tools share, only a change at the key of this one
-  counts (`config.files`). It does so at the end of a turn and in a check, never after an edit. `timeout` is a duration
+  counts (`config.files`). After an edit too, but for a run that is given files (with `on_files`, or whose
+  operation reads the rule's files) and for a configuration outside the unit: these wait for the end of the turn, so the edit of a
+  linter's configuration does not lint the project at once. `timeout` is a duration
   from `1s` to `10m` (absent: `5m`, 08.6); `files_via` maps the run's files to those the files action gets (04.129).
 - **04.79** `format: <tool>` runs the operations the tool's file marks (`formats`, 06.148): the one that checks on the
   whole project, the one that writes on the changed files, and the one that reads standard input for the lines a change
-  added (08.13). A tool without one that checks is refused at load. Its phase, left out, is `format`.
+  added (08.13). Where none checks, that last one is given each file, which is badly formatted when what is printed for it differs
+  (06.148). A tool with neither of the two is refused at load. Its phase, left out, is `format`.
 - **04.77** `base: branch` makes the enforcement's change the branch's (chapter 08); a rule with one and a `fix` is
   refused.
 - **04.129** `files_via: {data: <name>}`, beside `on_files`, maps each of the run's files through the `related` entry of the data
@@ -453,9 +458,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   written alone, or the keys that tell it; or `run`, what Forge's own code decides; or `repeated`, a call made too often.
   A key of another form is refused, naming it.
 - **04.136** A call is told the same way wherever a policy names one (`deny`, `ask`, `of`, `reset_by`): by `command`
-  (one, or a list: any of them), `tool`, `read`, `edit` and `write`, at least one. All that is given holds: `command`
-  beside `read` is a command that reads one of the files, and counts a word of the command that names it. `read`, `edit`
-  and `write` beside each other are any of them.
+  (one, or a list: any of them), `tool`, `read`, `edit` and `write`, at least one. A call must be all that is given: with
+  `command` and `read`, it is that command and it reads one of these files, a word of it that names one counting; the
+  same files read by a tool, or the command on other files, are not it. `read`, `edit` and `write` say together what is
+  done to files: one of them is enough. A policy about a command, or about files, has two entries.
 - **04.88** A policy is active where its pack is and its `when` holds; `forge.yaml` decides it as a rule (chapter 07).
 - **04.89** A project's policies apply in the project (chapter 09, chapter 10); no policy applies at user level.
 - **04.90** Every active policy that judges a call decides it on its own; the call's answer is deny when any policy

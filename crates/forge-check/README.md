@@ -55,10 +55,10 @@ std::process::exit(result.exit_code());
 | `grep`, `installs` | `exec/pattern.rs`, `exec/records.rs` | patterns, `table`/`rows`/`says`/`unless`, prose, ratchets; `records` with `after` and `installs` (forge-guard's command models) |
 | `ast-grep` | `exec/astgrep.rs` | linked library, forbid and ratchets; `where` asks the unit's type service through the served port |
 | `run`, tool op | `exec/action/tool.rs`, `exec/action/once.rs` | the operation's `prepares`, `copies`, `in_each` and `findings` with their `report`, plain diagnostics, restore on commit |
-| `run`, shell | `exec/shell.rs` | placeholders quoted, tool launchers on PATH, exit 0/1/77 or its `findings`' own; once, or in each file, directory or project |
+| `run`, shell | `exec/shell.rs` | placeholders quoted (`{op:…}`: a tool's command), exit 0/1/77 or its `findings`' own; once, or in each file, directory or project |
 | `run: forge/<name>` | `exec/action/code.rs` | `ActionRequest` with only what the entry declared; tools through `forge_tools::sdk::PackTools` |
 | fix | `exec/action/fix.rs` | applied or not applied |
-| `check` | `exec/settings.rs`, `exec/settings/` | the entry's files, or the tables `settings` names, every `never` (`never.rs`) and `must` (`must.rs`, `versions.rs`), entries, formats; the setup edit of `new_file_gets` is the session's, written before the run |
+| `check` | `exec/settings.rs`, `exec/settings/` | the entry's files, or the tables `settings` names, every `never` (`never.rs`) and `must` (`must.rs`, `versions.rs`), entries, formats; what a new file is given is a setup's, written by the session before the run |
 | `forbidden`, `needs`, `beside` | `exec/files.rs`, `exec/files/` | the files of the entry's set, what a change of them needs, the files beside them |
 | `format` | `run/added.rs` | the lines a change added, held to the tool's own formatting (`formats: stdin`, through forge-tools' `Formatters`); without one, compared as they are (08.13), in each run (08.14) |
 
@@ -68,7 +68,7 @@ within the time the budget has left. A service that cannot answer skips the rule
 `unchecked` match is dropped with a note. forge-check does not depend on forge-services.
 
 Rules that each take their own `codes` of an operation share its run (06.72): `SharedRuns` holds its outcome by
-invocation, and each rule keeps the findings of its codes (`Codes::keeps`). A `listed_in` with `every_package: true`
+invocation, and each rule keeps the findings of its codes (`Codes::keeps`). A `listed_in` with `in: workspace`
 (04.128) reads its file in every package of the job's project (its project root and the root's members).
 
 The steps run in 08.19 order. Inside a step, the following run alone and in rule-id order: fixes, format runs,

@@ -148,7 +148,8 @@ pub(super) fn run_check(w: &wr::Run, p: &str, here: &Here<'_>, ctx: &mut Ctx<'_>
     })
 }
 
-/// A `format` entry (04.76): the operations its tool says check, and write, the form of files.
+/// A `format` entry (04.79): the operations its tool says check, and write, the form of files; where none checks, the one
+/// that prints a file formatted.
 pub(super) fn format_check(w: &wr::Format, p: &str, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<RunCheck> {
     let of = Compile { file: here.file, ctx }.entry_files(&w.entry, &[], p);
     let at = ptr(p, "format");
@@ -159,8 +160,10 @@ pub(super) fn format_check(w: &wr::Format, p: &str, here: &Here<'_>, ctx: &mut C
         let op = spec.formats(formats)?.clone();
         Some(Runs::of(Action::Tool { tool: tool.clone(), op, args: Vec::new(), takes: Takes::default() }))
     };
-    let Some(whole) = runs(Formats::Check) else {
-        let why = format!("{tool} is no formatter: no operation of its file says `formats: check` (04.76)");
+    let Some(whole) = runs(Formats::Check).or_else(|| runs(Formats::Stdin)) else {
+        let why = format!(
+            "{tool} is no formatter: no operation of its file says `formats: check` or `formats: stdin` (04.79)"
+        );
         ctx.issues.error(here.file, at, why);
         return None;
     };

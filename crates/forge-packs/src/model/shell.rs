@@ -40,6 +40,7 @@ impl Hole for ShellHole {
             "base" => ShellHole::Base,
             "scratch" => ShellHole::Scratch,
             "state_dir" => ShellHole::StateDir,
+            "tmp" => return Err("the folder of a run is {scratch} (04.73)".to_owned()),
             _ => {
                 if let Some(role) = name.strip_prefix("role:") {
                     ShellHole::Role(RoleName::parse(role).map_err(said)?)
@@ -62,7 +63,10 @@ impl Hole for ShellHole {
     /// A script's braces are its own (`${name}`, `awk '{print}'`, `HEAD^{commit}`) unless they are shaped as Forge's
     /// (04.73): a plain name or a prefix, well or badly spelt.
     fn is_text(before: &str, name: &str) -> bool {
-        let ours = PREFIXES.iter().any(|p| name.starts_with(p)) || means(name, PLAIN) || misspelt_prefix(name);
+        let ours = PREFIXES.iter().any(|p| name.starts_with(p))
+            || means(name, PLAIN)
+            || name == "tmp"
+            || misspelt_prefix(name);
         before.ends_with('$') || !ours
     }
 
