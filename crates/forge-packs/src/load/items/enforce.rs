@@ -69,18 +69,20 @@ pub(super) fn tool_check(t: &wr::ToolEnforcement, p: &str, here: &Here<'_>, ctx:
     let file = here.file;
     let tool = ctx.resolve::<ToolId>(&t.tool, file, ptr(p, "tool"))?;
     let spec = here.env.tools.get(&tool);
-    if spec.is_some_and(|x| x.audit.is_none()) {
-        ctx.issues.error(file, ptr(p, "tool"), format!("the tool {tool} has no audit"));
+    let selects = spec.is_some_and(Tool::selects);
+    if !selects && spec.is_some_and(|x| x.audit.is_none()) {
+        let why = format!("the tool {tool} has no audit, and no operation of it says `select` (04.43)");
+        ctx.issues.error(file, ptr(p, "tool"), why);
         return None;
     }
     let codes = t.codes.clone().unwrap_or_default();
     let own = spec.and_then(|x| x.config.as_ref()).is_some_and(|c| c.is_written() && c.extends.is_none());
-    if own && t.settings.is_some() {
+    if (own || selects) && t.settings.is_some() {
         let why = format!("{tool}'s config extends no file, so Forge has none to write settings in (04.46)");
         ctx.issues.error(file, ptr(p, "settings"), why);
     }
     let places = spec.map(Tool::code_at);
-    if !codes.is_empty() && places.is_some_and(<[_]>::is_empty) {
+    if !codes.is_empty() && !selects && places.is_some_and(<[_]>::is_empty) {
         ctx.issues.error(
             file,
             ptr(p, "codes"),

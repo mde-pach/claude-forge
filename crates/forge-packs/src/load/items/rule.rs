@@ -148,7 +148,8 @@ fn fix(fx: &wr::Action, enforce: &[Enforcement], here: &Here<'_>, ctx: &mut Ctx<
             reports = true;
             *takes = Takes { codes: takes.codes.take(), ..lint.clone() };
         }
-        if takes.codes.is_some() && !reports && !does.prepares.values().any(Prepared::names_a_code) {
+        let told = !does.select.is_empty() || does.prepares.values().any(Prepared::names_a_code);
+        if takes.codes.is_some() && !reports && !told {
             let why = format!(
                 "{tool}/{op} is not told the codes it fixes, and what it finds is not the result of a lint of the rule (04.68)"
             );

@@ -28,6 +28,9 @@ impl<'c> Check<'_, '_, 'c> {
     /// rule that runs it there (a formatter's run reports layout, not the tool's checks), and the job is the rule's: its
     /// codes switched on here are the candidates, every diagnostic when it names none. Where no active rule runs the
     /// tool, an enforcement that names codes borrows the first rule of the catalog that runs it (04.48).
+    ///
+    /// Codes switched on on the tool's command line (`select`) are not the project's own run's: the job always runs, as
+    /// the rule it borrows runs, which takes every finding of operations that say `select` (06.173).
     fn tool_job(
         &self,
         unit: &UnitJobs<'_, 'c>,
@@ -38,6 +41,18 @@ impl<'c> Check<'_, '_, 'c> {
         if !here.in_effect() || unit.lint_only() {
             return None;
         }
+        let spec = self.catalog().tool(tool);
+        let selects = spec.is_some_and(|spec| spec.selects());
+        let selecting = |a: &Action| match a {
+            Action::Tool { tool: of, op, takes, .. } if of == tool && takes.codes.is_none() => {
+                spec.and_then(|spec| spec.operations.get(op)).is_some_and(|op| !op.select.is_empty())
+            }
+            _ => false,
+        };
+        let runs_it = |r: &&RunCheck| {
+            r.phase != Phase::Format
+                && if selects { r.actions().all(selecting) } else { r.actions().any(|a| a.is_run_of(tool)) }
+        };
         let runs = |pr: &forge_model::PlannedRule<'c>| -> Option<&'c RunCheck> {
             pr.units
                 .iter()
@@ -45,9 +60,9 @@ impl<'c> Check<'_, '_, 'c> {
                 .flat_map(|ru| &ru.enforcements)
                 .filter(|h| h.in_effect())
                 .filter_map(|h| h.enforcement.run())
-                .find(|r| r.phase != Phase::Format && r.actions().any(|a| a.is_run_of(tool)))
+                .find(runs_it)
         };
-        if self.plan.rules().any(|pr| self.selected(pr.rule) && runs(pr).is_some()) {
+        if !selects && self.plan.rules().any(|pr| self.selected(pr.rule) && runs(pr).is_some()) {
             return None;
         }
         let codes = here.codes_on().filter(|c| !c.is_empty());
@@ -56,13 +71,13 @@ impl<'c> Check<'_, '_, 'c> {
         // enforcement's codes count.
         let lent = || {
             codes.as_ref()?;
-            self.plan
-                .rules()
-                .flat_map(|pr| &pr.rule.enforce)
-                .filter_map(Enforcement::run)
-                .find(|r| r.phase != Phase::Format && r.actions().any(|a| a.is_run_of(tool)))
+            self.plan.rules().flat_map(|pr| &pr.rule.enforce).filter_map(Enforcement::run).find(runs_it)
         };
-        let r = self.plan.rules().find_map(runs).or_else(lent)?;
+        let Some(r) = self.plan.rules().find_map(runs).or_else(lent) else {
+            let why = format!("no rule says how {tool} runs with an operation that takes codes (`select`)");
+            let job = || KindJob::decided(Done::skipped(Skip::ByAction(why)));
+            return selects.then(|| unit.planned(at.part, Step::Phase(Phase::Lint), job()));
+        };
         let mut data = unit.data.clone();
         data.dependencies = dependencies(self.plan, unit.ru.unit);
         let alone = UnitJobs {
@@ -76,7 +91,9 @@ impl<'c> Check<'_, '_, 'c> {
         };
         let mut job = self.run_job(&alone, r, at);
         // Its whole action: the tool's report, never a fixer's rewrite of what the rule does not judge.
-        if let Work::Run { mode, .. } = &mut job.work {
+        if let Work::Run { mode, .. } = &mut job.work
+            && !selects
+        {
             *mode = ActionMode::Whole;
         }
         Some(alone.planned(at.part, Step::Phase(r.phase), job))

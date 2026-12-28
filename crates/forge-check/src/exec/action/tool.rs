@@ -1,23 +1,25 @@
 //! A tool operation run for an action (04.67): bound for the unit, run once per file, per directory or on all the files
 //! it reads, the runs' readings added up.
 
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind};
 use forge_core::relpath::name_of;
+use forge_model::UnitId;
 use forge_packs::ids::EcosystemId;
-use forge_packs::model::items::Takes;
+use forge_packs::model::items::{Action, Takes};
 use forge_packs::model::support::{InEach, Operation};
 use forge_tools::config::says::{LayerSays, unstated_text};
 use forge_tools::config::{self, LayerEntry, LayerFiles};
-use forge_tools::ops::code_on_release;
+use forge_tools::ops::{Refusal, code_on_release};
 use forge_tools::{BoundOp, OpCall};
 
 use super::once::One;
 use super::{Budget, Ended, Performed, Readout, groups};
-use crate::exec::{Codes, Exec, Job, ScratchCheck};
-use crate::outcome::Skip;
+use crate::exec::{Codes, Exec, Job, ScratchCheck, Work};
+use crate::outcome::{Part, Skip};
 
 pub(super) fn tool_op(
     exec: &Exec<'_>,
@@ -26,7 +28,17 @@ pub(super) fn tool_op(
     budget: Budget<'_>,
 ) -> Result<Performed, Skip> {
     let Budget { files, timeout, own } = budget;
-    let bound = exec.tools.bind(&job.unit.dir, call).map_err(|refusal| Skip::Unavailable(refusal.note()))?;
+    let unavailable = |refusal: Refusal| Skip::Unavailable(refusal.note());
+    let bound = exec.tools.bind(&job.unit.dir, call).map_err(unavailable)?;
+    let (taken, told) = codes_told(exec, job, (call, takes), bound.decl());
+    let bound = if taken.is_empty() || bound.decl().select.is_empty() {
+        bound
+    } else {
+        // a release that has none of them has nothing to check (06.52)
+        let had = taken.iter().map(|code| code_on_release(bound.spec(), code, bound.version()));
+        had.reduce(Result::or).transpose().map_err(unavailable)?;
+        bound.selecting(&told)
+    };
     let work = exec.scratch_dir(&format!("{}/{}/{}", job.rule.id, call.tool, call.op), &job.unit.dir);
     let state_dir = bound.keeps_state().then(|| super::super::shell::state_dir(exec, job)).transpose()?;
     if bound.reads_base() {
@@ -50,6 +62,7 @@ pub(super) fn tool_op(
                 job,
                 bound: &bound,
                 takes,
+                told: &told,
                 work: &work,
                 state_dir: state_dir.as_deref(),
                 config: config.as_deref(),
@@ -78,6 +91,49 @@ pub(super) fn tool_op(
     }
     notes.shrink_to_fit();
     Ok(Performed { ended, command, notes })
+}
+
+/// The codes `job` takes of the operation `call`, and those it is told: its own for a fix; else those of every rule of the
+/// run that takes codes of the operation in the units of the job's files, so that they share one run (06.72, 06.173).
+fn codes_told(
+    exec: &Exec<'_>,
+    job: &Job<'_>,
+    (call, takes): (&OpCall, &Takes),
+    op: &Operation,
+) -> (BTreeSet<String>, Vec<String>) {
+    let switched_on = || match (job.part, &job.codes) {
+        (Part::Enforcement(i), Codes::Only(codes)) if !op.select.is_empty() => {
+            job.rule.enforce.get(i)?.tool_check().map(|_| codes.clone())
+        }
+        _ => None,
+    };
+    let own = takes.codes.as_ref().map(|codes| codes.iter().cloned().collect()).or_else(switched_on);
+    let own: BTreeSet<String> = own.unwrap_or_default();
+    let mut told = own.clone();
+    if !own.is_empty() && !matches!(job.work, Work::Fix(_)) {
+        let units = exec.plan.facts().units();
+        let of_files: BTreeSet<UnitId> = job.files.iter().map(|f| units.of_path(f)).collect();
+        let rules = exec.plan.rules().filter(|r| exec.only.is_none_or(|only| only.contains(&r.rule.id)));
+        let there = rules.flat_map(|r| &r.units).filter(|ru| of_files.contains(&ru.unit));
+        for here in there.flat_map(|ru| &ru.enforcements).filter(|here| here.in_effect()) {
+            match here.enforcement.tool_check() {
+                Some(check) if check.tool == call.tool && !op.select.is_empty() => {
+                    told.extend(here.codes_on().unwrap_or_default());
+                }
+                Some(_) => {}
+                None => told.extend(here.enforcement.actions().filter_map(|a| codes_taken(a, call)).flatten().cloned()),
+            }
+        }
+    }
+    (own, told.into_iter().collect())
+}
+
+/// The codes `action` takes of the operation `call`, if it runs it.
+fn codes_taken<'a>(action: &'a Action, call: &OpCall) -> Option<&'a Vec<String>> {
+    match action {
+        Action::Tool { tool, op, takes, .. } if (tool, op) == (&call.tool, &call.op) => takes.codes.as_ref(),
+        _ => None,
+    }
 }
 
 /// What is said of the codes the project's config leaves without their plugin (06.60), and whether the rule runs no

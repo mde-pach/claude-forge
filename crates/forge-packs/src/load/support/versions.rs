@@ -64,6 +64,16 @@ pub(super) fn operations(
             let why = format!("{program} is none of the tool's `programs` (06.172)");
             ctx.issues.error(file, ptr(&p, "program"), why);
         }
+        if !operation.select.is_empty() {
+            let p = ptr(&p, "select");
+            if operation.select.iter().all(|word| word.holes().next().is_none()) {
+                ctx.issues.error(file, p.clone(), "it names no `{codes}` (06.173)");
+            }
+            if w.config.iter().flat_map(|c| c.changes()).any(|(_, c)| c.is_some_and(|c| !c.codes.is_empty())) {
+                let why = "the tool's codes are switched on in one place: `config.codes`, or `select` (06.173)";
+                ctx.issues.error(file, p, why);
+            }
+        }
         if operation.args.changes().next().is_none() && operation.served.is_none() {
             let why = "it says no words: `args`, or `served` where only the tool's server can answer (06.38)";
             ctx.issues.error(file, p.clone(), why);

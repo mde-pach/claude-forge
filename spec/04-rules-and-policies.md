@@ -165,7 +165,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 #### Tool enforcements: `tool`
 
 - **04.43** A `tool` enforcement names a tool (chapter 06) and the `codes` it switches on in that tool's
-  configuration, its `settings`, or both; a tool without an `audit` section (chapter 06) is refused at load, and so are
+  configuration, or on its command line where an operation of it says `select` (06.173), its `settings`, or both; a tool
+  with neither `select` nor an `audit` section (chapter 06) is refused at load, and so are
   codes for a tool that declares no place for them (06.145).
 - **04.44** A rule has at most one `tool` enforcement per tool. The grain is one rule per tool configuration: a
   tool's codes are grouped in one rule, or in a rule per group of codes switched on together
@@ -176,7 +177,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.46** `settings` is a map in the tool's configuration schema, relative to the tool's own table; codes are never
   switched on, nor given options, through `settings`. A tool whose config extends no file (06.64) takes no `settings`:
   Forge has no file of its own to write them in.
-- **04.47** A `tool` enforcement is in effect only where its tool is configured in the unit (chapter 06) and its codes
+- **04.47** A `tool` enforcement is in effect only where its tool is configured in the unit (chapter 06; codes on a command line
+  need no configuration, 06.173) and its codes
   are not switched off by an active pack (`tool_off`, chapter 02); whether the configuration really enforces them is
   the audit (chapter 06).
 - **04.48** A `tool` enforcement produces no finding of its own in a run that takes a rule that runs the tool
@@ -321,7 +323,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   (Forge's own code) and `shell` (a shell command), with what it takes beside it: `args`, `codes`, `only_new` and
   `new_file` are of a tool's operation, `with` of Forge's own code, `findings` of a shell command; one beside another is
   refused at load, and so is one that does nothing where the action stands: a `fix` has no `only_new` nor `new_file`,
-  and `codes` only where its operation is told them (`prepares`, 06.72) or its result is the lint's (04.81).
+  and `codes` only where its operation is told them (`prepares`, 06.72; `select`, 06.173) or its result is the lint's (04.81).
 - **04.69** A shell command of `on_files` holds `{files}`, or `{file}` with `in_each: file`; otherwise refused at load.
   An operation that takes no files is run as it is: the tool finds what changed itself.
 - **04.70** A tool operation runs through the tool table (chapter 06); its output is read by the operation's `findings`, each

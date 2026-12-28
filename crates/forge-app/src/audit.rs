@@ -58,7 +58,8 @@ pub(crate) fn run(a: &Analysis<'_, '_>) -> Audits {
     let mut audited = Vec::new();
     for r in a.level.plan.rules().filter(|r| r.is_active()) {
         for (i, e) in r.rule.enforce.iter().enumerate() {
-            let Some(t) = e.tool_check() else { continue };
+            // codes on a command line are in no configuration to audit (06.173)
+            let Some(t) = e.tool_check().filter(|t| auditor.audited(&t.tool).is_some()) else { continue };
             let here = r.units.iter().filter_map(|u| Some((u, u.enforcements.get(i)?.codes_on()?)));
             audited.push((r.rule, t, here.collect::<Vec<_>>()));
         }
@@ -112,9 +113,7 @@ struct Subject<'a, 'c> {
 impl<'c> Auditor<'_, 'c> {
     /// The rule's audit of `t`; `None` when the tool applies in none of its units (06.105: not audited).
     fn rule(&self, rule: &Rule, t: &ToolCheck, units: &[Here<'_, 'c>], configs: &Configs) -> Option<AuditStatus> {
-        let Some((tool, audit)) = self.audited(&t.tool) else {
-            return Some(AuditStatus::Unavailable(format!("{} cannot be audited", t.tool)));
-        };
+        let (tool, audit) = self.audited(&t.tool)?;
         let applies = units.iter().filter(|(u, _)| self.plan.applies(tool, u.unit));
         let status = |&(here, ref codes): &Here<'_, 'c>| {
             let place = self.place(rule, (tool, audit), here);

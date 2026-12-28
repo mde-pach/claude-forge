@@ -27,6 +27,8 @@ pub(super) struct One<'b> {
     pub(super) bound: &'b BoundOp,
     /// The findings the rule takes.
     pub(super) takes: &'b Takes,
+    /// The codes the run is told: those of every rule that shares it (06.72); empty for one that takes every finding.
+    pub(super) told: &'b [String],
     /// The scratch directory of the rule's runs of the operation.
     pub(super) work: &'b Path,
     pub(super) state_dir: Option<&'b Path>,
@@ -49,12 +51,11 @@ impl One<'_> {
         let given: Vec<String> = files.iter().map(|f| in_sub(job.unit.relative(f))).collect();
         let cwd = exec.unit_dir(&run_dir);
         let op = self.bound.decl();
-        let codes = self.takes.codes.as_deref().unwrap_or_default();
-        let laid = prepared((self.bound.spec(), op), codes, (exec.root, &job.unit.dir));
+        let laid = prepared((self.bound.spec(), op), self.told, (exec.root, &job.unit.dir));
         // rules that each take their codes of the same run share it (06.72): it has a directory of its own
-        let shared = self.takes.codes.is_some().then(|| {
+        let shared = (!self.told.is_empty()).then(|| {
             let asked = (exec.moment(), &run_dir, (&self.bound.resolved().tool, self.bound.op()), &given, &laid);
-            short(format!("{asked:?}{:?}", self.bound.args()).as_bytes())
+            short(format!("{asked:?}{:?}{:?}", self.bound.args(), self.bound.selected()).as_bytes())
         });
         let scratch = match &shared {
             Some(run) => exec.scratch_dir(&format!("shared/{run}"), &job.unit.dir),

@@ -720,7 +720,8 @@ impl<'c> Placer<'_, 'c> {
                 t.codes.iter().map(String::as_str).filter(|c| !off.iter().any(|o| o.code == *c)).collect();
             return match (on.is_empty(), off.is_empty()) {
                 (true, false) => Effect::NotInEffect(NotInEffect::CodesOff(off)),
-                _ if !self.tools.configured(&t.tool, dir) => {
+                // codes on a command line need no configuration (06.173)
+                _ if !self.tools.configured(&t.tool, dir) && !catalog.tool(&t.tool).is_some_and(|t| t.selects()) => {
                     Effect::NotInEffect(NotInEffect::NotConfigured { tool: &t.tool, on })
                 }
                 (_, true) => Effect::InEffect,

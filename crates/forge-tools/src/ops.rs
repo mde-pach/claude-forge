@@ -17,7 +17,7 @@ use crate::output::ToolOutput;
 use crate::resolve::{ResolvedTool, ToolTable, Unavailable, run_as};
 use crate::runner::{RunFailure, ToolRunner};
 use forge_packs::model::support::{Operation, Tool, Usage};
-use forge_packs::model::tool_ops::{OpHole, Word};
+use forge_packs::model::tool_ops::{OpHole, SelectHole, Word};
 
 use crate::unit::UnitView;
 use forge_packs::Catalog;
@@ -273,6 +273,8 @@ pub struct BoundOp {
     argv: Vec<String>,
     template: Vec<Word>,
     args: Vec<String>,
+    /// The words that switch on the codes it is told (`select`), after its own.
+    selected: Vec<String>,
 }
 
 impl BoundOp {
@@ -305,6 +307,22 @@ impl BoundOp {
     /// The call's arguments.
     pub fn args(&self) -> &[String] {
         &self.args
+    }
+
+    /// The words that switch on the codes it was told; none when it was told none.
+    pub fn selected(&self) -> &[String] {
+        &self.selected
+    }
+
+    /// This call told `codes`, each by its name on this release, one it does not have left out: its command runs, no
+    /// server knows them (06.173).
+    pub fn selecting<'k>(mut self, codes: impl IntoIterator<Item = &'k String>) -> BoundOp {
+        let names = codes.into_iter().filter_map(|code| code_on_release(&self.spec, code, self.version()).ok());
+        let names = names.collect::<Vec<_>>().join(",");
+        self.selected =
+            self.decl.select.iter().map(|word| word.fill(|SelectHole::Codes| names.as_str().into())).collect();
+        self.decl.served = None;
+        self
     }
 
     /// Its declaration.
@@ -354,6 +372,7 @@ impl BoundOp {
                 },
             }
         }
+        out.extend(self.selected.iter().cloned());
         if let (Some(layer), Some(flag)) = (
             inputs.config.as_ref().or(self.resolved.personal_layer.as_ref()),
             self.spec.config.as_ref().and_then(|c| c.flag.as_ref()),
@@ -499,7 +518,8 @@ fn bind_spec(spec: Arc<Tool>, resolved: ResolvedTool, call: &OpCall) -> Result<B
     };
     let Some(version) = resolved.version.clone() else {
         let template = decl.args.always().cloned().unwrap_or_default();
-        return Ok(BoundOp { spec, resolved, op: call.op.clone(), decl, argv, template, args: call.args.clone() });
+        let (op, args) = (call.op.clone(), call.args.clone());
+        return Ok(BoundOp { spec, resolved, op, decl, argv, template, args, selected: Vec::new() });
     };
     if !spec.covers(&version) {
         // 06.36
@@ -514,7 +534,8 @@ fn bind_spec(spec: Arc<Tool>, resolved: ResolvedTool, call: &OpCall) -> Result<B
         let need = need.map(|(from, end)| Box::new(((*from).clone(), end.cloned())));
         return Err(Refusal::Cannot { tool: resolved.tool.clone(), version, op: call.op.clone(), need });
     };
-    Ok(BoundOp { spec, resolved, op: call.op.clone(), decl, argv, template, args: call.args.clone() })
+    let (op, args) = (call.op.clone(), call.args.clone());
+    Ok(BoundOp { spec, resolved, op, decl, argv, template, args, selected: Vec::new() })
 }
 
 /// The name `version` uses for `code` ([`forge_packs::model::tool_release::Codes::name_on`]); refused with

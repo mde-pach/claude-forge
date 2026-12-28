@@ -109,7 +109,9 @@ impl<'c> Sources<'_, 'c> {
             }
         }
         // 06.113: an unsatisfied audit leaves the rule not enforced by its tool, and says why.
-        let audit = e.tool_check().map(|t| self.audit(&r.rule.id, &t.tool));
+        let catalog = self.plan().facts().catalog();
+        let audited = e.tool_check().filter(|t| !catalog.tool(&t.tool).is_some_and(|tool| tool.selects()));
+        let audit = audited.map(|t| self.audit(&r.rule.id, &t.tool));
         if let Some(AuditStatus::Unsatisfied(how)) = audit.as_ref().filter(|_| enforced) {
             enforced = false;
             why = Some(how.clone());

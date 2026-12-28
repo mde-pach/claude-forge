@@ -1174,6 +1174,19 @@ fn s04_127_options_go_with_codes_of_tools_that_place_them() {
 
 // ----- 06: config -----
 
+#[rstest]
+#[case::no_codes(json!({"extends": "extend"}), json!(["--only"]))]
+#[case::two_places(json!({"extends": "extend", "codes": [{"on_at": "select+"}]}), json!(["--only", "{codes}"]))]
+fn s06_173_words_that_switch_codes_on_name_them_and_are_their_one_place(#[case] config: Value, #[case] select: Value) {
+    let p = Load::new();
+    let mut tool = gg();
+    tool["config"] = merge(json!({"files": ["gg.toml"]}), config);
+    tool["operations"]["lint"]["select"] = select;
+    p.pack(&Pack::new("t").tool("gg", tool));
+
+    p.assert_refused_at("tools/gg.yaml", "/operations/lint/select");
+}
+
 #[test]
 fn s06_145_b_codes_for_a_tool_that_places_none_are_refused() {
     let p = Load::new();

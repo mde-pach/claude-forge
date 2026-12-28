@@ -76,6 +76,79 @@ fn s06_72_rules_taking_their_codes_of_the_same_run_share_it() {
     assert_eq!(finding_tuples(&run, "t/b"), vec![("app.txt".to_string(), 2, "1".to_string())], "{run:?}");
 }
 
+/// `gg` whose `out` prints a finding of `A1`, `B2` and `C3`, each saying the words that it was given last, and is told codes
+/// with `--only`.
+fn selecting_gg() -> Value {
+    let script =
+        "f() (printf x >> .git/runs; for f in 1:A1 2:B2 3:C3; do printf 'app.txt:%s:told %s\\n' $f \"$*\"; done); f";
+    let findings = json!({
+        "lines": ["^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<code>[A-Z0-9]+):\\s*(?P<message>.*)$"], "exits": {"ok": [0]}
+    });
+    let mut tool = gg_out(script, Some(findings));
+    tool["operations"]["out"]["select"] = json!(["--only", "{codes}"]);
+    tool
+}
+
+fn switches_on(code: &str) -> Value {
+    json!({"description": "One code of gg.", "enforce": [{"tool": "gg", "codes": [code]}]})
+}
+
+/// Rules that switch codes on share one run, which is told them all; the project's own run is another.
+#[test]
+fn s06_173_a_the_codes_of_every_rule_are_on_the_command_line_of_one_run() {
+    let p = Project::new();
+    p.pack(
+        &Pack::new("t")
+            .tool("gg", selecting_gg())
+            .rule("a", switches_on("A1"))
+            .rule("b", switches_on("B2"))
+            .rule("own", run_rule("gg", "out")),
+    );
+    p.file("app.txt", "x\ny\nz\n").commit("init");
+
+    let run = p.check_all();
+
+    let found = |line: u64, told: &str| ("app.txt".to_string(), line, format!("told {told}").trim().to_string());
+    assert_eq!(finding_tuples(&run, "t/a"), [found(1, "--only A1,B2")], "{run:?}");
+    assert_eq!(finding_tuples(&run, "t/b"), [found(2, "--only A1,B2")], "{run:?}");
+    assert_eq!(finding_tuples(&run, "t/own"), [found(1, ""), found(2, ""), found(3, "")], "{run:?}");
+    assert_eq!(std::fs::read_to_string(p.path(".git/runs")).expect("runs"), "xx");
+}
+
+/// A run that takes codes is told them too; `--rules` leaves the others' out, and a pack that switches a code off.
+#[test]
+fn s06_173_b_a_run_is_told_the_codes_of_the_rules_it_serves_alone() {
+    let mut taking = run_rule("gg", "out");
+    taking["enforce"][0]["codes"] = json!(["B2"]);
+    let mut both = switches_on("A1");
+    both["enforce"][0]["codes"] = json!(["A1", "C3"]);
+    let p = Project::new();
+    p.pack(&Pack::new("off").field("tool_off", json!({"gg": {"C3": "Not here."}})));
+    p.pack(
+        &Pack::new("t").tool("gg", selecting_gg()).rule("a", both).rule("b", taking).rule("own", run_rule("gg", "out")),
+    );
+    p.file("app.txt", "x\n").commit("init");
+    let messages = |args: &[&str], rule: &str| p.forge(args).finding_messages(rule);
+
+    let all = ["check", "--all", "--json"];
+    assert_eq!(messages(&all, "t/b"), ["told --only A1,B2"]);
+    assert_eq!(messages(&all, "t/a"), ["told --only A1,B2"]);
+    assert_eq!(messages(&["check", "--all", "--json", "--rules", "t/a"], "t/a"), ["told --only A1"]);
+}
+
+/// A rule that switches codes on where no rule runs the tool for all its findings says that nothing says how.
+#[test]
+fn s06_173_c_codes_no_rule_says_how_to_run_are_said() {
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", selecting_gg()).rule("a", switches_on("A1")));
+    p.file("app.txt", "x\n").commit("init");
+
+    let run = p.check_all();
+
+    run.success();
+    assert_note_starts(&run, "not-enforced", "skipped: no rule says how gg runs");
+}
+
 #[test]
 fn s06_72_c_a_finding_without_a_code_is_said_once_by_a_rule_it_blocks_for() {
     let tool = gg_out(

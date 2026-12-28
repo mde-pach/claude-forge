@@ -569,6 +569,15 @@ ordered, and the first one there is is used.
   are, by the values of their fields (ruff's code `invalid-syntax`, ESLint's message `Parsing error: *`): each field named
   has the value, one of the values, or matches the glob; `""` is a field that was not read. Without it, they are those that
   have no code, when the operation's findings have a `code`.
+- **06.173** `select` is the words that switch codes on, on the command line of an operation, `{codes}` standing for the codes
+  with commas between: `[--only, "{codes}"]`. The `tool` enforcements that name codes of the tool, and the actions that
+  take codes of the operation, share one run of it (06.72), told the codes of all of them, each by its name on the
+  installed release; a fix is told its rule's alone. The words come after the operation's own. No server knows them, so
+  the command always runs, and what the project's own configuration selects is another run. A `tool` enforcement runs as
+  the rule that runs the tool's operations with `select` for every finding: the first in the unit, else the first of the
+  catalog; without one it says `skipped: no rule says how <tool> runs with an operation that takes codes`. It needs no
+  configuration of the tool, writes none, takes no `settings`, and is not audited. A `select` that does not name
+  `{codes}`, or in a tool that has `config.codes`, is refused when the tool file loads.
 - **06.73** `findings.exits` says what the exit status means. `ok`: the tool checked, whatever it found: its output is
   read, and it may contain nothing. `found`: the tool found something; when nothing is read in that case, the tool could
   not run. Any other status means the tool could not run, which gives the `forge-failure` note `not checked: <tool>
@@ -1051,6 +1060,7 @@ operations:
 | `stdin` | none | `true`: it reads a file on its standard input. Never read as a usage error. `formats: stdin` says so already. |
 | `formats` | none | `check`, `write` or `stdin`: its part when a rule says `format: <tool>` (06.148). |
 | `program` | the first | Which of `programs` it runs (06.172). |
+| `select` | none | The words that switch codes on, after its own: `[--only, "{codes}"]` (06.173). |
 | `reads` | every file | Names (globs) of the files it reads, of those it is given (06.71). |
 | `in_each` | none | It runs once in each `file` or `directory` of its files (06.71), or in each project that has this package manifest (`go.mod`): the tool checks one project a run, the one it runs in, and never enters another below (06.168). |
 | `prepares` | none | map name → the file of that name in `{scratch}`, written before the run: a text (a line naming `{code}` is written once per code, 06.72), `{data: <data>.<key>}` (an entry of `data/<data>.yaml`, which must exist) or `{keep: [key]}` (these top-level blocks of the project's config, found as 06.56 says: its settings that hold beside Forge's). |

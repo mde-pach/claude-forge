@@ -823,6 +823,13 @@
           ],
           "description": "Which of `programs` it runs (06.172); left out, the first."
         },
+        "select": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The words added to it for the rules that switch codes on, `{codes}` being all their codes with commas between:\n`[--only, \"{codes}\"]`. They share this run, which is always the command, never the server; what the project's own\nconfiguration selects is another run (06.173)."
+        },
         "stdin": {
           "enum": [
             true,

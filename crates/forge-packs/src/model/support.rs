@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use forge_core::glob::{Dialect, Glob, GlobTemplate};
 use forge_core::keypath::Segments;
+use forge_core::template::Template;
 use forge_core::version::Version;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -21,7 +22,7 @@ use crate::model::package::PackageOf;
 use crate::model::tool_audit::Audit;
 use crate::model::tool_config::{CodeAt, Config, Location};
 use crate::model::tool_findings::{Copies, Findings, FindingsOf, NotReady, Prepared};
-use crate::model::tool_ops::{ValueHole, Word};
+use crate::model::tool_ops::{SelectHole, ValueHole, Word};
 use crate::model::tool_pin::Pin;
 use crate::model::tool_release::{ByRelease, Codes, Guide, Releases};
 use crate::model::tool_serve::{LanguageServer, Mcp};
@@ -258,6 +259,12 @@ pub struct Operation {
     pub args: ByRelease<Vec<Word>>,
     /// Which of `programs` it runs (06.172); left out, the first.
     pub program: Option<String>,
+    /// The words added to it for the rules that switch codes on, `{codes}` being all their codes with commas between:
+    /// `[--only, "{codes}"]`. They share this run, which is always the command, never the server; what the project's own
+    /// configuration selects is another run (06.173).
+    #[serde(default)]
+    #[schemars(with = "Vec<String>")]
+    pub select: Vec<Template<SelectHole>>,
     /// It reads a file on its standard input, `{file}` being its path; `formats: stdin` says so already.
     #[serde(default, deserialize_with = "crate::fields::marker")]
     #[schemars(with = "Option<crate::fields::True>")]
@@ -507,6 +514,11 @@ impl Tool {
     /// The operation that is this part of formatting (`formats`, 06.148).
     pub fn formats(&self, part: Formats) -> Option<&OpName> {
         self.operations.iter().find(|(_, op)| op.formats == Some(part)).map(|(name, _)| name)
+    }
+
+    /// Whether a rule switches its codes on on its command line (`select`), not in its configuration (06.173).
+    pub fn selects(&self) -> bool {
+        self.operations.values().any(|op| !op.select.is_empty())
     }
 
     /// Whether a running server answers its operation `op` (06.155).
