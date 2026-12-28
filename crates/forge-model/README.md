@@ -17,7 +17,7 @@ Callers: forge-check, forge-guard, forge-apply, the hooks and the reports read t
 The crate does no I/O of its own. The caller builds these at the edge, with the World:
 
 - `ReadFile`: a repository file's bytes by repository path (`WorkTree` reads a working tree).
-- `Machine`: environment variables and machine-local files, for run-time atoms (`env`, `local-file`) and machine
+- `Machine`: environment variables and machine-local files, for run-time atoms (`env`, `on_disk`) and machine
   facts. Only `Plan::judge_at_run` uses it; at plan time those atoms are unknown.
 - `EcosystemCode`: the ecosystem packs' `form`, `names` and `versions` code (forge-ecosystems implements it).
 - `ToolConfigs`: whether a tool is configured for a unit, answered by the tool table (forge-tools); the plan asks it
@@ -52,6 +52,6 @@ The crate does no I/O of its own. The caller builds these at the edge, with the 
   resolved, language) and each enforcement's `Effect` (in effect, some tool codes switched off, or not in effect:
   empty roles, every code off, extension pack inactive).
 
-Whether a tool is configured in a unit, whether the unit's environment holds what an enforcement `needs`, and which
+Whether a tool is configured in a unit, whether the unit's environment holds what an enforcement is `typed_by`, and which
 stand-in runs are forge-tools' to decide (the tool table, `UnitView`), not this crate's.
 

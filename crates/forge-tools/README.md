@@ -9,7 +9,7 @@ names: everything about a tool comes from its pack's tool file, through the Cata
 | `provision` | `Provisioner` (the table's): pins, release downloads checked against their sha256 under a per-tool lock, installer packages, remembered failures, PATH directories (`link_path_dirs`, `path_dirs`). |
 | `runner` | `ToolRunner`: the one place that builds an `Invocation` (search PATH, tool env) and runs it through core's `Proc`. |
 | `ops` | `bind(table, unit, OpCall) -> BoundOp`, or a typed `Refusal`. `BoundOp::words/invocation/run` turn placeholders into argv; `OpOutcome::output` is the one reading of an outcome outside a rule run (06.47–06.50). Also usage errors, and code names across releases. |
-| `read` | `read(reader, output, ctx) -> ReadOutcome` (`Hits` or a typed skip note). Handles lines, JSON and annotation formats, then `Hit::finding(rule)`. `read::diagnostics` covers summary, location, fix and unresolved-import forms. |
+| `read` | `read(findings, output, ctx) -> ReadOutcome` (`Hits` or a typed skip note): what an operation's `findings` say of its output, lines or JSON, then `Hit::finding(rule)`. |
 | `config` | `location` / `configured` / `personal_layer` (06.56–06.66), and dialects (TOML, JSON, YAML, JS module). Layer rendering (`render_layer`, `include_edits`, `owned_key_edits`, `render_personal_layer`, `replaced_keys`) returns text. It never writes: forge-apply is the only writer. |
 | `audit` | `RunsWith` (what the config a tool runs with says of codes), `judge` → `AuditStatus` (06.104–06.113). Writing the test files is the caller's job. |
 | `serve` | `Places`: the server of a tool's `language_server` a unit runs, its program and its files found among their launch candidates, or `NotFound`, why there is none (06.123). |
