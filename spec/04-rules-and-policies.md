@@ -294,8 +294,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   of the change), `{what}` what the change made of it (`created`, `modified`, `deleted`). With `beside`, only where one
   of its files is there, `{beside}`. It stands at the first line that `content` or `key` matched in the file as it is
   now, else at the file; when the set asks only where files are, those under a directory that one of its globs, or of the globs
-  of a role it names, takes whole (`<dir>/**`) are one finding at the shallowest such directory (`<dir>/`), which `{file}` then says; a file that `accept` holds (07.30)
-  is not one of them. When `change`
+  of a role it names, takes whole (`<dir>/**`) are one finding at the shallowest such directory (`<dir>/`), which `{file}` then says, where the
+  rule's scope holds that directory; a file that `accept` holds (07.30) is not one of them. When `change`
   is left out, a file is asked again when the change touched its `nearest` file or the one beside it.
 - **04.63** `beside` with `names`: the steps (Formats, "Step") that take the names a file declares, or the `first` of several whose
   part is in the file, even if it names nothing there. The names the change adds (those the base copy had by any source
@@ -489,7 +489,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   line.
 - **04.95** Without `via`, Forge's PreToolUse hook decides, and gives the reason. `tool` names a tool as Claude Code's
   permission rules do (`Tool` or `Tool(specifier)`); the hook decides the file tools (`Read`, `Edit`, `Write`,
-  `NotebookEdit`) and the searches `Grep`, `Glob`: another one without `via: settings` is refused at load. So are a
+  `NotebookEdit`), the searches `Grep`, `Glob`, and the tools of an MCP server a tool file describes (`mcp`, chapter 06),
+  whoever set it up: another one without `via: settings` is refused at load. A counted call (04.118) on the tools of a
+  server no tool file describes is too. So are a
   file tool with a path, which is written `read`, `edit` or `write`, and a `Grep(…)` or a `Glob(…)` with a path, naming
   the `Read(…)` that covers it (04.96).
 - **04.96** An entry on files covers a call by what the call does to the files it names (09 "What a call does").

@@ -268,7 +268,7 @@ impl Places<'_, '_> {
 
     /// The variables the program of `tool`'s server is launched with (06.44): its own tool's.
     pub fn env(&self, program: &Program) -> BTreeMap<String, Option<String>> {
-        let tool = |t: &ResolvedTool| self.table.catalog().tool(&t.tool).map(|spec| spec.env.clone());
+        let tool = |t: &ResolvedTool| self.table.catalog().tool(&t.tool).map(|spec| self.table.variables(spec));
         match program {
             Program::Tool(t) => tool(t).unwrap_or_default(),
             Program::File(_) => BTreeMap::new(),

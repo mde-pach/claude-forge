@@ -491,7 +491,7 @@ impl<'w> Provisioner<'w> {
         let argv: Vec<String> = std::iter::once(installer_exe.to_string_lossy().into_owned())
             .chain(i.args.iter().map(|a| installing.fill(a, pin.program())))
             .collect();
-        let runner = ToolRunner::new(self.world.proc, &self.world.search, None);
+        let runner = ToolRunner::new((self.world.proc, self.world.home), &self.world.search, None);
         let mut inv = runner.invocation(by, &argv).cwd(dir).timeout(INSTALL_TIMEOUT);
         for (k, v) in &i.env {
             inv = match v {

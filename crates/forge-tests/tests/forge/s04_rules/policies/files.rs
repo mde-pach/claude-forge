@@ -1,7 +1,8 @@
 //! Entries on files and tools (04.94–04.97).
 
 use forge_tests::fixtures::{json_at, ready, strings_at};
-use forge_tests::{LoadIssues, Pack, Project, Value, json};
+use forge_tests::{LoadIssues, Pack, Project, Value, json, merge};
+use rstest::rstest;
 
 #[test]
 fn s04_94_an_entry_via_settings_is_a_settings_entry_judged_by_command_position() {
@@ -85,6 +86,66 @@ fn s04_95_the_hook_gives_the_reason_on_file_tools_only() {
     ));
     let refused = p.assert_refused_at("acme/policies/as-a-tool.yaml", "/deny/tool");
     assert!(refused.to_string().contains("`read: <path>`"), "{refused}");
+}
+
+#[test]
+fn s04_95_b_the_hook_gives_the_reason_on_the_tools_of_a_server_a_pack_describes() {
+    let policy = |tool: &str| {
+        Pack::new("acme").policy(
+            "no-memories",
+            json!({
+                "description": "Notes go in docs/.",
+                "deny": {"tool": tool},
+                "tests": {"match": [format!("{tool}({{}})")], "no_match": ["mcp__serena__read_memory({})"]},
+            }),
+        )
+    };
+    let p = ready(&[policy("mcp__serena__write_memory")]);
+    let s = p.session();
+    s.pre_tool(&s.call("mcp__serena__write_memory", json!({"content": "x"}))).denies("Notes go in docs/.");
+    s.pre_tool(&s.call("mcp__serena__read_memory", json!({"name": "x"}))).not_refused();
+    let run = p.pack_test(&["acme/no-memories"]);
+    run.success();
+    run.assert_cases_pass("acme/no-memories");
+}
+
+/// No pack describes the server of these tools: Forge's hook is not asked about them.
+#[rstest]
+#[case::one(json!({"deny": {"tool": "mcp__serna__write_memory"}}), "/deny/tool")]
+#[case::one_of_a_list(
+    json!({"deny": {"tool": ["mcp__serena__write_memory", "mcp__serna__read_memory"]}}),
+    "/deny/tool/1"
+)]
+#[case::of_the_second_case(json!({"deny": [{"tool": "Read"}, {"tool": ["mcp__serna__x"]}]}), "/deny/1/tool/0")]
+#[case::counted(
+    json!({"deny": {"repeated": {"times": 2, "of": {"tool": ["Read", "mcp__serna__x"]}}}}),
+    "/deny/repeated/of/tool/1"
+)]
+#[case::restarting_the_count(
+    json!({"deny": {"repeated": {"times": 2, "of": {"tool": "Read"}}, "reset_by": {"tool": "mcp__serna__*"}}}),
+    "/deny/reset_by/tool"
+)]
+fn s04_95_c_a_tool_of_a_server_no_pack_describes_is_refused_where_it_is_written(
+    #[case] judged: Value,
+    #[case] at: &str,
+) {
+    let p = Project::new();
+    let of = json!({"description": "Notes go in docs/.", "tests": {"match": ["Read(a.txt)"]}});
+    p.pack(&Pack::new("acme").policy("no-memories", merge(of, judged)));
+
+    let refused = p.assert_refused_at("acme/policies/no-memories.yaml", at).to_string();
+
+    let (known, via) = (refused.find("Forge knows serena"), refused.find("`via: settings`"));
+    assert!(refused.contains("`serna`") && known.is_some() && known < via, "{refused}");
+}
+
+#[test]
+fn s04_95_d_a_tool_the_hook_does_not_decide_is_refused_at_its_place_in_the_list() {
+    let p = Project::new();
+    let deny = json!({"description": "No.", "deny": {"tool": ["Read", "WebFetch"]}, "tests": {"match": ["Read(a)"]}});
+    p.pack(&Pack::new("acme").policy("no", deny));
+
+    p.assert_refused_at("acme/policies/no.yaml", "/deny/tool/1");
 }
 
 #[test]

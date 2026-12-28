@@ -107,6 +107,8 @@ pub struct Call {
     pub files: Vec<CallFiles>,
     /// The roles its files name, each with where it is written in the policy file.
     roles: Vec<(String, RoleName)>,
+    /// The MCP servers its tools are of, where Forge's hook judges it, each with where it is written.
+    servers: Vec<(String, String)>,
 }
 
 /// Calls Forge's own code judges (04.111).
@@ -224,10 +226,20 @@ impl Judges {
         }
     }
 
+    /// Every call it names.
+    fn calls(&self) -> impl Iterator<Item = &Call> {
+        let cases = self.deny.iter().chain(&self.ask).flat_map(Case::calls);
+        cases.chain(self.repeated.iter().flat_map(Repeated::calls))
+    }
+
     /// Every role the files of its calls name, with where it is written.
     pub(crate) fn roles(&self) -> impl Iterator<Item = &(String, RoleName)> {
-        let cases = self.deny.iter().chain(&self.ask).flat_map(Case::calls);
-        cases.chain(self.repeated.iter().flat_map(Repeated::calls)).flat_map(|call| &call.roles)
+        self.calls().flat_map(|call| &call.roles)
+    }
+
+    /// Every MCP server whose tools Forge's hook judges by its calls, with where it is written.
+    pub(crate) fn servers(&self) -> impl Iterator<Item = &(String, String)> {
+        self.calls().flat_map(|call| &call.servers)
     }
 
     /// Whether it judges no call (a policy made of sandbox settings).
@@ -387,17 +399,12 @@ pub(super) fn placed<'a, T>(list: &'a OneOrMany<T>, at: &str) -> Result<Vec<(Str
 
 impl CallFile {
     fn read(&self, at: &str, named: &Named) -> Result<Call, String> {
-        let call = match self {
+        match self {
             CallFile::Command(text) => {
-                Call { commands: vec![CommandMatcher::typed(text, at, named)?], ..Call::default() }
+                Ok(Call { commands: vec![CommandMatcher::typed(text, at, named)?], ..Call::default() })
             }
-            CallFile::Keys(keys) => keys.read(at, named, None)?,
-        };
-        if call.tools.iter().any(|t| t.to_string().contains('(')) {
-            let why = "a tool's name alone; its files are given by `read`, `edit` and `write`";
-            return Err(refused_at(&ptr(at, "tool"), why));
+            CallFile::Keys(keys) => keys.read(at, named, None, not_counted),
         }
-        Ok(call)
     }
 }
 
@@ -407,12 +414,24 @@ fn calls(list: &OneOrMany<CallFile>, at: &str, named: &Named) -> Result<Vec<Call
 }
 
 impl CallFields {
-    /// The call told at `at`; `via` the settings, of files Claude Code knows.
-    fn read(&self, at: &str, named: &Named, via: Option<Settings>) -> Result<Call, String> {
+    /// The call told at `at`; `via` the settings, of files Claude Code knows; `refused`, why a tool does not tell one there.
+    fn read(
+        &self,
+        at: &str,
+        named: &Named,
+        via: Option<Settings>,
+        refused: fn(&PermissionRule) -> Option<String>,
+    ) -> Result<Call, String> {
         let mut call = Call { commands: self.command.read(at, named)?, ..Call::default() };
         for (at, tool) in self.tool.iter().map(|t| placed(t, &ptr(at, "tool"))).collect::<Result<Vec<_>, _>>()?.concat()
         {
-            call.tools.push(PermissionRule::parse(tool).map_err(|e| refused_at(&at, e))?);
+            let tool = PermissionRule::parse(tool).map_err(|e| refused_at(&at, e))?;
+            if let Some(why) = refused(&tool) {
+                return Err(refused_at(&at, why));
+            }
+            // Claude Code knows its own servers
+            call.servers.extend(server_of(&tool).filter(|_| via.is_none()).map(|server| (at, server)));
+            call.tools.push(tool);
         }
         for (key, touches, written) in [
             ("read", Touches::Read, &self.read),
@@ -445,32 +464,45 @@ impl CallFields {
 
 impl CaseCall {
     fn read(&self, at: &str, named: &Named) -> Result<Case, String> {
-        let call = self.call.read(at, named, self.via)?;
-        let holder = if self.via.is_some() { settings_of(&call, at)? } else { Holder::Forge(hooked(call, at)?) };
+        let refused = if self.via.is_some() { path_of } else { not_hooked };
+        let call = self.call.read(at, named, self.via, refused)?;
+        let holder = if self.via.is_some() { settings_of(&call, at)? } else { Holder::Forge(call) };
         Ok(Case::Call { holder: Box::new(holder), says: self.says.clone() })
     }
 }
 
-/// `call`, which Forge's hook is asked about: of tools, those that read, edit or search files (04.95).
-fn hooked(call: Call, at: &str) -> Result<Call, String> {
-    for tool in &call.tools {
-        let why = match tool.tool() {
-            RuleTool::Named(_) => {
-                let tools = <FileTool as strum::VariantNames>::VARIANTS.join(", ");
-                format!("Forge's hook decides the file tools ({tools}); {tool} needs `via: settings` (04.95)")
-            }
-            RuleTool::File(file) => match path_of(tool, *file) {
-                Some(why) => why,
-                None => continue,
-            },
-        };
-        return Err(refused_at(&ptr(at, "tool"), why));
+/// Why Forge's hook does not decide `tool`: it is asked about those that read, edit or search files, and those of an MCP
+/// server (04.95).
+fn not_hooked(tool: &PermissionRule) -> Option<String> {
+    if let RuleTool::File(_) = tool.tool() {
+        return path_of(tool);
     }
-    Ok(call)
+    if server_of(tool).is_some() {
+        return None;
+    }
+    let tools = <FileTool as strum::VariantNames>::VARIANTS.join(", ");
+    Some(format!(
+        "Forge's hook decides the file tools ({tools}) and the tools of an MCP server a tool file describes (`mcp`); \
+         {tool} needs `via: settings` (04.95)"
+    ))
+}
+
+/// The MCP server `tool` is of, named without its files or input.
+fn server_of(tool: &PermissionRule) -> Option<String> {
+    let name = tool.to_string();
+    let of = name.strip_prefix("mcp__").filter(|of| !of.contains('('))?;
+    Some(of.split_once("__").map_or(of, |(server, _)| server).to_owned())
+}
+
+/// Why `tool` does not tell a counted call.
+fn not_counted(tool: &PermissionRule) -> Option<String> {
+    let given = tool.to_string().contains('(');
+    given.then(|| "a tool's name alone; its files are given by `read`, `edit` and `write`".to_owned())
 }
 
 /// Why `tool`, a rule on a file tool, is written another way: its files are.
-fn path_of(tool: &PermissionRule, file: FileTool) -> Option<String> {
+fn path_of(tool: &PermissionRule) -> Option<String> {
+    let RuleTool::File(file) = *tool.tool() else { return None };
     let given = matches!(file, FileTool::Read | FileTool::Edit | FileTool::Write) && tool.to_string().contains('(');
     given.then(|| format!("files are given by `{}: <path>` (04.95)", file.to_string().to_lowercase()))
 }
@@ -488,14 +520,7 @@ fn settings_of(call: &Call, at: &str) -> Result<Holder, String> {
         ));
     }
     let mut rules = Vec::new();
-    for tool in &call.tools {
-        if let RuleTool::File(file) = tool.tool()
-            && let Some(why) = path_of(tool, *file)
-        {
-            return Err(refused_at(&ptr(at, "tool"), why));
-        }
-        rules.push(tool.clone());
-    }
+    rules.extend(call.tools.iter().cloned());
     for of in &call.files {
         let tool = match of.touches {
             Touches::Read => FileTool::Read,

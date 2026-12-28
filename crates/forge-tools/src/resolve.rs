@@ -359,12 +359,17 @@ impl<'w> ToolTable<'w> {
 
     /// The runner every tool process goes through (06.43), asking the running servers first (06.155).
     pub fn runner(&self) -> ToolRunner<'_> {
-        ToolRunner::new(self.proc, self.search_path(), self.servers.as_deref())
+        ToolRunner::new((self.proc, self.home()), self.search_path(), self.servers.as_deref())
     }
 
     /// The cross-run cache of versions and other kept answers.
     pub fn versions(&self) -> &VersionCache {
         &self.versions
+    }
+
+    /// The variables every process of `tool` is launched with (06.44).
+    pub fn variables(&self, tool: &Tool) -> BTreeMap<String, Option<String>> {
+        crate::runner::variables(tool, self.proc, self.home())
     }
 
     /// The variables Forge was started with.

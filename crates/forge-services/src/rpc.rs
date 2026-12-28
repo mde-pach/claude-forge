@@ -70,11 +70,7 @@ impl Connection {
     pub fn start(launch: &ServerLaunch, wire: Box<dyn Wire>, proc: &Proc) -> Result<Connection, ServerError> {
         let (program, args) =
             launch.command.split_first().ok_or_else(|| ServerError::Failed("the server has no command".to_owned()))?;
-        let invocation = Invocation::new(program).args(args).cwd(&launch.root);
-        let invocation = launch.env.iter().fold(invocation, |inv, (name, value)| match value {
-            Some(value) => inv.env(name, value),
-            None => inv.env_remove(name),
-        });
+        let invocation = Invocation::new(program).args(args).cwd(&launch.root).variables(&launch.env);
         let wire: Arc<dyn Wire> = Arc::from(wire);
         let waiting: Waiting = Arc::default();
         let listeners: Listeners = Arc::default();

@@ -74,8 +74,8 @@ pub(crate) fn end(child: &mut Child) {
 /// A server a test speaks to over its stdin and stdout ([`crate::lsp`], [`crate::mcp`]). Ended when dropped.
 pub(crate) struct Piped {
     child: Child,
-    /// Its stdin.
-    pub(crate) input: ChildStdin,
+    /// Its stdin; `None` once closed.
+    input: Option<ChildStdin>,
     /// The messages it wrote on stdout.
     pub(crate) messages: Receiver<Value>,
 }
@@ -90,7 +90,19 @@ impl Piped {
         let mut output = BufReader::new(child.stdout.take().expect("piped stdout"));
         let (tx, messages) = mpsc::channel();
         std::thread::spawn(move || while read(&mut output).is_some_and(|msg| tx.send(msg).is_ok()) {});
-        Piped { child, input, messages }
+        Piped { child, input: Some(input), messages }
+    }
+
+    /// Its stdin.
+    #[track_caller]
+    pub(crate) fn input(&mut self) -> &mut ChildStdin {
+        self.input.as_mut().expect("its stdin is open")
+    }
+
+    /// Closes its stdin, as a client that leaves; whether it then ends by itself within `secs`.
+    pub(crate) fn ends_once_closed(&mut self, secs: u64) -> bool {
+        self.input = None;
+        poll(Duration::from_secs(secs), || matches!(self.child.try_wait(), Ok(Some(_))))
     }
 }
 

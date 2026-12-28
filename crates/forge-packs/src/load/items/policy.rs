@@ -7,7 +7,7 @@ use forge_core::keypath::Segments;
 use serde_json::Value;
 
 use crate::hook::Saved;
-use crate::ids::RuleId;
+use crate::ids::{RuleId, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Found};
 use crate::model::code::Builtin;
@@ -15,12 +15,14 @@ use crate::model::condition::Site;
 use crate::model::guard::{Case, Judges, Run};
 use crate::model::items::{Policy, SandboxEntry};
 use crate::model::permission::Decision;
+use crate::model::support::Tool;
 use crate::wire::policy as wp;
 
 pub(super) fn policy(
     id: RuleId,
     f: &Found,
     (w, written): (wp::PolicyFile, Value),
+    tools: &BTreeMap<ToolId, Tool>,
     ctx: &mut Ctx<'_>,
 ) -> Option<Policy> {
     let file = &f.file.file;
@@ -30,7 +32,7 @@ pub(super) fn policy(
         ctx.issues.error(file, "", "a policy holds deny, ask or sandbox (02 item shape)");
         return None;
     }
-    check(&judges, file, ctx);
+    check(&judges, tools, file, ctx);
     let mut sandbox = Vec::new();
     for (key, value) in w.sandbox.into_iter().flatten() {
         match Segments::parse(&key) {
@@ -54,12 +56,22 @@ pub(super) fn policy(
 }
 
 /// What a policy judges calls by, checked against the names and Forge's own code there are.
-fn check(judges: &Judges, file: &FileRef, ctx: &mut Ctx<'_>) {
+fn check(judges: &Judges, tools: &BTreeMap<ToolId, Tool>, file: &FileRef, ctx: &mut Ctx<'_>) {
     if judges.review.is_some() && !judges.asks() {
         ctx.issues.error(file, "/review", "review is accepted only on a policy with an ask (04.92)");
     }
     for (at, role) in judges.roles().filter(|(_, role)| !ctx.names.roles.contains(role)).collect::<Vec<_>>() {
         ctx.issues.error(file, at, format!("no role {role} is loaded"));
+    }
+    // the hook is asked about the servers it knows (09.2)
+    let known: Vec<&str> = tools.values().filter(|t| t.mcp.is_some()).map(|t| t.id.as_str()).collect();
+    for (at, server) in judges.servers().filter(|(_, server)| !known.contains(&server.as_str())) {
+        let known = known.join(", ");
+        let why = format!(
+            "no tool file describes an MCP server `{server}` (`mcp`): Forge knows {known}; a case on another one's tools \
+             needs `via: settings` (04.95)"
+        );
+        ctx.issues.error(file, at, why);
     }
     for decision in [Decision::Deny, Decision::Ask] {
         for case in judges.cases(decision) {

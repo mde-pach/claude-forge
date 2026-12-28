@@ -65,7 +65,14 @@ fn template_an_unknown_placeholder_is_refused() {
 #[test]
 fn template_fill_lines_repeats_the_lines_holding_a_placeholder() {
     let t: Template<Word> = Template::parse("head\n- {name}\ntail").expect("a template");
-    assert_eq!(t.fill_lines(&["x", "y"], |_, v| Cow::Borrowed(*v)), "head\n- x\n- y\ntail");
+    assert_eq!(t.fill_lines(&["x", "y"], |_, v| Some(Cow::Borrowed(*v?))), "head\n- x\n- y\ntail");
+    // a line all of whose placeholders have a value without an item is given once; an item without one gives no line
+    let t: Template<Word> = Template::parse("in {dir}\n{name} in {dir}\n").expect("a template");
+    let value = |w: &Word, v: Option<&&'static str>| match w {
+        Word::Dir => Some(Cow::Borrowed("d")),
+        Word::Name => v.copied().filter(|v| *v != "y").map(Cow::Borrowed),
+    };
+    assert_eq!(t.fill_lines(&["x", "y"], value), "in d\nx in d\n");
 }
 
 #[rstest]

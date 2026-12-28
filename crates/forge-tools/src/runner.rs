@@ -2,17 +2,20 @@
 //! a server, a version question, a pack extension), is built and run here, with the same environment (06.44) and
 //! the same reading of how it ended (06.49, 06.50).
 
+use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;
 
 use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind};
+use forge_core::template::Template;
+use forge_core::world::home::Home;
 use forge_core::world::proc::{ExitStatus, Invocation, Proc};
 
 use crate::output::ToolOutput;
 use crate::served::Servers;
-use forge_packs::model::support::Tool;
+use forge_packs::model::support::{EnvHole, Tool};
 
 /// The directories executables are looked up in (06.23): Forge's exposed PATH directories, then the `PATH` Forge
 /// read at startup. Forge never changes its own environment; children get this as their `PATH`.
@@ -82,20 +85,48 @@ impl RunFailure {
     }
 }
 
+/// The variables every process of `tool` is launched with (`env`, 06.44), `None` taking one away: `{home}` is the
+/// folder of the MCP server it is, and `${NAME}` the machine's variable; one that names a variable not set there, or
+/// empty, is taken away.
+pub fn variables(tool: &Tool, proc: &Proc, home: &Home) -> BTreeMap<String, Option<String>> {
+    let value = |written: &Template<EnvHole>| {
+        expanded(&written.fill(|EnvHole::Home| home.server_home(&tool.id).to_string_lossy().into_owned().into()), proc)
+    };
+    tool.env.iter().map(|(name, written)| (name.clone(), written.as_ref().and_then(value))).collect()
+}
+
+/// `text` with each `${NAME}` as the variable `proc`'s children inherit; `None` when one is not set, or empty.
+fn expanded(text: &str, proc: &Proc) -> Option<String> {
+    let mut parts = text.split("${");
+    let mut out = parts.next()?.to_owned();
+    for part in parts {
+        let (name, rest) = part.split_once('}')?;
+        out.push_str(proc.inherited().get(name)?);
+        out.push_str(rest);
+    }
+    Some(out)
+}
+
 /// Builds and runs every tool process, and asks the repository's running servers the operations they answer
 /// (06.155).
 #[derive(Debug, Clone, Copy)]
 pub struct ToolRunner<'w> {
     proc: &'w Proc,
+    home: &'w Home,
     search: &'w SearchPath,
     servers: Option<&'w dyn Servers>,
     env: &'w [(String, OsString)],
 }
 
 impl<'w> ToolRunner<'w> {
-    /// A runner over the Proc port, giving children `search` as their `PATH`, asking `servers` what they answer.
-    pub fn new(proc: &'w Proc, search: &'w SearchPath, servers: Option<&'w dyn Servers>) -> ToolRunner<'w> {
-        ToolRunner { proc, search, servers, env: &[] }
+    /// A runner over the Proc port and Forge's own directories, giving children `search` as their `PATH`, asking
+    /// `servers` what they answer.
+    pub fn new(
+        (proc, home): (&'w Proc, &'w Home),
+        search: &'w SearchPath,
+        servers: Option<&'w dyn Servers>,
+    ) -> ToolRunner<'w> {
+        ToolRunner { proc, home, search, servers, env: &[] }
     }
 
     /// The running servers it asks.
@@ -122,13 +153,7 @@ impl<'w> ToolRunner<'w> {
     /// The invocation of `argv` (program, then words) for `spec`'s tool: colour off (`NO_COLOR=1`), the tool's
     /// `env` and the tree's set or taken away, the search path as `PATH`, nothing else changed (06.44).
     pub fn invocation(&self, spec: &Tool, argv: &[String]) -> Invocation {
-        let mut inv = self.plain(argv);
-        for (k, v) in &spec.env {
-            inv = match v {
-                Some(v) => inv.env(k, v),
-                None => inv.env_remove(k),
-            };
-        }
+        let inv = self.plain(argv).variables(&variables(spec, self.proc, self.home));
         self.env.iter().fold(inv, |inv, (k, v)| inv.env(k, v))
     }
 

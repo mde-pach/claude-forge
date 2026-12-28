@@ -57,27 +57,21 @@ says what one file needs is not listed: it is said with another field, or the id
 - Manager.declare: packages are declared by hand, where no command adds them; next: Maven: pom.xml
 - ManagerEnvironment.runs_on: a manager launches tools only on its own runtime; next: Deno
 - Mcp.args: the server's arguments; next: another MCP server Forge would start: Playwright's, Context7's
-- Mcp.conflicting_plugins: plugins that would give the agent a second one; next: another MCP server Forge would start: Playwright's, Context7's
-- Mcp.files: the files it needs in the repository; next: another MCP server Forge would start: Playwright's, Context7's
-- Mcp.home_variable: the variable naming its home; next: another MCP server Forge would start: Playwright's, Context7's
+- Mcp.files: the files it needs, in the repository or in its own folder; next: another MCP server Forge would start: Playwright's, Context7's
 - Mcp.languages: the languages it reads; next: another code server with its own language servers
-- Mcp.settings: its settings file; next: another MCP server Forge would start: Playwright's, Context7's
 - Mcp.state: the folders it writes, which git ignores; next: another MCP server Forge would start: Playwright's, Context7's
 - Mcp.tools: what each of its tools does, for the guard; next: another MCP server Forge would start: Playwright's, Context7's
 - McpEdit.all: the input that replaces every occurrence; next: an MCP server for files (edit_file: oldText, newText)
-- McpEdit.content: the input holding the whole new text; next: an MCP server for files (edit_file: oldText, newText)
+- McpEdit.content: the input holding the whole new text: a person's own Serena writes whole files, and a changed test or an added package asks before; next: an MCP server for files (write_file: content)
 - McpEdit.if_input: the inputs for which `old` is plain text; next: an MCP server for files (edit_file: oldText, newText)
 - McpEdit.new: the input holding what replaces it; next: an MCP server for files (edit_file: oldText, newText)
 - McpEdit.old: the input holding the text replaced; next: an MCP server for files (edit_file: oldText, newText)
 - McpLanguage.server: the language server Forge gives it; next: another code server with its own language servers
 - McpLanguage.when: where the project has the language; next: another code server with its own language servers
-- McpSettings.default: keys written when absent; next: another MCP server Forge would start: Playwright's, Context7's
-- McpSettings.file: the settings file's name; next: another MCP server Forge would start: Playwright's, Context7's
-- McpSettings.set: keys written at each start; next: another MCP server Forge would start: Playwright's, Context7's
 - McpTools.edit: tools that edit; next: an MCP server for files (edit_file: oldText, newText)
 - McpTools.path_inputs: the inputs that name files; next: an MCP server for files (edit_file: oldText, newText)
 - McpTools.read: tools that read; next: an MCP server for files (edit_file: oldText, newText)
-- McpTools.refused: tools refused; next: an MCP server for files (edit_file: oldText, newText)
+- McpTools.refused: tools Forge refuses whoever set the server up, in a repository without Forge too, where no policy holds; next: a database's MCP server whose tool runs any statement
 - Members.default: what a workspace file means when it lists nothing; next: Lerna only; without it a lerna.json without `packages` declares no workspace
 - Must.be_in_range_of: a version in the range another file holds; next: .python-version within requires-python
 - Nearest.not: manifests that are not the one meant, on the way up; next: the package.json a build writes in dist/
@@ -96,13 +90,12 @@ says what one file needs is not listed: it is said with another field, or the id
 - PackageRead.within: packages are read only from some blocks of a manifest; next: a Gradle or Podfile block
 - Part.balance: a part that ends when its bracket closes; next: a call spanning lines in any comparison or list of names: __all__ = [ … ]
 - PathInWay.path_in: the path of an environment written in a file; next: Pipenv: a .venv file holding the path
-- PerLanguage.{language}: one entry for each language; next: another code server with its own language servers
 - policy.sandbox: a setting of Claude Code's sandbox, which holds on every program a command starts; next: a policy that keeps sandboxed commands to some network domains
 - PreparedData.data: a file for the run whose text is a data entry, which a project can replace; next: kube-linter: its config
 - Reference.by: the root gives a package its version: where the entry says so; next: Gradle: version.ref
 - Reference.matches: the root gives a package its version: the text that says so; next: a `workspace:` range
-- Refused.says: what is said; next: another MCP server Forge would start: Playwright's, Context7's
-- Refused.tools: the tools; next: another MCP server Forge would start: Playwright's, Context7's
+- Refused.says: why, and what to do instead; next: a database's MCP server whose tool runs any statement
+- Refused.tools: the tools refused for one reason; next: a database's MCP server whose tool runs any statement
 - Releases.not_covered: an older release is another program, not the tool at an old version; next: docker-compose 1 beside Compose 2
 - Renamed.replace: the name of a file beside one, made from its own; next: `x_test.go` beside `x.go`
 - RepeatedFile.repeated: calls refused once repeated; next: refuse polling a CI run in a loop: three `gh run view`, use `gh run watch`

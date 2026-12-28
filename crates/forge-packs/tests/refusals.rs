@@ -1343,6 +1343,41 @@ fn s06_4_a_project_tool_with_a_pin_or_a_server_is_refused(
         &format!("invalid tool: gg says `{section}`; Forge downloads and serves only what its bundled packs declare"),
     );
 }
+#[test]
+fn s06_44_the_folder_of_a_server_is_named_by_an_mcp_server_only() {
+    let mut tool = gg();
+    tool["env"] = json!({"GG_HOME": "{home}/x"});
+    in_file(".forge/packs/t/tools/gg.yaml", "/env/GG_HOME").refuses(&Pack::new("t").tool("gg", tool));
+}
+
+#[rstest]
+#[case::a_default("${GG_TOKEN:-none}")]
+#[case::no_name("${}")]
+#[case::not_closed("a${GG_TOKEN")]
+#[case::no_variables_name("x${GG TOKEN}")]
+fn s06_44_c_a_variable_is_written_by_its_name_alone(#[case] value: &str) {
+    let mut tool = gg();
+    tool["env"] = json!({"GG_OF": value});
+    in_file(".forge/packs/t/tools/gg.yaml", "/env/GG_OF").refuses(&Pack::new("t").tool("gg", tool));
+}
+
+/// A project's file cannot declare an MCP server (06.4); a bundled one would be refused with these words.
+#[rstest]
+#[case::no_dot_directory("serena.yml", "x\n", "below a dot directory")]
+#[case::this_machines_program(".gg/a.yml", "{command}\n", "`{command}` is a program of this machine")]
+#[case::the_repositorys_name("{home}/a.yml", "{name}\n", "the server's folder is shared by them all")]
+#[case::out_of_its_folder("{home}/../a.yml", "x\n", "it is no file in `{home}`")]
+#[case::the_folder_itself("{home}/", "x\n", "it is no file in `{home}`")]
+fn s06_139_a_servers_file_is_the_repositorys_or_its_folders(#[case] path: &str, #[case] text: &str, #[case] why: &str) {
+    let p = Load::new();
+    let mut tool = gg();
+    tool["mcp"] = json!({"files": {path: text}});
+    p.pack(&Pack::new("t").tool("gg", tool));
+
+    let issues = p.assert_refused("tools/gg.yaml", why).load_errors();
+    assert!(!json!(issues).to_string().contains("without Forge"), "a mistake that is not made: {issues:?}");
+}
+
 /// A project's file cannot declare a server either (06.4); a bundled one would be refused with these words.
 #[rstest]
 #[case::another_package("npm:typescript", "typescript-language-server")]

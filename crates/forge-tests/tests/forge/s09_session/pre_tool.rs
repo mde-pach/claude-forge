@@ -2,7 +2,8 @@
 
 use std::fs;
 
-use forge_tests::{Pack, Project, json};
+use forge_tests::{Pack, Project, Session, json};
+use rstest::rstest;
 
 use super::support::*;
 
@@ -299,14 +300,76 @@ fn s09_48_an_entry_on_files_refuses_with_the_policys_reason() {
     s.pre_tool(&s.read("src/app.txt")).not_refused();
 }
 
+/// Serena's tools its tool file refuses, each with its reason; two it does not.
+fn refuses_what_serenas_file_refuses(s: &Session) {
+    const FIXED: &str = "Serena's project and configuration are fixed in this project; use its code tools.";
+    let everywhere = json!({"paths_include_glob": "*.py", "needle": "a", "repl": "b"});
+    for (tool, input, says) in [
+        ("execute_shell_command", json!({"command": "ls"}), "Run commands with Bash in this project."),
+        ("activate_project", json!({"project": "x"}), FIXED),
+        ("remove_project", json!({"project_name": "x"}), FIXED),
+        ("get_current_config", json!({}), FIXED),
+        ("open_dashboard", json!({}), FIXED),
+        ("switch_modes", json!({"modes": ["editing"]}), FIXED),
+        (
+            "replace_in_files",
+            everywhere,
+            "Which files it changes is known only once it ran; edit each file with replace_content.",
+        ),
+    ] {
+        s.pre_tool(&s.call(&format!("mcp__serena__{tool}"), input)).denies(says);
+    }
+    let edit = json!({"relative_path": "a.py", "needle": "a", "repl": "b", "mode": "literal"});
+    for (tool, input) in [("find_symbol", json!({"name_path_pattern": "total"})), ("replace_content", edit)] {
+        s.pre_tool(&s.call(&format!("mcp__serena__{tool}"), input)).not_refused();
+    }
+}
+
 #[test]
 fn s09_49_a_refused_server_tool_is_denied_with_its_tool_files_reason() {
+    // no language of Serena's here: Forge sets no server up, and a call is to a person's own
     let p = ready(&[todo_pack()]);
-    let s = p.session();
-    s.pre_tool(&s.call("mcp__serena__execute_shell_command", json!({"command": "ls"})))
-        .denies("Run commands with Bash in this project.");
-    s.pre_tool(&s.call("mcp__serena__activate_project", json!({"project": "x"})))
-        .denies("Serena's project and configuration are fixed in this project; use its code tools.");
+    assert!(!p.path(".mcp.json").exists(), "Forge set a server up");
+    refuses_what_serenas_file_refuses(&p.session());
+
+    // Forge's own
+    let p = pytest_project();
+    assert!(p.path(".mcp.json").exists(), "Forge set no server up");
+    p.assert_file_has(".serena/project.yml", "excluded_tools: [replace_in_files]\n");
+    refuses_what_serenas_file_refuses(&p.session());
+}
+
+#[test]
+fn s09_49_b_the_user_level_refuses_them_in_a_repository_without_forge() {
+    let p = Project::new();
+    p.file("README.txt", "No Forge here.\n").commit("init");
+    p.apply_user();
+
+    refuses_what_serenas_file_refuses(&p.session().user_level());
+}
+
+#[rstest]
+#[case::off("decisions: {code: {off: \"a test\"}}\n")]
+#[case::personal("decisions: {code: personal}\n")]
+#[case::removed("packs: {remove: [code]}\n")]
+fn s09_49_c_no_decision_on_the_servers_pack_lifts_them(#[case] forge_yaml: &str) {
+    let p = Project::new();
+    p.file("README.txt", "A test project.\n").forge_yaml(forge_yaml);
+    p.commit_applied();
+
+    refuses_what_serenas_file_refuses(&p.session());
+}
+
+#[test]
+fn s09_50_c_a_persons_own_server_writing_a_whole_test_file_asks_as_forges() {
+    // with --settings-local Forge sets no server up: one that answers to the name is the person's
+    let p = pytest_project();
+    p.forge(["apply", "--yes", "--settings-local"]).success();
+    p.assert_absent(".mcp.json");
+    let s = p.session().prompted("make the total right");
+    let write = |text: &str| json!({"relative_path": "tests/test_cart.py", "content": text});
+    s.pre_tool(&s.call("mcp__serena__create_text_file", write(CHANGED_TEST))).asks("\"test_total\" changed");
+    s.pre_tool(&s.call("mcp__serena__create_text_file", write(ADDED_TEST))).not_refused();
 }
 
 /// A pytest project with one test, applied and committed.

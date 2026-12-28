@@ -45,8 +45,14 @@ fn read(r: &mut impl BufRead) -> Option<Value> {
 impl Lsp {
     fn send(&mut self, msg: &Value) {
         let body = msg.to_string();
-        write!(self.server.input, "Content-Length: {}\r\n\r\n{body}", body.len()).expect("the server reads its stdin");
-        self.server.input.flush().expect("the server reads its stdin");
+        let input = self.server.input();
+        write!(input, "Content-Length: {}\r\n\r\n{body}", body.len()).expect("the server reads its stdin");
+        input.flush().expect("the server reads its stdin");
+    }
+
+    /// Leaves without a word: whether the server's process then ends by itself within `secs`.
+    pub fn ends_once_closed(&mut self, secs: u64) -> bool {
+        self.server.ends_once_closed(secs)
     }
 
     /// Sends a notification.
