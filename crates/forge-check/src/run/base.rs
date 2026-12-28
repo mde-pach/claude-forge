@@ -199,8 +199,8 @@ fn rerun_in_place(exec: &Exec<'_>, change: &crate::change::Change, job: &Job<'_>
     Some(comparable(exec::run(&at_base, job), job))
 }
 
-/// What a job's run at the base gave, or why it gave nothing to compare with: it did not judge, Forge failed, or it was
-/// stopped at its timeout.
+/// What a job's run at the base gave, or why it gave nothing to compare with: it did not judge, or not all of it, Forge
+/// failed, or it was stopped at its timeout.
 fn comparable(before: Done, job: &Job<'_>) -> Result<Done, String> {
     match &before.run {
         RuleRun::NotDue => Err("the run was stopped first".to_owned()),
@@ -210,7 +210,8 @@ fn comparable(before: Done, job: &Job<'_>) -> Result<Done, String> {
         RuleRun::Ran(Ran::Failed(note)) => Err(note.text.clone()),
         // one that stopped at its timeout read nothing to compare
         RuleRun::Ran(Ran::TimedOut(_)) => Err("the run there did not finish in time".to_owned()),
-        _ => Ok(before),
+        // what it did not check there cannot be told from what is new
+        _ => before.partial.clone().map_or(Ok(before), Err),
     }
 }
 

@@ -99,6 +99,7 @@ fn once(exec: &Exec<'_>, job: &Job<'_>, script: &Script, one: &One<'_>, budget: 
             keyed: None,
             layer: LayerSays::default(),
             notes: unread.into_iter().collect(),
+            beside: Vec::new(),
         })
     };
     // a failure nothing is read of is its output (04.130)

@@ -611,7 +611,8 @@ ordered, and the first one there is is used.
   way.
 - **06.74** Output that a `not_ready` entry of the operation `matches`, on a status that is not `ok`, says that the
   machine or the project is not ready for the tool: it gives the `machine` note `says` and no finding. When an action is several runs (06.71),
-  one that could not check, or was killed, does not take away what the others found: both are said.
+  one that could not check, was killed or was stopped (08.31) does not take away what the others found: both are said. A run
+  on the base of which a part did not check is not compared with (08.44).
 - **06.75** The output (stdout, then stderr; with `findings.within`, only the parts it says, Formats) is
   read against `findings.lines`, a list of forms, in order. A form is tried from the start of each line that is not blank, and may go
   on over the next lines, to the end of the part read; the first that fits takes its lines, which are not read again. `.` stops

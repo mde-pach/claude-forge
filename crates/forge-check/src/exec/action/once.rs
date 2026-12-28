@@ -131,6 +131,7 @@ impl One<'_> {
             keyed: None,
             layer: LayerSays::default(),
             notes: Vec::new(),
+            beside: Vec::new(),
         };
         if op.formats == Some(Formats::Stdin) && out.code() == Some(0) {
             let badly = !out.stdout.is_empty() && text.is_some_and(|text| text != out.stdout);

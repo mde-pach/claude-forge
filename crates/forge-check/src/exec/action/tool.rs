@@ -85,7 +85,6 @@ pub(super) fn tool_op(
     // Only an operation whose findings say `uninstalled` (a type checker's, 06.82) drops any.
     if let Ended::Read(r) = &mut ended {
         let machine = drop_uninstalled(exec, job, &bound, r);
-        notes.append(&mut r.notes);
         notes.extend(machine);
     }
     if let Ended::Read(r) = &ended {

@@ -1306,6 +1306,47 @@ fn s06_74_b_a_run_that_was_killed_takes_nothing_from_the_others() {
     }
 }
 
+/// The run of one directory is stopped at its timeout: what the other found is said beside it.
+#[test]
+fn s06_74_c_a_run_that_was_stopped_takes_nothing_from_the_others() {
+    for slow in ["a.txt", "b.txt"] {
+        let script = format!("case \"$*\" in *{slow}) sleep 30;; *) printf '%s:one\\n' $*;; esac; true");
+        let mut tool = copying(&script, json!({"lines": ["^(?P<path>[^:]+):(?P<message>.*)$"], "exits": {"ok": [0]}}));
+        tool["operations"]["out"]["in_each"] = json!("directory");
+        let p = Project::new();
+        let entry = json!([{"run": "gg/out", "timeout": "2s"}]);
+        p.pack(&Pack::new("acme").tool("gg", tool).rule("done", entry_rule("Done.", entry)));
+        p.file("a.txt", "to do\n").file("d/b.txt", "to do\n");
+
+        let run = p.check();
+
+        let said = run.finding_messages("acme/done");
+        assert_eq!(said.len(), 2, "{run:?}");
+        assert!(said.contains(&"one".to_owned()), "{run:?}");
+        assert!(said.iter().any(|m| m.starts_with("timed out after 2s and was stopped")), "{run:?}");
+        run.exit(1);
+    }
+}
+
+/// Where a part of the run on the base was killed, what it did not find there is not taken for new without a word.
+#[test]
+fn s06_74_d_a_run_on_the_base_that_did_not_check_all_is_not_compared_with() {
+    let script = "case \"$*\" in *b.txt) grep -q before \"$1\" && kill -9 $PPID;; esac; printf '%s:one\\n' $*; true";
+    let mut tool = copying(script, json!({"lines": ["^(?P<path>[^:]+):(?P<message>.*)$"], "exits": {"ok": [0]}}));
+    tool["operations"]["out"]["in_each"] = json!("directory");
+    let p = Project::new();
+    let entry = json!([{"run": "gg/out", "only_new": true}]);
+    p.pack(&Pack::new("acme").tool("gg", tool).rule("done", entry_rule("Done.", entry)));
+    p.file("a.txt", "before\n").file("d/b.txt", "before\n").commit("base");
+    p.file("a.txt", "after\n").file("d/b.txt", "after\n").stage(&["a.txt", "d/b.txt"]);
+
+    let run = p.check_changed();
+
+    assert_eq!(run.finding_messages("acme/done").len(), 2, "{run:?}");
+    let notes = note_texts(&run, "forge-failure");
+    assert!(notes.iter().any(|n| n.starts_with("could not be compared with")), "{notes:?}");
+}
+
 /// Of a level and a code, as of a place, the first value is the finding's; texts are joined.
 #[test]
 fn s06_76_i_a_level_and_a_code_are_the_first_value_found() {
