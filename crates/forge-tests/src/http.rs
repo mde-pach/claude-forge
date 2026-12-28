@@ -14,6 +14,7 @@
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -83,6 +84,19 @@ impl HttpServer {
     /// Serves every request with `handler`, recording it first.
     pub fn serve(handler: impl Fn(&Request) -> Reply + Send + Sync + 'static) -> HttpServer {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap_or_else(|e| panic!("cannot bind loopback: {e}"));
+        HttpServer::on(listener, handler)
+    }
+
+    /// Serves at the first free port of `ports`: uv and Bun cache what they install by the address it came from, so a
+    /// mirror at a new port each run would have every package unpacked and kept again. Any free port when all are taken.
+    fn at_one_of(ports: Range<u16>, handler: impl Fn(&Request) -> Reply + Send + Sync + 'static) -> HttpServer {
+        match ports.into_iter().find_map(|port| TcpListener::bind(("127.0.0.1", port)).ok()) {
+            Some(listener) => HttpServer::on(listener, handler),
+            None => HttpServer::serve(handler),
+        }
+    }
+
+    fn on(listener: TcpListener, handler: impl Fn(&Request) -> Reply + Send + Sync + 'static) -> HttpServer {
         let url = format!("http://{}", listener.local_addr().unwrap_or_else(|e| panic!("no local address: {e}")));
         let requests = Arc::new(Mutex::new(Vec::new()));
         let seen = Arc::clone(&requests);
@@ -170,14 +184,14 @@ fn read_request(stream: &TcpStream) -> Option<Request> {
 /// The release mirror of this test process: `http://127.0.0.1:<port>`.
 pub fn mirror_url() -> &'static str {
     static MIRROR: OnceLock<HttpServer> = OnceLock::new();
-    &MIRROR.get_or_init(|| HttpServer::serve(|r| mirrored("", r))).url
+    &MIRROR.get_or_init(|| HttpServer::at_one_of(21700..21732, |r| mirrored("", r))).url
 }
 
 /// The npm registry's own face of the mirror: Bun asks a registry for `/<package>` at its root, whatever path its
 /// URL has, so the registry gets a server of its own, answering for `registry.npmjs.org`.
 fn npm_mirror_url() -> &'static str {
     static NPM: OnceLock<HttpServer> = OnceLock::new();
-    &NPM.get_or_init(|| HttpServer::serve(|r| mirrored("registry.npmjs.org/", r))).url
+    &NPM.get_or_init(|| HttpServer::at_one_of(21732..21764, |r| mirrored("registry.npmjs.org/", r))).url
 }
 
 /// The variables that send uv's and Bun's own downloads through the mirror: the managed Pythons, the PyPI index and
