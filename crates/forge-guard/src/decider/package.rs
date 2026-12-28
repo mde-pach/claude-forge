@@ -129,7 +129,9 @@ fn install_at<'a>(
             _ => {}
         }
     }
-    packages.extend(args.positionals.iter().filter(|a| !is_local(a, &call.model.local)));
+    // 06 `operands`: `go mod download x@v` fills a cache with what it names
+    let named = if call.operands().values() == 0 { args.positionals.as_slice() } else { &[] };
+    packages.extend(named.iter().filter(|a| !is_local(a, &call.model.local)));
     // 06 `does`: `bun install zod` adds what `bun install` alone installs
     let does = if does == Does::Sync && !packages.is_empty() { Does::Add } else { does };
     let source = if gives(&call, &options, OptionKind::NoOp) {

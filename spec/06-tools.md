@@ -1276,13 +1276,13 @@ Every request may name its `unit` (06.124; absent: the root). An answer that fai
 | `downloads` | For `does: exec` and `create`: `always`, or the modules it downloads (`['npm:*']`; it then runs modules, and any other is a local one). Left out, it downloads what is not installed. |
 | `options` | Its options by kind; beside `subcommands`, those before the subcommand. They may start with `+` when one listed does (`+o`). |
 | `options_combine` | `false`: letters after one dash are one option (`node -pe`). Left out, each is an option (`-yp` is `-y -p`). |
-| `operands` | What the words after its options are, in order. Beside `subcommands`, `[<command>]` says that a word that is no subcommand is the project's binary of that name (`yarn eslint`). |
+| `operands` | What the words after its options are, in order. Beside `subcommands`, `[<command>]` says that a word that is no subcommand is the project's binary of that name (`yarn eslint`). The words of an install are its packages; `[<value>]` says that they are none (`go mod download <module>`, `npm ci`). |
 | `stdin` | What it reads on its input when it is given no program: a `program` in its own language, or a `shell` command line. |
 | `subcommands` | `[{names, does?, downloads?, options?, options_anywhere?, operands?, stdin?}]`: `names` of one or more words (`tool run`); `options_anywhere`: its options may stand after its first operand too, up to `--` (`npm exec biome --package=x`); the others as above. |
 
 **`does`.** `install`, `add`, `sync`, `change`, `tool-install`, `venv`, `run`, `exec`, `create`, `read` (it only
 reads the files it names, but for those an `<output>` names, or with a `writes` option or a nested command). A `sync`
-that names packages adds them (`bun install zod`).
+that names packages adds them (`bun install zod`), but where `operands` says that its words are none.
 
 **Kinds of option.** One in `<>` takes the next word or `=value`; a bare one takes none.
 

@@ -574,6 +574,8 @@ fn s04_112_a_program_is_installed_when_it_can_be_run(#[case] line: &str, #[case]
 #[case::an_option_of_pdm("pdm install -L x.lock", false)]
 #[case::an_option_of_poetry("poetry add --extras socks --platform linux httpx", true)]
 #[case::groups_of_uv("uv sync --no-extra docs", false)]
+#[case::fills_the_cache("go mod download golang.org/x/text@v0.3.0 golang.org/x/net@latest", false)]
+#[case::reads_no_word("npm ci zod", false)]
 fn s04_113_package_add_finds_installs_naming_a_package(#[case] line: &str, #[case] asks: bool) {
     let pack =
         acme("adds", decider_policy("Adding a package needs a yes.", "ask", "package-add", "npm install left-pad"));

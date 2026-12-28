@@ -32,3 +32,6 @@ tests:
         Dockerfile: "FROM node:24-slim\nRUN npm install -g pnpm@10 && pnpm install --frozen-lockfile\nUSER node\n"
     - files:
         Dockerfile: "FROM python:3.13-slim\nRUN pip install uv && uv sync --locked --no-dev\nUSER app\n"
+    # it fills the module cache; go.mod stays as it is
+    - files:
+        Dockerfile: "FROM golang:1.27\nRUN go mod download golang.org/x/text@v0.3.0\nUSER app\n"
