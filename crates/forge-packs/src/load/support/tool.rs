@@ -428,6 +428,11 @@ fn compile_pin(
     file: &FileRef,
     ctx: &mut Ctx<'_>,
 ) -> Option<Pin> {
+    if w.installer.as_ref().is_some_and(Installer::hides_its_programs) {
+        let why =
+            "`bin/` is where the launchers go (`launch`): the installer puts its executables in another folder (06.89)";
+        ctx.issues.error(file, "/installer/program", why);
+    }
     let Some(pin) = w.pin.as_ref() else {
         if w.on_path.is_some() {
             ctx.issues.error(file, "/on_path", "`on_path` is about Forge's own copy: the tool has no pin");

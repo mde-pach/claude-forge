@@ -660,7 +660,8 @@ ordered, and the first one there is is used.
 - **06.89** A package pin is installed by the installer for its ecosystem: Forge's own copy, itself provisioned first, or, for a
   tool without a pin (`go`, `gem`), the machine's, found on the search path; without one there,
   `<installer> could not install <tool> <version> (<installer> is not installed on this machine)`. An `installer` in a file
-  with neither a `pin` nor the source `path` is refused at load. With `launch`, each of the tool's `programs` that the package has gets a launcher, in `{dir}/bin`. The
+  with neither a `pin` nor the source `path` is refused at load. With `launch`, each of the tool's `programs` that the package has gets a launcher, in `{dir}/bin`,
+  so an installer with `launch` whose `program` is in `bin/` is refused at load. The
   installer runs from the tool directory, with the installer's `args` and `env` (a variable that is `null` is taken away), once its `files` are written there. No project's or person's config for the installer applies.
 - **06.91** A package install counts as installed only once its marker is written, and the marker is written last. A
   directory without the marker is `incomplete`. It is removed and installed again when downloads are `allowed`.

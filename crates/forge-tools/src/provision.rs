@@ -32,7 +32,7 @@ use forge_core::world::proc::Proc;
 use forge_packs::model::package::PackageOf;
 use forge_packs::model::support::Tool;
 pub use forge_packs::model::tool_pin::{Asset, Installer, Pin, PinSource};
-use forge_packs::model::tool_pin::{InstallHole, LauncherHole, VersionHole};
+use forge_packs::model::tool_pin::{InstallHole, LAUNCHERS, LauncherHole, VersionHole};
 use forge_sdk::action::Downloads;
 use serde::{Deserialize, Serialize};
 
@@ -41,9 +41,6 @@ use forge_packs::Catalog;
 
 /// Written last into a package install: its presence means the install completed (06.91).
 pub const MARKER: &str = ".forge-installed";
-
-/// Where the launchers of a package's executables are, in its install directory (`installer.launch`).
-const LAUNCHERS: &str = "bin";
 
 // ---------------------------------------------------------------------------------------------------------------
 // The pin

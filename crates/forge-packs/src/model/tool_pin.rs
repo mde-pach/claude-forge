@@ -80,6 +80,9 @@ pub struct Asset {
     pub sha256: Sha256Hex,
 }
 
+/// Where the launchers of a package's executables are, in its install directory (`installer.launch`).
+pub const LAUNCHERS: &str = "bin";
+
 /// For a tool that installs packages: how it installs one that Forge pins, away from the project's settings.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -101,6 +104,14 @@ pub struct Installer {
     pub launch: Option<Vec<Template<LauncherHole>>>,
     /// The words that run a package's executable without Forge, its arguments following (10.32).
     pub run_once: Option<Vec<Template<PackageHole>>>,
+}
+
+impl Installer {
+    /// Whether the launchers it asks for would be written over the executables they start.
+    pub(crate) fn hides_its_programs(&self) -> bool {
+        let program = self.program.fill(|_| "x".into());
+        self.launch.is_some() && std::path::Path::new(&program).starts_with(LAUNCHERS)
+    }
 }
 
 /// The one release of the tool that Forge installs itself, when the project has none: its package, or a download.
