@@ -214,6 +214,8 @@ fn s06_172_an_operation_runs_the_program_it_names() {
 #[test]
 fn s06_172_b_a_program_that_is_not_beside_the_first_is_not_installed() {
     let p = with_two_programs();
+    // there, and not to be executed
+    p.file(".venv/bin/git-grep", "#!/bin/sh\n");
 
     let run = p.check_all();
 

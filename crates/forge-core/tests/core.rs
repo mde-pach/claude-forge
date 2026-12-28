@@ -6,7 +6,7 @@
 
 use std::borrow::Cow;
 
-use forge_core::archive::{ArchiveError, ArchiveKind, extract};
+use forge_core::archive::{ArchiveError, extract, is_read};
 use forge_core::glob::{Dialect, Filling, Glob, GlobTemplate, Globs, literal_path};
 use forge_core::ini::{self, Ini, IniError};
 use forge_core::json_edit::JsonDoc;
@@ -1300,10 +1300,10 @@ fn s06_88_b_a_tarball_is_unpacked_whatever_compresses_it(#[case] name: &str, #[c
     let dir = tempfile::tempdir().expect("a directory");
     let asset = dir.path().join(name);
     std::fs::write(&asset, bytes).expect("written");
-    extract(&asset, ArchiveKind::of(name), &["tool"], dir.path()).expect("unpacked");
+    extract(&asset, name, &["tool"], dir.path()).expect("unpacked");
     assert_eq!(std::fs::read(dir.path().join("tool")).expect("the executable"), b"#!/bin/sh\necho tool\n");
     std::fs::write(&asset, &bytes[..bytes.len() / 2]).expect("cut short");
-    let cut = extract(&asset, ArchiveKind::of(name), &["tool"], dir.path());
+    let cut = extract(&asset, name, &["tool"], dir.path());
     assert!(matches!(cut, Err(ArchiveError::Io(_) | ArchiveError::Missing(_))), "{cut:?}");
 }
 
@@ -1314,9 +1314,53 @@ fn s06_88_a_gzipped_executable_is_unpacked_under_its_name() {
     let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
     std::io::Write::write_all(&mut gz, b"#!/bin/sh\n").expect("compressed");
     std::fs::write(&asset, gz.finish().expect("compressed")).expect("written");
-    let kind = ArchiveKind::of("tool-aarch64.gz");
+    let kind = "tool-aarch64.gz";
     extract(&asset, kind, &["tool"], dir.path()).expect("unpacked");
     assert_eq!(std::fs::read(dir.path().join("tool")).expect("the executable"), b"#!/bin/sh\n");
     let two = extract(&asset, kind, &["tool", "other"], dir.path());
     assert!(matches!(two, Err(ArchiveError::NotAnArchive(2))), "{two:?}");
 }
+/// `pzstd` writes frames one after the other, each after one that decoders skip.
+#[test]
+fn s06_88_c_every_frame_of_a_zstd_tarball_is_read() {
+    let mut tar = Vec::new();
+    let mut whole = ruzstd::decoding::StreamingDecoder::new(TAR_ZST).expect("a frame");
+    std::io::Read::read_to_end(&mut whole, &mut tar).expect("the tarball");
+    let frame = |part: &[u8]| {
+        let skipped: &[u8] = b"\x50\x2a\x4d\x18\x04\0\0\0size";
+        [skipped, &ruzstd::encoding::compress_to_vec(part, ruzstd::encoding::CompressionLevel::Fastest)].concat()
+    };
+    let (first, rest) = tar.split_at(700);
+    let dir = tempfile::tempdir().expect("a directory");
+    let asset = dir.path().join("tool.tar.zst");
+    std::fs::write(&asset, [frame(first), frame(rest)].concat()).expect("written");
+    extract(&asset, "tool.tar.zst", &["tool"], dir.path()).expect("unpacked");
+    assert_eq!(std::fs::read(dir.path().join("tool")).expect("the executable"), b"#!/bin/sh\necho tool\n");
+    // the checksum at the end of the last frame is another content's
+    let mut other = [frame(first), frame(rest)].concat();
+    let last = other.last_mut().expect("a byte");
+    *last = !*last;
+    std::fs::write(&asset, other).expect("written");
+    let wrong = extract(&asset, "tool.tar.zst", &["tool"], dir.path());
+    assert!(matches!(wrong, Err(ArchiveError::Io(_))), "{wrong:?}");
+}
+
+/// The parts of a gzipped file are one file, as `gzip -d` reads them; a name that says an archive no part of Forge
+/// unpacks is no executable.
+#[test]
+fn s06_88_d_an_asset_is_read_whole_or_refused() {
+    let dir = tempfile::tempdir().expect("a directory");
+    let asset = dir.path().join("tool.gz");
+    let gz = |part: &[u8]| {
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        std::io::Write::write_all(&mut gz, part).expect("compressed");
+        gz.finish().expect("compressed")
+    };
+    std::fs::write(&asset, [gz(b"#!/bin/sh\n"), gz(b"echo tool\n")].concat()).expect("written");
+    extract(&asset, "tool.gz", &["tool"], dir.path()).expect("unpacked");
+    assert_eq!(std::fs::read(dir.path().join("tool")).expect("the executable"), b"#!/bin/sh\necho tool\n");
+    assert!(!is_read("tool-1.2.tar.bz2") && is_read("tool-1.2") && is_read("tool.txz"));
+    let refused = extract(&asset, "tool.7z", &["tool"], dir.path());
+    assert!(matches!(refused, Err(ArchiveError::Form(_))), "{refused:?}");
+}
+

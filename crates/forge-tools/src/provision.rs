@@ -18,7 +18,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use forge_core::archive::ArchiveError;
-use forge_core::fs::{Lock, LockError, Mode, WriteError, is_executable, write_atomic};
+use forge_core::fs::{Lock, LockError, Mode, WriteError, is_executable, is_same_file, write_atomic};
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::{EcosystemId, ReleaseVersion, ToolId};
 use forge_core::output::{Note, NoteKind};
@@ -533,13 +533,20 @@ impl<'w> Provisioner<'w> {
                 // each of its programs that the package has (06.172)
                 let there = pin.programs.iter().map(|p| (p, installing.built(p))).filter(|(_, built)| built.exists());
                 for (program, built) in there {
+                    let launcher = dir.join(LAUNCHERS).join(program);
+                    if is_same_file(&built, &launcher) {
+                        let _ = fs::remove_dir_all(dir);
+                        return Err(failed(format!(
+                            "it puts {program} in {LAUNCHERS}/, where its launcher goes: `installer.program` is in another folder"
+                        )));
+                    }
                     let word = |h: &LauncherHole| match h {
                         LauncherHole::Dir => dir.to_string_lossy(),
                         LauncherHole::Installer => installer_exe.to_string_lossy(),
                         LauncherHole::Path => built.to_string_lossy(),
                     };
                     let argv: Vec<String> = words.iter().map(|w| w.fill(word)).collect();
-                    forge_core::shell::write_launcher(&dir.join(LAUNCHERS).join(program), &argv)
+                    forge_core::shell::write_launcher(&launcher, &argv)
                         .map_err(Self::write_err(pin, "cannot write its launcher"))?;
                 }
                 dir.join(LAUNCHERS).join(pin.program())
@@ -564,7 +571,7 @@ impl<'w> Provisioner<'w> {
         on: &mut dyn FnMut(&ToolId, Progress),
     ) -> ProvisionReport {
         let mut report = ProvisionReport::default();
-        let mut failed_installers: BTreeSet<ToolId> = BTreeSet::new();
+        let mut failed_installers: BTreeSet<(ToolId, String)> = BTreeSet::new();
         for pin in self.pinned(tools).into_iter().filter_map(|id| self.world.catalog.tool(id)?.pin.as_ref()) {
             let before = self.installed().len();
             on(&pin.tool, Progress::Installing);
@@ -583,8 +590,8 @@ impl<'w> Provisioner<'w> {
                 }
                 Ok(_) => {}
                 Err(e) => {
-                    let repeated =
-                        matches!(&e, ProvisionError::Installer { by, .. } if !failed_installers.insert(by.clone()));
+                    let repeated = matches!(&e, ProvisionError::Installer { by, why, .. }
+                        if !failed_installers.insert((by.clone(), why.clone())));
                     if !repeated {
                         report.failures.push((pin.tool.clone(), e));
                     }

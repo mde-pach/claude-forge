@@ -106,14 +106,6 @@ pub struct Installer {
     pub run_once: Option<Vec<Template<PackageHole>>>,
 }
 
-impl Installer {
-    /// Whether the launchers it asks for would be written over the executables they start.
-    pub(crate) fn hides_its_programs(&self) -> bool {
-        let program = self.program.fill(|_| "x".into());
-        self.launch.is_some() && std::path::Path::new(&program).starts_with(LAUNCHERS)
-    }
-}
-
 /// The one release of the tool that Forge installs itself, when the project has none: its package, or a download.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

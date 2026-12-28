@@ -16,9 +16,10 @@ use crate::model::package::{Package, PackageOf};
 use crate::model::support::{Asked, AskedKeep, AskedRun, Operation, Source, Substitute, Tool};
 use crate::model::tool_audit::Audit;
 use crate::model::tool_config::Config;
-use crate::model::tool_pin::{Installer, Pin, PinSource};
+use crate::model::tool_pin::{Asset, Installer, Pin, PinSource};
 use crate::model::tool_release::Codes;
 use crate::model::tool_serve::{EVERY, LanguageServer, Reads};
+use crate::model::values::is_plain;
 use crate::wire::{Kind, OneOrMany, tool as wt};
 
 /// How a program that is a file of the repository starts (06.171).
@@ -303,9 +304,19 @@ fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
     for (i, tool) in w.runs_on.iter().enumerate() {
         ctx.resolve::<ToolId>(tool.as_str(), &file, ptr("/runs_on", i));
     }
-    let written = w.programs.take().unwrap_or_else(|| vec![id.to_string()]);
-    let (in_repository, programs): (Vec<String>, Vec<String>) =
-        written.into_iter().partition(|p| p.starts_with(IN_REPOSITORY));
+    for (i, program) in w.programs.iter().flatten().enumerate() {
+        let named = match program.strip_prefix(IN_REPOSITORY) {
+            Some(path) => !path.is_empty() && is_plain(path),
+            None => !program.is_empty() && !program.contains('/'),
+        };
+        if !named {
+            let why = format!(
+                "{program:?} is no program: it is a name (`gradle`), or a file of the repository after `./` (`./gradlew`) (06.171)"
+            );
+            ctx.issues.error(&file, ptr("/programs", i), why);
+        }
+    }
+    let (in_repository, programs) = programs_of(&w, &id);
     if !in_repository.is_empty() && !w.source.contains(&Source::Project) {
         let why = "a program that starts with `./` is the project's: `source` names no `project` (06.171)";
         ctx.issues.error(&file, "/programs", why);
@@ -386,8 +397,8 @@ fn audit(a: wt::Audit, operations: &BTreeMap<OpName, Operation>, file: &FileRef,
     Audit { op, also_when, example_config }
 }
 
-/// What an entry of `values` asks is an operation there is (06.151), and the files it depends on name values of the tool
-/// (06.150).
+/// What an entry of `values` asks is an operation there is (06.151), and the files it depends on name values of the
+/// tool (06.150).
 fn check_values(values: Option<&IndexMap<String, OneOrMany<Asked>>>, file: &FileRef, ctx: &mut Ctx<'_>) {
     let names = value_names(values);
     for (_, at, asked) in asked(values) {
@@ -444,6 +455,12 @@ fn packages_of(w: &wt::ToolFile, file: &FileRef, ctx: &mut Ctx<'_>) -> Vec<Packa
     out
 }
 
+/// The names of a tool's executables, its id without any: the files of the repository (`./gradlew`), and the others.
+fn programs_of(w: &wt::ToolFile, tool: &ToolId) -> (Vec<String>, Vec<String>) {
+    let written = w.programs.clone().unwrap_or_else(|| vec![tool.to_string()]);
+    written.into_iter().partition(|p| p.starts_with(IN_REPOSITORY))
+}
+
 /// A tool file's pin, if it has one.
 fn compile_pin(
     w: &wt::ToolFile,
@@ -452,11 +469,6 @@ fn compile_pin(
     file: &FileRef,
     ctx: &mut Ctx<'_>,
 ) -> Option<Pin> {
-    if w.installer.as_ref().is_some_and(Installer::hides_its_programs) {
-        let why =
-            "`bin/` is where the launchers go (`launch`): the installer puts its executables in another folder (06.89)";
-        ctx.issues.error(file, "/installer/program", why);
-    }
     let Some(pin) = w.pin.as_ref() else {
         if w.on_path.is_some() {
             ctx.issues.error(file, "/on_path", "`on_path` is about Forge's own copy: the tool has no pin");
@@ -475,14 +487,24 @@ fn compile_pin(
         );
         return None;
     };
+    if let PinSource::Release { assets, .. } = &source {
+        let named = |asset: &Asset| asset.file.fill(|_| pin.version.as_str().into());
+        for (platform, name) in assets.iter().map(|(platform, asset)| (platform, named(asset))) {
+            if forge_core::archive::is_read(&name) {
+                continue;
+            }
+            let at = ptr(&ptr("/pin/assets", platform), "file");
+            let why = format!(
+                "Forge does not unpack {name}: a download is a zip, a tarball or the executable, as it is or in gz, xz or zst (06.88)"
+            );
+            ctx.issues.error(file, at, why);
+        }
+    }
     Some(Pin {
         tool: tool.clone(),
         version: pin.version.clone(),
         source,
-        programs: match &w.programs {
-            Some(programs) => programs.iter().filter(|p| !p.starts_with(IN_REPOSITORY)).cloned().collect(),
-            None => vec![tool.to_string()],
-        },
+        programs: programs_of(w, tool).1,
         linked: pin.linked.clone(),
         only_declared: w.on_path.is_some(),
     })

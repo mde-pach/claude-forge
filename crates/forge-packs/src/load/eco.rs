@@ -22,7 +22,7 @@ use crate::model::environment::{PackageManifest, Way, WrittenManifest};
 use crate::model::reading::PackageRead;
 use crate::model::steps::Step;
 use crate::model::support::{AskedRun, CONFIG_DIR, CommandModel};
-use crate::model::values::DataFormat;
+use crate::model::values::{DataFormat, file_or_folder};
 use crate::wire::Kind;
 use crate::wire::ecosystem as w;
 
@@ -90,8 +90,8 @@ fn parsed<'a, I, T>(
     entries.into_iter().flatten().filter_map(one).collect()
 }
 
-/// The names `ecosystem.yaml`s declare: ecosystems (03.53) and languages, each with the file that declared it first, and
-/// facts with their values and time (03.8, 03.31, 03.32).
+/// The names `ecosystem.yaml`s declare: ecosystems (03.53) and languages, each with the file that declared it first,
+/// and facts with their values and time (03.8, 03.31, 03.32).
 #[derive(Default)]
 struct Declared {
     ecosystems: BTreeMap<EcosystemId, FileRef>,
@@ -280,7 +280,10 @@ pub(crate) fn compile(
         }
         deps.extend(each(wire.dependencies.as_ref(), "/dependencies", |d, p| dep_source(d, f, p, ctx)));
         if let Some(ws) = &wire.workspaces {
-            index.workspace_packages.extend(ws.units.iter().flatten().cloned());
+            let unit = |name: &String, at: String| {
+                file_or_folder(name.clone()).map_err(|why| ctx.issues.error(&f.file, at, why)).ok()
+            };
+            index.workspace_packages.extend(each(ws.units.as_ref(), "/workspaces/units", unit));
             index.workspace_skip.extend(ws.skip.iter().flatten().cloned());
             let of = std::iter::once(f.pack.clone()).chain(f.pack.ancestors()).find_map(|p| packages(&p));
             let of = of.unwrap_or_default();

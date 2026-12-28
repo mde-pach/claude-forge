@@ -193,8 +193,8 @@ impl Unavailable {
     }
 }
 
-/// What a version the tool file does not cover leaves (06.36, 06.42): `no Forge tool file covers <tool> <version>`, then
-/// ` (Forge drives <tool> <the releases it covers>)` when the tool file covers some release.
+/// What a version the tool file does not cover leaves (06.36, 06.42): `no Forge tool file covers <tool> <version>`,
+/// then ` (Forge drives <tool> <the releases it covers>)` when the tool file covers some release.
 fn uncovered(tool: &ToolId, version: &Version, covers: Option<&Version>) -> String {
     match covers {
         Some(from) => format!("no Forge tool file covers {tool} {version} (Forge drives {tool} {from} and later)"),
@@ -459,7 +459,8 @@ impl<'w> ToolTable<'w> {
                 }
             }
         };
-        // A copy found before the pin whose version the tool file does not cover gives way to the pin, when the tool has one.
+        // A copy found before the pin whose version the tool file does not cover gives way to the pin, when the tool
+        // has one.
         if !spec.covers(&version)
             && found.provenance != Provenance::Pin
             && spec.is_pinned()
@@ -618,7 +619,8 @@ impl<'w> ToolTable<'w> {
         }
     }
 
-    /// The values the tool's templates may name in the unit (06.150): its environment's, then those it takes from other tools.
+    /// The values the tool's templates may name in the unit (06.150): its environment's, then those it takes from
+    /// other tools.
     fn values(&self, unit: &dyn UnitView, spec: &Tool, notes: &mut Vec<String>) -> BTreeMap<String, Vec<String>> {
         let env: Option<&EnvironmentRecord> = environments_of(unit, spec).into_iter().next();
         let mut values: BTreeMap<String, Vec<String>> =
@@ -732,14 +734,14 @@ pub(crate) fn program_of(argv: &[String]) -> String {
 }
 
 /// `argv` running another program of the same package, `name`: beside the resolved one, or in its place in a
-/// launcher's words; `None` when it is not there.
+/// launcher's words; `None` when it is not there, or cannot be executed.
 pub(crate) fn run_as(argv: &[String], name: &str) -> Option<Vec<String>> {
     let mut argv = argv.to_vec();
     if program_of(&argv) != name {
         match argv.as_mut_slice() {
             [one] => {
                 let beside = Path::new(one).with_file_name(name);
-                *one = beside.is_file().then(|| beside.to_string_lossy().into_owned())?;
+                *one = is_executable(&beside).then(|| beside.to_string_lossy().into_owned())?;
             }
             [.., last] => *last = name.to_owned(),
             [] => return None,

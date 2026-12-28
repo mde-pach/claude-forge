@@ -226,6 +226,22 @@ impl TryFrom<String> for LiteralPath {
     }
 }
 
+/// `text`, what makes the directory that holds it a project: a file, whose name can be a glob, or a folder, which
+/// ends in `/`.
+pub(crate) fn file_or_folder(text: String) -> Result<String, String> {
+    let name = text.strip_suffix('/').unwrap_or(&text);
+    if name.is_empty() || !is_plain(name) {
+        return Err(format!("{text:?} is no file or folder of a directory, such as `go.mod`, `*.cabal` or `app/`"));
+    }
+    Glob::new(name, Dialect::Names).map_err(|e| e.to_string())?;
+    Ok(text)
+}
+
+/// Whether `path` is a path below a directory as Forge writes it: no `/` before or after it, no `.` or `..` in it.
+pub(crate) fn is_plain(path: &str) -> bool {
+    forge_core::relpath::join("", path).as_deref() == Some(path)
+}
+
 /// One entry of a data name (`<data>.<key>`), which the loader found: [`Catalog::entry`] gives its value. Its text as
 /// written is its `Display`.
 ///

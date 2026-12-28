@@ -1,5 +1,5 @@
-//! Taking executables out of a verified release asset (`.tar.gz`, `.tgz`, `.tar.xz`, `.tar.zst`,
-//! `.zip`, or an executable, bare or in `.gz`).
+//! Taking executables out of a verified release asset: a `.zip`, a tarball or an executable, bare or compressed
+//! (`.gz`, `.xz`, `.zst`).
 //!
 //! Only regular files whose last path component is one of the wanted names are read, and each is written to
 //! `<dest>/<name>` under that fixed name, so an archive's own paths (`../`, absolute, symbolic links) never decide
@@ -11,40 +11,59 @@ use std::io::{self, BufReader, Read};
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
+use ruzstd::decoding::StreamingDecoder;
+use ruzstd::decoding::errors::{FrameDecoderError, ReadFrameHeaderError};
+
 /// The form of a release asset.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ArchiveKind {
-    /// A gzipped tarball.
-    TarGz,
-    /// A tarball compressed with xz.
-    TarXz,
-    /// A tarball compressed with zstd.
-    TarZst,
+#[derive(Debug, Clone, Copy)]
+enum Form {
     /// A zip file.
     Zip,
-    /// The executable itself, gzipped.
-    Gz,
+    /// A tarball.
+    Tar(Compression),
     /// The executable itself.
-    Raw,
+    Alone(Compression),
 }
 
-impl ArchiveKind {
-    /// The kind an asset's file name says (`.tar.gz`/`.tgz`, `.tar.xz`, `.tar.zst`, `.zip`, `.gz`, else raw).
-    pub fn of(asset_name: &str) -> ArchiveKind {
-        if asset_name.ends_with(".tar.gz") || asset_name.ends_with(".tgz") {
-            ArchiveKind::TarGz
-        } else if asset_name.ends_with(".tar.xz") {
-            ArchiveKind::TarXz
-        } else if asset_name.ends_with(".tar.zst") {
-            ArchiveKind::TarZst
-        } else if asset_name.ends_with(".zip") {
-            ArchiveKind::Zip
-        } else if asset_name.ends_with(".gz") {
-            ArchiveKind::Gz
-        } else {
-            ArchiveKind::Raw
-        }
+/// What an asset is compressed with.
+#[derive(Debug, Clone, Copy)]
+enum Compression {
+    No,
+    Gz,
+    Xz,
+    Zstd,
+}
+
+/// The form an asset's file name says, by its first ending here.
+const FORMS: [(&str, Form); 11] = [
+    (".zip", Form::Zip),
+    (".tar", Form::Tar(Compression::No)),
+    (".tar.gz", Form::Tar(Compression::Gz)),
+    (".tgz", Form::Tar(Compression::Gz)),
+    (".tar.xz", Form::Tar(Compression::Xz)),
+    (".txz", Form::Tar(Compression::Xz)),
+    (".tar.zst", Form::Tar(Compression::Zstd)),
+    (".tzst", Form::Tar(Compression::Zstd)),
+    (".gz", Form::Alone(Compression::Gz)),
+    (".xz", Form::Alone(Compression::Xz)),
+    (".zst", Form::Alone(Compression::Zstd)),
+];
+
+/// The endings of archives that are not unpacked: a file named so is no executable.
+const NOT_UNPACKED: [&str; 8] = [".bz2", ".tbz", ".tbz2", ".lz", ".lz4", ".lzma", ".7z", ".rar"];
+
+/// The form of the asset named `name`, an executable as it is where its name says no other; `None`: an archive that
+/// is not unpacked.
+fn form_of(name: &str) -> Option<Form> {
+    match FORMS.iter().find(|(ending, _)| name.ends_with(ending)) {
+        Some((_, form)) => Some(*form),
+        None => (!NOT_UNPACKED.iter().any(|ending| name.ends_with(ending))).then_some(Form::Alone(Compression::No)),
     }
+}
+
+/// Whether the asset named `name` is one [`extract`] reads.
+pub fn is_read(name: &str) -> bool {
+    form_of(name).is_some()
 }
 
 /// Extraction failed.
@@ -59,39 +78,32 @@ pub enum ArchiveError {
     /// A wanted executable is not in the asset.
     #[error("the archive holds no {0}")]
     Missing(String),
+    /// Its name says an archive of another form.
+    #[error("{0} is an archive of a form that is not unpacked")]
+    Form(String),
     /// An asset that is no archive is one executable, but several (or none) were wanted.
     #[error("an asset that is no archive holds exactly one executable, {0} were wanted")]
     NotAnArchive(usize),
 }
 
-/// Writes each of `names` found in `asset` to `<dest>/<name>`, executable; every name must be found.
-pub fn extract(asset: &Path, kind: ArchiveKind, names: &[&str], dest: &Path) -> Result<(), ArchiveError> {
+/// Writes each of `names` found in `asset`, whose file name is `name`, to `<dest>/<name>`, executable; every one must
+/// be found.
+pub fn extract(asset: &Path, name: &str, names: &[&str], dest: &Path) -> Result<(), ArchiveError> {
     let mut found = BTreeSet::new();
     // A regular file whose last path component is `base`: written if it is a wanted name not seen yet.
     let mut keep = |base: &str, r: &mut dyn Read| match names.iter().find(|n| **n == base) {
         Some(name) if found.insert(*name) => write_member(r, &dest.join(name)),
         _ => Ok(()),
     };
-    match kind {
-        ArchiveKind::Raw | ArchiveKind::Gz => {
+    match form_of(name).ok_or_else(|| ArchiveError::Form(name.to_owned()))? {
+        Form::Zip => zip_files(asset, &mut keep)?,
+        Form::Tar(by) => tar_files(decompressed(asset, by)?, &mut keep)?,
+        Form::Alone(by) => {
             let [name] = names else {
                 return Err(ArchiveError::NotAnArchive(names.len()));
             };
-            let file = File::open(asset)?;
-            match kind {
-                ArchiveKind::Gz => keep(name, &mut flate2::read::GzDecoder::new(file))?,
-                _ => keep(name, &mut { file })?,
-            }
+            keep(name, &mut decompressed(asset, by)?)?;
         }
-        ArchiveKind::TarGz => tar_files(flate2::read::GzDecoder::new(File::open(asset)?), &mut keep)?,
-        ArchiveKind::TarXz => {
-            tar_files(lzma_rust2::XzReader::new(BufReader::new(File::open(asset)?), true), &mut keep)?
-        }
-        ArchiveKind::TarZst => {
-            let read = ruzstd::decoding::StreamingDecoder::new(BufReader::new(File::open(asset)?));
-            tar_files(read.map_err(io::Error::other)?, &mut keep)?;
-        }
-        ArchiveKind::Zip => zip_files(asset, &mut keep)?,
     }
     for n in names {
         if !found.contains(n) {
@@ -100,6 +112,41 @@ pub fn extract(asset: &Path, kind: ArchiveKind, names: &[&str], dest: &Path) -> 
         fs::set_permissions(dest.join(n), fs::Permissions::from_mode(0o700))?;
     }
     Ok(())
+}
+
+/// What `asset` holds, every part of it where several were compressed one after the other.
+fn decompressed(asset: &Path, by: Compression) -> io::Result<Box<dyn Read>> {
+    let file = File::open(asset)?;
+    Ok(match by {
+        Compression::No => Box::new(file),
+        Compression::Gz => Box::new(flate2::read::MultiGzDecoder::new(file)),
+        Compression::Xz => Box::new(lzma_rust2::XzReader::new(BufReader::new(file), true)),
+        Compression::Zstd => Box::new(io::Cursor::new(zstd(&fs::read(asset)?)?)),
+    })
+}
+
+/// What `packed` holds: its frames, one after the other, as `pzstd` and `zstd -T` write them.
+fn zstd(mut packed: &[u8]) -> io::Result<Vec<u8>> {
+    let mut out = Vec::new();
+    while !packed.is_empty() {
+        match StreamingDecoder::new(&mut packed) {
+            Ok(mut frame) => {
+                frame.read_to_end(&mut out)?;
+                let (said, is) = (frame.decoder.get_checksum_from_data(), frame.decoder.get_calculated_checksum());
+                if said.is_some() && said != is {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        "its content is not what its checksum says",
+                    ));
+                }
+            }
+            Err(FrameDecoderError::ReadFrameHeaderError(ReadFrameHeaderError::SkipFrame { length, .. })) => {
+                packed = usize::try_from(length).ok().and_then(|n| packed.get(n..)).unwrap_or_default();
+            }
+            Err(e) => return Err(io::Error::other(e)),
+        }
+    }
+    Ok(out)
 }
 
 /// Takes a regular file of an archive by its last path component.

@@ -244,9 +244,10 @@ ordered, and the first one there is is used.
   provenance `machine`, or `pin` when it is in Forge's path directory.
 - **06.171** One of `programs` that starts with `./` (`./gradlew`) is a file of the repository. A `project` entry yields it, with
   provenance `repo`, before what 06.17 gives: the first that can run, in the unit's directory, then in each directory above.
-  Such a tool names `project` in its `source`, or its file is refused when it loads.
+  Such a tool names `project` in its `source`, or its file is refused when it loads. Any other of `programs` is a name: one with a
+  folder in it is refused.
 - **06.172** An operation with `program` runs that one of `programs`, beside the one the tool was found by, or in its place in
-  a launcher's words. When it is not there, the operation does not run: `skipped: <program> is not installed`. One
+  a launcher's words. When it is not there, or cannot be executed, the operation does not run: `skipped: <program> is not installed`. One
   that names none runs the program the tool was found by. A name that is not in `programs` is refused when the tool file loads.
 - **06.23** The search path is Forge's path directories (06.100), followed by the `PATH` that Forge read once at
   startup without Forge's launcher directories (06.102). Forge never changes its own process environment.
@@ -663,7 +664,9 @@ ordered, and the first one there is is used.
   `The downloaded <tool> <version> (<url>) does not match its pinned sha256 <want> (got <got>), so it was not installed`,
   and records the install state `failed`. Nothing is extracted or run before the sha256 matches.
 - **06.88** Only the tool's executables (its first of `programs`, and those its pin's `linked` names) are extracted (from
-  `.tar.gz`, `.tar.xz`, `.tar.zst` or `.zip`; a binary alone, bare or in `.gz`, is taken under the tool's executable name). The
+  a `.zip` or a `.tar`, bare or in `.gz`, `.xz` or `.zst`, `.tgz`, `.txz` and `.tzst` being the same; a binary alone, bare or
+  compressed so, is taken under the tool's executable name). Every part of a file that was compressed in several is read. A name that
+  says another archive (`.tar.bz2`, `.7z`) is refused when the tool file loads. The
   directory is renamed into place, so `<cache>/tools/<tool>/<version>/` exists only when it is complete.
 - **06.89** A package pin is installed by the installer for its ecosystem: Forge's own copy, itself provisioned first, or, for a
   tool without a pin (`go`, `gem`), the machine's, found on the search path; without one there,
@@ -701,7 +704,7 @@ ordered, and the first one there is is used.
   rules binding everyone), of every tool an MCP server it
   sets up (10.32) runs on (the server's tool, and the tools and pins the language servers given to it run or take a file of, 06.123), of every
   tool their `values` come from (06.151), and of every installer they need. It prints `forge: installed <tool> <version>, …` and one note per failure. A failure that is
-  shared, such as an installer, is noted once.
+  shared, that of an installer for the same reason, is noted once.
 - **06.100** The executables a pin's `linked` names are linked into `<cache>/path/<tool>/` when the pin is installed;
   anything else at that path (a link, a file) is replaced by the directory. `<cache>/path/` contains nothing else: any
   other entry is removed.
@@ -1084,7 +1087,7 @@ operations:
 | `args` | | Its words, by release (06.38). Left out only beside `served`, where the server alone can answer (06.155). |
 | `stdin` | none | `true`: it reads a file on its standard input. Never read as a usage error. `formats: stdin` says so already. |
 | `formats` | none | `check`, `write` or `stdin`: its part when a rule says `format: <tool>` (06.148). |
-| `program` | the first | Which of `programs` it runs (06.172). |
+| `program` | the one the tool was found by | Which of `programs` it runs (06.172). |
 | `select` | none | The words that switch codes on, after its own: `[--only, "{codes}"]` (06.173). |
 | `reads` | every file | Names (globs) of the files it reads, of those it is given (06.71). |
 | `in_each` | none | It runs once in each `file` or `directory` of its files (06.71), or in each directory that holds this file or folder (`go.mod`, `app/`): the tool checks one project a run, the one it runs in, and never enters another below (06.168). |
