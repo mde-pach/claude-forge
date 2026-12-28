@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 use std::path::PathBuf;
 
-use forge_core::ids::SessionId;
+use forge_core::ids::{SessionId, ToolId};
 use forge_core::world::home::{physically, placed};
 use forge_guard::line::Start;
 use forge_guard::{Act, File, Line};
@@ -216,6 +216,8 @@ pub(crate) struct Reading<'a> {
     pub act: Act<'a>,
     /// What it does to the text of the one file it edits, the act's first: Claude Code's edit tool or a server's.
     change: Option<Cow<'a, EditChange>>,
+    /// The tool file refusing it, and what it says (09.49).
+    pub refused: Option<(&'a ToolId, &'a str)>,
     /// Whether only a snapshot of the tree tells what it changed (09.52): a shell call, or a server's that may change
     /// files and does not name the one it edits.
     pub snapshotted: bool,
@@ -237,7 +239,7 @@ impl Call {
         server: Option<&'a KnownServer>,
         start: &Start,
     ) -> Reading<'a> {
-        let mut change = None;
+        let (mut change, mut refused) = (None, None);
         let act = match &self.tool {
             Tool::Shell { .. } => line.map_or_else(|| Act::other(None), Act::command),
             Tool::Read { tool, paths } => Act::tool(*tool, paths, start),
@@ -254,6 +256,10 @@ impl Call {
                         let writes = does.is_some_and(|does| does.content.is_some());
                         Some(if writes { FileTool::Write } else { FileTool::Edit })
                     }
+                    Some(ServerTool::Refused(says)) => {
+                        refused = server.map(|server| (&server.tool, says));
+                        None
+                    }
                     Some(ServerTool::Undeclared) | None => None,
                 };
                 let paths = server.map(|server| self.server_paths(server)).unwrap_or_default();
@@ -263,7 +269,7 @@ impl Call {
         };
         let by_server = server.is_some() && act.may_change() && (change.is_none() || act.files.is_empty());
         let snapshotted = matches!(self.tool, Tool::Shell { .. }) || by_server;
-        Reading { act: act.followed(|path| [placed(path), physically(path)]), change, snapshotted }
+        Reading { act: act.followed(|path| [placed(path), physically(path)]), change, refused, snapshotted }
     }
 
     /// The paths a server's call names, in its inputs that name files (`path_inputs`), the empty ones left out.

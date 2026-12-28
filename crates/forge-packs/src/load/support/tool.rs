@@ -182,7 +182,9 @@ fn read_tool(f: Found, languages: &BTreeMap<LanguageId, Language>, ctx: &mut Ctx
                 ctx.reader.read::<wt::ToolFile>(Kind::Tool, &b.file, b.content.as_bytes(), &mut ctx.issues)?;
             serves |= bundled.language_server.is_some();
             let packages = packages_of(&bundled, &b.file, ctx);
-            compile_pin(&bundled, &packages, &id, &b.file, ctx)
+            let pin = compile_pin(&bundled, &packages, &id, &b.file, ctx);
+            wire.mcp = wire.mcp.or(bundled.mcp);
+            pin
         }
     };
     if let Some(server) = &mut wire.language_server {

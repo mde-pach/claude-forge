@@ -17,6 +17,7 @@ and the spec defines it as such; "might be useful" is not a reason.
 - Action.findings: a project's shell command prints a report of its own form, read as a tool's is (04.74)
 - AstGrep.fix: a project rewrites what its rule finds, without a program of its own (04.135)
 - AstSearch.transform: the rewrite needs a name made from a part of the match, as ast-grep writes it (04.135)
+- CaseCall.says: a project's policy has cases with reasons of their own, each with what to do instead (04.91)
 - ExecutableFile.executable: a test of a rule on executable files says which are (04.83)
 - ExecutableFile.text: a test of a rule on executable files says which are (04.83)
 - FileSet.executable: a project asks its scripts to be executable, or its data not to be (04.57)

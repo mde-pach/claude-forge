@@ -179,7 +179,8 @@ ordered, and the first one there is is used.
   pins a release: `invalid tool: <tool> pins a release no bundled pack pins`. The pin's version and source are always
   the bundled tool's. A project pack's tool file that replaces a pinned bundled tool keeps the bundled pin: its
   `pinned` entry resolves to it, its `on_path` and `installer` still apply, and a server that runs on it still
-  does (06.123). A replaced tool's `language_server` is not kept: Forge gives no server from it (06.139).
+  does (06.123). It keeps the bundled `mcp` too: the server is still set up, guarded and known to policies. A replaced
+  tool's `language_server` is not kept: Forge gives no server from it (06.139).
 - **06.6** Every tool of every pack is known whether or not its pack is active. Activation (chapter 03) decides which rules call a
   tool, not whether the tool exists.
 - **06.7** A tool file that does not parse, or that the tool schema refuses, stops every command that loads packs. The
@@ -1215,7 +1216,7 @@ language_server:
 | `languages` | Absent: it is set up wherever its pack is active. `{<id>: {when, server?}}`: the languages it can read, by the id it gives them; `when`, where the project has it (06.141); `server`, the tool whose `language_server` Forge gives it (06.139), absent: its own. |
 | `files` | `{<path>: <text>}`: its files, in the repository (10.33) or in its own folder on this machine (`{home}/<path>`, 06.139). |
 | `state` | The folders it writes in the repository while it runs (10.33). |
-| `tools` | Its tools as the agent sees them (06.142): `path_inputs`, `read`, `edit`. |
+| `tools` | Its tools as the agent sees them (06.142): `path_inputs`, `read`, `edit`, `refused: [{tools, says}]`. |
 
 ### Placeholders
 

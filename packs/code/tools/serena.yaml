@@ -1,7 +1,7 @@
 # Serena, the code-navigation MCP server every Forge project's session gets: where
 # Forge's pinned copy comes from, and the server (`mcp`): its files, how it starts, the languages
 # it serves and what each of its tools is under Forge's rules. Its reminder is the policy
-# code/use-serena; what it may not do, code/serena-tools; its code files, the role serena-code.
+# code/use-serena; its code files, the role serena-code.
 
 description: Serena, the code-navigation MCP server
 label: Serena
@@ -34,7 +34,7 @@ mcp:
 
   # .serena/project.yml: every key Serena 2.1 reads, so it never re-saves the file; its own
   # .gitignore (its symbol cache and local overrides).
-  # `replace_in_files` is left out: which files it changes is known only once it ran.
+  # `excluded_tools`: the one of the refused tools (`refused`, below) that its context for Claude Code would give.
   files:
     .serena/project.yml: |
       # Written by the project's tooling; Serena's project configuration (see .mcp.json).
@@ -90,3 +90,12 @@ mcp:
       replace_symbol_body: {}
       insert_before_symbol: {}
       insert_after_symbol: {}
+    # Refused wherever Forge guards Serena's tools, whoever set it up: Forge's own leaves them out, a person's own may
+    # have them.
+    refused:
+      - tools: [execute_shell_command]
+        says: Run commands with Bash in this project.
+      - tools: [activate_project, remove_project, get_current_config, open_dashboard, switch_modes]
+        says: Serena's project and configuration are fixed in this project; use its code tools.
+      - tools: [replace_in_files]
+        says: Which files it changes is known only once it ran; edit each file with replace_content.

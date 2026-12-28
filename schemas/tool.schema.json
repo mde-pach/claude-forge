@@ -2028,7 +2028,8 @@
           "default": {
             "path_inputs": [],
             "read": [],
-            "edit": {}
+            "edit": {},
+            "refused": []
           }
         }
       },
@@ -2079,6 +2080,13 @@
             "$ref": "#/$defs/McpEdit"
           },
           "description": "Tools that edit the file they name, each with what its inputs say of the file's text."
+        },
+        "refused": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Refused"
+          },
+          "description": "Tools refused, with what is said."
         }
       },
       "description": "An MCP server's tools, as the agent sees them."
@@ -2136,6 +2144,28 @@
           "old"
         ]
       }
+    },
+    "Refused": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The tools."
+        },
+        "says": {
+          "type": "string",
+          "description": "What is said."
+        }
+      },
+      "required": [
+        "tools",
+        "says"
+      ],
+      "description": "Tools of an MCP server the guard refuses."
     },
     "OneOrMany9": {
       "anyOf": [

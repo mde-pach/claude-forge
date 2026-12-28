@@ -10,7 +10,7 @@ use forge_packs::Saved;
 use forge_packs::model::guard::{Call, Case, Holder, Judges, Repeated, Run};
 use forge_packs::model::permission::{Decision, PermissionRule, RuleTool};
 
-use crate::answer::{Reason, Verdict};
+use crate::answer::{Origin, Reason, Verdict};
 use crate::context::Context;
 use crate::decider::{self, Inputs};
 use crate::line::{Line, SimpleCommand};
@@ -84,7 +84,7 @@ impl Judged<'_> {
 
 /// The verdict of the policy `id` on a call it decides.
 fn verdict(id: &RuleId, judges: &Judges, (decision, reason): (Decision, Reason)) -> Verdict {
-    Verdict { decision, origin: id.clone(), reason, review: judges.review.clone() }
+    Verdict { decision, origin: Origin::Item(id.clone()), reason, review: judges.review.clone() }
 }
 
 /// The guard: the command models and what the active policies judge calls by.

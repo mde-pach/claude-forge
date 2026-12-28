@@ -251,27 +251,32 @@ impl PartialEq for BlockLanguage {
 pub struct KnownServer {
     /// The tool whose file describes it: its name.
     pub tool: ToolId,
-    /// Its tools by kind, and what their inputs say.
+    /// Its tools by kind, those refused, and what their inputs say.
     pub tools: McpTools,
 }
 
 /// How a server's tool counts (09 "Tool kind").
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ServerTool {
+pub enum ServerTool<'a> {
     /// It reads.
     Read,
     /// It edits.
     Edit,
+    /// The server's tool file refuses it, with this reason.
+    Refused(&'a str),
     /// Its tool file does not say: it may read or change the files it names.
     Undeclared,
 }
 
 impl KnownServer {
     /// How its tool `name` counts.
-    pub fn kind(&self, name: &str) -> ServerTool {
-        if self.tools.edit.contains_key(name) {
+    pub fn kind(&self, name: &str) -> ServerTool<'_> {
+        let holds = |tools: &[String]| tools.iter().any(|t| t == name);
+        if let Some(r) = self.tools.refused.iter().find(|r| holds(&r.tools)) {
+            ServerTool::Refused(&r.says)
+        } else if self.tools.edit.contains_key(name) {
             ServerTool::Edit
-        } else if self.tools.read.iter().any(|t| t == name) {
+        } else if holds(&self.tools.read) {
             ServerTool::Read
         } else {
             ServerTool::Undeclared

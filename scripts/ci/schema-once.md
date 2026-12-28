@@ -11,8 +11,8 @@ says what one file needs is not listed: it is said with another field, or the id
 - Beside.content: what the file beside must hold; next: each Dockerfile runs as a user its compose file names
 - Beside.every: each file that mirrors one; next: a dbt model with its yml in several folders
 - Beside.mention: a file its index must mention; next: each ADR is linked from the README of its directory
+- CallFields.tool: a counted call of a tool; next: a policy on repeated fetches of one page
 - CallsCase.calls: a policy test made of calls in order; next: the test of any policy with `repeated`
-- CaseCall.says: a policy whose cases have reasons of their own; next: a policy on another MCP server's tools, or on an API's commands, each with what to do instead
 - CaseCall.via: a call Claude Code itself decides, sandboxed programs included; next: a project forbidding `secrets/**` to them too
 - CodeEntry.runs: the triggers a check has an answer at; next: a check that a changed API has its changelog entry, only at the end of the turn
 - CodePlace.all: the word that selects every code of a linter; next: flake8 or pylint: `ALL`
@@ -71,6 +71,7 @@ says what one file needs is not listed: it is said with another field, or the id
 - McpTools.edit: tools that edit; next: an MCP server for files (edit_file: oldText, newText)
 - McpTools.path_inputs: the inputs that name files; next: an MCP server for files (edit_file: oldText, newText)
 - McpTools.read: tools that read; next: an MCP server for files (edit_file: oldText, newText)
+- McpTools.refused: tools Forge refuses whoever set the server up, in a repository without Forge too, where no policy holds; next: a database's MCP server whose tool runs any statement
 - Members.default: what a workspace file means when it lists nothing; next: Lerna only; without it a lerna.json without `packages` declares no workspace
 - Must.be_in_range_of: a version in the range another file holds; next: .python-version within requires-python
 - Nearest.not: manifests that are not the one meant, on the way up; next: the package.json a build writes in dist/
@@ -93,6 +94,8 @@ says what one file needs is not listed: it is said with another field, or the id
 - PreparedData.data: a file for the run whose text is a data entry, which a project can replace; next: kube-linter: its config
 - Reference.by: the root gives a package its version: where the entry says so; next: Gradle: version.ref
 - Reference.matches: the root gives a package its version: the text that says so; next: a `workspace:` range
+- Refused.says: why, and what to do instead; next: a database's MCP server whose tool runs any statement
+- Refused.tools: the tools refused for one reason; next: a database's MCP server whose tool runs any statement
 - Releases.not_covered: an older release is another program, not the tool at an old version; next: docker-compose 1 beside Compose 2
 - RepeatedFile.repeated: calls refused once repeated; next: refuse polling a CI run in a loop: three `gh run view`, use `gh run watch`
 - RepeatedFile.reset_by: the call that makes the count start again; next: polling, reset by a push

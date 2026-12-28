@@ -24,7 +24,7 @@ mod permission;
 mod repeated;
 mod touch;
 
-pub use answer::{Decision, Reason, Verdict, precedence};
+pub use answer::{Decision, Origin, Reason, Verdict, precedence};
 pub use context::{Context, Surroundings, TurnChanges};
 pub use decider::{Install, builtins, installs};
 pub use guard::{AgentCounts, Guard, Judged, Permissions};

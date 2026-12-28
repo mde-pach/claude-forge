@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use forge_core::ids::RuleId;
+use forge_core::ids::{RuleId, ToolId};
 pub use forge_packs::model::permission::Decision;
 
 /// The reason the agent reads (04.91): the entry's reason (or its policy's description), followed by
@@ -32,14 +32,31 @@ impl fmt::Display for Reason {
     }
 }
 
+/// Who answered. The order of origins is the order 04.90 picks a reason in: policies (and rules) by id, then tools.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Origin {
+    /// A policy, or a rule the hook decides for (rule and policy ids share one namespace).
+    Item(RuleId),
+    /// An MCP server's tool its tool file refuses (09.49).
+    Tool(ToolId),
+}
+
+impl fmt::Display for Origin {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Origin::Item(id) => write!(f, "{id}"),
+            Origin::Tool(id) => write!(f, "tool {id}"),
+        }
+    }
+}
+
 /// One answer that decides a call.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Verdict {
     /// Deny or ask.
     pub decision: Decision,
-    /// The policy that answered, or the rule the hook decides for (their ids share one namespace): for the person and the
-    /// logs, never for the agent.
-    pub origin: RuleId,
+    /// Who answered: for the person and the logs, never for the agent.
+    pub origin: Origin,
     /// Why, for the agent.
     pub reason: Reason,
     /// The question a reviewer answers for an ask nobody is there for (04.92).
