@@ -97,17 +97,17 @@ jobs:
             forge-test-cache/bun
           key: forge-tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packs/**/tools/*.yaml') }}
       # The package managers the packs find on PATH (their tool files' `source: [path]`), at the versions the packs
-      # verified: a project brings its own, so CI brings these.
-      - id: verified
+      # tested: a project brings its own, so CI brings these.
+      - id: tested
         run: |
-          sed -n 's/^  verified: "\(.*\)"$/uv=\1/p' packs/python/uv/tools/uv.yaml | grep . >> "$GITHUB_OUTPUT"
-          sed -n 's/^  verified: "\(.*\)"$/bun=\1/p' packs/typescript/bun/tools/bun.yaml | grep . >> "$GITHUB_OUTPUT"
+          sed -n 's/^  tested: \(.*\)$/uv=\1/p' packs/python/uv/tools/uv.yaml | grep . >> "$GITHUB_OUTPUT"
+          sed -n 's/^  tested: \(.*\)$/bun=\1/p' packs/typescript/bun/tools/bun.yaml | grep . >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: ${{ steps.verified.outputs.uv }}
+          version: ${{ steps.tested.outputs.uv }}
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: ${{ steps.verified.outputs.bun }}
+          bun-version: ${{ steps.tested.outputs.bun }}
       # The pack cases' other programs of a project (go, php, cargo) come with the Linux runner; RuboCop does not.
       - if: runner.os == 'Linux'
         run: |
@@ -143,13 +143,13 @@ jobs:
         with:
           shared-key: docs
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      # The bun version the bun pack verified, as in the test job.
-      - id: verified
+      # The bun version the bun pack tested, as in the test job.
+      - id: tested
         run: |
-          sed -n 's/^  verified: "\(.*\)"$/bun=\1/p' packs/typescript/bun/tools/bun.yaml | grep . >> "$GITHUB_OUTPUT"
+          sed -n 's/^  tested: \(.*\)$/bun=\1/p' packs/typescript/bun/tools/bun.yaml | grep . >> "$GITHUB_OUTPUT"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: ${{ steps.verified.outputs.bun }}
+          bun-version: ${{ steps.tested.outputs.bun }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.11.1
