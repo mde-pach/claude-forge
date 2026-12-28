@@ -413,7 +413,8 @@ pub enum ServedAsk {
     /// Every file's diagnostics: an operation over the whole project, given no files.
     #[serde(rename = "workspace/diagnostic")]
     WorkspaceDiagnostic,
-    /// Each file's diagnostics asked of it, the file shown as on disk.
+    /// Each file's diagnostics, the file shown as on disk: those it answers with, or, of a server that is not asked them,
+    /// those it announces by itself. No file is called clean while the server says that it works.
     #[serde(rename = "textDocument/diagnostic")]
     DocumentDiagnostic,
     /// Each file's text as the server formats it.

@@ -531,6 +531,8 @@ pub trait LanguageConnection: Send {
     fn listen(&self, listener: Listener) {
         let _ = listener;
     }
+    /// How long an answer is waited for.
+    fn patience(&self) -> std::time::Duration;
 }
 
 /// What hears a server's notifications (its method and params): `false` when it no longer listens.

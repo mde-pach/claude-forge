@@ -3,8 +3,10 @@
 //! memory, and every file's diagnostics asked. It knows the protocol, never a tool: a language's `type-service` code
 //! builds its code questions on it, and a server without code answers only its served operations with it.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use forge_core::file_uri::{path_of, uri};
 use forge_packs::model::support::ServedAsk;
@@ -16,6 +18,37 @@ use crate::types::{
     Listener, Match, Pending, RunningServer, ServedFile, ServerEntry, ServerError, ServerLaunch, TypeServer,
 };
 
+/// What a server says by itself (06.174).
+#[derive(Default)]
+struct Said {
+    /// The diagnostics it announced last for each file, since the file was last shown, with the version it read.
+    announced: HashMap<PathBuf, (Option<i64>, Vec<Value>)>,
+    /// The work it says is under way, by its token.
+    working: HashSet<String>,
+}
+
+impl Said {
+    /// Takes the notification `method`.
+    fn hear(&mut self, method: &str, params: &Value) {
+        match method {
+            "textDocument/publishDiagnostics" => {
+                if let Some(file) = params["uri"].as_str() {
+                    self.announced.insert(path_of(file), (params["version"].as_i64(), list(&params["diagnostics"])));
+                }
+            }
+            "$/progress" => {
+                let token = params["token"].to_string();
+                match params["value"]["kind"].as_str() {
+                    Some("begin") => self.working.insert(token),
+                    Some("end") => self.working.remove(&token),
+                    _ => false,
+                };
+            }
+            _ => {}
+        }
+    }
+}
+
 /// A started language server, with the documents it was shown: their versions and the hashes of their texts.
 pub struct Lsp {
     conn: Box<dyn LanguageConnection>,
@@ -25,6 +58,8 @@ pub struct Lsp {
     /// The repository, and its URI (the workspace folder's).
     root: (PathBuf, String),
     versions: HashMap<String, (i64, u64)>,
+    /// What it says by itself, and what wakes who waits for it.
+    said: Arc<(Mutex<Said>, Condvar)>,
 }
 
 impl Lsp {
@@ -42,6 +77,7 @@ impl Lsp {
             "capabilities": {
                 "general": {"positionEncodings": ["utf-16"]},
                 "textDocument": capabilities(),
+                "window": {"workDoneProgress": true},
                 "workspace": {"configuration": true, "workspaceFolders": true},
             },
         });
@@ -50,10 +86,17 @@ impl Lsp {
         }
         // why it did not start is said once, by the type service, which names the server
         let conn = clients.start(launch, Box::new(wire))?;
+        let said = Arc::<(Mutex<Said>, Condvar)>::default();
+        let hears = said.clone();
+        conn.listen(Box::new(move |method, params| {
+            hears.0.lock().unwrap_or_else(PoisonError::into_inner).hear(method, params);
+            hears.1.notify_all();
+            true
+        }));
         let info = conn.request("initialize", params).wait()?;
         conn.notify("initialized", json!({}));
         let root = (launch.root.clone(), root);
-        Ok(Lsp { conn, info, name, server: server.clone(), root, versions: HashMap::new() })
+        Ok(Lsp { conn, info, name, server: server.clone(), root, versions: HashMap::new(), said })
     }
 
     /// Sends a request.
@@ -81,6 +124,7 @@ impl Lsp {
         let u = uri(file);
         let v = self.versions.get(&u).map_or(0, |(v, _)| *v) + 1;
         self.versions.insert(u.clone(), (v, hash(text)));
+        self.said.0.lock().unwrap_or_else(PoisonError::into_inner).announced.remove(&path_of(&u));
         if v == 1 {
             let language = language_id(&self.server, (&self.root.0, file));
             self.conn.notify(
@@ -115,8 +159,41 @@ impl Lsp {
         let text = String::from_utf8_lossy(&bytes);
         if !self.shows(file, &text) {
             self.show(file, &text);
+            self.saved(file, &text);
         }
         Ok(())
+    }
+
+    /// The text it was shown of `file` is the one on disk: said to a server that asks to know.
+    fn saved(&self, file: &Path, text: &str) {
+        let save = &self.info["capabilities"]["textDocumentSync"]["save"];
+        if save.is_object() || *save == json!(true) {
+            let mut params = json!({"textDocument": {"uri": uri(file)}});
+            if save["includeText"] == json!(true) {
+                params["text"] = json!(text);
+            }
+            self.conn.notify("textDocument/didSave", params);
+        }
+    }
+
+    /// What `ready` takes of what it says by itself, once it says that no work is under way; waited for as long as an
+    /// answer is.
+    fn settled<T>(&self, what: &str, ready: impl Fn(&Said) -> Option<T>) -> Result<T, ServerError> {
+        let until = Instant::now() + self.conn.patience();
+        let (said, news) = &*self.said;
+        let mut said = said.lock().unwrap_or_else(PoisonError::into_inner);
+        loop {
+            if let Some(found) = said.working.is_empty().then(|| ready(&said)).flatten() {
+                return Ok(found);
+            }
+            if !self.conn.alive() {
+                return Err(ServerError::Failed("the language server exited".to_owned()));
+            }
+            if Instant::now() >= until {
+                return Err(ServerError::Failed(format!("{what} did not come in time")));
+            }
+            said = news.wait_timeout(said, LOOKS_AGAIN).unwrap_or_else(PoisonError::into_inner).0;
+        }
     }
 
     /// Whether `file` was shown.
@@ -198,12 +275,29 @@ impl Lsp {
         pending.into_iter().map(|(f, p)| Ok((f, p.wait()?))).collect()
     }
 
-    /// Each file's diagnostics, asked of it.
+    /// Each file's diagnostics: asked of it, or, of a server that is not asked them, those it announces for the text it was
+    /// shown. No file is called clean while it says that it works (06.174).
     fn asked(&self, files: &[PathBuf]) -> Result<Vec<ServedFile>, ServerError> {
-        let answers = self.each("textDocument/diagnostic", &json!({}), files)?;
-        let served =
-            |(f, a): (&PathBuf, Value)| ServedFile { path: f.clone(), items: list(&a["items"]), formatted: None };
-        Ok(answers.into_iter().map(served).collect())
+        let served = |f: &PathBuf, items: Vec<Value>| ServedFile { path: f.clone(), items, formatted: None };
+        if self.info["capabilities"]["diagnosticProvider"].is_null() {
+            let announced = |f: &PathBuf| {
+                let shown = self.versions.get(&uri(f)).map(|(version, _)| *version);
+                self.settled(&format!("the diagnostics of {}", f.display()), |said| {
+                    let (read, items) = said.announced.get(&path_of(&uri(f)))?;
+                    (read.is_none() || *read >= shown).then(|| items.clone())
+                })
+            };
+            return files.iter().map(|f| Ok(served(f, announced(f)?))).collect();
+        }
+        loop {
+            self.settled("the end of its work", |_| Some(()))?;
+            let answers = self.each("textDocument/diagnostic", &json!({}), files)?;
+            let answers: Vec<ServedFile> = answers.into_iter().map(|(f, a)| served(f, list(&a["items"]))).collect();
+            let works = !self.said.0.lock().unwrap_or_else(PoisonError::into_inner).working.is_empty();
+            if !works || answers.iter().all(|f| !f.items.is_empty()) {
+                return Ok(answers);
+            }
+        }
     }
 
     /// Each file's text as the server formats it: its edits applied to the text it was shown (`overlay`'s, else the
@@ -221,6 +315,9 @@ impl Lsp {
         self.each("textDocument/formatting", &params, files)?.into_iter().map(formatted).collect()
     }
 }
+
+/// How often a wait for what a server says looks whether the server still runs.
+const LOOKS_AGAIN: Duration = Duration::from_millis(200);
 
 /// `text` with LSP `edits` applied (positions in UTF-16 code units, as the client negotiates); `None` when an edit
 /// falls outside it.
@@ -343,7 +440,9 @@ fn capabilities() -> Value {
         "formatting": {},
         "hover": {"contentFormat": ["markdown", "plaintext"]},
         "inlayHint": {},
+        "publishDiagnostics": {"versionSupport": true},
         "references": {},
+        "synchronization": {"didSave": true},
         "typeDefinition": {"linkSupport": true},
         "typeHierarchy": {},
     })

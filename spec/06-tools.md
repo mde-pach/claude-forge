@@ -923,6 +923,12 @@ ordered, and the first one there is is used.
   line. The run failed (its status is 1, else 0) when one of them blocks. A `served` of a tool without `language_server`, an operation whose served diagnostics no `findings`
   read, a `listed_by` that is not an operation of the tool,
   and a `listed_by` with `workspace/diagnostic` are refused at load.
+- **06.174** `textDocument/diagnostic` takes what a server announces by itself (`textDocument/publishDiagnostics`) as the
+  answer, where the server's `initialize` answer has no `diagnosticProvider`: the last announcement for the file since its
+  text was shown, of that version when it names one. A server that asks to know of saves is told that the text is the one on disk
+  (`textDocument/didSave`). While a server says that it works (`$/progress`), no file is called clean: its end is
+  waited for, and what was asked meanwhile is asked again. What does not come within the time of a request
+  is no answer.
 - **06.157** A unit has one running server for each tool that has a `language_server`, and it is known by the tool: requests,
   `forge status` and notes name it so. A language's code questions go to the tool of that language whose servers have `code`; its linters each
   run their own.
