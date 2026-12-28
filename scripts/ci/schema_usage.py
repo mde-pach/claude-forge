@@ -100,6 +100,19 @@ class Schema:
         return out
 
 
+def one_name(schemas):
+    """The name each documented field goes by: one that several forms take with the same words, as every entry of a rule
+    takes the fields of a file set, is one field, of the smallest definition holding it."""
+    forms = collections.defaultdict(set)
+    for root in schemas.values():
+        for owner, form in Schema(root).defs.items():
+            for a, o in Schema(root).alternatives(form, owner):
+                for k, v in a.get("properties", {}).items():
+                    if o == owner and "description" in v:
+                        forms[k, json.dumps(v, sort_keys=True)].add((len(a["properties"]), f"{owner}.{k}"))
+    return {name: min(same)[1] for same in forms.values() for _, name in same}
+
+
 def pack_file_kind(path):
     """The schema name of a bundled pack file (a data file's: its own name), or None for extensions and other files."""
     parts = os.path.relpath(path, "packs").split("/")
@@ -153,6 +166,8 @@ def schema_fields(schemas_dir):
     for name, root in schemas.items():
         if name not in ("forge", "personal"):
             declared |= Schema(root).declared(root, name)
+    named = one_name(schemas)
+    declared = {named.get(field, field) for field in declared}
     used = collections.defaultdict(set)
     for path in glob.glob("packs/**/*.yaml", recursive=True):
         kind = pack_file_kind(path)
@@ -164,11 +179,13 @@ def schema_fields(schemas_dir):
         except yaml.YAMLError:
             continue  # a pack case's deliberately broken file
         for field in Schema(schemas[kind]).used(value, schemas[kind], kind):
-            used[field].add(path)
+            used[named.get(field, field)].add(path)
     kept = fields_listed("schema-kept.md")
     unused = sorted(p for p in declared if not used.get(p) and p not in kept)
     once = sorted(p for p in declared if len(used.get(p, ())) == 1)
     reasons = fields_listed("schema-once.md")
     differences = [f"{p}: used by one file, without a reason" for p in once if p not in reasons]
     differences += [f"{p}: has a reason, but is not used by exactly one file" for p in sorted(reasons - set(once))]
+    needless = sorted(p for p in kept if p not in declared or used.get(p))
+    differences += [f"{p}: kept by schema-kept.md, but a pack uses it, or it is no field" for p in needless]
     return len(declared), unused, once, differences

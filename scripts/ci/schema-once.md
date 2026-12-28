@@ -5,92 +5,55 @@ field used by exactly one bundled file is not here, and when one here is used by
 says what one file needs is not listed: it is said with another field, or the idea it is a case of is missing.
 
 - Action.delete: a file the project no longer needs is deleted; next: ESLint: .eslintrc* once eslint.config.* replaces it
-- Activate.holds: which environments can be activated (a conda one cannot); next: npm with nodeenv
-- Activate.var: the variable a session sets to activate an environment; next: npm with nodeenv: $NODE_VIRTUAL_ENV
+- Action.in_each: a command runs once in each project below the unit; next: `go vet` in each module of a repository
+- AnyOf.any: one of several sets must change, or be there; next: a schema change needs a migration or a version bump
 - AuditWith.example_config: a config that names the test, for a tool that takes no file beside its config; next: vue-tsc
-- BecomeNot.not: a setting may become nothing but this; next: npm strict-ssl, pip trusted settings: anything but the safe value
-- Block.balance: a block that ends when its bracket closes; next: a call spanning lines in any compare or names source: __all__ = [ … ]
-- CallFile.command: a counted call: a command or a tool, on some files; next: a policy on repeated runs of the same failing test command
-- CallFile.read: a counted call: a command or a tool, on some files; next: a policy on repeated runs of the same failing test command
-- CallFile.tool: a counted call: a command or a tool, on some files; next: a policy on repeated runs of the same failing test command
+- Beside.content: what the file beside must hold; next: each Dockerfile runs as a user its compose file names
+- Beside.every: each file that mirrors one; next: a dbt model with its yml in several folders
+- Beside.mention: a file its index must mention; next: each ADR is linked from the README of its directory
+- CallFields.tool: a counted call of a tool; next: a policy on repeated fetches of one page
 - CallsCase.calls: a policy test made of calls in order; next: the test of any policy with `repeated`
+- CaseCall.via: a call Claude Code itself decides, sandboxed programs included; next: a project forbidding `secrets/**` to them too
 - CodeEntry.runs: the triggers a check has an answer at; next: a check that a changed API has its changelog entry, only at the end of the turn
 - CodePlace.all: the word that selects every code of a linter; next: flake8 or pylint: `ALL`
 - CodePlace.by_default: the codes a linter runs when its config names none, by release; next: flake8: E, F, W and C90
-- CodePlace.hidden_by: a key that replaces the list the codes are added to; next: flake8: select over extend-select
 - CodePlace.selected_by: the keys of a config that say which codes run; next: flake8: select and extend-select
 - command.downloads: a launcher that always downloads; next: pnpx; the same key is on subcommands of pipx, pnpm, yarn and deno
-- CommandFields.command: the commands a decider judges, told as any command; next: ask only before `uv add`: {run: forge/package-add, commands: uv add}
-- CommandFields.without: the commands a decider judges, told as any command; next: ask only before `uv add`: {run: forge/package-add, commands: uv add}
-- CommandFields.word: the commands a decider judges, told as any command; next: ask only before `uv add`: {run: forge/package-add, commands: uv add}
-- Companion.first: a file has a companion that holds a line; next: each migration has its down.sql; each dbt model its yml
-- Companion.line: a file has a companion that holds a line; next: each migration has its down.sql; each dbt model its yml
-- Companion.unmatched: a file has a companion that holds a line; next: each migration has its down.sql; each dbt model its yml
-- Compare.comments: comment lines are no change; next: a schema of any language compared for its migration
-- Compare.indent: indentation is no change; next: any brace language schema compared for a migration
-- Compare.only: only what matches counts as a change; next: a setup.py pair reading its version line only
-- Condition.configured: a tool has configuration for the unit; next: setups creating biome.json or eslint.config
 - Condition.env: an environment variable is set; next: CI: {CI: .}; REDIS_URL facts
 - Condition.installed: what is installed, whatever is declared; next: the ESLint 9 or 10 server by what is installed
 - Config.all_off: the settings that switch a linter off whole; next: cspell: `enabled: false`
 - Config.as_the_tool_does: levels that leave a code as the tool has it; next: RuboCop: `Enabled: pending`
 - Config.starts_with: what Forge's file of a tool's settings always holds; next: golangci-lint: `version: "2"`, which every config must have
-- CopyOf.original: a file that copies another by its name; next: a compiled .js beside its .ts: pattern '^(.+)\.js$', original '${1}.ts'
-- CopyOf.pattern: a file that copies another by its name; next: a compiled .js beside its .ts: pattern '^(.+)\.js$', original '${1}.ts'
 - CountFile.of: calls refused once repeated; next: refuse polling a CI run in a loop: three `gh run view`, use `gh run watch`
 - CountFile.times: calls refused once repeated; next: refuse polling a CI run in a loop: three `gh run view`, use `gh run watch`
-- Create.@{scope}/{name}: how a project initializer is named from the word after `create`; next: jsr
 - Create.@{scope}: how a project initializer is named from the word after `create`; next: jsr
+- Create.@{scope}/{name}: how a project initializer is named from the word after `create`; next: jsr
 - Create.{name}: how a project initializer is named from the word after `create`; next: jsr
-- DataRef.data: a value kept in a data file; next: argo or tekton kinds in a content test
-- Each.files: each of several config files read in turn; next: the output of each orval or graphql-codegen config
-- Each.patterns: each of several config files read in turn; next: the output of each orval or graphql-codegen config
-- Each.values: each of several config files read in turn; next: the output of each orval or graphql-codegen config
 - Ecosystem.code: what words cannot say of an ecosystem: its version notation, its installed modules; next: Maven, whose versions order in their own way
 - Ecosystem.create: the package a project initializer is; next: jsr; five command files share the one there is
 - Ecosystem.import_names: the modules of a package that has another name; next: RubyGems: activerecord is active_record
-- EntryFile.commands: the commands a decider judges, told as any command; next: ask only before `uv add`: {run: forge/package-add, commands: uv add}
-- EntryFile.forget_after: how long counts and a decision last; next: the same policy on polling
-- EntryFile.quiet_for: how long counts and a decision last; next: the same policy on polling
-- EntryFile.read: reading a file, decided by Claude Code itself; next: a project forbidding `secrets/**` to sandboxed commands too
-- EntryFile.repeated: calls refused once repeated; next: refuse polling a CI run in a loop: three `gh run view`, use `gh run watch`
-- EntryFile.reset_by: calls refused once repeated; next: refuse polling a CI run in a loop: three `gh run view`, use `gh run watch`
-- EntryFile.total: calls of several kinds counted together; next: reads and searches of one generated folder, whichever tool makes them
-- EntryFile.via: reading a file, decided by Claude Code itself; next: a project forbidding `secrets/**` to sandboxed commands too
 - Environment.activate: how an environment is activated in the agent's shell; next: npm with nodeenv
-- Environment.package_manifest: the file an installed package names itself and its version in; next: Dart's pub: pubspec.yaml
-- FileSet.any: one of several sets must change; next: a schema change needs a migration or a version bump
-- FileSet.key: a value must change with the files; next: a package's source with its pyproject version
-- FileSet.matching: a role narrowed by names; next: prisma-migration-sql, a copy of prisma-migrations only to take its .sql
-- FilesVia.data: the tests a changed file concerns, by a table of file names; next: RSpec: app/x.rb is tested by spec/x_spec.rb
-- Findings.json_lines: an output with one JSON document per line; next: go test -json, go vet -json, Gitleaks and TruffleHog reports
-- Findings.needs: an item is a finding only when a field of it is there; next: TypeScript-style notes and summaries in a list of messages
-- Forbidden.added: a file set: created files, a content test, what counts as a change; next: a new file with a forbidden header; frozen SQL where comments may change
-- Forbidden.at: the finding is at another place than the file refused; next: the .gitignore that should name a file, for any file refused
-- Forbidden.content: a file set: created files, a content test, what counts as a change; next: a new file with a forbidden header; frozen SQL where comments may change
-- Forbidden.copy_of: a file that copies another by its name; next: a compiled .js beside its .ts: pattern '^(.+)\.js$', original '${1}.ts'
-- Forbidden.size_over: a file over a size; next: images of a site over 300 kB
-- Forbidden.unignored_sibling: a file is safe only when git ignores another name beside it; next: a terraform.tfvars.example beside its terraform.tfvars
-- FromTool.kept_by: a value taken from another tool: what keeps the answer; next: mypy, which needs the same folders of editable installs (MYPYPATH)
-- FromTool.run: a value taken from another tool: the operation asked; next: mypy, which needs the same folders of editable installs (MYPYPATH)
-- FromTool.with: a value taken from another tool: what it is given; next: mypy, which needs the same folders of editable installs (MYPYPATH)
+- FileSet.size_over: a file over a size; next: images of a site over 300 kB
+- Findings.within: findings are read from one part of an output; next: pylint --list-msgs-enabled: "Enabled messages:" to "Disabled messages:"
+- FirstNames.first: the names a file declares, by the first way it says them; next: a Go package: its exported names, else its files
+- FirstOf.first: the first of several files beside one; next: a `.js` compiled beside its `.ts` or `.tsx`
+- ForbiddenBeside.beside: a file refused only where another is there; next: a compiled `.js` beside its `.ts`
+- Format.phase: a formatter whose check also lints runs with the lints; next: `ruff check --select I` beside `ruff format`
 - Grep.after: a record only after another of its stage; next: RUN apt-get after COPY . .
-- Grep.prose: documentation is read too; next: TODO or private links in docs
-- GrepPattern.unless_key: a table says what replaces a name, and a name it does not hold is left alone; next: renamed Docker images or GitHub Actions
-- Group.unless: groups left out by a key; next: helm version-bump: deprecated charts, {key: deprecated, equals: true}
+- Grep.unless_key: a table says what replaces a name, and a name it does not hold is left alone; next: renamed Docker images or GitHub Actions
 - Hidden.hide: a comment that would hide findings, not shown to the tool; next: yamllint: `# yamllint disable`
 - HookManager.file: the commit check goes in another file than the one that shows the manager; without it Husky, seen by its folder, gets no block
+- HookManager.not: a key beside which Forge's entry would not be read; without it Forge writes a command Lefthook ignores beside `jobs`
 - Installer.files: files the installer needs beside it; next: Composer: composer.json
 - Installer.launch: an installed program that something else runs; next: Composer: php {path}
 - Installer.run_once: how a machine without Forge runs a package once; next: Bun: bunx, for an MCP server from npm
-- Installer.unset: a variable the installer must not get; next: a Go installer: GOFLAGS
-- Installs.any: what an install in an image does: the first of the dependencies; next: any rule on the layers of an image
-- Installs.packages: what an install in an image does: packages it names; next: a rule asking apt-get and apk to name versions
-- Installs.unlocked: what an install in an image does: it does not take the lock as it is; next: the same question asked of a CI workflow
-- Judging.only_new: an action, the same wherever one stands; next: biome check --write with args; a project fix by shell
-- KeyTest.equals: a test of a key: its value; next: a package.json whose `type` is `module`
+- Judging.new_file: what is new about a new file is advice; next: a licence scan of a new lock file
+- KeyTest.key: a check asked where another key of the file holds; next: a workflow rule on pull_request_target only
 - KeyTest.matches: a test of a key; next: a pyproject classifier, a workflow trigger
-- ListedIn.every_package: names of every workspace package; next: the workspace protocol under yarn and bun
+- Language.ids: the name the language server protocol gives a file, by its extension; next: C and C++, one grammar whose headers and sources have two names
+- LanguageServer.tests: what the project of a test needs for a server to answer; next: vue-language-server: vue and typescript
+- Listed.files: one file lists what is installed; next: haxelib: a file in each package's folder
+- Listed.read: how the packages a file lists are read; next: haxelib: the name is the folder's
 - Manager.declare: packages are declared by hand, where no command adds them; next: Maven: pom.xml
 - ManagerEnvironment.runs_on: a manager launches tools only on its own runtime; next: Deno
 - Mcp.args: the server's arguments; next: another MCP server Forge would start: Playwright's, Context7's
@@ -117,76 +80,51 @@ says what one file needs is not listed: it is said with another field, or the id
 - McpTools.refused: tools refused; next: an MCP server for files (edit_file: oldText, newText)
 - Members.default: what a workspace file means when it lists nothing; next: Lerna only; without it a lerna.json without `packages` declares no workspace
 - Must.be_in_range_of: a version in the range another file holds; next: .python-version within requires-python
-- NameSource.has: a block counts only when it holds a line; without it a SQLAlchemy model without a table would have to be imported by Alembic
-- NameSource.pattern: the names a text defines; without it a Python stub is not compared with its module
-- Nearest.equals: files governed by the nearest manifest holding a value; next: files under a tsconfig with checkJs
-- Nearest.file: files governed by the nearest manifest holding a value; next: files under a tsconfig with checkJs
-- Nearest.key: files governed by the nearest manifest holding a value; next: files under a tsconfig with checkJs
-- Nearest.skip: manifests that are not a package of the project, on the way up; next: the package.json a build writes in dist/
+- Nearest.not: manifests that are not the one meant, on the way up; next: the package.json a build writes in dist/
+- Operation.stdin: an operation that reads a file's text and does not format it; next: ESLint: --stdin, for the audit of a code
 - Options.<command>: an option taking the command it runs; next: Ruby: `ruby -S rspec`
 - Options.<paths-file>: an option taking a file that lists paths; next: tar -T, rsync --files-from
 - Options.stdin: an option that makes the input the program, its operands arguments; next: tcsh -s, which needs its own file (its options differ from sh's)
-- OtherKey.file: a version in the range another file holds; next: .python-version within requires-python
-- OtherKey.key: a version in the range another file holds; next: .python-version within requires-python
+- pack.code.modules: what words cannot say of an ecosystem: what a folder of packages holds; next: RubyGems: the gemspecs of a gem home
+- pack.code.names: what words cannot say of an ecosystem: two names that are one package; next: Cargo: `-` and `_` are one
+- pack.code.prepare: what words cannot say of an ecosystem: the folders a copy of the project must import from; next: Node: the links of a workspace
+- pack.code.probe: what words cannot say of an ecosystem: the interpreter of an environment, and where it looks; next: Ruby: the gem home of a bundle
+- pack.code.versions: what words cannot say of an ecosystem: how its versions are ordered; next: Maven, whose versions order in their own way
 - pack.settings: what a project says to a pack in forge.yaml (07.35); next: alembic: where the migrations are
 - pack.tool_off: a tool's diagnostic that is harmful with this technology; next: Angular: useImportType erases what injection reads
+- PackageFile.pinned_by: a file of another tool's pinned copy, where the project has none; next: vue-language-server: the folder of TypeScript it needs
 - PackageRead.within: packages are read only from some blocks of a manifest; next: a Gradle or Podfile block
-- Pair.companion: a file has a companion that holds a line; next: each migration has its down.sql; each dbt model its yml
-- Part.each: each of several config files read in turn; next: the output of each orval or graphql-codegen config
-- Part.nearest: files governed by the nearest manifest holding a value; next: files under a tsconfig with checkJs
+- Part.balance: a part that ends when its bracket closes; next: a call spanning lines in any comparison or list of names: __all__ = [ … ]
 - PathInWay.path_in: the path of an environment written in a file; next: Pipenv: a .venv file holding the path
 - PerLanguage.{language}: one entry for each language; next: another code server with its own language servers
-- Placement.marker: a generated folder is named once, at the file that marks its top; without it a committed virtual environment is a finding for each file
 - policy.sandbox: a setting of Claude Code's sandbox, which holds on every program a command starts; next: a policy that keeps sandboxed commands to some network domains
 - PreparedData.data: a file for the run whose text is a data entry, which a project can replace; next: kube-linter: its config
-- RecordAfter.key: a record only after another of its stage; next: RUN apt-get after COPY . .
-- RecordAfter.pattern: a record only after another of its stage; next: RUN apt-get after COPY . .
 - Reference.by: the root gives a package its version: where the entry says so; next: Gradle: version.ref
 - Reference.matches: the root gives a package its version: the text that says so; next: a `workspace:` range
 - Refused.says: what is said; next: another MCP server Forge would start: Playwright's, Context7's
 - Refused.tools: the tools; next: another MCP server Forge would start: Playwright's, Context7's
-- Related.mention: a file its index must mention; next: each ADR is linked from the README of its directory
-- Related.package: files that mirror a module elsewhere; next: tests/ mirroring src/ by module
-- RelatedFiles.files: files that mirror a module elsewhere; next: tests/ mirroring src/ by module
-- RelatedFiles.same: files that mirror a module elsewhere; next: tests/ mirroring src/ by module
-- RelatedFiles.templates: a file its index must mention; next: each ADR is linked from the README of its directory
 - Releases.not_covered: an older release is another program, not the tool at an old version; next: docker-compose 1 beside Compose 2
-- Releases.until: the first release a tool file does not drive; next: ESLint, when its next major removes what Forge asks
+- RepeatedFile.repeated: calls refused once repeated; next: refuse polling a CI run in a loop: three `gh run view`, use `gh run watch`
+- RepeatedFile.reset_by: the call that makes the count start again; next: polling, reset by a push
+- RepeatedFile.total: calls of several kinds counted together; next: reads and searches of one generated folder, whichever tool makes them
+- RolePart.nearest: files governed by the nearest manifest holding a value; next: files under a tsconfig with checkJs
 - rule.review: the question for an ask nobody can answer; next: a second rule that asks
-- Run.config_files: a tool's config it also lints; next: biome linting biome.json
-- Run.new_file: what is new about a new file is advice; next: a licence scan of a new lock file
-- Run.tools: a tool on the PATH of a shell command; next: flask db check
-- SandboxEntry.key: a setting of Claude Code's sandbox, which holds on every program a command starts; next: a policy that keeps sandboxed commands to some network domains
-- SandboxEntry.value: a setting of Claude Code's sandbox, which holds on every program a command starts; next: a policy that keeps sandboxed commands to some network domains
+- Run.files_via: the tests a changed file concerns, by a table of file names; next: RSpec: app/x.rb is tested by spec/x_spec.rb
+- RunFile.of: the commands a decider judges, told as any call; next: ask only before `uv add`: {run: forge/package-add, of: uv add}
 - Scope.unformatted: files no formatter owns; next: a trailing-space or final-newline rule
-- Selection.compare: a file set: created files, a content test, what counts as a change; next: a new file with a forbidden header; frozen SQL where comments may change
-- Selection.content: a file set: created files, a content test, what counts as a change; next: a new file with a forbidden header; frozen SQL where comments may change
-- Selection.matching: a role narrowed by names; next: prisma-migration-sql, a copy of prisma-migrations only to take its .sql
+- Search.utils: what an ast-grep rule needs beside its pattern, as in every rule; without it Vitest and Jest tests are not told from other calls
 - Server.files: a file a server's settings name; next: vue-language-server: the folder of TypeScript it needs
 - Server.opens: a server that opens the repository, not the unit; next: Biome's server (biome lsp-proxy), which finds each file's config
 - ServerTests.deps: the packages the tests of a server need; next: vue-language-server: vue and typescript
-- Settings.new_file_gets: a file the agent creates gets the setup's values; next: npm, pnpm, bun and yarn release-age rules
-- SettingsCheck.except: entries a check of a list leaves out; next: a ratchet on tsconfig paths or on ignored files
-- SettingsCheck.only_if: only entries the tool had selected; next: the same ratchet on flake8
+- ServerTests.files: the files the project of a server's tests needs; next: vue-language-server: its tsconfig.json
+- Settings.new_file: a file the agent creates gets the values of a setup; next: npm, pnpm, bun and yarn release-age rules
 - SettingsCheck.when: a check asked where another key holds; next: a workflow rule on pull_request_target only
+- SettingsNewFile.setup: a file the agent creates gets the values of a setup; next: npm, pnpm, bun and yarn release-age rules
 - SharedConfigFile.always: a file of the tool that counts without its section; next: tox.ini for tox; an empty pytest.ini hides pyproject.toml
-- ShownCodes.after: the codes that are on, listed in a text: the line before the list; next: pylint --list-msgs-enabled: "Enabled messages:" to "Disabled messages:"
-- ShownCodes.code: the codes that are on, listed in a text: a code in a line; next: pylint --list-msgs-enabled: "Enabled messages:" to "Disabled messages:"
-- ShownCodes.op: the codes that are on, listed in a text: the operation that prints them; next: pylint --list-msgs-enabled: "Enabled messages:" to "Disabled messages:"
-- ShownCodes.until: the codes that are on, listed in a text: the line after the list; next: pylint --list-msgs-enabled: "Enabled messages:" to "Disabled messages:"
-- Signal.in: a fact read from the root for every package below; next: the package manager of a workspace, in any ecosystem
-- Signal.source: a fact given by a declared package; next: a test runner or framework known by its dependency
 - Subcommand.options_anywhere: options read after the first operand too; next: .NET: `dotnet tool exec <package> --source x`
-- Substitute.tool: the tool that stands in; next: docker by podman
-- Substitute.when: where it stands in; next: docker by podman
-- TestBlock.constraints: what an ast-grep rule needs beside its pattern, as in every rule; without it Vitest and Jest tests are not told from other calls
-- TestBlock.utils: what an ast-grep rule needs beside its pattern, as in every rule; without it Vitest and Jest tests are not told from other calls
 - tool.mcp: an MCP server Forge starts; next: another MCP server Forge would start: Playwright's, Context7's
 - tool.runs_on: a tool that only some runtimes can run; next: a tool that needs Node where the project runs Bun
 - tool.substitutes: a compatible program used instead, the rules unchanged; next: docker by podman
 - tool.values: values a tool takes from another tool; next: mypy, which needs the same folders of editable installs
-- ToolOff.code: a part of tool_off: the diagnostic; next: Angular, for useImportType
-- ToolOff.reason: a part of tool_off: the reason said; next: Angular, for useImportType
-- ToolOff.tool: a part of tool_off: the tool; next: Angular, for useImportType
 - TypeTest.deprecated: a deprecated symbol; next: the same rule in Python (PEP 702)
-- YamlBlock.unless: a key beside which Forge's entry would not be read; without it Forge writes a command Lefthook ignores beside `jobs`
+- ValueAt.in: the other file a value is in; next: .python-version within requires-python
