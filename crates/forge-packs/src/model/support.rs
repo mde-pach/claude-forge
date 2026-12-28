@@ -323,8 +323,8 @@ pub enum InEach {
     File,
     /// Each directory of them.
     Directory,
-    /// Each directory that holds this package manifest (`go.mod`): the tool checks one project a run, the one it runs in,
-    /// and never enters another below (06.168).
+    /// Each directory that holds this file or folder (`go.mod`, `app/`): the tool checks one project a run, the one it runs
+    /// in, and never enters another below (06.168).
     Holding(String),
 }
 

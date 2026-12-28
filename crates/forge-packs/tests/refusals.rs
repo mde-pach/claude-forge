@@ -1822,7 +1822,6 @@ fn s04_57_a_part(#[case] part: Value, #[case] says: &str) {
 }
 
 #[rstest]
-#[case::no_manifest(json!({"in_each": "mod.toml"}), "mod.toml is neither `file`, `directory` nor a package manifest")]
 #[case::given_files(json!({"in_each": "go.mod", "args": ["x", "{files}"]}), "is given no files")]
 #[case::beside_reads(json!({"in_each": "go.mod", "reads": ["*.go"]}), "is given no files")]
 fn s06_168_an_operation_in_each_project(#[case] operation: Value, #[case] says: &str) {

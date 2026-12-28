@@ -549,10 +549,10 @@ ordered, and the first one there is is used.
   say what to read (`{args}`), none but those. `reads` keeps of them the ones whose name matches. With none left, it
   does not run, and the rule did not run by it (08.22). It runs once per file (`{file}`), once in each directory of its files
   (`in_each: directory`), else once.
-- **06.168** An operation with `in_each: <manifest>` checks one project, the one of the manifest beside which it
+- **06.168** An operation with `in_each: <name>`, a file or a folder (`go.mod`, `app/`), checks one project, the one of the directory that holds it, where it
   runs. It runs once in the directory of each project (03.76) the run is about, whether or not that directory is a unit
-  (08.72). It is given no files: with `{file}`, `{files}`, `reads` or `copies`, or with a manifest no
-  ecosystem lists in `workspaces.units`, the tool file is refused when it loads.
+  (08.72). It is given no files: with `{file}`, `{files}`, `reads` or `copies` the tool
+  file is refused when it loads.
 - **06.169** `findings: {data: <name>}` reads as the data file `<name>` says, a map of the options of `findings`: `sarif` and `junit`
   are bundled. An option written beside `data` stands for the reader's own; of `fields`, only the fields written do. A tool's
   operation and a rule's shell command say it alike. A data file that reads as `findings` is there for the tools of
@@ -1072,7 +1072,7 @@ operations:
 | `program` | the first | Which of `programs` it runs (06.172). |
 | `select` | none | The words that switch codes on, after its own: `[--only, "{codes}"]` (06.173). |
 | `reads` | every file | Names (globs) of the files it reads, of those it is given (06.71). |
-| `in_each` | none | It runs once in each `file` or `directory` of its files (06.71), or in each project that has this package manifest (`go.mod`): the tool checks one project a run, the one it runs in, and never enters another below (06.168). |
+| `in_each` | none | It runs once in each `file` or `directory` of its files (06.71), or in each directory that holds this file or folder (`go.mod`, `app/`): the tool checks one project a run, the one it runs in, and never enters another below (06.168). |
 | `prepares` | none | map name → the file of that name in `{scratch}`, written before the run: a text (a line naming `{code}` is written once per code, 06.72), `{data: <data>.<key>}` (an entry of `data/<data>.yaml`, which must exist) or `{keep: [key]}` (these top-level blocks of the project's config, found as 06.56 says: its settings that hold beside Forge's). |
 | `copies` | none | `true`: it runs from a directory that holds only Forge's copies of its files, so no ignore file or config beside them is read; `{hide: [text]}`: each such text is replaced by as many `x` in the copies. |
 | `not_ready` | none | `[{matches, says}]` (06.74). |

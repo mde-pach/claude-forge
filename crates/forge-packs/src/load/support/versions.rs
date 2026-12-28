@@ -90,19 +90,12 @@ pub(super) fn operations(
                 ctx.issues.error(file, ptr(&p, "formats"), why);
             }
         }
-        if let Some(InEach::Holding(manifest)) = &operation.in_each {
-            let p = ptr(&p, "in_each");
-            if !ctx.names.package_manifests.contains(manifest) {
-                let why = format!(
-                    "{manifest} is neither `file`, `directory` nor a package manifest: no ecosystem lists it in \
-                     `workspaces.units`"
-                );
-                ctx.issues.error(file, p, why);
-            } else if operation.reads_files() || !operation.reads.is_empty() {
-                let why = "an operation run in each project is given no files: no {file}, {files}, `reads` or `copies` \
-                           (06.168)";
-                ctx.issues.error(file, p, why);
-            }
+        if matches!(operation.in_each, Some(InEach::Holding(_)))
+            && (operation.reads_files() || !operation.reads.is_empty())
+        {
+            let why = "an operation run in each project is given no files: no {file}, {files}, `reads` or `copies` \
+                       (06.168)";
+            ctx.issues.error(file, ptr(&p, "in_each"), why);
         }
         operations.insert(n, operation);
     }

@@ -141,8 +141,6 @@ pub(crate) fn names(files: &[EcoFile], ctx: &mut Ctx<'_>) {
             f.wire.ecosystems.iter().flatten().filter_map(|(_, e)| FactName::parse(e.manager.as_deref()?).ok());
         ctx.names.managers.extend(managers);
         declared.file(f, &mut ctx.issues);
-        let packages = f.wire.workspaces.iter().filter_map(|w| w.units.as_ref()).flatten().cloned();
-        ctx.names.package_manifests.extend(packages);
         let sources = f.wire.dependencies.iter().flatten().filter_map(|d| SourceName::parse(d.name.as_deref()?).ok());
         ctx.names.sources.extend(sources);
     }
