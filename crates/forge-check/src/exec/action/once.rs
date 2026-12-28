@@ -2,6 +2,7 @@
 //! directory of Forge's copies; its output read by the operation's findings.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use forge_core::hash::short;
@@ -88,7 +89,11 @@ impl One<'_> {
             None => run(),
         };
         let ended = match outcome {
-            Ok(OpOutcome::Ran(out)) => self.read(&out, files, (&run_dir, &scratch, mirror.map(|(m, _)| m))),
+            Ok(OpOutcome::Ran(out)) => {
+                let changed =
+                    mirror.iter().flat_map(|(_, copies)| copies.changed(&cwd, &inputs.files)).collect::<Vec<_>>();
+                self.read(&out, (files, &changed), (&run_dir, &scratch, mirror.as_ref().map(|(m, _)| m.as_path())))
+            }
             Ok(OpOutcome::Usage(u)) => Ended::Skipped(Skip::Unavailable(u.note())),
             Ok(OpOutcome::Failed(f)) => self.failed(f),
             Ok(OpOutcome::Unserved(why)) => Ended::Skipped(Skip::Unserved(why)),
@@ -102,8 +107,8 @@ impl One<'_> {
     fn read(
         &self,
         out: &ToolOutput,
-        files: &[String],
-        (run_dir, scratch, mirror): (&str, &Path, Option<PathBuf>),
+        (files, changed): (&[String], &[&str]),
+        (run_dir, scratch, mirror): (&str, &Path, Option<&Path>),
     ) -> Ended {
         let (exec, op) = (self.exec, self.bound.decl());
         let mut readout = Readout {
@@ -116,17 +121,20 @@ impl One<'_> {
             layer: LayerSays::default(),
             notes: Vec::new(),
         };
-        let Some(findings) = &op.findings else { return Ended::Read(readout) };
+        let of_copies = op.copies.as_ref().map(|_| Arc::default());
+        let Some(findings) = op.findings.clone().or(of_copies) else { return Ended::Read(readout) };
         // the copies stand at their unit-relative paths
-        let copies: Vec<PathBuf> = std::iter::once(exec.root.to_path_buf()).chain(mirror).collect();
+        let copies: Vec<PathBuf> =
+            std::iter::once(exec.root.to_path_buf()).chain(mirror.map(Path::to_path_buf)).collect();
         let ctx = ReadContext {
             copies: &copies,
+            changed,
             scratch: Some(scratch),
             dir: Some(run_dir),
             file: files.first().filter(|_| op.takes_a_file()).map(String::as_str),
             ..ReadContext::of(self.bound, exec.repo)
         };
-        let mut hits = match forge_tools::read::read(findings, out, &ctx) {
+        let mut hits = match forge_tools::read::read(&findings, out, &ctx) {
             ReadOutcome::Hits(hits) => hits,
             ReadOutcome::Unread => return Ended::Read(readout),
             ReadOutcome::Skipped(note) => return Ended::Skipped(Skip::Unavailable(note)),
@@ -135,7 +143,8 @@ impl One<'_> {
         readout.layer = LayerSays::take(&mut hits);
         hits.retain(|h| self.takes(h));
         // Findings left out by their codes account for the failure: it is read, not unread (08.47).
-        if findings.exits.is_some() || hits.len() < reported {
+        // A changed copy is what the run found, whatever its status.
+        if findings.exits.is_some() || hits.len() < reported || !changed.is_empty() {
             readout.read = Reading::Decided;
         }
         readout.keyed = self.takes.only_new.then(|| Keyed {

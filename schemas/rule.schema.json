@@ -1527,7 +1527,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "description": "It found something."
+          "description": "It found something. Where no form is read (`lines`, `gnu`, `json`, `data`), that is one finding, with `says`."
         }
       },
       "required": [

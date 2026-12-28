@@ -519,17 +519,19 @@ pub fn is_executable(path: &Path) -> bool {
     fs::metadata(path).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
 }
 
-/// Copies `src` to `dst` (its directory made) with each `from` of `texts` replaced by its `to`, on the file's bytes:
-/// a file that is not UTF-8 is copied as well, its matching bytes replaced the same way.
+/// The bytes of `src` with each `from` of `texts` replaced by its `to`, those of a file that is not UTF-8 as well.
+pub fn read_replacing<'t>(src: &Path, texts: impl IntoIterator<Item = (&'t str, &'t str)>) -> io::Result<Vec<u8>> {
+    let replaced = |bytes: Vec<u8>, (from, to): (&str, &str)| replace_bytes(&bytes, from.as_bytes(), to.as_bytes());
+    Ok(texts.into_iter().fold(fs::read(src)?, replaced))
+}
+
+/// Copies `src` to `dst` (its directory made) as [`read_replacing`] reads it.
 pub fn copy_replacing<'t>(
     src: &Path,
     dst: &Path,
     texts: impl IntoIterator<Item = (&'t str, &'t str)>,
 ) -> Result<(), (PathBuf, io::Error)> {
-    let mut bytes = fs::read(src).map_err(|e| (src.to_path_buf(), e))?;
-    for (from, to) in texts {
-        bytes = replace_bytes(&bytes, from.as_bytes(), to.as_bytes());
-    }
+    let bytes = read_replacing(src, texts).map_err(|e| (src.to_path_buf(), e))?;
     if let Some(d) = dst.parent() {
         fs::create_dir_all(d).map_err(|e| (d.to_path_buf(), e))?;
     }

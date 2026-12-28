@@ -562,6 +562,10 @@ ordered, and the first one there is is used.
   test class, `**/target/test-reports/*.xml`. Only the files written since the run started are read, each on its own, and their
   findings are added up: a report of an earlier run says nothing. A report named whole that was not written is an empty output;
   a glob may match nothing.
+- **06.175** A run whose output names no finding may have one all the same. A file whose copy the run changed (`copies`) is
+  one, at the file: a tool that only writes says so what it would change. An operation that reads no form of finding
+  (`lines`, `gnu`, `json`, `data`) has one, about its run, when it ends with a status of `exits.found`. Its message is `findings.says`, else the
+  rule's description.
 - **06.72** A rule's action may take only some codes of an operation (`codes`, chapter 04): the findings of the others
   are left out. Every rule that takes codes of the same run shares it: the operation runs once with the codes of all of
   them, which the files it `prepares` may name (`{code}`). A finding that says the tool could not read the file is taken by
@@ -1074,7 +1078,7 @@ operations:
 | `reads` | every file | Names (globs) of the files it reads, of those it is given (06.71). |
 | `in_each` | none | It runs once in each `file` or `directory` of its files (06.71), or in each directory that holds this file or folder (`go.mod`, `app/`): the tool checks one project a run, the one it runs in, and never enters another below (06.168). |
 | `prepares` | none | map name → the file of that name in `{scratch}`, written before the run: a text (a line naming `{code}` is written once per code, 06.72), `{data: <data>.<key>}` (an entry of `data/<data>.yaml`, which must exist) or `{keep: [key]}` (these top-level blocks of the project's config, found as 06.56 says: its settings that hold beside Forge's). |
-| `copies` | none | `true`: it runs from a directory that holds only Forge's copies of its files, so no ignore file or config beside them is read; `{hide: [text]}`: each such text is replaced by as many `x` in the copies. |
+| `copies` | none | `true`: it runs from a directory that holds only Forge's copies of its files, so no ignore file or config beside them is read; `{hide: [text]}`: each such text is replaced by as many `x` in the copies. A copy that the run changed is a finding when its output names none (06.175). |
 | `not_ready` | none | `[{matches, says}]` (06.74). |
 | `findings` | none | How its output becomes findings (below), or the name of the operation of this tool whose findings they are (06.70). |
 | `fixed` | none | The form of a line naming a code it fixed: its group `code` (06.81). |

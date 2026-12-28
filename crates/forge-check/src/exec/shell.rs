@@ -113,6 +113,7 @@ fn once(exec: &Exec<'_>, job: &Job<'_>, script: &Script, one: &One<'_>, budget: 
                 tool: None,
                 root: exec.repo,
                 copies: &[exec.root.to_path_buf()],
+                changed: &[],
                 scratch: Some(&scratch),
                 dir: Some(one.dir),
                 file: one.file,

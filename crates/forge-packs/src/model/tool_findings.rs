@@ -110,7 +110,7 @@ fn blocks_of<'de, D: Deserializer<'de>>(d: D) -> Result<Part, D::Error> {
 }
 
 /// The run is made from a directory holding only Forge's copies of its files (`copies`), so the project's own files
-/// there (an ignore file, a config) are not read.
+/// there (an ignore file, a config) are not read. A copy it changed is a finding, with `says`, when its output names none.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Copies {
@@ -136,7 +136,7 @@ pub struct NotReady {
 pub struct Exits {
     /// It checked, whatever it found.
     pub ok: Vec<i32>,
-    /// It found something.
+    /// It found something. Where no form is read (`lines`, `gnu`, `json`, `data`), that is one finding, with `says`.
     #[serde(default)]
     pub found: Vec<i32>,
 }
@@ -316,6 +316,11 @@ fn each_many<'de, D: Deserializer<'de>, T: DeserializeOwned>(d: D) -> Result<Ind
 const FIELDS: &[&str] = &["path", "line", "column", "code", "message", "level"];
 
 impl Findings {
+    /// Whether it says a form of finding to read in an output.
+    pub fn reads_a_form(&self) -> bool {
+        self.in_json() || self.gnu || !self.lines.is_empty()
+    }
+
     /// Whether its findings are values of JSON documents.
     pub fn in_json(&self) -> bool {
         !self.json.is_empty()
@@ -366,9 +371,11 @@ impl Findings {
             let says = "`json` says where the findings are, `fields` what they hold";
             out.push(("/fields".to_owned(), says.to_owned()));
         }
-        let read = if self.in_json() { !self.gnu } else { self.gnu || !self.lines.is_empty() };
-        if !read {
-            let says = "findings are read from `lines` (or `gnu`), or from `json` (and the `lines` beside it)";
+        let reads_part = self.within.is_some() || self.report.is_some() || self.uninstalled.is_some();
+        let judged = (self.says.is_some() || self.exits.is_some()) && !reads_part && self.unreadable.is_empty();
+        if self.in_json() && self.gnu || !self.reads_a_form() && !judged {
+            let says = "findings are read from `lines` (or `gnu`), or from `json` (and the `lines` beside it); without them, \
+                        `says` and `exits` alone say what a run found (06.175)";
             out.push((String::new(), says.to_owned()));
         }
         let coded = self.fields.get(CODE).is_some_and(|code| !code.names_the_code());
@@ -454,7 +461,8 @@ impl WrittenFindings {
 
 /// Whether the data file `read` holds a reader of findings.
 pub(crate) fn is_reader(read: &Value) -> bool {
-    Findings::deserialize(read).is_ok_and(|findings| findings.data.is_none() && findings.wrong().is_empty())
+    Findings::deserialize(read)
+        .is_ok_and(|findings| findings.data.is_none() && findings.reads_a_form() && findings.wrong().is_empty())
 }
 
 // a text is the one, a mapping the other, each read with its own error

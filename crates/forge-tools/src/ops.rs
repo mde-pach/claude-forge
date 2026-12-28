@@ -174,6 +174,12 @@ pub struct Copies {
     pub dir: PathBuf,
 }
 
+/// Where the copy of the given file `f` is, in the directory of the copies: an absolute one by its name.
+fn place(f: &str) -> PathBuf {
+    let p = std::path::Path::new(f);
+    if p.is_absolute() { PathBuf::from(p.file_name().unwrap_or_default()) } else { p.to_path_buf() }
+}
+
 impl Copies {
     /// Each text hidden, with what stands for it.
     fn hidden(&self) -> Vec<(&str, String)> {
@@ -196,14 +202,24 @@ impl Copies {
         let hidden = self.hidden();
         let mut files = Vec::new();
         for f in &inputs.files {
-            let p = std::path::Path::new(f);
-            let at = if p.is_absolute() { PathBuf::from(p.file_name().unwrap_or_default()) } else { p.to_path_buf() };
+            let at = place(f);
             let texts = hidden.iter().map(|(a, b)| (*a, b.as_str()));
-            forge_core::fs::copy_replacing(&from.join(p), &self.dir.join(&at), texts)
+            forge_core::fs::copy_replacing(&from.join(f), &self.dir.join(&at), texts)
                 .map_err(|(p, e)| format!("{}: {e}", p.display()))?;
             files.push(at.to_string_lossy().into_owned());
         }
         Ok(OpInputs { files, cwd: Some(self.dir.clone()), copies: None, ..inputs.clone() })
+    }
+
+    /// Those of `files`, given from the directory `from`, whose copies the run changed (06.175).
+    pub fn changed<'f>(&self, from: &std::path::Path, files: &'f [String]) -> Vec<&'f str> {
+        let hidden = self.hidden();
+        let changed = |f: &&String| {
+            let texts = hidden.iter().map(|(a, b)| (*a, b.as_str()));
+            let given = forge_core::fs::read_replacing(&from.join(f), texts);
+            std::fs::read(self.dir.join(place(f))).is_ok_and(|left| given.is_ok_and(|given| given != left))
+        };
+        files.iter().filter(changed).map(String::as_str).collect()
     }
 }
 

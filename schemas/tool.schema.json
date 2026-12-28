@@ -1035,7 +1035,7 @@
       "required": [
         "hide"
       ],
-      "description": "The run is made from a directory holding only Forge's copies of its files (`copies`), so the project's own files\nthere (an ignore file, a config) are not read."
+      "description": "The run is made from a directory holding only Forge's copies of its files (`copies`), so the project's own files\nthere (an ignore file, a config) are not read. A copy it changed is a finding, with `says`, when its output names none."
     },
     "NotReady": {
       "type": "object",
@@ -1392,7 +1392,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "description": "It found something."
+          "description": "It found something. Where no form is read (`lines`, `gnu`, `json`, `data`), that is one finding, with `says`."
         }
       },
       "required": [

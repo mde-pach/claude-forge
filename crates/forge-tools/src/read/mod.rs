@@ -33,9 +33,9 @@ static GNU: Fixed =
 /// report, its output or its server's answer.
 pub fn read(findings: &Findings, out: &ToolOutput, ctx: &ReadContext<'_>) -> ReadOutcome {
     let status = out.code().unwrap_or(-1);
-    let read = Reading { findings, status, ctx, prefixes: ctx.prefixes() };
+    let read_of = Reading { findings, status, ctx, prefixes: ctx.prefixes() };
     if let Some(answered) = &out.answered {
-        return ReadOutcome::Hits(answered.iter().filter_map(|fields| read.hit(fields.clone(), "")).collect());
+        return ReadOutcome::Hits(answered.iter().filter_map(|fields| read_of.hit(fields.clone(), "")).collect());
     }
     let ok = findings.exits.as_ref().map_or(status == 0, |e| e.ok.contains(&status));
     let could_not = |kind: NoteKind, text: String| {
@@ -62,8 +62,20 @@ pub fn read(findings: &Findings, out: &ToolOutput, ctx: &ReadContext<'_>) -> Rea
     };
     let listed = findings.exits.as_ref().is_none_or(|e| e.found.contains(&status));
     if ok || listed {
-        let read = texts.iter().map(|text| read.all(text)).collect::<Result<Vec<_>, _>>();
-        match read.map(|hits| hits.concat()) {
+        let read = texts.iter().map(|text| read_of.all(text)).collect::<Result<Vec<_>, _>>();
+        // its output names none: a changed copy is one, and so is a status that says only that it found something
+        let said = |hits: Vec<Hit>| match () {
+            () if !hits.is_empty() => hits,
+            () if !ctx.changed.is_empty() => {
+                let of = |f: &&str| read_of.hit([("path".to_owned(), (*f).to_owned())].into(), "");
+                ctx.changed.iter().filter_map(of).collect()
+            }
+            () if !ok && findings.exits.is_some() && !findings.reads_a_form() => {
+                read_of.hit(Fields::new(), "").into_iter().collect()
+            }
+            () => hits,
+        };
+        match read.map(|hits| said(hits.concat())) {
             Ok(hits) if ok || !hits.is_empty() => return ReadOutcome::Hits(hits),
             Err(why) if ok => {
                 let text = format!("not checked: {}'s report could not be read: {why}", ctx.name());
@@ -236,6 +248,8 @@ pub struct ReadContext<'a> {
     pub root: &'a Path,
     /// Forge's copy and base directories (paths under them are the repository's).
     pub copies: &'a [PathBuf],
+    /// The files whose copies the run changed, as it was given them (06.175).
+    pub changed: &'a [&'a str],
     /// The run's scratch directory (paths under it are Forge's own), where a tool leaves its `report`.
     pub scratch: Option<&'a Path>,
     /// The run's working directory, when it is a unit or one of its directories, repository-relative.
@@ -255,6 +269,7 @@ impl<'a> ReadContext<'a> {
             tool: Some(&bound.resolved().tool),
             root,
             copies: &[],
+            changed: &[],
             scratch: None,
             dir: None,
             file: None,

@@ -35,6 +35,36 @@ fn s06_71_a_an_operation_with_none_of_the_files_it_reads_does_not_run() {
 }
 
 #[test]
+fn s06_175_a_a_copy_the_run_changed_is_a_finding() {
+    let mut tool =
+        gg_out("for f in $*; do printf 'done\\n' > \"$f\"; done; true", Some(json!({"says": "{path} is not done"})));
+    tool["operations"]["out"]["args"].as_array_mut().expect("its words").push(json!("{files}"));
+    tool["operations"]["out"]["copies"] = json!(true);
+    let p = Project::new();
+    p.pack(&Pack::new("acme").tool("gg", tool).rule("done", entry_rule("Done.", json!([{"run": "gg/out"}]))));
+    p.file("a.txt", "to do\n").file("b.txt", "done\n");
+
+    let run = p.check();
+    assert_eq!(run.finding_messages("acme/done"), ["a.txt is not done"], "{run:?}");
+    p.assert_file_eq("a.txt", "to do\n");
+}
+
+#[test]
+fn s06_175_b_a_status_that_says_only_that_it_found_something_is_a_finding() {
+    let found = json!({"says": "it is not done", "exits": {"ok": [0], "found": [3]}});
+    let p = Project::new();
+    p.pack(
+        &Pack::new("acme")
+            .tool("gg", gg_out("exit 3", Some(found)))
+            .rule("done", entry_rule("Done.", json!([{"run": "gg/out"}]))),
+    );
+    p.file("a.txt", "to do\n");
+
+    let run = p.check();
+    assert_eq!(run.finding_messages("acme/done"), ["it is not done"], "{run:?}");
+}
+
+#[test]
 fn s06_71_b_an_operation_runs_once_in_each_directory_of_the_files_it_reads() {
     let mut tool = gg_out("printf '%s\\n' \"in ${GIT_PREFIX%/}\"", Some(message_findings()));
     tool["operations"]["out"]["in_each"] = json!("directory");
