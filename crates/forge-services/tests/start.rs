@@ -16,8 +16,8 @@ use forge_core::world::env::Env;
 use forge_core::world::home::RepoId;
 use forge_packs::model::tool_serve::Reads;
 use forge_sdk::types::{
-    DiagFile, FileDiagnostics, Findings, LanguageClients, Match, RunningServer, ServerEntry, ServerError, ServerLaunch,
-    TypeServer,
+    DiagFile, FileChange, FileDiagnostics, Findings, LanguageClients, Match, RunningServer, ServerEntry, ServerError,
+    ServerLaunch, TypeServer,
 };
 use forge_services::lifecycle::{Event, State, Supervisor};
 use forge_services::policy::{SUPERVISION, WAITS};
@@ -224,7 +224,7 @@ impl RunningServer for Synthetic {
     fn stop(&mut self) {
         std::thread::sleep(self.stops_in);
     }
-    fn changed(&mut self, _: &Path) {}
+    fn changed(&mut self, _: &[FileChange]) {}
 }
 
 impl TypeServer for Synthetic {
@@ -278,6 +278,7 @@ fn one_server(root: &Path) -> TypesConfig {
         folder: String::new(),
         servers: BTreeMap::from([(synthetic(), server)]),
         environment: Globs::default(),
+        packages: Vec::new(),
         files: Vec::new(),
         fingerprint: Fingerprint::of(&serde_json::json!("unit")),
     }

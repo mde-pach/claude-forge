@@ -7,7 +7,7 @@ use std::sync::atomic::AtomicBool;
 use forge_packs::CodeKind;
 use forge_sdk::lsp::Lsp;
 use forge_sdk::types::{
-    Asked, DiagFile, FileDiagnostics, Findings, Match, RunningServer, ServedFile, ServerError, TypeServer,
+    Asked, DiagFile, FileChange, FileDiagnostics, Findings, Match, RunningServer, ServedFile, ServerError, TypeServer,
 };
 
 use super::caught;
@@ -55,8 +55,8 @@ impl RunningServer for Guarded {
         self.tell(|s| s.stop());
     }
 
-    fn changed(&mut self, path: &Path) {
-        self.tell(|s| s.changed(path));
+    fn changed(&mut self, changes: &[FileChange]) {
+        self.tell(|s| s.changed(changes));
     }
 
     fn relay(&mut self) -> Option<&mut Lsp> {

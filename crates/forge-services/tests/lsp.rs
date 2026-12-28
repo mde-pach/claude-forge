@@ -19,6 +19,7 @@ use serde_json::Value;
 /// A server that finds a TODO, in the way its argument names. It announces what it finds, or answers what it is asked:
 /// - `pushes`, `answers`: only once its work ends; it says that it works, and at first that there is nothing;
 /// - `corrects`: announces that there is nothing, then what it finds, and says of no work;
+/// - `adds`: announces one finding, then all it finds, and says of no work;
 /// - `registers`: says after its start that it is asked;
 /// - `closes`: announces at once, after it says again what it said of the document closed before;
 /// - `flickers`: says around each answer that it works;
@@ -26,7 +27,7 @@ use serde_json::Value;
 const SERVER: &str = r#"
 import json, sys, threading, time
 how, text, last, done = sys.argv[1], {}, {}, threading.Event()
-pushes = how in ("pushes", "corrects", "registers", "silent", "closes")
+pushes = how in ("pushes", "corrects", "registers", "silent", "closes", "adds")
 if how not in ("pushes", "answers", "corrects"): done.set()
 lock = threading.Lock()
 def send(m):
@@ -34,12 +35,12 @@ def send(m):
     with lock:
         sys.stdout.buffer.write(b"Content-Length: %d\r\n\r\n" % len(body) + body)
         sys.stdout.buffer.flush()
-def found(uri):
+def found(uri, times=1):
     at = {"line": 0, "character": 0}
     todo = done.is_set() and "TODO" in text[uri]
-    return [{"range": {"start": at, "end": at}, "message": "a TODO"}] if todo else []
-def announce(uri, version):
-    send({"method": "textDocument/publishDiagnostics", "params": {"uri": uri, "version": version, "diagnostics": found(uri)}})
+    return [{"range": {"start": at, "end": at}, "message": "a TODO"}] * times if todo else []
+def announce(uri, version, times=1):
+    send({"method": "textDocument/publishDiagnostics", "params": {"uri": uri, "version": version, "diagnostics": found(uri, times)}})
 def progress(kind):
     send({"method": "$/progress", "params": {"token": 1, "value": {"kind": kind, "title": "indexing"}}})
 def work(uri, version):
@@ -69,6 +70,9 @@ while True:
         doc = params["textDocument"]
         text[doc["uri"]] = doc.get("text") or params["contentChanges"][0]["text"]
         if how == "stuck": progress("begin")
+        if how == "adds":
+            announce(doc["uri"], doc["version"])
+            threading.Timer(0.2, announce, (doc["uri"], doc["version"], 2)).start()
         if how == "closes":
             if method.endswith("Open") and last: send(last)
             announce(doc["uri"], doc["version"])
@@ -144,6 +148,17 @@ fn s06_174_a_file_is_not_called_clean_while_the_server_works() {
         assert_eq!(messages(&mut lsp, &file), [""; 0], "{how}");
         lsp.stop();
     }
+}
+
+#[test]
+fn s06_174_e_a_finding_announced_first_is_not_all_of_them() {
+    let (_dir, root, mut lsp) = started("adds");
+    let file = root.join("a.txt");
+    for (text, found) in [("TODO\n", vec!["a TODO"; 2]), ("done\n", vec![]), ("TODO again\n", vec!["a TODO"; 2])] {
+        std::fs::write(&file, text).expect("a file");
+        assert_eq!(messages(&mut lsp, &file), found, "{text}");
+    }
+    lsp.stop();
 }
 
 #[test]

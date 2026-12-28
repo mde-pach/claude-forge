@@ -9,9 +9,11 @@ use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_decode_str, percent_e
 /// Every byte but `A-Z a-z 0-9 - . _ ~ /` is percent-encoded.
 const ENCODED: &AsciiSet = &NON_ALPHANUMERIC.remove(b'-').remove(b'.').remove(b'_').remove(b'~').remove(b'/');
 
-/// The `file://` URI of a path (its real path when it exists), percent-encoded.
+/// The `file://` URI of a path, percent-encoded: its name in its folder's real path, so a link has its own and a file
+/// that is gone the one it had.
 pub fn uri(path: &Path) -> String {
-    let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let real = path.parent().zip(path.file_name()).and_then(|(dir, name)| Some(dir.canonicalize().ok()?.join(name)));
+    let real = real.unwrap_or_else(|| path.to_path_buf());
     format!("file://{}", percent_encode(real.as_os_str().as_bytes(), ENCODED))
 }
 

@@ -8,8 +8,8 @@ use forge_core::fs::read_lossy;
 use forge_sdk::lsp::{language_id, list};
 use forge_sdk::position::{Pos, utf16};
 use forge_sdk::types::{
-    DiagSeverity, Diagnostic, Incoming, LanguageClients, LanguageConnection, RunningServer, ServerEntry, ServerError,
-    ServerLaunch, Wire,
+    DiagSeverity, Diagnostic, FileChange, Incoming, LanguageClients, LanguageConnection, RunningServer, ServerEntry,
+    ServerError, ServerLaunch, Wire,
 };
 use serde_json::{Value, json};
 
@@ -106,18 +106,22 @@ impl RunningServer for TsServer {
     }
 
     /// One it was not shown is opened and closed, which makes it read the file again.
-    fn changed(&mut self, file: &Path) {
-        let text = read_lossy(file);
-        match (self.shown.contains_key(file), text) {
-            (true, Some(text)) if !self.shows(file, &text) => self.show(file, &text),
-            (true, Some(_)) | (false, None) => {}
-            (true, None) => {
-                self.shown.remove(file);
-                self.conn.notify("close", json!({"file": file}));
+    fn changed(&mut self, changes: &[FileChange]) {
+        for file in changes.iter().map(|c| &c.path) {
+            if language_id(&self.server, (&self.root, file)).is_empty() {
+                continue;
             }
-            (false, Some(_)) => {
-                self.conn.notify("open", json!({"file": file, "projectRootPath": self.root}));
-                self.conn.notify("close", json!({"file": file}));
+            match (self.shown.contains_key(file), read_lossy(file)) {
+                (true, Some(text)) if !self.shows(file, &text) => self.show(file, &text),
+                (true, Some(_)) => {}
+                (true, None) => {
+                    self.shown.remove(file);
+                    self.conn.notify("close", json!({"file": file}));
+                }
+                (false, _) => {
+                    self.conn.notify("open", json!({"file": file, "projectRootPath": self.root}));
+                    self.conn.notify("close", json!({"file": file}));
+                }
             }
         }
     }

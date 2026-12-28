@@ -74,6 +74,9 @@ pub struct TypesConfig {
     pub servers: BTreeMap<ToolId, ToolServer>,
     /// Files of the roles marked `type_environment` (03.51): a change to one restarts the servers (06.128).
     pub environment: Globs,
+    /// The folders its environments' packages are installed in, absolute: a package that comes or goes restarts the
+    /// servers too (not part of the fingerprint).
+    pub packages: Vec<PathBuf>,
     /// The unit's files, repository-relative: what its servers' code is handed (not part of the fingerprint).
     pub files: Vec<String>,
     /// What it runs with (06.121).
@@ -109,6 +112,8 @@ pub struct TypesInput<'a, 'w> {
     pub places: Places<'a, 'w>,
     /// The files of the `type_environment` roles.
     pub environment_files: Globs,
+    /// The folders its environments' packages are installed in.
+    pub packages: Vec<PathBuf>,
     /// The unit's files, repository-relative.
     pub files: Vec<String>,
 }
@@ -196,6 +201,7 @@ pub fn prepare(mut input: TypesInput<'_, '_>) -> TypesConfig {
         folder: input.folder,
         servers,
         environment: input.environment_files,
+        packages: input.packages,
         files: input.files,
         fingerprint,
     }

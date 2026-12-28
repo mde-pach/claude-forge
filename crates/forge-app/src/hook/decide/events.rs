@@ -170,13 +170,9 @@ fn open_turn(ctx: &Ctx<'_>, prompt: &str, effects: &mut Vec<Effect>) {
             return;
         }
     };
-    let changed: Vec<String> = base.uncommitted().map(|(path, _)| path.to_owned()).collect();
     match answered(store.turn(|t| t.opened(prompt, base)), effects) {
         Some(Opened::New) => {
             effects.push(Effect::SweepBases);
-            if !changed.is_empty() {
-                effects.push(Effect::Types(TypesEffect::Changed(changed)));
-            }
             effects.push(Effect::ClearMirror);
             answered(store.change(CapabilityMemory::turn_opened), effects);
         }

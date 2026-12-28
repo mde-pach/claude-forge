@@ -221,14 +221,12 @@ pub(crate) struct RepoSummary {
     pub commits: Vec<String>,
 }
 
-/// What the type service is told (09.29, 09.39, 09.102).
+/// What the type service is told (09.29, 09.102).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum TypesEffect {
     /// Launch the one starter detached: it starts the service when none answers, registers the session and loads
     /// every type unit of the plan (09.29).
     Start,
-    /// Tell the running services these files changed.
-    Changed(Vec<String>),
     /// Unregister the session.
     Unregister,
 }

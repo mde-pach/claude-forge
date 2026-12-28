@@ -61,11 +61,6 @@ pub enum Request {
         /// The session.
         session: String,
     },
-    /// Files changed on disk, repository-relative (06.128).
-    Changed {
-        /// The files.
-        paths: Vec<String>,
-    },
     /// The verdict of each match of rules with a `where` (04.27).
     Types {
         /// The tool whose server is asked (06.157).

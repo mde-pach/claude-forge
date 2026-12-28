@@ -40,6 +40,14 @@ pub struct EnvironmentRecord {
 }
 
 impl EnvironmentRecord {
+    /// The folders its packages are installed in: its package directories when its probe gives some, else its root.
+    pub fn packages(&self) -> Vec<PathBuf> {
+        match self.values.get(&EnvironmentValue::Packages) {
+            Some(dirs) => dirs.iter().map(PathBuf::from).collect(),
+            None => self.root.iter().cloned().collect(),
+        }
+    }
+
     /// Where it is, for notes: its root (from the repository `repo` when inside it) and how its tools run.
     pub fn place(&self, repo: &Path) -> String {
         let launch = |l: &[Template<LaunchHole>]| l.iter().map(Template::as_str).collect::<Vec<_>>().join(" ");
@@ -90,17 +98,11 @@ pub fn environments_of<'u>(unit: &'u dyn UnitView, tool: &Tool) -> Vec<&'u Envir
 }
 
 /// The directory of the installed package `name` of `ecosystem` (`node_modules/<name>`): in the unit's environment of
-/// it (03.70), its package directories when its probe gives some, else its root; then in the ecosystem's `folder`
-/// of each directory above the unit (a hoisted install).
+/// it (03.70); then in the ecosystem's `folder` of each directory above the unit (a hoisted install).
 pub fn package_dir(unit: &dyn UnitView, ecosystem: &Ecosystem, name: &str) -> Option<PathBuf> {
     let (env, manifest) = (ecosystem.environment.as_ref()?, ecosystem.package_manifest.as_ref()?);
     let record = unit.environments().iter().find(|r| r.ecosystem == ecosystem.id.as_str());
-    let own: Vec<PathBuf> = record
-        .map(|r| match r.values.get(&EnvironmentValue::Packages) {
-            Some(dirs) => dirs.iter().map(PathBuf::from).collect(),
-            None => r.root.iter().cloned().collect(),
-        })
-        .unwrap_or_default();
+    let own = record.map(EnvironmentRecord::packages).unwrap_or_default();
     let there = |p: &PathBuf| p.join(&manifest.file).is_file();
     own.into_iter().map(|d| d.join(name)).find(there).or_else(|| {
         let package = format!("{}/{name}", env.folder.as_ref()?);

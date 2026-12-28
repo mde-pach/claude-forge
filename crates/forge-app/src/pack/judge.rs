@@ -93,13 +93,8 @@ impl RuleCases<'_> {
     }
 
     /// The case's head committed, its `forge.yaml` kept with the rule's packs and decision added; then its change
-    /// written over it and the environments linked. The head and the change.
-    fn commit_head(
-        &self,
-        git: &GitRepo,
-        case: &Prepared<'_>,
-        repository: &Repository,
-    ) -> Result<(Files, Files), String> {
+    /// written over it and the environments linked. The change.
+    fn commit_head(&self, git: &GitRepo, case: &Prepared<'_>, repository: &Repository) -> Result<Files, String> {
         let io = |e: std::io::Error| e.to_string();
         let dir = repository.root.as_path();
         let mut files = case.files.clone();
@@ -124,19 +119,7 @@ impl RuleCases<'_> {
         write_files(dir, &files).map_err(io)?;
         mark_executable(dir, &files, &case.executable.files).map_err(io)?;
         link_environments(dir, &case.installed).map_err(io)?;
-        Ok((committed, files))
-    }
-
-    /// The files this case wrote over the previous one's, told to the running type services: they re-read them
-    /// (06.128).
-    fn tell_changed(&self, shared: &mut Shared, now: Files) {
-        let mut changed: Vec<String> =
-            now.iter().filter(|(p, t)| shared.previous.get(*p) != Some(*t)).map(|(p, _)| p.clone()).collect();
-        changed.extend(shared.previous.keys().filter(|p| !now.contains_key(*p)).cloned());
-        shared.previous = now;
-        if let Some(socket) = self.types_socket(shared) {
-            let _ = TypesClient::new(&socket, "", WAITS).changed(&changed);
-        }
+        Ok(files)
     }
 
     /// A case judged as `forge check` judges a change (04.84): its head committed with Forge's tool configs, its
@@ -150,7 +133,7 @@ impl RuleCases<'_> {
             git.run(&["init", "-q"]).map_err(|e| e.to_string())?;
             shared.ready = true;
         }
-        let (committed, files) = self.commit_head(&git, case, &repository)?;
+        let files = self.commit_head(&git, case, &repository)?;
         let ctx = self.ctx;
         let open = || Project::case(ctx.world, ctx.registry, self.catalog, &repository);
         // 04.84: the tool configs `forge apply` writes, committed with the head. A tool is Forge's once its layer is
@@ -167,7 +150,6 @@ impl RuleCases<'_> {
         }
         let project = if configs.is_empty() { applied } else { open() };
         shared.socket = project.runtime(ctx.exe).types_socket();
-        self.tell_changed(shared, committed.into_iter().chain(files).chain(configs).collect());
         let turn = TurnStart::at_head(&git).map_err(|e| e.to_string())?;
         let request = Request::TurnEnd { turn: Some(turn) };
         project.with(|stages| {

@@ -16,6 +16,7 @@ use forge_core::world::World;
 use serde_json::json;
 
 use super::connections::{HostJob, InstanceState, Shared, UnitView, accept};
+use super::disk::Disk;
 use super::relay::Relays;
 use super::{Job, LanguageCode, Service};
 use crate::error::ServiceError;
@@ -69,6 +70,8 @@ pub fn serve(place: &Place, world: HostWorld<'_>) -> Result<(), ServiceError> {
             scope,
             shared: shared.clone(),
             world,
+            disk: Disk::new(world.world.git.repo(root)),
+            looked: None,
             units: BTreeMap::new(),
             clients: BTreeMap::new(),
             instances: BTreeMap::new(),
@@ -110,6 +113,10 @@ struct Host<'scope, 'env> {
     scope: &'scope Scope<'scope, 'env>,
     shared: Arc<Shared>,
     world: HostWorld<'env>,
+    /// The files as every instance knows them.
+    disk: Disk,
+    /// When they were last looked at.
+    looked: Option<Instant>,
     /// Each unit's configuration, as its starter handed it.
     units: BTreeMap<String, TypesConfig>,
     /// What each language LSP clients are relayed for runs with, as their starter handed it (06.133): beside the
@@ -238,6 +245,10 @@ impl<'scope, 'env> Host<'scope, 'env> {
                 true
             }
             HostJob::Relay(client, msg) => {
+                let request = msg.get("id").is_some() && msg.get("method").is_some();
+                if request && self.looked.is_none_or(|l| l.elapsed() >= SUPERVISION.relayed_look) {
+                    self.look();
+                }
                 if let Some(instance) = self.relayed.get(&client).and_then(|k| self.instances.get(k)) {
                     let _ = instance.jobs.send(Job::Relay(client, msg));
                 }
@@ -259,10 +270,6 @@ impl<'scope, 'env> Host<'scope, 'env> {
             Request::Load { config } => {
                 self.load(unit, *config.clone());
                 return Some(Response { status: self.shared.status(Some(unit)), ..Response::default() });
-            }
-            Request::Changed { paths } => {
-                self.changed(paths);
-                return Some(Response::default());
             }
             Request::Restart => {
                 for key in self.keys(unit) {
@@ -291,6 +298,7 @@ impl<'scope, 'env> Host<'scope, 'env> {
                 }
             },
         };
+        self.look();
         if self.send(&key, Job::Ask(req, tx.clone(), gone)) {
             None
         } else {
@@ -325,7 +333,15 @@ impl<'scope, 'env> Host<'scope, 'env> {
     /// Runs `unit` with `config`, unless it already runs with its fingerprint (06.124): the instances no unit uses
     /// any more stop, and those it uses now start.
     fn load(&mut self, unit: &str, mut config: TypesConfig) {
-        if self.units.get(unit).is_some_and(|c| c.fingerprint == config.fingerprint) {
+        if let Some(runs) = self.units.get_mut(unit).filter(|c| c.fingerprint == config.fingerprint) {
+            if runs.packages != config.packages {
+                runs.packages = config.packages;
+                // from now on, a change of the new ones is one
+                self.look();
+                for key in self.keys(unit) {
+                    self.send(&key, Job::Reset);
+                }
+            }
             return;
         }
         config.unit = unit.to_owned();
@@ -356,6 +372,8 @@ impl<'scope, 'env> Host<'scope, 'env> {
             self.instances.remove(&key);
             self.relayed.retain(|_, k| *k != key);
         }
+        // a server started now reads the files as they are
+        self.look();
         for (key, config) in wanted {
             if let Some(instance) = self.instances.get_mut(&key) {
                 if instance.lazy && !config.server.lazy && instance.jobs.send(Job::Start).is_ok() {
@@ -409,20 +427,30 @@ impl<'scope, 'env> Host<'scope, 'env> {
         Instance { jobs, state, lazy }
     }
 
-    /// Files changed (06.128): a unit's `type_environment` file restarts that unit's servers; a source file is
-    /// re-sent to every instance.
-    fn changed(&mut self, paths: &[String]) {
-        let mut reset: BTreeSet<Fingerprint> = BTreeSet::new();
-        for config in self.configs() {
-            if paths.iter().any(|p| config.environment.is_match(p)) {
-                reset.extend(config.servers.values().map(|l| l.key.clone()));
-            }
-        }
+    /// Before a question: every instance is told what changed on disk since the last look (06.128); a unit's servers
+    /// start again when its environment changed, every one when what changed cannot be known.
+    fn look(&mut self) {
+        self.looked = Some(Instant::now());
+        let changes = self.disk.look().unwrap_or_else(|e| {
+            self.log.line(&format!("what changed on disk is not known yet: {e}"));
+            Some(Vec::new())
+        });
+        let configs = || self.units.values().chain(self.clients.values());
+        let installed = self.disk.installed(configs().flat_map(|c| &c.packages));
+        let paths = || changes.iter().flatten().filter_map(|c| c.path.strip_prefix(&self.shared.root).ok());
+        let again = |c: &&TypesConfig| {
+            changes.is_none()
+                || c.packages.iter().any(|folder| installed.contains(folder))
+                || paths().any(|p| c.environment.is_match(&p.to_string_lossy()))
+        };
+        let reset: BTreeSet<&Fingerprint> =
+            configs().filter(again).flat_map(|c| c.servers.values().map(|l| &l.key)).collect();
+        let changes: Arc<[_]> = changes.iter().flatten().cloned().collect();
         for (key, instance) in &self.instances {
-            let job = if reset.contains(key) {
-                Job::Reset
-            } else {
-                Job::Ask(Request::Changed { paths: paths.to_vec() }, mpsc::channel().0, Arc::default())
+            let job = match () {
+                () if reset.contains(key) => Job::Reset,
+                () if changes.is_empty() => continue,
+                () => Job::Changed(changes.clone()),
             };
             let _ = instance.jobs.send(job);
         }

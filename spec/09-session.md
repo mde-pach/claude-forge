@@ -230,7 +230,6 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.37** Opening a turn resets the stop record, the turn's capabilities, the approved test edits (09.51) and
   the outside mirror's copies.
 - **09.38** The turn request keeps the first characters of each prompt, up to the prompt budget.
-- **09.39** When the type service runs, opening a turn tells it the files changed since its last turn.
 - **09.40** Every person's prompt (one that continues the turn too) is a capability trigger (05.21).
 
 ### PreToolUse (`pre-tool`)
