@@ -209,10 +209,11 @@ fn keypath_value(#[case] path: &str, #[case] want: Option<Value>) {
 
 #[test]
 fn keypath_matches_carry_captures_and_keys() {
-    let m = KeyPath::parse("items[name=*].v").expect("a key path").matches(&doc());
+    let doc = doc();
+    let m = KeyPath::parse("items[name=*].v").expect("a key path").matches(&doc);
     let caps: Vec<Vec<String>> = m.iter().map(|m| m.caps.clone()).collect();
     assert_eq!(caps, [vec!["x".to_owned()], vec!["y".to_owned()]]);
-    assert_eq!(m[1].value, json!(2));
+    assert_eq!(*m[1].value, json!(2));
 }
 
 /// The key a value is found under: the last a wildcard matched, whatever list or name comes after it.
@@ -237,7 +238,8 @@ fn keypath_matches_carry_the_key_a_wildcard_matched(#[case] path: &str, #[case] 
 
 #[test]
 fn keypath_matches_without_a_wildcard_are_under_no_key() {
-    let found = KeyPath::parse("items.name|tool.ruff.select.*").expect("a key path").matches(&doc());
+    let doc = doc();
+    let found = KeyPath::parse("items.name|tool.ruff.select.*").expect("a key path").matches(&doc);
     assert!(found.iter().all(|m| m.key.is_none()), "{found:?}");
 }
 
@@ -327,11 +329,33 @@ fn names_of_a_path_whose_names_are_templates(#[case] path: &str, #[case] want: O
     assert_eq!(keypath::names_of(path).ok(), want);
 }
 
+#[rstest]
+#[case::equal("[k=a].n", &[1])]
+#[case::not_equal_or_absent("[k!=a].n", &[2, 3])]
+#[case::two_filters("[k!=a][k!=b].n", &[3])]
+#[case::a_path_that_reaches_it("[in.*.s=x].n", &[1])]
+#[case::a_path_that_does_not("[in.*.s!=x].n", &[2, 3])]
+#[case::an_item_of_a_list("1.n", &[2])]
+#[case::any_depth("**.n", &[1, 2, 3, 4])]
+fn keypath_filters_and_depth(#[case] path: &str, #[case] want: &[i64]) {
+    let doc = json!([{"k": "a", "n": 1, "in": [{"s": "y"}, {"s": "x"}]}, {"k": "b", "n": 2}, {"n": 3, "in": [[{"s": "n", "n": 4}]]}]);
+    let found = KeyPath::parse(path).expect("a key path").matches(&doc);
+    assert_eq!(found.iter().filter_map(|m| m.value.as_i64()).collect::<Vec<_>>(), want);
+    assert!(
+        found.iter().all(|m| m.place.segments().iter().try_fold(&doc, |v, k| match v {
+            Value::Array(a) => a.get(k.parse::<usize>().ok()?),
+            v => v.get(k),
+        }) == Some(m.value)),
+        "each place is where its value is: {found:?}"
+    );
+}
+
 #[test]
 fn keypath_reads_each_item_of_a_list() {
     let d = json!({"a": [{"b": 1}, {"b": 2}], "c": [1, 2]});
-    let at =
-        |p: &str| KeyPath::parse(p).expect("a key path").matches(&d).into_iter().map(|m| m.value).collect::<Vec<_>>();
+    let at = |p: &str| {
+        KeyPath::parse(p).expect("a key path").matches(&d).into_iter().map(|m| m.value.clone()).collect::<Vec<_>>()
+    };
     assert_eq!(at("a.b"), [json!(1), json!(2)]);
     assert_eq!(at("c.*"), [json!(1), json!(2)]);
 }
@@ -1307,19 +1331,6 @@ fn s06_88_b_a_tarball_is_unpacked_whatever_compresses_it(#[case] name: &str, #[c
     assert!(matches!(cut, Err(ArchiveError::Io(_) | ArchiveError::Missing(_))), "{cut:?}");
 }
 
-#[test]
-fn s06_88_a_gzipped_executable_is_unpacked_under_its_name() {
-    let dir = tempfile::tempdir().expect("a directory");
-    let asset = dir.path().join("tool-aarch64.gz");
-    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
-    std::io::Write::write_all(&mut gz, b"#!/bin/sh\n").expect("compressed");
-    std::fs::write(&asset, gz.finish().expect("compressed")).expect("written");
-    let kind = "tool-aarch64.gz";
-    extract(&asset, kind, &["tool"], dir.path()).expect("unpacked");
-    assert_eq!(std::fs::read(dir.path().join("tool")).expect("the executable"), b"#!/bin/sh\n");
-    let two = extract(&asset, kind, &["tool", "other"], dir.path());
-    assert!(matches!(two, Err(ArchiveError::NotAnArchive(2))), "{two:?}");
-}
 /// `pzstd` writes frames one after the other, each after one that decoders skip.
 #[test]
 fn s06_88_c_every_frame_of_a_zstd_tarball_is_read() {
@@ -1364,3 +1375,16 @@ fn s06_88_d_an_asset_is_read_whole_or_refused() {
     assert!(matches!(refused, Err(ArchiveError::Form(_))), "{refused:?}");
 }
 
+#[test]
+fn s06_88_a_gzipped_executable_is_unpacked_under_its_name() {
+    let dir = tempfile::tempdir().expect("a directory");
+    let asset = dir.path().join("tool-aarch64.gz");
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    std::io::Write::write_all(&mut gz, b"#!/bin/sh\n").expect("compressed");
+    std::fs::write(&asset, gz.finish().expect("compressed")).expect("written");
+    let kind = "tool-aarch64.gz";
+    extract(&asset, kind, &["tool"], dir.path()).expect("unpacked");
+    assert_eq!(std::fs::read(dir.path().join("tool")).expect("the executable"), b"#!/bin/sh\n");
+    let two = extract(&asset, kind, &["tool", "other"], dir.path());
+    assert!(matches!(two, Err(ArchiveError::NotAnArchive(2))), "{two:?}");
+}

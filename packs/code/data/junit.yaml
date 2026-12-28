@@ -1,12 +1,7 @@
 # The failed tests of a JUnit report, for a tool or a command that says `findings: {data: junit}`. The report is read as a
-# tree, as JSON is: an attribute is `@name`, a text `#text`, the elements of one name a list. A suite may hold others: bun
-# puts each `describe` in the one around it.
-json:
-  - "testsuites.testsuite.*.testcase.*.{failure,error}.*"
-  - "testsuites.testsuite.*.testsuite.*.testcase.*.{failure,error}.*"
-  - "testsuites.testsuite.*.testsuite.*.testsuite.*.testcase.*.{failure,error}.*"
-  - "testsuite.testcase.*.{failure,error}.*"
-  - "testsuite.testsuite.*.testcase.*.{failure,error}.*"
+# tree, as JSON is: an attribute is `@name`, a text `#text`, the elements of one name a list. A suite may hold others, at
+# any depth: bun puts each `describe` in the one around it, PHPUnit a class in its file's.
+json: "{testsuites,testsuite}.**.testcase.*.{failure,error}.*"
 fields:
   path: "^@file"
   line: "^@line"

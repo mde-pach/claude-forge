@@ -80,7 +80,7 @@ pub(crate) struct Ctx<'a> {
     pub(crate) code: BTreeMap<(CodeKind, CodeName), CodeEntry>,
     /// The data `files_via` names: their `related` entries are checked once read (04.129).
     pub(crate) related_data: BTreeSet<DataName>,
-    /// The data that hold a reader of findings (`findings.data`, 06.75).
+    /// The data that hold a reader of findings (`findings.data`, 06.169).
     pub(crate) readers: BTreeSet<DataName>,
     /// Code entries' raw `data`, `roles` and `tools`, checked once every name is known (02.45).
     pending_code: BTreeMap<(CodeKind, CodeName), code::PendingCode>,

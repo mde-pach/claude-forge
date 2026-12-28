@@ -13,9 +13,9 @@
 //!
 //! A glob that fails to compile is an error at construction: it never silently matches nothing (or the empty path).
 //!
-//! A glob is a linear-time regex, compiled on its first match: a run asks few of the packs' globs. The hidden-segment rule needs a lookahead, which only a backtracking
-//! engine runs; it can only refuse a path that has a hidden segment, so such paths alone are matched by a second,
-//! guarded regex.
+//! A glob is a linear-time regex, compiled on its first match: a run asks few of the packs' globs. The hidden-segment
+//! rule needs a lookahead, which only a backtracking engine runs; it can only refuse a path that has a hidden
+//! segment, so such paths alone are matched by a second, guarded regex.
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -337,8 +337,9 @@ pub fn has_wildcard(pattern: &str) -> bool {
 }
 
 /// The paths on this machine `pattern` matches: a path relative to `base` (or absolute) whose segments are each a
-/// glob of one name ([`Dialect::Names`]: hidden names too), `**` any folders (a link not followed). Matches come in name order, so every machine chooses
-/// alike; a literal path is itself when it exists. A segment that does not compile matches nothing.
+/// glob of one name ([`Dialect::Names`]: hidden names too), `**` any folders (a link not followed). Matches come in
+/// name order, so every machine chooses alike; a literal path is itself when it exists. A segment that does not
+/// compile matches nothing.
 pub fn expand(base: &Path, pattern: &str) -> Vec<PathBuf> {
     let start = if pattern.starts_with('/') { PathBuf::from("/") } else { base.to_path_buf() };
     let mut found = vec![start];

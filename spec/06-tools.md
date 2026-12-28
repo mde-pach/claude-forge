@@ -566,9 +566,11 @@ ordered, and the first one there is is used.
   `{scratch}`. A path is from where the run was made, in the project, `**` any folders: sbt, Maven and Gradle write a file for each
   test class, `**/target/test-reports/*.xml`. Only the files written since the run started are read, each on its own, and their
   findings are added up: a report of an earlier run says nothing. A report named whole that was not written is an empty output;
-  a glob may match nothing.
-- **06.175** A run whose output names no finding may have one all the same. A file whose copy the run changed (`copies`) is
-  one, at the file: a tool that only writes says so what it would change. An operation that reads no form of finding
+  a glob may match nothing. One that cannot be read takes nothing from the others: their findings stand, and a `forge-failure`
+  note names it, `not checked: <tool>'s report could not be read: <file>: <why>`.
+- **06.175** A run may have a finding that its output does not name. A file whose copy the run changed or deleted (`copies`), and that no
+  finding names, is one, at the file: a tool that only writes says so what it would change. A run that failed (06.73, 06.80)
+  has none of these: its copies may be half written. An operation that reads no form of finding
   (`lines`, `gnu`, `json`, `data`) has one, about its run, when it ends with a status of `exits.found`. Its message is `findings.says`, else the
   rule's description.
 - **06.72** A rule's action may take only some codes of an operation (`codes`, chapter 04): the findings of the others
@@ -608,9 +610,11 @@ ordered, and the first one there is is used.
   `path:line[:column]: message`. The finding's text is `says`: one template of its fields, or
   `{by: <field>, cases: {<value or glob>: <template>}}`, the closest case holding (the value itself, else the glob with the most
   text of its own); without it, the field `message`, else the line. A name in it that is no field read, and a group that nothing reads
-  (a finding reads `path`, `line`, `column`, `code`, `message` and `level`), is refused at load.
-- **06.76** With `findings.json`, the output is a JSON or an XML document. XML is read as the tree JSON is (03.59): a report that
-  starts with `<` and reads as XML is one. The lines of `findings.lines` are those the tool prints beside its documents (trivy's log
+  (a finding reads `dir`, `path`, `line`, `column`, `code`, `message` and `level`), is refused at load.
+- **06.76** With `findings.json`, the output is a JSON or an XML document. XML is read as the tree JSON is (03.59), from its
+  declaration, else from the first line that starts with `<`, to the last line that ends with `>`; it needs the shape of
+  `json` as JSON does. It is read in UTF-8: a text that says another encoding and does not read as UTF-8, and elements
+  more than 128 deep, are a report that cannot be read. The lines of `findings.lines` are those the tool prints beside its documents (trivy's log
   names the files it cannot parse), and there is no `gnu`. Forge reads the first JSON document in the output (or in the `report` file) that has the
   shape of `json`, trying the first `[` or `{` of the output and then each line that starts with one. `json`
   is a key path (chapter 04 Formats, "Key path") or a list of them, each read: `*` each element of a list or each value of an object. `""` is the
@@ -623,12 +627,14 @@ ordered, and the first one there is is used.
   the value of the longest leading part of `json` that is not a list, ESLint's `^filePath` for
   `*.messages.*`), `{key}` the key the item was found under: the last one of an object that a `*`, a `"re:"` (its first group when it has one)
   or a `{a,b}` of the path matched, PHPStan's file for `files.*.messages.*`), or a list of paths (the first giving a
-  value); a number or a boolean is read as its text. `{code}` in a path is the item's field `code`, read first (SARIF's
-  `^tool.driver.rules.*[id={code}].defaultConfiguration.level`). Several values of one path are joined with `, `, but a finding is at
-  one place: `path`, `line` and `column` take the first.
+  value); a number or a boolean is read as its text. `{<field>}` in a path is what another field of the item is (SARIF's
+  `^tool.driver.rules.*[id={code}].defaultConfiguration.level`); a path that names a field without a value gives none, and one
+  that names no field, or fields that name one another, are refused at load. Several values of one path are joined with `, `, but a finding is at
+  one place: `dir`, `path`, `line` and `column` take the first.
 - **06.77** Paths in findings are made relative to the repository: Forge's copy, base and scratch directories are removed,
   then the repository root, then `./`; one that names no file as it is written is tried without `file://` and percent-decoded, in
-  every form of output; a path left relative is relative to the directory the tool ran in. A path that
+  every form of output; a path left relative is relative to the finding's field `dir` when it has one (SARIF's
+  `originalUriBaseIds`), else to the directory the tool ran in. A path that
   names no file of the repository (absolute elsewhere, or above its root) stays as the tool printed it. This is done
   once, where the output is read: a path from a unit's run is never joined to the unit again. A finding that has a path
   but no line, or the line 0, is about the whole file. One that names no path is about the file of a run on one file; one of a run in a directory

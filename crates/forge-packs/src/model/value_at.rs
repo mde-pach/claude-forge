@@ -20,12 +20,12 @@ pub struct ValueAt {
 
 impl ValueAt {
     /// What its key paths reach in the document of its file, each with the path's position.
-    pub fn matches(&self, doc: &Value) -> Vec<(usize, Match)> {
+    pub fn matches<'v>(&self, doc: &'v Value) -> Vec<(usize, Match<'v>)> {
         all_matches(&self.keys, doc)
     }
 }
 
 /// What each of `keys` reaches in `doc`, with its position among them.
-pub fn all_matches(keys: &[KeyPath], doc: &Value) -> Vec<(usize, Match)> {
+pub fn all_matches<'v>(keys: &[KeyPath], doc: &'v Value) -> Vec<(usize, Match<'v>)> {
     keys.iter().enumerate().flat_map(|(i, p)| p.matches(doc).into_iter().map(move |m| (i, m))).collect()
 }

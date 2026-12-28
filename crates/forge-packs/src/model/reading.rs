@@ -31,8 +31,8 @@ pub type Fields = BTreeMap<String, String>;
 /// `{key}`, where a field's path is written.
 const KEY: &str = "{key}";
 
-/// The field `{code}` stands for in the keys of the others.
-pub const CODE: &str = "code";
+/// Nothing read yet.
+static UNREAD: Fields = Fields::new();
 
 /// The path of the file, and its name without its extension, where a field's path is written.
 const PATH: &str = "{path}";
@@ -104,15 +104,16 @@ pub struct Item<'v> {
     pub place: &'v Segments,
     /// The path of the file; empty for what a program prints.
     pub file: &'v str,
-    /// Its field `code`, once read: what `{code}` is in the keys of its other fields.
-    pub code: Option<&'v str>,
+    /// Its fields already read: what `{<field>}` is in the keys of its others.
+    pub read: &'v Fields,
 }
 
 impl Item<'_> {
     /// The texts `field` gives: those of the first of its keys that gives any, through its steps.
     pub fn field(&self, field: &Field) -> Vec<String> {
         let texts = |v: &Value, path: &KeyPath| {
-            path.given(CODE, self.code.unwrap_or_default()).matches(v).iter().filter_map(|m| scalar(&m.value)).collect()
+            let found = path.given(self.read).map(|path| path.matches(v)).unwrap_or_default();
+            found.iter().filter_map(|m| scalar(m.value)).collect()
         };
         let read = |path: &FieldPath| match path {
             FieldPath::Item(path) => texts(self.value, path),
@@ -139,10 +140,10 @@ pub fn items<T>(doc: &Value, file: &str, at: &[KeyPath], mut read: impl FnMut(&I
     for path in at {
         let (outer_path, last) = split_holder(doc, path);
         for outer in outer_path.matches(doc) {
-            for item in last.matches(&outer.value) {
+            for item in last.matches(outer.value) {
                 let key = item.key.as_ref().or(outer.key.as_ref()).map(String::as_str);
                 let place = &outer.place.join(&item.place);
-                out.push(read(&Item { value: &item.value, holder: &outer.value, key, place, file, code: None }));
+                out.push(read(&Item { value: item.value, holder: outer.value, key, place, file, read: &UNREAD }));
             }
         }
     }
@@ -171,9 +172,10 @@ pub fn blocks(text: &str, within: Option<&Part>) -> Vec<Range<usize>> {
     within.map_or_else(|| std::iter::once(0..text.len()).collect(), |part| part.bytes(text))
 }
 
-/// What one of `forms` reads of the lines of `text` at `within`, with where the line it was read at starts: at each line
-/// that is not blank, the named groups of every match of the first form that matches from there, else what `other` reads
-/// of it. A match may go on over the next lines, to the end of `within`, and the lines it took are not read again.
+/// What one of `forms` reads of the lines of `text` at `within`, with where the line it was read at starts: at each
+/// line that is not blank, the named groups of every match of the first form that matches from there, else what
+/// `other` reads of it. A match may go on over the next lines, to the end of `within`, and the lines it took are not
+/// read again.
 pub fn read_lines(
     forms: &[Pattern],
     text: &str,
@@ -266,8 +268,8 @@ fn owned(fields: Vec<(&str, &str)>) -> Fields {
     fields.into_iter().map(|(k, v)| (k.to_owned(), v.to_owned())).collect()
 }
 
-/// Where the group of a match that names a file or a package ends when it holds the end of a line: no name does, so such
-/// a match is none.
+/// Where the group of a match that names a file or a package ends when it holds the end of a line: no name does, so
+/// such a match is none.
 fn over_lines(found: &Captures<'_>) -> Option<usize> {
     let named = ["path", NAME].into_iter().filter_map(|group| found.name(group));
     named.filter(|m| m.as_str().contains('\n')).map(|m| m.end()).max()
@@ -307,9 +309,13 @@ struct Through {
 }
 
 impl Field {
-    /// Whether one of its keys names the field `code`.
-    pub(crate) fn names_the_code(&self) -> bool {
-        self.at.iter().any(|at| matches!(at, FieldPath::Item(key) | FieldPath::Holder(key) if key.names(CODE)))
+    /// The other fields its keys name, as `{<field>}`.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        let paths = self.at.iter().filter_map(|at| match at {
+            FieldPath::Item(key) | FieldPath::Holder(key) => Some(key),
+            FieldPath::Key | FieldPath::Path | FieldPath::Stem => None,
+        });
+        paths.flat_map(KeyPath::holes)
     }
 
     /// Whether it says something of the file the value is in.
@@ -367,14 +373,14 @@ pub struct PackageRead<C> {
     #[serde(default)]
     pub within: Option<Part>,
     /// The forms of what names a package: from the start of a line, and over the next ones if need be. Every match that
-    /// starts on the line counts. Its groups are `name` and `version`; any other is a field for `package` or `refers`. A
-    /// match without a name is no package.
+    /// starts on the line counts. Its groups are `name` and `version`; any other is a field for `package` or
+    /// `refers`. A match without a name is no package.
     #[serde(default, deserialize_with = "many_of_text", skip_serializing_if = "Vec::is_empty")]
     #[schemars(with = "Option<OneOrMany<String>>")]
     pub lines: Vec<Pattern>,
-    /// Where a value says its `name` and its `version`: `.` is the value itself, `{key}` the key it is under, `{path}` the
-    /// path of the file and `{stem}` its name without extension. Left out: its keys `name` and `version`. Any other name is
-    /// a field for `package`.
+    /// Where a value says its `name` and its `version`: `.` is the value itself, `{key}` the key it is under,
+    /// `{path}` the path of the file and `{stem}` its name without extension. Left out: its keys `name` and
+    /// `version`. Any other name is a field for `package`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[schemars(with = "BTreeMap<String, Field>", extend("minProperties" = 1))]
     pub fields: BTreeMap<String, Field>,
@@ -413,8 +419,8 @@ impl Hole for EntryHole {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Reference {
-    /// What says so. A key: what holds it is replaced by the entry. A group of the package's `lines`: what the entry says
-    /// is added to the package. Left out, the value itself says so and is replaced.
+    /// What says so. A key: what holds it is replaced by the entry. A group of the package's `lines`: what the entry
+    /// says is added to the package. Left out, the value itself says so and is replaced.
     #[serde(default)]
     #[schemars(with = "Option<String>")]
     pub by: Option<KeyPath>,
@@ -428,12 +434,13 @@ pub struct Reference {
     /// How they parse: the format of their names (03.59).
     #[serde(skip)]
     pub format: Option<DataFormat>,
-    /// Where the entry is: `{key}` is the key the package was under, `{name}` a group of `matches` or of the package's line.
+    /// Where the entry is: `{key}` is the key the package was under, `{name}` a group of `matches` or of the
+    /// package's line.
     #[serde(default)]
     #[schemars(with = "Option<String>")]
     pub key: Option<EntryPath>,
-    /// In place of `key`, where the file is a text without keys: the entry, read as the `lines` of packages are, its groups
-    /// being the fields.
+    /// In place of `key`, where the file is a text without keys: the entry, read as the `lines` of packages are, its
+    /// groups being the fields.
     #[serde(default)]
     #[schemars(with = "Option<String>")]
     pub lines: Option<EntryLines>,
@@ -521,7 +528,7 @@ impl Reference {
     fn led(&self, item: &Item<'_>, line: &Fields) -> Option<Led> {
         let text = match (&self.by, self.group(line)) {
             (_, Some(group)) => line.get(&group).cloned(),
-            (Some(by), None) => by.matches(item.value).iter().find_map(|m| scalar(&m.value)),
+            (Some(by), None) => by.matches(item.value).iter().find_map(|m| scalar(m.value)),
             (None, None) => scalar(item.value),
         }?;
         let found = self.matches.as_ref().map_or_else(|| Some(Vec::new()), |m| m.fields(&text))?;
@@ -696,7 +703,7 @@ impl<C> PackageRead<C> {
         };
         if self.key.is_empty() {
             let place = &Segments::default();
-            return read(&Item { value: file.doc, holder: file.doc, key: None, place, file: file.path, code: None });
+            return read(&Item { value: file.doc, holder: file.doc, key: None, place, file: file.path, read: &UNREAD });
         }
         items(file.doc, file.path, &self.key, read).concat()
     }
@@ -720,9 +727,9 @@ impl<C> PackageRead<C> {
         out
     }
 
-    /// The package `item` is, written as `value` at `at`: what the groups of its line give, else its fields; `None` when
-    /// nothing names it. One that refers to an entry has that entry in place of what refers to it, and no version when
-    /// there is none.
+    /// The package `item` is, written as `value` at `at`: what the groups of its line give, else its fields; `None`
+    /// when nothing names it. One that refers to an entry has that entry in place of what refers to it, and no
+    /// version when there is none.
     fn package(
         &self,
         item: &Item<'_>,

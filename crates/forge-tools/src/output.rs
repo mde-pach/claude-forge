@@ -21,7 +21,7 @@ pub struct ToolOutput {
     pub stdout: String,
     /// Its standard error, without escape sequences.
     pub stderr: String,
-    /// When the run started: a report written before is not its own (06.78); `None`: a server answered.
+    /// When the run started: a report written before is not its own (06.170); `None`: a server answered.
     pub began: Option<SystemTime>,
     /// The findings a running server answered with, field by field, in place of a run of its command line (06.155).
     pub answered: Option<Vec<Fields>>,

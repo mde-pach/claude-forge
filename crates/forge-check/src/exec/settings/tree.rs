@@ -92,7 +92,7 @@ impl Tree<'_> {
             Some(Ok(doc)) => match table.map(|key| key.matches(&doc).into_iter().next()) {
                 None => (None, Some(doc), None),
                 Some(None) => (named, Some(Value::Null), None),
-                Some(Some(found)) => (Some(found.place), Some(found.value), None),
+                Some(Some(found)) => (Some(found.place), Some(found.value.clone()), None),
             },
         };
         Loaded { path: path.to_owned(), format, table, text, doc, error }

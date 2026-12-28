@@ -2,11 +2,27 @@
 # `findings: {data: sarif, exits: …}`: the statuses are its own, not the report's.
 json: "runs.*.results.*"
 fields:
-  path: "locations.*.physicalLocation.artifactLocation.uri"
-  line: "locations.*.physicalLocation.region.startLine"
-  column: "locations.*.physicalLocation.region.startColumn"
-  code: ruleId
-  # a result without a level has that of its rule, else it is a warning (SARIF 2.1.0, 3.27.10)
-  level: [level, "^tool.driver.rules.*[id={code}].defaultConfiguration.level"]
-  message: message.text
+  # the first location is the result's (3.27.12); its file is written there, or in the list of the run's files
+  artifact: locations.0.physicalLocation.artifactLocation.index
+  path: [locations.0.physicalLocation.artifactLocation.uri, "^artifacts.{artifact}.location.uri"]
+  base: [locations.0.physicalLocation.artifactLocation.uriBaseId, "^artifacts.{artifact}.location.uriBaseId"]
+  dir: "^originalUriBaseIds.{base}.uri"
+  line: locations.0.physicalLocation.region.startLine
+  column: locations.0.physicalLocation.region.startColumn
+  rule: ruleIndex
+  code: [ruleId, rule.id, "^tool.driver.rules.{rule}.id"]
+  # the first of these that is there; one that `levels` does not name is no finding
+  level:
+    # gone since the baseline (3.27.24)
+    - "[baselineState=absent].baselineState"
+    # a check that did not fail (3.27.9)
+    - "[kind!=fail].kind"
+    # suppressed, unless one of its suppressions is not accepted (3.27.23)
+    - "[suppressions.*.status!=rejected][suppressions.*.status!=underReview].suppressions.*.kind"
+    - level
+    # a result without a level has that of its rule, else it is a warning (3.27.10)
+    - "^tool.driver.rules.*[id={code}].defaultConfiguration.level"
+    - "^tool.extensions.*.rules.*[id={code}].defaultConfiguration.level"
+  said: message.id
+  message: [message.text, "^tool.driver.rules.*[id={code}].messageStrings.{said}.text"]
 levels: {error: blocks, warning: blocks, "": blocks, note: advises}

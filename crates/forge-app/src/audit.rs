@@ -1,7 +1,7 @@
 //! Audits (06.104–06.113), run by `forge status` and `forge explain` at project level: whether each active rule's
-//! tool, as the project configures it, reports what the rule expects. The tests are written inside the unit, each in the
-//! directory its pack writes it in, under names unique to this audit, and removed once all ran, or when a signal stops
-//! the command; forge-tools' `audit::judge` decides.
+//! tool, as the project configures it, reports what the rule expects. The tests are written inside the unit, each in
+//! the directory its pack writes it in, under names unique to this audit, and removed once all ran, or when a signal
+//! stops the command; forge-tools' `audit::judge` decides.
 //!
 //! Processes, for a tool in a unit: one that prints its config per place a rule's test is written at (rules whose tests
 //! are written at one place share it), none where the config is read through the dialect; then one per test of each
@@ -58,7 +58,6 @@ pub(crate) fn run(a: &Analysis<'_, '_>) -> Audits {
     let mut audited = Vec::new();
     for r in a.level.plan.rules().filter(|r| r.is_active()) {
         for (i, e) in r.rule.enforce.iter().enumerate() {
-            // codes on a command line are in no configuration to audit (06.173)
             let Some(t) = e.tool_check().filter(|t| auditor.audited(&t.tool).is_some()) else { continue };
             let here = r.units.iter().filter_map(|u| Some((u, u.enforcements.get(i)?.codes_on()?)));
             audited.push((r.rule, t, here.collect::<Vec<_>>()));
@@ -126,7 +125,7 @@ impl<'c> Auditor<'_, 'c> {
     /// The tool's file, and its audit.
     fn audited(&self, tool: &ToolId) -> Option<(&Tool, &Audit)> {
         let spec: &Tool = self.tools.catalog().tool(tool)?;
-        Some((spec, spec.audit.as_ref()?))
+        Some((spec, spec.audited_by()?))
     }
 
     /// What the tools run with, where each rule's test is written in each unit (06.108).
@@ -162,9 +161,9 @@ impl<'c> Auditor<'_, 'c> {
     }
 
     /// Where a test's files are written in the unit, and their texts (06.109): in the directory its pack writes them
-    /// in, so that what a config says of that directory holds for them. A fixture's files are in a directory `unique` of
-    /// their own there, under their own names; a text, or what an operation reads on standard input, is one file, named
-    /// `unique`.
+    /// in, so that what a config says of that directory holds for them. A fixture's files are in a directory `unique`
+    /// of their own there, under their own names; a text, or what an operation reads on standard input, is one file,
+    /// named `unique`.
     fn placed<'r>(
         &self,
         rule: &Rule,
@@ -359,8 +358,10 @@ impl<'c> Auditor<'_, 'c> {
         let Some(findings) = &bound.decl().findings else { return Err(AuditStatus::unreadable(tool, &out.both())) };
         let ctx = ReadContext { dir: (!dir.is_empty()).then_some(dir), ..ReadContext::of(bound, self.root) };
         let mut hits = match forge_tools::read::read(findings, &out, &ctx) {
-            ReadOutcome::Hits(hits) => hits,
-            ReadOutcome::Skipped(note) => return Err(AuditStatus::Skipped(note.text)),
+            ReadOutcome::Hits(hits, None) => hits,
+            ReadOutcome::Hits(_, Some(note)) | ReadOutcome::Skipped(note) => {
+                return Err(AuditStatus::Skipped(note.text));
+            }
             ReadOutcome::Unread if findings.in_json() => return Err(AuditStatus::unreadable(tool, &out.both())),
             ReadOutcome::Unread => Vec::new(),
         };

@@ -73,7 +73,7 @@ pub(super) fn check_data(data: &DataSet, files: &DataFiles, ctx: &mut Ctx<'_>) {
     ctx.names.data_read.extend(engine.keys().cloned());
     for name in data.keys() {
         let list = files.get(name).map(Vec::as_slice).unwrap_or_default();
-        // a reader of findings is there for the tools of a project (06.75)
+        // a reader of findings is there for the tools of a project (06.169)
         if list.iter().all(|(_, value)| is_reader(value)) {
             ctx.readers.insert(name.clone());
         } else if !ctx.names.data_read.contains(name) {

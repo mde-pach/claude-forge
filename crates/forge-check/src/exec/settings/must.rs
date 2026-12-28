@@ -103,10 +103,10 @@ impl Eval<'_> {
             Must::BeSet => about_key(if found.is_empty() { missing() } else { None }),
             Must::LastAtLeast { seconds, number } => {
                 let (least, want) = least(*seconds, *number);
-                let short = |m: &Match| lasts(&m.value, *number).is_none_or(|s| s < least);
+                let short = |m: &Match| lasts(m.value, *number).is_none_or(|s| s < least);
                 let hit = match found.first() {
                     None => missing(),
-                    Some(m) => short(m).then(|| Hit::of(m, l).var(SettingWord::Value, show(Some(&m.value)))),
+                    Some(m) => short(m).then(|| Hit::of(m, l).var(SettingWord::Value, show(Some(m.value)))),
                 };
                 about_key(hit.map(|h| h.var(SettingWord::Want, want).var(SettingWord::Duration, words(least))))
             }
@@ -118,7 +118,7 @@ impl Eval<'_> {
                 about_key(match found.first() {
                     None => missing(),
                     Some(m) => {
-                        let has = entries(&c.entries, &m.value).iter().any(|e| wanted.contains(&e.key));
+                        let has = entries(&c.entries, m.value).iter().any(|e| wanted.contains(&e.key));
                         (!has).then(|| Hit::of(m, l))
                     }
                 })
@@ -131,7 +131,7 @@ impl Eval<'_> {
                         Some(names) => names.get(m.caps.last()?)?.as_str(),
                         None => "",
                     };
-                    let value = text(&m.value);
+                    let value = text(m.value);
                     (!pattern.is_match(&value)).then(|| {
                         let what = format!("{}\0{value}", m.path());
                         let hit = Hit::of(m, l).var(SettingWord::ListedAt, listed_at).var(SettingWord::Value, value);
@@ -224,5 +224,5 @@ fn names(listed: &ValueAt, docs: Vec<(String, Value)>) -> BTreeMap<String, Strin
 
 /// The names a match lists: what the wildcard at the end of its key matched, else its value's texts.
 fn listed_names(key: &KeyPath, m: &Match) -> Vec<String> {
-    if key.ends_wild() { m.caps.last().cloned().into_iter().collect() } else { texts(&m.value) }
+    if key.ends_wild() { m.caps.last().cloned().into_iter().collect() } else { texts(m.value) }
 }
