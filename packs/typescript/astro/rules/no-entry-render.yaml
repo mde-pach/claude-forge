@@ -1,8 +1,7 @@
 description: "Content entries render with render(entry) imported from astro:content (const { Content } = await render(entry)), not entry.render(), which content-layer collections do not have."
 scope: {files: ["src/**/*.astro", "src/**/*.ts", "src/**/*.tsx", "src/**/*.js"]}
 enforce:
-  - grep:
-      pattern: "\\{[^}]*(Content|headings|remarkPluginFrontmatter)[^}]*\\}\\s*=\\s*await\\s+[A-Za-z_$][A-Za-z0-9_$.]*\\.render\\(\\s*\\)"
+  - grep: "\\{[^}]*(Content|headings|remarkPluginFrontmatter)[^}]*\\}\\s*=\\s*await\\s+[A-Za-z_$][A-Za-z0-9_$.]*\\.render\\(\\s*\\)"
 when:
   dep: npm:astro >=5.0.0
 tests:

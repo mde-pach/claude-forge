@@ -66,7 +66,7 @@ pub trait UnitView {
     /// Whether the unit declares the tool's package, in any group (06.18, 06.20).
     fn declares(&self, tool: &Tool) -> bool;
 
-    /// Whether the package an enforcement needs (`needs`, 04.27) is not installed in the unit's environment.
+    /// Whether the package an enforcement's types come from (`typed_by`, 04.27) is not installed in the unit's environment.
     fn lacks(&self, need: &PackageOf) -> bool;
 
     /// The package `name`, however written, in what the ecosystem's `modules` code says the unit's environment holds

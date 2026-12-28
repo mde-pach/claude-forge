@@ -1,9 +1,8 @@
 description: "Celery settings use the names of Celery 4.0 and later: worker_* and beat_* (CELERY_WORKER_* and CELERY_BEAT_* in Django settings read with namespace='CELERY'), not CELERYD_* or CELERYBEAT_*. Celery reads the old names only until 6.0; `celery upgrade settings <module>` (with --django for Django settings) renames them."
 scope: {language: python}
 enforce:
-  - grep:
-      # an old-style worker or beat setting being set: an assignment, a keyword argument or a dict key
-      pattern: "\\b(CELERYD|CELERYBEAT)_[A-Z][A-Z0-9_]*[\"']?\\s*(=[^=]|:)"
+  # an old-style worker or beat setting being set: an assignment, a keyword argument or a dict key
+  - grep: "\\b(CELERYD|CELERYBEAT)_[A-Z][A-Z0-9_]*[\"']?\\s*(=[^=]|:)"
 when:
   dep: pypi:celery >=4.0.0
 tests:

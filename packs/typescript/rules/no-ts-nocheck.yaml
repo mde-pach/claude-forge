@@ -1,5 +1,5 @@
 description: No @ts-nocheck. It turns off type checking for the whole file.
-scope: {language: typescript, scratch: true}
+scope: {language: typescript, outside_repository: true}
 enforce:
   - ast-grep:
       rule: {kind: comment, regex: "^(//|/\\*)\\s*@ts-nocheck"}

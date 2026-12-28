@@ -1,13 +1,13 @@
 description: "Images install dependencies from the lock file (npm ci, bun install --frozen-lockfile, uv sync --locked, pnpm install --frozen-lockfile, yarn --immutable) and never add packages."
 scope: {files: ["@dockerfile"]}
 enforce:
-  - grep:
-      records: dockerfile
-      key: [RUN]
-      # what the package managers' command models say (06, commands/)
-      installs:
-        unlocked: "{command}: use {locked}"
-        packages: "{command}: add dependencies to the project's manifest and lock file, not in the image"
+  # what the package managers' command models say (06, commands/)
+  - installs: unlocked
+    records: dockerfile
+    says: "{command}: use {locked}"
+  - installs: packages
+    records: dockerfile
+    says: "{command}: add dependencies to the project's manifest and lock file, not in the image"
 tests:
   match:
     - files:

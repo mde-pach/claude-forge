@@ -1,15 +1,14 @@
 description: "No <img> in a Next.js app: use next/image, which sizes, lazy-loads and optimises the image (LCP and layout shift). No <script src> that blocks the page: async, defer or next/script (oxlint next/no-img-element, next/no-sync-scripts)."
 scope: {"language": "tsx"}
 enforce:
-  - tool:
-      tool: oxlint
-      codes: [next(no-img-element), next(no-sync-scripts)]
-      settings:
-        plugins:
-          - typescript
-          - unicorn
-          - oxc
-          - nextjs
+  - tool: oxlint
+    codes: [next(no-img-element), next(no-sync-scripts)]
+    settings:
+      plugins:
+        - typescript
+        - unicorn
+        - oxc
+        - nextjs
 tests:
   match:
     - files:

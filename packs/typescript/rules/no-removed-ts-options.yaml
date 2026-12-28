@@ -1,9 +1,7 @@
 description: "No tsconfig option TypeScript 6 deprecates and 7 removes: target es3/es5, downlevelIteration, moduleResolution node/node10/classic (use bundler or nodenext), baseUrl (paths resolve from the tsconfig), outFile, module amd/umd/system."
 scope: {files: ["tsconfig*.json", "**/tsconfig*.json", "jsconfig*.json", "**/jsconfig*.json"]}
 enforce:
-  - grep:
-      ignore_case: true
-      pattern: "\"(downlevelIteration|baseUrl|outFile)\"\\s*:|\"target\"\\s*:\\s*\"es[35]\"|\"moduleResolution\"\\s*:\\s*\"(node|node10|classic)\"|\"module\"\\s*:\\s*\"(amd|umd|system)\""
+  - grep: "(?i)\"(downlevelIteration|baseUrl|outFile)\"\\s*:|\"target\"\\s*:\\s*\"es[35]\"|\"moduleResolution\"\\s*:\\s*\"(node|node10|classic)\"|\"module\"\\s*:\\s*\"(amd|umd|system)\""
 when:
   dep: npm:typescript >=6.0.0
 tests:

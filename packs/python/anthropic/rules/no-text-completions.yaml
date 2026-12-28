@@ -5,21 +5,20 @@ scope: {language: python}
 when:
   dep: pypi:anthropic >=1.0.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              anthropic.HUMAN_PROMPT:
-                msg: removed in anthropic 1.0 with Text Completions; use client.messages.create() with a messages list
-              anthropic.AI_PROMPT:
-                msg: removed in anthropic 1.0 with Text Completions; use client.messages.create() with a messages list
-              anthropic.types.Completion:
-                msg: removed in anthropic 1.0 with Text Completions; use anthropic.types.Message
-              anthropic.types.CompletionCreateParams:
-                msg: removed in anthropic 1.0 with Text Completions; use anthropic.types.MessageCreateParams
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            anthropic.HUMAN_PROMPT:
+              msg: removed in anthropic 1.0 with Text Completions; use client.messages.create() with a messages list
+            anthropic.AI_PROMPT:
+              msg: removed in anthropic 1.0 with Text Completions; use client.messages.create() with a messages list
+            anthropic.types.Completion:
+              msg: removed in anthropic 1.0 with Text Completions; use anthropic.types.Message
+            anthropic.types.CompletionCreateParams:
+              msg: removed in anthropic 1.0 with Text Completions; use anthropic.types.MessageCreateParams
   - ast-grep:
       rule: {pattern: "$C.completions"}
       where:

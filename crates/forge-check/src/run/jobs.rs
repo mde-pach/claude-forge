@@ -4,18 +4,19 @@ use std::collections::BTreeSet;
 
 use forge_core::relpath::{deepest, within};
 use forge_model::{EnforcementHere, Judge, Places as _, RuleInUnit, ScopePath, UnitId};
+use forge_packs::ids::RoleName;
+use forge_packs::model::file_set::EntryFiles;
 use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
-use forge_packs::model::items::{
-    Action, AstGrep, BaseRef, Enforcement, FilesVia, PatternMode, Phase, Rule, RunCheck, ScopeFiles,
-};
+use forge_packs::model::items::{Action, AstGrep, BaseRef, Enforcement, FilesVia, Phase, Rule, RunCheck, ScopeFiles};
 use forge_packs::model::settings::Settings;
 use forge_packs::model::support::RoleMarker;
+use forge_packs::model::values::FilePatterns;
 
 use super::{Check, Planned};
 use crate::change::Coverage;
-use crate::exec::files::{Around, files_via};
-use crate::exec::{self, ActionMode, Codes, Done, Job, Places, ProjectPlace, Voice, Work};
+use crate::exec::files::{Around, Set, Tree, files_via};
+use crate::exec::{self, ActionMode, Codes, Done, Exec, Job, Places, ProjectPlace, Voice, Work};
 use crate::host::{Held, dependencies};
 use crate::outcome::{Part, RuleRun, Skip};
 use crate::policy::{Fixes, PhaseMode, Relative, RunPolicy, Step, traits};
@@ -118,49 +119,84 @@ impl<'c> Check<'_, '_, 'c> {
             return None;
         }
         // 08.28: what compares with a base does not apply where the run has none.
-        if e.compares_with_base() && at.policy.relative == Relative::NotApplicable {
+        if e.compares_with_base() && at.exec.policy.relative == Relative::NotApplicable {
             let job = KindJob::decided(Done::of(RuleRun::NotApplicable));
             return Some(unit.planned(at.part, step, job));
         }
         let job = match e {
-            Enforcement::Grep(g) => self.grep_job(unit, g),
-            Enforcement::AstGrep(a) => self.ast_grep_job(unit, a),
+            Enforcement::Grep(g) => self.grep_job(unit, at.exec, g),
+            Enforcement::AstGrep(a) => self.ast_grep_job(unit, at.exec, a),
             Enforcement::Run(r) => self.run_job(unit, r, at),
-            Enforcement::Settings(s) => self.settings_job(unit, s, at.coverage),
+            Enforcement::Settings(s) => self.settings_job(unit, s, at.exec.coverage),
             Enforcement::Files(f) => self.files_job(unit, f, at),
             Enforcement::Tool(_) => return None, // its own job, above
         };
         Some(unit.planned(at.part, step, job))
     }
 
-    /// A `grep`: the files in scope (prose only when it reads prose), deleted ones too when it counts.
-    fn grep_job(&self, unit: &UnitJobs<'_, 'c>, g: &'c Grep) -> KindJob<'c> {
-        let mut files = self.without_prose(&unit.files, g.prose);
-        if g.mode != PatternMode::Forbid {
-            files.extend(unit.deleted.iter().cloned());
+    /// The files a pattern of `of` reads: of those in scope the entry's, and the deleted ones too when it counts.
+    fn pattern_files(&self, unit: &UnitJobs<'_, 'c>, exec: &Exec<'_>, of: &EntryFiles, counts: bool) -> Vec<String> {
+        let deleted = if counts { unit.deleted.as_slice() } else { &[] };
+        let files: Vec<String> = unit.files.iter().chain(deleted).cloned().collect();
+        if of.is_every_file() {
+            return files;
+        }
+        let tree = Tree::new(exec, unit.rule, &unit.data);
+        let of_unit = files.iter().map(|f| tree.path_of(f)).collect();
+        Set::of_the_scope(&tree, of, &[]).take(of_unit).iter().map(|f| tree.repo(f)).collect()
+    }
+
+    /// A `grep`: prose is read only where the entry or the scope names it (04.32).
+    fn grep_job(&self, unit: &UnitJobs<'_, 'c>, exec: &Exec<'_>, g: &'c Grep) -> KindJob<'c> {
+        let mut files = self.pattern_files(unit, exec, &g.of, g.mode.is_some());
+        let scope = match &unit.rule.scope.files {
+            ScopeFiles::Matching(files) => Some(files),
+            ScopeFiles::All => None,
+        };
+        let roles = self.facts().roles();
+        let prose = |role: &RoleName| roles.get(role).is_some_and(|r| r.markers().contains(&RoleMarker::Prose));
+        if !g.of.set.files.iter().chain(scope).flat_map(FilePatterns::included_roles).any(prose) {
+            files.retain(|f| !self.facts().is_marked(RoleMarker::Prose, f));
         }
         let done = given(&files);
         KindJob::of(Work::Grep(g), files, done)
     }
 
-    /// An `ast-grep`: its type questions go to the language's service; it is not in effect where a package they need is
-    /// not installed (04.86).
-    fn ast_grep_job(&self, unit: &UnitJobs<'_, 'c>, a: &'c AstGrep) -> KindJob<'c> {
-        let mut files = unit.files.clone();
-        if a.mode != PatternMode::Forbid {
-            files.extend(unit.deleted.iter().cloned());
-        }
-        let types = (unit.ru.scope.language())
+    /// An `ast-grep`: its type questions go to its language's service; it is not in effect where a package that gives
+    /// the types it asks for is not installed (04.86).
+    fn ast_grep_job(&self, unit: &UnitJobs<'_, 'c>, exec: &Exec<'_>, a: &'c AstGrep) -> KindJob<'c> {
+        let files = self.pattern_files(unit, exec, &a.of, a.mode.is_some());
+        let languages = &self.catalog().ecosystems().languages;
+        let types = (a.of.language.as_ref().and_then(|l| languages.get(l)).or(unit.ru.scope.language()))
             .and_then(|l| l.types.as_ref())
             .and_then(|tool| self.catalog().tool(tool))
             .and_then(|t| Some(t.language_server.as_ref()?.language.as_str()));
         let lacking = || {
             let packages: Vec<String> =
-                self.tools.lacking(&unit.data.dir, &a.needs).iter().map(|n| n.name.clone()).collect();
+                self.tools.lacking(&unit.data.dir, &a.typed_by).iter().map(|n| n.name.clone()).collect();
             (!packages.is_empty()).then(|| Done::skipped(Skip::Lacks(packages)))
         };
         let done = given(&files).or_else(lacking);
         KindJob::of(Work::AstGrep(a, types), files, done)
+    }
+
+    /// What an `ast-grep` writes in place of its matches (`fix`), before anything is judged (04.135); none where fixes are not applied
+    /// or the rule runs lint-only.
+    pub(super) fn rewrite_job(
+        &self,
+        unit: &UnitJobs<'_, 'c>,
+        exec: &Exec<'_>,
+        here: &EnforcementHere<'c>,
+    ) -> Option<Planned<'c>> {
+        let a = here.enforcement.ast_grep().filter(|a| a.fixes && here.in_effect())?;
+        if exec.policy.fixes == Fixes::NotApplied || unit.lint_only() {
+            return None;
+        }
+        let KindJob { files, done, work: Work::AstGrep(_, types), .. } = self.ast_grep_job(unit, exec, a) else {
+            return None;
+        };
+        let job = KindJob::of(Work::Rewrite(a, types), self.without_links(&files), done);
+        Some(unit.planned(Part::Fix, Step::ORDER[0], job))
     }
 
     /// A `run`: skipped where its own `when` (04.76, 11.27) does not hold; its action, voice
@@ -181,22 +217,22 @@ impl<'c> Check<'_, '_, 'c> {
             (self.without_links(&unit.files), unit.deleted.clone())
         };
         let in_scope = (dir, files.as_slice(), deleted.as_slice());
-        let (mode, voice, mut files, touched) = self.run_mode(at.policy, at.coverage, r, in_scope);
+        let (mode, voice, mut files, touched) = self.run_mode(at.exec.policy, at.exec.coverage, r, in_scope);
         // whole because its configuration changed, which says something of every file (08.23)
-        let by_config = mode == ActionMode::Whole && r.on_files.is_some() && at.coverage.change().is_some();
+        let by_config = mode == ActionMode::Whole && r.on_files.is_some() && at.exec.coverage.change().is_some();
         if by_config {
             files = self.without_links(&self.every_file(unit.ru));
         }
         // what the change holds of what makes it due; after one edit, what else it holds is not known
-        let there: Vec<&String> = match at.coverage.change() {
-            Some(c) if at.policy.phase_mode != PhaseMode::AfterEdit => {
+        let there: Vec<&String> = match at.exec.coverage.change() {
+            Some(c) if at.exec.policy.phase_mode != PhaseMode::AfterEdit => {
                 touched.iter().filter(|f| c.existing.contains(*f)).collect()
             }
             _ => Vec::new(),
         };
-        let touched_there = at.coverage.change().map(|_| (touched.as_slice(), there.as_slice()));
+        let touched_there = at.exec.coverage.change().map(|_| (touched.as_slice(), there.as_slice()));
         let (places, elsewhere) = self.places(unit.ru.unit, mode.action(r), touched_there);
-        let mut done = due(at.coverage, !touched.is_empty()).or(elsewhere);
+        let mut done = due(at.exec.coverage, !touched.is_empty()).or(elsewhere);
         if mode == ActionMode::Files {
             if let FilesVia::Data(_, rules) = &r.files_via {
                 let around = Around { root: self.git.root(), unit: &unit.data, files: &unit.data.listing };
@@ -277,8 +313,8 @@ impl<'c> Check<'_, '_, 'c> {
         let mut files = unit.files.clone();
         files.extend(unit.deleted.iter().cloned());
         // one edit says nothing yet of what is judged across files
-        let one_edit = at.policy.phase_mode == PhaseMode::AfterEdit && f.across_files();
-        let done = due(at.coverage, (!files.is_empty() || f.looks_elsewhere()) && !one_edit);
+        let one_edit = at.exec.policy.phase_mode == PhaseMode::AfterEdit && f.across_files();
+        let done = due(at.exec.coverage, (!files.is_empty() || f.looks_elsewhere()) && !one_edit);
         let mut on_branch = false;
         if let (Some(bc), BaseRef::Branch) = (at.branch, f.base) {
             files = self.files_in_scope(unit.ru, bc);
@@ -292,14 +328,6 @@ impl<'c> Check<'_, '_, 'c> {
     /// (08.70).
     fn without_links(&self, files: &[String]) -> Vec<String> {
         files.iter().filter(|f| !self.facts().files().is_link(f)).cloned().collect()
-    }
-
-    /// Files of roles marked `prose` are left out unless the grep reads prose (04.32).
-    fn without_prose(&self, files: &[String], prose: bool) -> Vec<String> {
-        if prose {
-            return files.to_vec();
-        }
-        files.iter().filter(|f| !self.facts().is_marked(RoleMarker::Prose, f)).cloned().collect()
     }
 
     /// Which action a due `run` enforcement runs, how its output is taken, its files, and what the change touches of what
@@ -399,8 +427,8 @@ impl<'c> UnitJobs<'_, 'c> {
 
 /// What an enforcement's job is prepared with.
 pub(super) struct EnforcementAt<'a, 'j, 'c> {
-    pub(super) policy: &'a RunPolicy,
-    pub(super) coverage: &'a Coverage,
+    /// The run over its change.
+    pub(super) exec: &'a Exec<'a>,
     /// The branch's change, when `base: branch` enforcements judge it (08.15).
     pub(super) branch: Option<&'a Coverage>,
     pub(super) judge: &'a Judge<'j, 'c>,

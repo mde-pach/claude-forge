@@ -1,9 +1,8 @@
 description: "TypeScript code passes the ESLint checks that hold in any project: .sort() and .toSorted() get a compare function (strings too, (a, b) => a.localeCompare(b)), only promises are awaited and none is left floating, switches are exhaustive, only Error objects are thrown, and there is no shadowed variable or useless catch."
 scope: {"language": "typescript"}
 enforce:
-  - tool:
-      tool: eslint
-      codes: ['@typescript-eslint/require-array-sort-compare', '@typescript-eslint/await-thenable', '@typescript-eslint/switch-exhaustiveness-check', '@typescript-eslint/no-floating-promises', '@typescript-eslint/no-shadow', no-useless-catch, '@typescript-eslint/only-throw-error']
-      options:
-        '@typescript-eslint/require-array-sort-compare':
-          ignoreStringArrays: false
+  - tool: eslint
+    codes: ['@typescript-eslint/require-array-sort-compare', '@typescript-eslint/await-thenable', '@typescript-eslint/switch-exhaustiveness-check', '@typescript-eslint/no-floating-promises', '@typescript-eslint/no-shadow', no-useless-catch, '@typescript-eslint/only-throw-error']
+    options:
+      '@typescript-eslint/require-array-sort-compare':
+        ignoreStringArrays: false

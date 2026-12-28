@@ -2,7 +2,6 @@ description: "In a module that defines __all__, a new public top-level function 
 scope: {language: python, files: ['**', "!**/tests/**", "!@python-tests", "!**/__main__.py"]}
 enforce:
   - ast-grep:
-      mode: no-increase
       rule:
         kind: identifier
         pattern: $N
@@ -28,6 +27,7 @@ enforce:
                       - {kind: augmented_assignment, all: [has: {field: left, regex: "^__all__$"}, has: {field: right, has: {kind: string, has: {kind: string_content, pattern: $N}}}]}
       constraints:
         N: {regex: "^[^_]"}
+    mode: no-increase
 tests:
   match:
     - files:

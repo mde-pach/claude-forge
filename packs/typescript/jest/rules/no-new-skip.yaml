@@ -2,13 +2,13 @@ description: Jest tests are not skipped (.skip, xit, xtest, xdescribe), left as 
 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
 enforce:
   - ast-grep:
-      mode: no-increase
       rule:
         any:
           - {kind: member_expression, regex: "^(it|test|describe)(\\.(concurrent|each))?\\.(skip|todo|failing)$"}
           - {kind: member_expression, regex: "^(it|test)\\.concurrent\\.only$"}
           - {kind: call_expression, has: {field: function, kind: identifier, regex: "^(xit|xtest|xdescribe|fit|fdescribe)$"}}
         not: {inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"'](vitest|bun:test|node:test)[\"']$"}}}}
+    mode: no-increase
 tests:
   match:
     - files:

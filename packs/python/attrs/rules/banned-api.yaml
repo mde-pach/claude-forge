@@ -2,23 +2,22 @@ description: "No import or call of the APIs banned here in attrs code: use the r
 scope: {"language": "python"}
 enforce:
   # Use attrs' current API (@attrs.define, @attrs.frozen, attrs.field), not the classic attr.s, attr.attrs, attr.ib, attr.attrib and attr.dataclass.
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              attr.s:
-                msg: use @attrs.define (or @attrs.frozen)
-              attr.attrs:
-                msg: use @attrs.define (or @attrs.frozen)
-              attr.dataclass:
-                msg: use @attrs.define
-              attr.ib:
-                msg: use attrs.field()
-              attr.attrib:
-                msg: use attrs.field()
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            attr.s:
+              msg: use @attrs.define (or @attrs.frozen)
+            attr.attrs:
+              msg: use @attrs.define (or @attrs.frozen)
+            attr.dataclass:
+              msg: use @attrs.define
+            attr.ib:
+              msg: use attrs.field()
+            attr.attrib:
+              msg: use attrs.field()
 tests:
   match:
     - files:

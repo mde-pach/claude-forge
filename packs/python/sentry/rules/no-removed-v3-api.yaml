@@ -5,27 +5,26 @@ scope: {language: python}
 when:
   dep: pypi:sentry-sdk >=3.0.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              sentry_sdk.configure_scope:
-                msg: removed in Sentry SDK 3; use sentry_sdk.get_isolation_scope() or get_current_scope()
-              sentry_sdk.push_scope:
-                msg: removed in Sentry SDK 3; use sentry_sdk.new_scope() or isolation_scope()
-              sentry_sdk.Hub:
-                msg: removed in Sentry SDK 3; use the sentry_sdk top-level API and scopes
-              sentry_sdk.hub.Hub:
-                msg: removed in Sentry SDK 3; use the sentry_sdk top-level API and scopes
-              sentry_sdk.start_transaction:
-                msg: removed in Sentry SDK 3; use sentry_sdk.start_span()
-              sentry_sdk.set_measurement:
-                msg: removed in Sentry SDK 3; use sentry_sdk.set_attribute()
-              sentry_sdk.update_current_span:
-                msg: removed in Sentry SDK 3; use sentry_sdk.get_current_span().set_attribute()
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            sentry_sdk.configure_scope:
+              msg: removed in Sentry SDK 3; use sentry_sdk.get_isolation_scope() or get_current_scope()
+            sentry_sdk.push_scope:
+              msg: removed in Sentry SDK 3; use sentry_sdk.new_scope() or isolation_scope()
+            sentry_sdk.Hub:
+              msg: removed in Sentry SDK 3; use the sentry_sdk top-level API and scopes
+            sentry_sdk.hub.Hub:
+              msg: removed in Sentry SDK 3; use the sentry_sdk top-level API and scopes
+            sentry_sdk.start_transaction:
+              msg: removed in Sentry SDK 3; use sentry_sdk.start_span()
+            sentry_sdk.set_measurement:
+              msg: removed in Sentry SDK 3; use sentry_sdk.set_attribute()
+            sentry_sdk.update_current_span:
+              msg: removed in Sentry SDK 3; use sentry_sdk.get_current_span().set_attribute()
 tests:
   match:
     - files:

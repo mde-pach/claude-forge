@@ -2,15 +2,14 @@ description: "No import or call of the APIs banned here in websockets code: use 
 scope: {"language": "python"}
 enforce:
   # No websockets.legacy imports: the legacy asyncio implementation is deprecated; use websockets.asyncio.server.serve and websockets.asyncio.client.connect.
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              websockets.legacy:
-                msg: deprecated; use websockets.asyncio.server / websockets.asyncio.client
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            websockets.legacy:
+              msg: deprecated; use websockets.asyncio.server / websockets.asyncio.client
 # 14.0 is where websockets.legacy is deprecated and websockets.asyncio the default (it exists from 13.0)
 when:
   dep: pypi:websockets >=14.0.0

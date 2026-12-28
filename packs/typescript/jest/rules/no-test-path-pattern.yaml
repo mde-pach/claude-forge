@@ -3,8 +3,7 @@ scope: {files: ["**/package.json"]}
 when:
   dep: npm:jest >=30.0.0
 enforce:
-  - grep:
-      pattern: "--testPathPattern([^s]|$)"
+  - grep: "--testPathPattern([^s]|$)"
 tests:
   match:
     - {files: {package.json: "{\"scripts\": {\"test:auth\": \"jest --testPathPattern auth\"}}"}}

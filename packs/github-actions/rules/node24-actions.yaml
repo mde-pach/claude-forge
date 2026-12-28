@@ -2,8 +2,7 @@ description: "Workflows use the majors of GitHub's own actions that run on Node 
 scope: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml", ".github/actions/**/action.yml", ".github/actions/**/action.yaml"]}
 severity: advice
 enforce:
-  - grep:
-      pattern: 'uses:\s*["'']?actions/((checkout|setup-node|setup-java|cache)@(v[1-4](\.[0-9]+)*["'']?(\s|$)|[0-9a-f]{40}["'']?\s+#\s*v?[1-4](\.|\s|$))|(setup-python|setup-go)@(v[1-5](\.[0-9]+)*["'']?(\s|$)|[0-9a-f]{40}["'']?\s+#\s*v?[1-5](\.|\s|$))|upload-artifact@(v[45](\.[0-9]+)*["'']?(\s|$)|[0-9a-f]{40}["'']?\s+#\s*v?[45](\.|\s|$))|download-artifact@(v[4-6](\.[0-9]+)*["'']?(\s|$)|[0-9a-f]{40}["'']?\s+#\s*v?[4-6](\.|\s|$))|github-script@(v[1-7](\.[0-9]+)*["'']?(\s|$)|[0-9a-f]{40}["'']?\s+#\s*v?[1-7](\.|\s|$)))'
+  - grep: 'uses:\s*["'']?actions/((checkout|setup-node|setup-java|cache)@(v[1-4](\.[0-9]+)*["'']?(\s|$)|[0-9a-f]{40}["'']?\s+#\s*v?[1-4](\.|\s|$))|(setup-python|setup-go)@(v[1-5](\.[0-9]+)*["'']?(\s|$)|[0-9a-f]{40}["'']?\s+#\s*v?[1-5](\.|\s|$))|upload-artifact@(v[45](\.[0-9]+)*["'']?(\s|$)|[0-9a-f]{40}["'']?\s+#\s*v?[45](\.|\s|$))|download-artifact@(v[4-6](\.[0-9]+)*["'']?(\s|$)|[0-9a-f]{40}["'']?\s+#\s*v?[4-6](\.|\s|$))|github-script@(v[1-7](\.[0-9]+)*["'']?(\s|$)|[0-9a-f]{40}["'']?\s+#\s*v?[1-7](\.|\s|$)))'
 tests:
   match:
     - files: {.github/workflows/ci.yml: "jobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n"}

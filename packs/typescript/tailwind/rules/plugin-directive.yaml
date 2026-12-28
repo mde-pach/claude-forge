@@ -4,8 +4,7 @@ when:
   dep: npm:tailwindcss >=4.0.0
 scope: {files: ["**/*.css", "**/*.pcss", "**/*.scss"]}
 enforce:
-  - grep:
-      pattern: "^\\s*@import\\s+(url\\()?['\"](@tailwindcss/(typography|forms|aspect-ratio|container-queries|line-clamp)|daisyui|tailwindcss-animate|tailwind-scrollbar|flowbite/plugin)['\"]"
+  - grep: "^\\s*@import\\s+(url\\()?['\"](@tailwindcss/(typography|forms|aspect-ratio|container-queries|line-clamp)|daisyui|tailwindcss-animate|tailwind-scrollbar|flowbite/plugin)['\"]"
 tests:
   match: [files: {example.css: "@import \"tailwindcss\";\n@import \"@tailwindcss/typography\";\n"}, files: {example.css: "@import 'daisyui';\n"}]
   no_match: [files: {example.css: "@import \"tailwindcss\";\n@plugin \"@tailwindcss/typography\";\n@plugin \"daisyui\";\n"}, files: {example.css: "@import \"tw-animate-css\";\n"}]

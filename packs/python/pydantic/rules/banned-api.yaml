@@ -2,15 +2,14 @@ description: "No import or call of the APIs banned here in pydantic code: use th
 scope: {"language": "python"}
 enforce:
   # No pydantic.v1 imports: the v1 compatibility namespace keeps v1 behaviour; use the pydantic v2 API.
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              pydantic.v1:
-                msg: Pydantic v1 API; use pydantic v2
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            pydantic.v1:
+              msg: Pydantic v1 API; use pydantic v2
 tests:
   match:
     - files:

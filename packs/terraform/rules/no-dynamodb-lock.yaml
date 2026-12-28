@@ -2,8 +2,7 @@ description: "The s3 backend locks the state with use_lockfile = true (Terraform
 scope: {files: ["**/*.tf", "**/*.tofu", "**/*.tfbackend", "**/backend*.hcl"]}
 severity: advice
 enforce:
-  - grep:
-      pattern: "^\\s*dynamodb_table\\s*="
+  - grep: "^\\s*dynamodb_table\\s*="
 tests:
   match:
     - files:

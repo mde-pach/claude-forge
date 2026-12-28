@@ -1,8 +1,7 @@
 description: "mise.toml, .mise.toml, mise.*.toml and .tool-versions pin versions, never latest: latest gives every machine and CI a different toolchain."
 scope: {files: ["mise.toml", ".mise.toml", "mise.*.toml", ".tool-versions"]}
 enforce:
-  - grep:
-      pattern: "=\\s*[\"']latest[\"']|^[A-Za-z0-9_-]+\\s+latest(\\s|$)"
+  - grep: "=\\s*[\"']latest[\"']|^[A-Za-z0-9_-]+\\s+latest(\\s|$)"
 tests:
   match: [files: {mise.toml: "[tools]\nnode = \"latest\"\n"}, files: {mise.toml: "[tools]\npython = 'latest'\n"}, files: {mise.toml: "nodejs latest\npython 3.13.9\n"}]
   no_match: [files: {mise.toml: "[tools]\nnode = \"24.11.0\"\npython = \"3.13\"\n"}, files: {mise.toml: "nodejs 24.11.0\npython 3.13.9\n"}, files: {mise.toml: "# use latest in a scratch clone only\n"}]

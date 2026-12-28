@@ -4,25 +4,24 @@ scope: {language: python}
 when:
   dep: pypi:pyopenssl >=24.3.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              OpenSSL.crypto.CRL:
-                msg: removed in pyOpenSSL 24.3; use cryptography.x509.CertificateRevocationListBuilder
-              OpenSSL.crypto.Revoked:
-                msg: removed in pyOpenSSL 24.3; use cryptography.x509.RevokedCertificateBuilder
-              OpenSSL.crypto.dump_crl:
-                msg: removed in pyOpenSSL 24.3; use the CRL's public_bytes() (cryptography.x509)
-              OpenSSL.crypto.load_crl:
-                msg: removed in pyOpenSSL 24.3; use cryptography.x509.load_pem_x509_crl / load_der_x509_crl
-              OpenSSL.crypto.sign:
-                msg: removed in pyOpenSSL 24.3; use the private key's sign() (cryptography.hazmat.primitives.asymmetric)
-              OpenSSL.crypto.verify:
-                msg: removed in pyOpenSSL 24.3; use the public key's verify() (cryptography.hazmat.primitives.asymmetric)
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            OpenSSL.crypto.CRL:
+              msg: removed in pyOpenSSL 24.3; use cryptography.x509.CertificateRevocationListBuilder
+            OpenSSL.crypto.Revoked:
+              msg: removed in pyOpenSSL 24.3; use cryptography.x509.RevokedCertificateBuilder
+            OpenSSL.crypto.dump_crl:
+              msg: removed in pyOpenSSL 24.3; use the CRL's public_bytes() (cryptography.x509)
+            OpenSSL.crypto.load_crl:
+              msg: removed in pyOpenSSL 24.3; use cryptography.x509.load_pem_x509_crl / load_der_x509_crl
+            OpenSSL.crypto.sign:
+              msg: removed in pyOpenSSL 24.3; use the private key's sign() (cryptography.hazmat.primitives.asymmetric)
+            OpenSSL.crypto.verify:
+              msg: removed in pyOpenSSL 24.3; use the public key's verify() (cryptography.hazmat.primitives.asymmetric)
 tests:
   match:
     - files:

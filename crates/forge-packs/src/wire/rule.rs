@@ -3,17 +3,19 @@
 use std::borrow::Cow;
 
 use indexmap::IndexMap;
-use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
+use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Deserialize, Deserializer};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 use super::True;
 use super::call::Call;
 use super::condition::Condition;
+use super::files::Entry;
 use super::settings::Settings;
 use crate::fields::part;
-use crate::model::grep::{Installs, RecordAfter};
-use crate::model::items::{PatternMode, Phase, Severity, TypeTest};
+use crate::model::file_test::Scalar;
+use crate::model::grep::InstallKind;
+use crate::model::items::{Phase, Ratchet, Severity, TypeTest};
 use crate::model::package::PackageOf;
 
 /// A rule: a convention the project holds, with the enforcements that check it. Its id is `<pack id>/<file stem>`.
@@ -53,34 +55,39 @@ pub(crate) struct Scope {
     pub(crate) language: Option<String>,
     /// Globs and `@role`s, relative to each unit; `/glob` anchored at the repository root; `!` excludes.
     pub(crate) files: Option<Vec<String>>,
-    pub(crate) scratch: Option<True>,
+    /// Files of no project too: those the agent writes outside the repository.
+    pub(crate) outside_repository: Option<True>,
     /// Only the files no formatter rule active in the unit judges.
     pub(crate) unformatted: Option<True>,
 }
 
-/// One enforcement: what is asked of files (`forbidden`, `needs`, `beside`), a `check` of settings, what a phase runs
-/// (`run`, `shell`), or a map with exactly one kind key.
+/// One way to check. Every entry has the files it is about, what it `says`, and one check: `ast-grep`, `grep`,
+/// `installs`, `tool`, `run`, `shell`, `check`, `forbidden`, `needs` or `beside`.
 #[derive(Debug, Clone)]
-#[allow(clippy::large_enum_variant)]
 pub(crate) enum Enforcement {
-    AstGrep(AstGrep),
-    Grep(Grep),
-    Tool(ToolEnforcement),
-    Settings(Settings),
+    AstGrep(Box<AstGrep>),
+    Grep(Box<Grep>),
+    Tool(Box<ToolEnforcement>),
+    Settings(Box<Settings>),
     Files(Box<super::files::Files>),
     Run(Box<Run>),
 }
 
-/// An enforcement written under the key of its kind.
-#[derive(Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-#[schemars(rename = "EnforcementKind")]
-#[allow(clippy::large_enum_variant)]
-enum Kind {
-    AstGrep(AstGrep),
-    Grep(Grep),
-    Tool(ToolEnforcement),
-}
+/// A form of an entry: the checks that tell it, its schema, and how it is read.
+type Form = (&'static [&'static str], fn(&mut SchemaGenerator) -> Schema, fn(&Value) -> Result<Enforcement, String>);
+
+const FORMS: [Form; 6] = [
+    (&["ast-grep"], |g| g.subschema_for::<AstGrep>(), |w| part(w, "").map(Enforcement::AstGrep)),
+    (&["grep", "installs"], |g| g.subschema_for::<Grep>(), |w| part(w, "").map(Enforcement::Grep)),
+    (&["tool"], |g| g.subschema_for::<ToolEnforcement>(), |w| part(w, "").map(Enforcement::Tool)),
+    (&["check"], |g| g.subschema_for::<Settings>(), |w| part(w, "").map(Enforcement::Settings)),
+    (
+        &["forbidden", "needs", "beside"],
+        |g| g.subschema_for::<super::files::Files>(),
+        |w| part(w, "").map(Enforcement::Files),
+    ),
+    (&["run", "shell"], |g| g.subschema_for::<Run>(), |w| part(w, "").map(Enforcement::Run)),
+];
 
 impl JsonSchema for Enforcement {
     fn schema_name() -> Cow<'static, str> {
@@ -88,20 +95,16 @@ impl JsonSchema for Enforcement {
     }
 
     fn json_schema(generator: &mut SchemaGenerator) -> Schema {
-        json_schema!({
-            "description": "One enforcement: what is asked of files (`forbidden`, `needs`, `beside`), a `check` of settings, what a phase runs (`run`, `shell`), or a map with exactly one kind key.",
-            "if": {"required": ["check"]},
-            "then": generator.subschema_for::<Settings>(),
-            "else": {
-                "if": {"anyOf": [{"required": ["forbidden"]}, {"required": ["needs"]}, {"required": ["beside"]}]},
-                "then": generator.subschema_for::<super::files::Files>(),
-                "else": {
-                    "if": {"anyOf": [{"required": ["run"]}, {"required": ["shell"]}]},
-                    "then": generator.subschema_for::<Run>(),
-                    "else": generator.subschema_for::<Kind>(),
-                },
-            },
-        })
+        let written = |keys: &[&str]| keys.iter().map(|key| json!({"required": [key]})).collect::<Vec<_>>();
+        let checks: Vec<&str> = FORMS.iter().flat_map(|(keys, ..)| keys.iter().copied()).collect();
+        let forms = FORMS.iter().rev().fold(json!({"oneOf": written(&checks)}), |other, (keys, schema, _)| {
+            json!({"if": {"anyOf": written(keys)}, "then": schema(generator), "else": other})
+        });
+        let mut forms = Schema::try_from(forms).unwrap_or_default();
+        let checks = checks.iter().map(|check| format!("`{check}`")).collect::<Vec<_>>().join(", ");
+        let what = "One way to check. Every entry has the files it is about, what it `says`, and one of these";
+        forms.insert("description".to_owned(), format!("{what}: {checks}.").into());
+        forms
     }
 }
 
@@ -109,89 +112,100 @@ impl JsonSchema for Enforcement {
 impl<'de> Deserialize<'de> for Enforcement {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Enforcement, D::Error> {
         let written = Value::deserialize(d)?;
-        let read = if written.get("check").is_some() {
-            part(&written, "").map(Enforcement::Settings)
-        } else if ["forbidden", "needs", "beside"].iter().any(|key| written.get(key).is_some()) {
-            part(&written, "").map(|files| Enforcement::Files(Box::new(files)))
-        } else if ["run", "shell"].iter().any(|key| written.get(key).is_some()) {
-            part(&written, "").map(|run| Enforcement::Run(Box::new(run)))
-        } else {
-            part(&written, "").map(|kind| match kind {
-                Kind::AstGrep(a) => Enforcement::AstGrep(a),
-                Kind::Grep(g) => Enforcement::Grep(g),
-                Kind::Tool(t) => Enforcement::Tool(t),
-            })
-        };
+        let form = FORMS.iter().find(|(keys, ..)| keys.iter().any(|key| written.get(key).is_some()));
+        let read = form.map_or_else(|| Err("no check is written here".to_owned()), |(_, _, read)| read(&written));
         read.map_err(serde::de::Error::custom)
     }
 }
 
+/// A form of code.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
+pub(crate) struct AstGrep {
+    #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    pub(crate) entry: Entry,
+    /// An ast-grep rule, as ast-grep writes them.
+    #[serde(rename = "ast-grep")]
+    pub(crate) search: AstSearch,
+    /// The matches are counted: the change may not add one, or take one away. Left out, none may be there.
+    pub(crate) mode: Option<Ratchet>,
+    /// Only where none of the rule's `tool` entries can run.
+    pub(crate) stand_in: Option<True>,
+    /// What replaces the match, where `$NAME` is a part of it, or one that `transform` makes.
+    pub(crate) fix: Option<String>,
+}
+
+/// An ast-grep rule, and what the language server must say of its metavariables.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct AstGrep {
-    pub(crate) mode: Option<PatternMode>,
+#[schemars(extend("dependentRequired" = {"typed_by": ["where"]}))]
+pub(crate) struct AstSearch {
     pub(crate) rule: Map<String, Value>,
     pub(crate) constraints: Option<Map<String, Value>>,
     pub(crate) utils: Option<Map<String, Value>>,
+    /// ast-grep's `transform`: a new `$NAME` made from a part of another, for `fix`.
+    #[schemars(extend("minProperties" = 1))]
+    pub(crate) transform: Option<Map<String, Value>>,
+    /// What the language server must say of a metavariable.
     #[serde(rename = "where")]
+    #[schemars(extend("minProperties" = 1))]
     pub(crate) where_: Option<IndexMap<String, TypeTest>>,
-    /// The packages the type service needs installed to answer (`pypi:asyncpg-stubs`).
-    pub(crate) needs: Option<Vec<PackageOf>>,
-    pub(crate) stand_in: Option<True>,
+    /// The packages that give it these types, each installed, or the entry does not apply: `pypi:asyncpg-stubs`.
+    #[schemars(length(min = 1))]
+    pub(crate) typed_by: Option<Vec<PackageOf>>,
 }
 
+/// A line of text, or a record.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+#[schemars(deny_unknown_fields, extend(
+    "oneOf" = [{"required": ["grep"]}, {"required": ["installs"]}],
+    "dependentRequired" = {
+        "after": ["records"], "installs": ["records"], "rows": ["table"], "unless_key": ["table"], "mode": ["grep"],
+        "table": ["grep"]
+    }
+))]
 pub(crate) struct Grep {
-    pub(crate) mode: Option<PatternMode>,
-    pub(crate) pattern: Option<String>,
-    pub(crate) patterns: Option<Vec<GrepPattern>>,
-    pub(crate) ignore_case: Option<True>,
-    pub(crate) prose: Option<True>,
-    pub(crate) table: Option<String>,
+    #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    pub(crate) entry: Entry,
+    /// What a line matches; with `records`, a record; with `table`, `{key}` and `{<field>}` are those of the row. The
+    /// files of `@prose` are left out unless `files` names it, here or in the scope.
+    pub(crate) grep: Option<String>,
+    /// The matches are counted: the change may not add one, or take one away. Left out, none may be there.
+    pub(crate) mode: Option<Ratchet>,
+    /// The file is read as records, continued lines joined (`RUN npm ci`): a data file of the pack says how they are
+    /// written. A finding stands at the last group its message names, else where the match starts.
     pub(crate) records: Option<String>,
-    pub(crate) key: Option<Vec<String>>,
-    pub(crate) after: Option<RecordAfter>,
-    pub(crate) installs: Option<Installs>,
-}
-
-/// One `patterns` entry (04.33–04.36).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct GrepPattern {
-    /// The pattern; with `rows`, `{key}` and `{<field>}` of each selected record are filled in.
-    pub(crate) pattern: String,
-    /// The records of the table it is rendered for.
-    pub(crate) rows: Option<Rows>,
-    /// Its message.
-    pub(crate) says: Option<String>,
-    /// A group of the pattern: a match where its text is a key of the table is left out.
+    /// Only the records that follow one that matches this, in the same stage.
+    pub(crate) after: Option<String>,
+    /// In place of a pattern, the commands that install: the first of each record; those that do not keep to the lock
+    /// file; those that name packages. `{command}` is the command, `{locked}` the one to use.
+    pub(crate) installs: Option<InstallKind>,
+    /// A data file of the pack: a pattern that names a field of it is looked for once for each of its rows.
+    pub(crate) table: Option<String>,
+    /// Only the rows whose fields are these; `null` is an empty field. A row whose field named in `says` is empty is left
+    /// out.
+    #[schemars(extend("minProperties" = 1))]
+    pub(crate) rows: Option<IndexMap<String, Scalar>>,
+    /// Not when this group of the pattern is a key of the table.
     #[schemars(range(min = 1))]
     pub(crate) unless_key: Option<u32>,
 }
 
-/// The records of a table whose fields pass every test (04.34).
-pub(crate) type Rows = IndexMap<String, RowTest>;
-
-/// A record selector: a value (equal), a list (one of them), `{present: bool}`.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged, deny_unknown_fields)]
-pub(crate) enum RowTest {
-    /// The field is present, or absent.
-    Present { present: bool },
-    /// The field is one of these.
-    OneOf(Vec<Value>),
-    /// The field is this.
-    Equals(Value),
-}
-
+/// A tool Forge runs, with these codes and settings switched on for this rule: in its configuration, for the files of the
+/// rule's scope; or on its command line where an operation says `select`, in one run for all such rules.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(extend("anyOf" = [{"required": ["codes"]}, {"required": ["settings"]}]))]
 pub(crate) struct ToolEnforcement {
     pub(crate) tool: String,
+    /// The codes, as the tool names them.
+    #[schemars(length(min = 1))]
     pub(crate) codes: Option<Vec<String>>,
+    /// The settings of the tool the rule needs, as its configuration writes them.
+    #[schemars(extend("minProperties" = 1))]
     pub(crate) settings: Option<Map<String, Value>>,
-    /// Options of the codes that take some.
+    /// The options of these codes, by code.
+    #[schemars(extend("minProperties" = 1))]
     pub(crate) options: Option<Map<String, Value>>,
 }
 

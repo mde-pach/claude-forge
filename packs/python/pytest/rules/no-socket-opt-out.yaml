@@ -2,7 +2,6 @@ description: "Tests are not let back onto the network (pytest-socket's enable_so
 scope: {language: python, files: ["@python-tests"]}
 enforce:
   - ast-grep:
-      mode: no-increase
       rule:
         any:
           - {pattern: "pytest.mark.enable_socket"}
@@ -10,6 +9,7 @@ enforce:
           - {pattern: "enable_socket()"}
           - {pattern: "$M.enable_socket()"}
           - {kind: identifier, regex: "^socket_enabled$", inside: {kind: parameters, stopBy: end}}
+    mode: no-increase
 tests:
   match:
     - files:

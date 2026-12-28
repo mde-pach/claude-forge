@@ -342,7 +342,7 @@ fn s06_52_g_the_config_forge_writes_for_each_bundled_ty_code_is_one_older_ty_rel
             json!({
                 "description": "ty's checks hold.",
                 "scope": {"language": "python"},
-                "enforce": [{"tool": {"tool": "ty", "codes": codes}}],
+                "enforce": [{"tool": "ty", "codes": codes}],
                 "tests": {"match": [{"files": {"a.py": "x: int = 1\n"}}]}
             }),
         ));
@@ -391,7 +391,7 @@ fn npm_project_with_dated_codes(tool: &str, package: &str, version: &str) -> Pro
     let rule = json!({
         "description": "the tool's checks hold.",
         "scope": {"files": ["**/*.ts"]},
-        "enforce": [{"tool": {"tool": tool, "codes": codes}}],
+        "enforce": [{"tool": tool, "codes": codes}],
         "tests": {"match": [{"files": {"a.ts": "eval('1');\n"}}]}
     });
     p.pack(&Pack::new("t").rule("dated", rule));

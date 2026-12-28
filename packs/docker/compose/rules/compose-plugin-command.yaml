@@ -2,8 +2,7 @@ description: "Scripts, Makefiles and CI run `docker compose` (the Compose plugin
 scope: {files: ["Makefile", "**/Makefile", "**/*.mk", "**/*.sh", ".github/workflows/*.yml", ".github/workflows/*.yaml", ".gitlab-ci.yml"]}
 severity: advice
 enforce:
-  - grep:
-      pattern: '(^|[\s;&|(`"''])docker-compose\s+[-a-z]'
+  - grep: '(^|[\s;&|(`"''])docker-compose\s+[-a-z]'
 tests:
   match:
     - files: {Makefile: "up:\n\tdocker-compose up -d\n"}

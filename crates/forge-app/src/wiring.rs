@@ -218,7 +218,7 @@ fn substitutes_hold<'c>(facts: &ProjectFacts<'c>, judge: &Judge<'_, 'c>, unit: U
 fn lacking(plan: &Plan<'_, '_>, unit: UnitId, at: &FactsUnit<'_>) -> Vec<PackageOf> {
     let here = plan.rules().filter(|r| r.units.iter().any(|u| u.unit == unit)).flat_map(|r| &r.rule.enforce);
     let mut needs: Vec<&PackageOf> = Vec::new();
-    for need in here.filter_map(Enforcement::ast_grep).flat_map(|a| &a.needs) {
+    for need in here.filter_map(Enforcement::ast_grep).flat_map(|a| &a.typed_by) {
         if !needs.contains(&need) {
             needs.push(need);
         }

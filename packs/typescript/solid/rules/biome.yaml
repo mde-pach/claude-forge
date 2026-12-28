@@ -1,4 +1,5 @@
 description: "Lists in Solid's JSX render with <For each={…}>, not .map(), which recreates every node when the array changes, and a component's props are not destructured, which loses their reactivity (Biome useSolidForComponent, noSolidDestructuredProps)."
 scope: {"language": "tsx"}
 enforce:
-  - tool: {tool: biome, codes: [lint/performance/useSolidForComponent, lint/correctness/noSolidDestructuredProps]}
+  - tool: biome
+    codes: [lint/performance/useSolidForComponent, lint/correctness/noSolidDestructuredProps]

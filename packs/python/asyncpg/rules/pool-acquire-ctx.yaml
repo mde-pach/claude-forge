@@ -7,7 +7,7 @@ enforce:
       # the receiver is an asyncpg Pool by its type, which ty sees through asyncpg-stubs
       where:
         P: {type: {package: asyncpg, name: Pool}}
-      needs: [pypi:asyncpg-stubs]
+      typed_by: [pypi:asyncpg-stubs]
 tests:
   match:
     - files:

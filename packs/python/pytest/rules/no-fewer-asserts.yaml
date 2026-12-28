@@ -2,8 +2,8 @@ description: Assertions are not removed from tests.
 scope: {language: python, files: ["@python-tests", "!**/conftest.py"]}
 enforce:
   - ast-grep:
-      mode: no-decrease
       rule: {kind: assert_statement}
+    mode: no-decrease
 tests:
   match: [{head: {tests/test_example.py: "def test_a():\n    assert f() == 1\n"}, files: {tests/test_example.py: ''}}]
   no_match: [files: {test_example.py: "def test_a():\n    f()\n"}]

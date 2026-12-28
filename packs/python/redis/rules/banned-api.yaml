@@ -2,15 +2,14 @@ description: "No import or call of the APIs banned here in redis code: use the r
 scope: {"language": "python"}
 enforce:
   # No aioredis: it is unmaintained (merged into redis-py 4.2); use redis.asyncio.
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              aioredis:
-                msg: aioredis is unmaintained; use redis.asyncio
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            aioredis:
+              msg: aioredis is unmaintained; use redis.asyncio
 tests:
   match:
     - files:

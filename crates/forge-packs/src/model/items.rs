@@ -17,6 +17,8 @@ use crate::model::Provenance;
 use crate::model::ast::AstRule;
 use crate::model::code::{Builtin, BuiltinRef, CodeRef, Reads, kind};
 use crate::model::condition::{Condition, Plan, Run};
+use crate::model::ecosystem::Language;
+use crate::model::file_set::EntryFiles;
 use crate::model::files::FilesCheck;
 use crate::model::grep::Grep;
 use crate::model::guard::Judges;
@@ -142,7 +144,7 @@ pub enum Severity {
 pub enum Scratch {
     /// Only the repository's files.
     Repository,
-    /// The scratch directory's files too (`scratch: true`).
+    /// The scratch directory's files too (`outside_repository: true`).
     Included,
 }
 
@@ -168,17 +170,14 @@ pub struct Scope {
     pub unformatted: bool,
 }
 
-/// What a pattern enforcement counts (spec 04).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, Default)]
+/// What a pattern whose matches are counted asks of their number (04.24).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 #[schemars(transform = crate::wire::words)]
-pub enum PatternMode {
-    /// Every match in a changed region is a finding.
-    #[default]
-    Forbid,
-    /// The match count in a file must not grow.
+pub enum Ratchet {
+    /// It does not grow.
     NoIncrease,
-    /// The match count in a file must not shrink.
+    /// It does not shrink.
     NoDecrease,
 }
 
@@ -219,17 +218,23 @@ pub struct TypeSpec {
     pub name: Vec<String>,
 }
 
-/// An `ast-grep` enforcement: a structural pattern, compiled for the rule's language at load (04.22).
+/// An `ast-grep` enforcement: a structural pattern, compiled for its language at load (04.22).
 #[derive(Debug, Clone)]
 pub struct AstGrep {
-    /// What it counts.
-    pub mode: PatternMode,
-    /// What it matches.
+    /// The files it is about.
+    pub of: EntryFiles,
+    /// Its message; absent: the rule's description.
+    pub says: Option<String>,
+    /// What it asks of the number of matches; `None`: that there is none.
+    pub mode: Option<Ratchet>,
+    /// What it matches, and what replaces a match.
     pub rule: AstRule,
+    /// Whether it replaces its matches where fixes are applied (`fix`).
+    pub fixes: bool,
     /// Type tests by metavariable.
     pub where_: Vec<(String, TypeTest)>,
-    /// The packages it needs installed to judge, by name.
-    pub needs: Vec<PackageOf>,
+    /// The packages that give those types, each installed for it to judge.
+    pub typed_by: Vec<PackageOf>,
     /// Whether it may judge as a stand-in for a tool in effect (`stand_in: true`).
     pub(crate) stand_in: bool,
 }
@@ -416,7 +421,7 @@ impl RunCheck {
 #[strum(serialize_all = "kebab-case")]
 pub enum Enforcement {
     /// `ast-grep`.
-    AstGrep(AstGrep),
+    AstGrep(Box<AstGrep>),
     /// `grep`.
     Grep(Box<Grep>),
     /// `tool`.
@@ -430,19 +435,20 @@ pub enum Enforcement {
     Run(Box<RunCheck>),
 }
 
-/// The tools whose type service `enforcements` need (06.126, 06.155): `language`'s type-service tool when one of
-/// them asks a code question (an `ast-grep` `where`) or a `typecheck` run of a language a type-service tool serves,
-/// then each tool one of them calls an operation of that a server serves.
+/// The tools whose type service `enforcements`, of a rule of `scope`, need (06.126, 06.155): its language's type-service
+/// tool when one of them asks a code question (an `ast-grep` `where`) or a `typecheck` run of a language a type-service
+/// tool serves, then each tool one of them calls an operation of that a server serves.
 pub fn type_tools<'e>(
-    language: Option<&'e crate::model::ecosystem::Language>,
+    scope: Option<&'e Language>,
     enforcements: &[&'e Enforcement],
     catalog: &'e crate::Catalog,
 ) -> Vec<&'e ToolId> {
-    let types = language.and_then(|l| l.types.as_ref());
-    let asks = enforcements.iter().any(|e| e.asks_types(types.is_some()));
-    let served = enforcements.iter().flat_map(|e| e.served_tools(catalog));
+    let asked = enforcements.iter().filter_map(|e| {
+        let own = e.of().and_then(|of| catalog.ecosystems().languages.get(of.language.as_ref()?));
+        own.or(scope).and_then(|l| l.types.as_ref()).filter(|_| e.asks_types())
+    });
     let mut out: Vec<&ToolId> = Vec::new();
-    for tool in types.filter(|_| asks).into_iter().chain(served) {
+    for tool in asked.chain(enforcements.iter().flat_map(|e| e.served_tools(catalog))) {
         if !out.contains(&tool) {
             out.push(tool);
         }
@@ -453,16 +459,17 @@ pub fn type_tools<'e>(
 impl Enforcement {
     /// Whether it compares the change with its base, so that it does not apply where there is no base (04
     /// Definitions, 08.28): a ratchet pattern (`no-increase`, `no-decrease`), a `check` whose every entry is a `never`,
-    /// a `files` pair or immutable, a `run` whose function reads only the change.
+    /// a `files` pair or immutable, a `run` whose function reads only the change; and whatever is asked only of files the
+    /// change made something of.
     pub fn compares_with_base(&self) -> bool {
-        match self {
-            Enforcement::Grep(g) => g.mode != PatternMode::Forbid,
-            Enforcement::AstGrep(a) => a.mode != PatternMode::Forbid,
+        (match self {
+            Enforcement::Grep(g) => g.mode.is_some(),
+            Enforcement::AstGrep(a) => a.mode.is_some(),
             Enforcement::Settings(s) => s.compares_with_base(),
             Enforcement::Files(f) => f.compares_with_base(),
             Enforcement::Run(r) => r.whole.reads_a_change(),
             Enforcement::Tool(_) => false,
-        }
+        }) || self.of().is_some_and(|of| !of.set.change.is_empty())
     }
 
     /// Its name as written (`ast-grep`, `grep`, `tool`, `check`, `files`, `run`).
@@ -473,10 +480,7 @@ impl Enforcement {
     /// The step of a check run its jobs belong to (08.19); `None` for a `tool` enforcement, which runs nothing by
     /// itself.
     pub fn step(&self) -> Option<Step> {
-        let pattern = |mode| match mode {
-            PatternMode::Forbid => Step::Patterns,
-            PatternMode::NoIncrease | PatternMode::NoDecrease => Step::Ratchets,
-        };
+        let pattern = |mode: Option<Ratchet>| if mode.is_some() { Step::Ratchets } else { Step::Patterns };
         match self {
             Enforcement::Grep(g) => Some(pattern(g.mode)),
             Enforcement::AstGrep(a) => Some(pattern(a.mode)),
@@ -484,6 +488,17 @@ impl Enforcement {
             Enforcement::Files(f) => Some(Step::Phase(f.phase)),
             Enforcement::Settings(_) => Some(Step::Ratchets),
             Enforcement::Tool(_) => None,
+        }
+    }
+
+    /// The files it is about, of those of the rule's scope; `None`: a tool's codes, which are switched on for the scope.
+    pub fn of(&self) -> Option<&EntryFiles> {
+        match self {
+            Enforcement::AstGrep(a) => Some(&a.of),
+            Enforcement::Grep(g) => Some(&g.of),
+            Enforcement::Settings(s) => Some(&s.of),
+            Enforcement::Files(f) => Some(&f.of),
+            Enforcement::Run(_) | Enforcement::Tool(_) => None,
         }
     }
 
@@ -550,12 +565,12 @@ impl Enforcement {
         self.tool_check().map(|t| &t.tool).into_iter().chain(self.actions().flat_map(Action::tools)).collect()
     }
 
-    /// Whether it asks its unit's type service (06.126): an `ast-grep` `where`, or a `typecheck` run when its
-    /// language has a type service (`served`).
-    pub fn asks_types(&self, served: bool) -> bool {
+    /// Whether it asks the type service of its language, where one serves it (06.126): an `ast-grep` `where`, or a
+    /// `typecheck` run.
+    fn asks_types(&self) -> bool {
         match self {
             Enforcement::AstGrep(a) => !a.where_.is_empty(),
-            Enforcement::Run(r) => served && r.phase == Phase::Typecheck,
+            Enforcement::Run(r) => r.phase == Phase::Typecheck,
             Enforcement::Grep(_) | Enforcement::Tool(_) | Enforcement::Settings(_) | Enforcement::Files(_) => false,
         }
     }
@@ -588,9 +603,9 @@ impl Enforcement {
 /// A step of a check run (08.19): ratchets, patterns, then each phase.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Step {
-    /// Every ratchet-mode pattern.
+    /// Every pattern that counts its matches.
     Ratchets,
-    /// Every `forbid`-mode pattern.
+    /// Every other pattern.
     Patterns,
     /// One phase.
     Phase(Phase),

@@ -68,8 +68,12 @@ impl<'t> Set<'t> {
         if self.of.is_of_places() {
             return paths;
         }
-        let again = self.of.change.is_empty();
-        let asked = paths.into_iter().filter_map(|path| self.asks(FileOf::new(self.tree, path), again)).collect();
+        let file = |path| FileOf::new(self.tree, path);
+        let asked = paths.into_iter().filter_map(|path| match self.of.change.as_slice() {
+            [] => self.passes(file(path)),
+            _ => self.asks(file(path), false),
+        });
+        let asked = asked.collect();
         self.with_attribute(asked).into_iter().map(|asked| asked.file.path).collect()
     }
 
@@ -133,7 +137,13 @@ impl<'t> Set<'t> {
         } else {
             self.made(&file).is_some_and(|made| change.contains(&made))
         };
-        if !asked || !self.sized(&file) || (of.executable && !self.executable(&file.path)) {
+        if asked { self.passes(file) } else { None }
+    }
+
+    /// `file`, there or not, when it is as the set asks, whatever the change made of it.
+    fn passes(&self, file: FileOf<'t>) -> Option<Asked<'t>> {
+        let of = self.of;
+        if !self.sized(&file) || (of.executable && !self.executable(&file.path)) {
             return None;
         }
         let line = self.held(&file)?;

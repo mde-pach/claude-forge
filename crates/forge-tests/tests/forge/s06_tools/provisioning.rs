@@ -471,7 +471,7 @@ fn s06_99_apply_installs_the_pins_active_rules_and_mcp_servers_run_on() {
         p.cold(["apply", "--yes"]).run()
     };
     for run in [
-        no_mark(json!({"grep": {"pattern": "MARK"}}), json!({"run": "actionlint/lint"})),
+        no_mark(json!({"grep": "MARK"}), json!({"run": "actionlint/lint"})),
         no_mark(json!({"shell": "{op:actionlint/lint}", "phase": "lint"}), json!(null)),
     ] {
         run.success();

@@ -1,8 +1,7 @@
 description: "No <ViewTransitions />: Astro 5 renamed it <ClientRouter /> (import { ClientRouter } from \"astro:transitions\") and Astro 6 removed the old name."
 scope: {files: ["**/*.astro"]}
 enforce:
-  - grep:
-      pattern: "<ViewTransitions([\\s/>]|$)|[{,\\s]ViewTransitions\\s*[},].*astro:transitions"
+  - grep: "<ViewTransitions([\\s/>]|$)|[{,\\s]ViewTransitions\\s*[},].*astro:transitions"
 when:
   dep: npm:astro >=5.0.0
 tests:

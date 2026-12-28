@@ -5,35 +5,34 @@ when:
 scope: {"language": "python"}
 enforce:
   # pandas schemas come from pandera.pandas (import pandera.pandas as pa), not the top-level pandera namespace, which pandera deprecated for them: DataFrameSchema, SeriesSchema, Column, Index, MultiIndex, DataFrameModel, infer_schema, check_types, check_input, check_output, check_io. Check, Field, check, dataframe_check and parser stay top-level.
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              pandera.DataFrameSchema:
-                msg: import it from pandera.pandas
-              pandera.SeriesSchema:
-                msg: import it from pandera.pandas
-              pandera.Column:
-                msg: import it from pandera.pandas
-              pandera.Index:
-                msg: import it from pandera.pandas
-              pandera.MultiIndex:
-                msg: import it from pandera.pandas
-              pandera.DataFrameModel:
-                msg: import it from pandera.pandas
-              pandera.infer_schema:
-                msg: import it from pandera.pandas
-              pandera.check_types:
-                msg: import it from pandera.pandas
-              pandera.check_input:
-                msg: import it from pandera.pandas
-              pandera.check_output:
-                msg: import it from pandera.pandas
-              pandera.check_io:
-                msg: import it from pandera.pandas
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            pandera.DataFrameSchema:
+              msg: import it from pandera.pandas
+            pandera.SeriesSchema:
+              msg: import it from pandera.pandas
+            pandera.Column:
+              msg: import it from pandera.pandas
+            pandera.Index:
+              msg: import it from pandera.pandas
+            pandera.MultiIndex:
+              msg: import it from pandera.pandas
+            pandera.DataFrameModel:
+              msg: import it from pandera.pandas
+            pandera.infer_schema:
+              msg: import it from pandera.pandas
+            pandera.check_types:
+              msg: import it from pandera.pandas
+            pandera.check_input:
+              msg: import it from pandera.pandas
+            pandera.check_output:
+              msg: import it from pandera.pandas
+            pandera.check_io:
+              msg: import it from pandera.pandas
 tests:
   match:
     - files:

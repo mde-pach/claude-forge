@@ -1,32 +1,31 @@
 description: "Python code passes the ruff checks that hold in any project: annotated functions, no unused arguments, no blind or silent except, no mutable defaults, timezone-aware datetimes, no blocking call in async code, no print, debugger, commented-out code or blanket noqa, and no eval, unsafe deserialisation, shell injection, SQL built from strings, disabled TLS verification, weak cryptography or hardcoded password."
 scope: {"language": "python"}
 enforce:
-  - tool:
-      tool: ruff
-      codes: [RUF063, DTZ005, DTZ001, DTZ002, DTZ006, DTZ011, DTZ012, DTZ901, S108, S113, S701, B023, PLE0704, E722, PGH004, BLE001, ASYNC210, ASYNC230, ASYNC251, ASYNC212, ASYNC220, ASYNC221, ASYNC222, ASYNC240, ASYNC250, ASYNC100, ASYNC105, ASYNC110, B019, ERA001, RUF006, T100, S307, S102, ANN401, PLW0603, S105, S106, B006, B039, RUF008, RUF009, RUF033, S301, S302, PLW1509, T201, TRY002, LOG015, LOG001, LOG002, S602, S605, S110, S112, S608, S501, S323, S502, ANN001, ANN002, ANN003, ANN201, ANN202, ANN204, ANN205, ANN206, S704, S506, PGH003, ARG001, ARG002, RUF100, TRY203, TRY201, S324, SIM115, B904, PYI019, PYI034, B905, PLW1510, TC004, S310, RUF200, S304, S305, S505, PTH210]
-      settings:
-        lint:
-          per-file-ignores:
-            scripts/**:
-              - T201
-            # a view takes the request its framework passes (Django, DRF, Pyramid), read or not
-            "**/views.py":
-              - ARG001
-            "**/views/*.py":
-              - ARG001
-            # a test takes the pytest fixtures it requests by name, used or only for their effect (ruff cannot tell)
-            "**/tests/**":
-              - ARG001
-              - ARG002
-            "**/test_*.py":
-              - ARG001
-              - ARG002
-            "**/*_test.py":
-              - ARG001
-              - ARG002
-            "**/conftest.py":
-              - ARG001
-              - ARG002
+  - tool: ruff
+    codes: [RUF063, DTZ005, DTZ001, DTZ002, DTZ006, DTZ011, DTZ012, DTZ901, S108, S113, S701, B023, PLE0704, E722, PGH004, BLE001, ASYNC210, ASYNC230, ASYNC251, ASYNC212, ASYNC220, ASYNC221, ASYNC222, ASYNC240, ASYNC250, ASYNC100, ASYNC105, ASYNC110, B019, ERA001, RUF006, T100, S307, S102, ANN401, PLW0603, S105, S106, B006, B039, RUF008, RUF009, RUF033, S301, S302, PLW1509, T201, TRY002, LOG015, LOG001, LOG002, S602, S605, S110, S112, S608, S501, S323, S502, ANN001, ANN002, ANN003, ANN201, ANN202, ANN204, ANN205, ANN206, S704, S506, PGH003, ARG001, ARG002, RUF100, TRY203, TRY201, S324, SIM115, B904, PYI019, PYI034, B905, PLW1510, TC004, S310, RUF200, S304, S305, S505, PTH210]
+    settings:
+      lint:
+        per-file-ignores:
+          scripts/**:
+            - T201
+          # a view takes the request its framework passes (Django, DRF, Pyramid), read or not
+          "**/views.py":
+            - ARG001
+          "**/views/*.py":
+            - ARG001
+          # a test takes the pytest fixtures it requests by name, used or only for their effect (ruff cannot tell)
+          "**/tests/**":
+            - ARG001
+            - ARG002
+          "**/test_*.py":
+            - ARG001
+            - ARG002
+          "**/*_test.py":
+            - ARG001
+            - ARG002
+          "**/conftest.py":
+            - ARG001
+            - ARG002
 tests:
   match:
     - files:

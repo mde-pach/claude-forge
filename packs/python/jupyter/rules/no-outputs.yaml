@@ -1,8 +1,7 @@
 description: "Notebooks are committed without outputs or execution counts (nbformat's output_type and a non-null execution_count): outputs carry data, credentials and large blobs into the history. Clear them (jupyter nbconvert --clear-output --inplace, or nbstripout)."
 scope: {files: ["**/*.ipynb"]}
 enforce:
-  - grep:
-      pattern: "\"(output_type|execution_count)\"\\s*:\\s*(\"|[0-9])"
+  - grep: "\"(output_type|execution_count)\"\\s*:\\s*(\"|[0-9])"
 tests:
   match:
     - files:

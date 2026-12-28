@@ -15,7 +15,7 @@ enforce:
       # through django-stubs
       where:
         R: {type: {package: django, name: [Model, QuerySet, BaseManager]}}
-      needs: [pypi:django-stubs]
+      typed_by: [pypi:django-stubs]
 tests:
   match:
     - files:

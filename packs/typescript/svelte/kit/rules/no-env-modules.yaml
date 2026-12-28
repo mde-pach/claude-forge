@@ -1,8 +1,7 @@
 description: "No imports of $env/static/private, $env/static/public, $env/dynamic/private or $env/dynamic/public on SvelteKit 3 (deprecated): import from $app/env/private or $app/env/public."
 scope: {files: ["**/*.svelte", "@ts-sources"]}
 enforce:
-  - grep:
-      pattern: '(from|import)\s*\(?\s*["'']\$env/(static|dynamic)/(private|public)["'']'
+  - grep: '(from|import)\s*\(?\s*["'']\$env/(static|dynamic)/(private|public)["'']'
 when:
   dep: npm:@sveltejs/kit >=3.0.0
 tests:

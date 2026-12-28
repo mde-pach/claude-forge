@@ -1,23 +1,22 @@
 description: "TypeScript code passes the oxlint checks that hold in any project: .sort() and .toSorted() get a compare function (strings too, (a, b) => a.localeCompare(b)), promises are awaited, switches are exhaustive, errors are Error objects that keep their cause, types are imported as types, and there is no import cycle, shadowed or unused variable, empty block, const enum or console.log."
 scope: {"language": "typescript"}
 enforce:
-  - tool:
-      tool: oxlint
-      codes: [typescript(require-array-sort-compare), typescript(await-thenable), eslint(preserve-caught-error), unicorn(error-message), typescript(switch-exhaustiveness-check), react(iframe-missing-sandbox), oxc(no-accumulating-spread), typescript(no-unsafe-function-type), eslint(no-console), oxc(no-const-enum), eslint(no-empty), typescript(no-floating-promises), import(no-cycle), eslint(no-proto), eslint(no-shadow), eslint(no-unused-vars), eslint(no-useless-catch), typescript(only-throw-error), typescript(consistent-type-imports), typescript(consistent-type-exports)]
-      settings:
-        plugins:
-          - typescript
-          - unicorn
-          - oxc
-          - react
-          - import
-      options:
-        typescript(require-array-sort-compare):
-          ignoreStringArrays: false
-        eslint(no-console):
-          allow:
-            - warn
-            - error
+  - tool: oxlint
+    codes: [typescript(require-array-sort-compare), typescript(await-thenable), eslint(preserve-caught-error), unicorn(error-message), typescript(switch-exhaustiveness-check), react(iframe-missing-sandbox), oxc(no-accumulating-spread), typescript(no-unsafe-function-type), eslint(no-console), oxc(no-const-enum), eslint(no-empty), typescript(no-floating-promises), import(no-cycle), eslint(no-proto), eslint(no-shadow), eslint(no-unused-vars), eslint(no-useless-catch), typescript(only-throw-error), typescript(consistent-type-imports), typescript(consistent-type-exports)]
+    settings:
+      plugins:
+        - typescript
+        - unicorn
+        - oxc
+        - react
+        - import
+    options:
+      typescript(require-array-sort-compare):
+        ignoreStringArrays: false
+      eslint(no-console):
+        allow:
+          - warn
+          - error
 tests:
   match:
     - files:

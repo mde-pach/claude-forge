@@ -1,4 +1,5 @@
 description: "Every environment variable read through process.env is declared in turbo.json, in env or globalEnv (Biome noUndeclaredEnvVars): an undeclared one is not part of the cache key, so a cached build can carry another environment's value."
 scope: {"language": "typescript"}
 enforce:
-  - tool: {tool: biome, codes: [lint/suspicious/noUndeclaredEnvVars]}
+  - tool: biome
+    codes: [lint/suspicious/noUndeclaredEnvVars]

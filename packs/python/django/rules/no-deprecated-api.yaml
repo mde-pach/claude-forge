@@ -17,7 +17,7 @@ enforce:
       # django-stubs
       where:
         Q: {type: {package: django, name: [QuerySet, BaseManager]}}
-      needs: [pypi:django-stubs]
+      typed_by: [pypi:django-stubs]
 when:
   dep: pypi:django >=6.1
 tests:

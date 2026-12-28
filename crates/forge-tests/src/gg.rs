@@ -152,7 +152,7 @@ pub fn no_more_todo() -> Value {
     json!({
         "description": "No TODO is left in the text files.",
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"grep": {"pattern": "TODO", "mode": "no-increase"}}],
+        "enforce": [{"grep": "TODO", "mode": "no-increase"}],
         "tests": {
             "match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nTODO\n"}}],
             "no_match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nfine\n"}}]

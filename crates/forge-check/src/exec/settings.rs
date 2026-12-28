@@ -49,7 +49,7 @@ struct Eval<'t> {
 
 /// Runs the checks of settings.
 pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, settings: &Settings) -> Done {
-    let tree = Tree { exec, job, files: files::Tree::new(exec, job) };
+    let tree = Tree { exec, job, files: files::Tree::new(exec, job.rule, &job.unit) };
     let mut eval = Eval {
         tree: &tree,
         settings,

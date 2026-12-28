@@ -1,13 +1,12 @@
 description: "No retired model id in a string literal: Anthropic's and OpenAI's retired models fail every call. Use a current model (claude-opus-5-5, claude-sonnet-5-5) or its alias."
 scope: {files: ["**", "!**/*.{md,mdx,rst,adoc}", "!**/README*", "!**/CHANGELOG*", "!**/docs/**", "!**/doc/**"]}
 enforce:
-  - grep:
-      table: models
-      patterns:
-        - rows: {status: retired, variants: {present: false}}
-          pattern: '["''`]((anthropic|openai)[:/])?{key}["''`]'
-        - rows: {status: retired, variants: suffixed}
-          pattern: '["''`]((anthropic|openai)[:/])?{key}(-[a-z0-9-]+)?["''`]'
+  - grep: '["''`]((anthropic|openai)[:/])?{key}["''`]'
+    table: models
+    rows: {status: retired, variants: null}
+  - grep: '["''`]((anthropic|openai)[:/])?{key}(-[a-z0-9-]+)?["''`]'
+    table: models
+    rows: {status: retired, variants: suffixed}
 tests:
   match:
     - files:

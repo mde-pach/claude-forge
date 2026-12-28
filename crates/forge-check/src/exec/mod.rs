@@ -222,6 +222,8 @@ pub(crate) enum Work<'c> {
     /// An `ast-grep` enforcement, with the language its type service answers for (`language_server.language`; `None`: no
     /// tool serves its types).
     AstGrep(&'c AstGrep, Option<&'c str>),
+    /// What such an enforcement writes in place of its matches (`fix`), with the same.
+    Rewrite(&'c AstGrep, Option<&'c str>),
     /// A `run` enforcement's action.
     Run {
         /// The enforcement.
@@ -443,6 +445,7 @@ fn perform(exec: &Exec<'_>, job: &Job<'_>) -> Done {
     match job.work {
         Work::Grep(g) => pattern::grep(exec, job, g),
         Work::AstGrep(a, types) => astgrep::run(exec, job, a, types),
+        Work::Rewrite(a, types) => astgrep::rewrite(exec, job, a, types),
         Work::Run { check, mode, voice } => action::run_check(exec, job, check, mode, voice),
         Work::Settings(s) => settings::run(exec, job, s),
         Work::Files(f) => files::run(exec, job, f),

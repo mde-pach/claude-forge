@@ -5,28 +5,27 @@ scope: {language: python}
 when:
   dep: pypi:django >=6.0.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              django.forms.renderers.DjangoDivFormRenderer:
-                msg: removed in Django 6.0; use django.forms.renderers.DjangoTemplates
-              django.forms.renderers.Jinja2DivFormRenderer:
-                msg: removed in Django 6.0; use django.forms.renderers.Jinja2
-              django.db.models.enums.ChoicesMeta:
-                msg: removed in Django 6.0; use django.db.models.enums.ChoicesType
-              django.utils.itercompat:
-                msg: removed in Django 6.0; use isinstance(x, collections.abc.Iterable)
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            django.forms.renderers.DjangoDivFormRenderer:
+              msg: removed in Django 6.0; use django.forms.renderers.DjangoTemplates
+            django.forms.renderers.Jinja2DivFormRenderer:
+              msg: removed in Django 6.0; use django.forms.renderers.Jinja2
+            django.db.models.enums.ChoicesMeta:
+              msg: removed in Django 6.0; use django.db.models.enums.ChoicesType
+            django.utils.itercompat:
+              msg: removed in Django 6.0; use isinstance(x, collections.abc.Iterable)
   - ast-grep:
       rule:
         pattern: "$CC($$$)"
         has: {field: arguments, has: {kind: keyword_argument, has: {field: name, regex: "^check$"}}}
       where:
         CC: {declared: {package: django, name: CheckConstraint}}
-      needs: [pypi:django-stubs]
+      typed_by: [pypi:django-stubs]
 tests:
   match:
     - files:

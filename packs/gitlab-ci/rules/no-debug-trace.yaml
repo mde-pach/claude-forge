@@ -1,8 +1,7 @@
 description: "No committed CI_DEBUG_TRACE or CI_DEBUG_SERVICES set to true: debug tracing prints every variable, masked secrets included, into the job log. Set it for one manual run instead."
 scope: {files: [".gitlab-ci.yml", ".gitlab/ci/**/*.yml", ".gitlab/ci/**/*.yaml"]}
 enforce:
-  - grep:
-      pattern: "(CI_DEBUG_TRACE|CI_DEBUG_SERVICES)[\"']?\\s*:\\s*[\"']?(true|1)"
+  - grep: "(CI_DEBUG_TRACE|CI_DEBUG_SERVICES)[\"']?\\s*:\\s*[\"']?(true|1)"
 tests:
   match:
     - files:

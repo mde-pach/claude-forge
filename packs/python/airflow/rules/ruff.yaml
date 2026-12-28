@@ -1,4 +1,5 @@
 description: "Every DAG() and @dag states schedule=, schedule=None included (ruff AIR002): the default changed between Airflow versions (None in Airflow 3), so an implicit schedule silently changes on upgrade."
 scope: {"language": "python"}
 enforce:
-  - tool: {tool: ruff, codes: [AIR002]}
+  - tool: ruff
+    codes: [AIR002]

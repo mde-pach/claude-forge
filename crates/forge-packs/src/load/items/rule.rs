@@ -75,7 +75,7 @@ fn scope(s: Option<&wr::Scope>, file: &FileRef, ctx: &mut Ctx<'_>) -> Scope {
         Some(list) => ScopeFiles::Matching(patterns(Some(list), file, "/scope/files".into(), ctx)),
         None => ScopeFiles::All,
     };
-    let scratch = if s.and_then(|s| s.scratch).is_some() { Scratch::Included } else { Scratch::Repository };
+    let scratch = if s.and_then(|s| s.outside_repository).is_some() { Scratch::Included } else { Scratch::Repository };
     let unformatted = s.and_then(|s| s.unformatted).is_some();
     Scope { language, files, scratch, unformatted }
 }
@@ -89,9 +89,9 @@ fn enforcement(
     ctx: &mut Ctx<'_>,
 ) -> Option<Enforcement> {
     match e {
-        wr::Enforcement::AstGrep(a) => ast_grep(a, ptr(&p, "ast-grep"), here, scope, ctx).map(Enforcement::AstGrep),
-        wr::Enforcement::Grep(g) => Some(Enforcement::Grep(Box::new(grep(g, ptr(&p, "grep"), here.file, ctx)))),
-        wr::Enforcement::Tool(t) => tool_check(t, ptr(&p, "tool"), here, ctx).map(Enforcement::Tool),
+        wr::Enforcement::AstGrep(a) => ast_grep(a, &p, here, scope, ctx).map(|a| Enforcement::AstGrep(Box::new(a))),
+        wr::Enforcement::Grep(g) => grep(g, &p, here.file, ctx).map(|g| Enforcement::Grep(Box::new(g))),
+        wr::Enforcement::Tool(t) => tool_check(t, &p, here, ctx).map(Enforcement::Tool),
         wr::Enforcement::Settings(s) => settings(s, &p, (here.file, here.env.tools, written), setup_refs, ctx)
             .map(|s| Enforcement::Settings(Box::new(s))),
         wr::Enforcement::Files(f) => {
@@ -110,7 +110,7 @@ fn stand_ins_stand_in(enforce: &[wr::Enforcement], file: &FileRef, ctx: &mut Ctx
         if let wr::Enforcement::AstGrep(a) = e
             && a.stand_in.is_some()
         {
-            ctx.issues.error(file, ptr("/enforce", i), "stand_in needs a tool enforcement in the same rule (04.42)");
+            ctx.issues.error(file, ptr("/enforce", i), "stand_in needs a tool entry in the same rule (04.42)");
         }
     }
 }

@@ -9,7 +9,7 @@ fn words_rule() -> Value {
     json!({
         "description": "No bad word in text files.",
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"grep": {"table": "words", "patterns": [{"pattern": "\\b{key}\\b", "rows": {"kind": "bad"}}]}}],
+        "enforce": [{"grep": "\\b{key}\\b", "table": "words", "rows": {"kind": "bad"}}],
         "tests": {"match": [{"files": {"a.txt": "darn\n"}}], "no_match": [{"files": {"a.txt": "fine\n"}}]},
     })
 }

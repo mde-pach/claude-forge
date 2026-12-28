@@ -1,4 +1,5 @@
 description: "FastAPI dependencies use Annotated[T, Depends(dep)], not a Depends() default value (ruff FAST002), and each path parameter of a route is a parameter of its function (FAST003)."
 scope: {"language": "python"}
 enforce:
-  - tool: {tool: ruff, codes: [FAST002, FAST003]}
+  - tool: ruff
+    codes: [FAST002, FAST003]

@@ -1,10 +1,8 @@
 description: "No line starts with a merge conflict marker (<<<<<<< , >>>>>>> , ||||||| ), in any file, documentation included."
-scope: {files: ["/**"]}
+scope: {files: ["/**", "@prose"]}
 enforce:
   # a conflict marker is a broken merge wherever it is: documentation too
-  - grep:
-      prose: true
-      pattern: "^(<<<<<<<|>>>>>>>|\\|\\|\\|\\|\\|\\|\\|)( |$)"
+  - grep: "^(<<<<<<<|>>>>>>>|\\|\\|\\|\\|\\|\\|\\|)( |$)"
 tests:
   match:
     - files:

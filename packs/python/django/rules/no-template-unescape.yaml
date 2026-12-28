@@ -2,8 +2,7 @@ description: "No |safe or |safeseq filter and no {% autoescape off %} in a Djang
 scope: {files: ["@django-templates"]}
 severity: advice
 enforce:
-  - grep:
-      pattern: '\|\s*safe(seq)?([^A-Za-z_]|$)|\{%-?\s*autoescape\s+off'
+  - grep: '\|\s*safe(seq)?([^A-Za-z_]|$)|\{%-?\s*autoescape\s+off'
 tests:
   match:
     - files:

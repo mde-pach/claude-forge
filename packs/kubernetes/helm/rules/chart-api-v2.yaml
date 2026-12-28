@@ -1,8 +1,7 @@
 description: "Chart.yaml declares apiVersion: v2 (Helm 3); v1 with requirements.yaml is the Helm 2 format."
 scope: {files: ["**/Chart.yaml"]}
 enforce:
-  - grep:
-      pattern: "^apiVersion:\\s*[\"']?v1[\"']?\\s*$"
+  - grep: "^apiVersion:\\s*[\"']?v1[\"']?\\s*$"
 tests:
   match: [files: {Chart.yaml: "apiVersion: v1\nname: shop\nversion: 0.1.0\n"}, files: {Chart.yaml: "apiVersion: \"v1\"\nname: shop\nversion: 0.1.0\n"}]
   no_match: [files: {Chart.yaml: "apiVersion: v2\nname: shop\nversion: 0.1.0\ntype: application\n"}, files: {Chart.yaml: "apiVersion: v2\nname: shop\nversion: 0.1.0\nannotations:\n  apiVersion: v1\n"}]

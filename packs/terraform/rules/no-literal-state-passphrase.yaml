@@ -1,8 +1,7 @@
 description: "An OpenTofu state encryption key provider never holds its passphrase as a literal: anyone who reads the code can then decrypt the state. Pass it in a variable (passphrase = var.state_passphrase, set through TF_VAR_state_passphrase or TF_ENCRYPTION) or use a KMS key provider."
 scope: {files: ["**/*.tf", "**/*.tofu"]}
 enforce:
-  - grep:
-      pattern: "^\\s*passphrase\\s*=\\s*\"([^\"$]|\\$[^{])"
+  - grep: "^\\s*passphrase\\s*=\\s*\"([^\"$]|\\$[^{])"
 tests:
   match:
     - files:

@@ -303,7 +303,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   given under its real path. The mirror takes the previous copy at the PreToolUse of the turn's first edit
   that is not denied for that path: the file's content then (up to the copy budget; a larger or unreadable file is
   judged whole), or that it did not exist. A scratch file (under `CLAUDE_CODE_TMPDIR` or `TMPDIR`, the session's
-  temporary directories) is judged with area `scratch`: only by rules with `scope.scratch`, and never rewritten.
+  temporary directories) is judged with area `scratch`: only by rules with `scope.outside_repository`, and never rewritten.
 - **09.61** A call with a `tool_use_id` gives no findings itself: they are held for its batch.
 - **09.62** A call without a `tool_use_id` gives its findings at once, as context.
 - **09.63** A clean run gives nothing to the agent. A rule an after-edit run was due to judge and could not (its tool

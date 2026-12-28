@@ -73,15 +73,15 @@ fn overridden(p: &Provenance) -> Option<String> {
 }
 
 impl<'c> Sources<'_, 'c> {
-    /// Why enforcement `e` is not enforced in the unit at `dir`: not in effect there, a package it `needs` is not
+    /// Why enforcement `e` is not enforced in the unit at `dir`: not in effect there, a package its types come from is not
     /// installed there, or a tool it needs is unavailable there; `None` when it is enforced there.
     fn why_not_in(&self, e: &Enforcement, here: &EnforcementHere<'_>, dir: &str) -> Option<String> {
         match &here.effect {
             Effect::NotInEffect(n) => Some(not_in_effect(n)),
             Effect::InEffect | Effect::SomeCodes { .. } => {
-                let needs = e.ast_grep().into_iter().flat_map(|a| &a.needs);
+                let typed_by = e.ast_grep().into_iter().flat_map(|a| &a.typed_by);
                 let lacking: Vec<String> =
-                    needs.filter(|n| self.a.level.machine.units.at(dir).lacks(n)).map(|n| n.name.clone()).collect();
+                    typed_by.filter(|n| self.a.level.machine.units.at(dir).lacks(n)).map(|n| n.name.clone()).collect();
                 let unavailable = || {
                     e.tools().into_iter().find_map(|t| match self.a.table.get(t, dir) {
                         Some(Err(u)) => Some(u.to_string()),

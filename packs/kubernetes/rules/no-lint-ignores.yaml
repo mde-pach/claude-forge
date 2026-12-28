@@ -1,9 +1,8 @@
 description: "Changed manifests gain no ignore-check.kube-linter.io annotations: a kube-linter finding is fixed in the manifest, not silenced; a changed file may not have more than it had."
 scope: {files: ["**/*.yaml", "**/*.yml"]}
 enforce:
-  - grep:
-      mode: no-increase
-      pattern: "ignore-check\\.kube-linter\\.io/"
+  - grep: "ignore-check\\.kube-linter\\.io/"
+    mode: no-increase
 tests:
   match:
     - files:

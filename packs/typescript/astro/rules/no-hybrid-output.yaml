@@ -1,8 +1,7 @@
 description: "No output: 'hybrid' in astro.config: Astro 5 removed it. The default static output already allows on-demand pages; mark them with export const prerender = false (with an adapter), or use output: 'server'."
 scope: {files: ["astro.config.*"]}
 enforce:
-  - grep:
-      pattern: "output\\s*:\\s*['\"]hybrid['\"]"
+  - grep: "output\\s*:\\s*['\"]hybrid['\"]"
 when:
   dep: npm:astro >=5.0.0
 tests:

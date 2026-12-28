@@ -74,7 +74,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | change | the edited files | the edited files | the edited files | the turn's | the staged index | the branch | none: whole |
 | test edits (04.72) | judged | not judged | not judged | judged | not judged | not judged | not judged |
 | base | turn, else head, else none | the previous copy (chapter 09), else none | the previous copy, else none | turn, else head | head | merge-base | none |
-| rules | all active | all active | `scope.scratch` | all active | all active | all active | all active |
+| rules | all active | all active | `scope.outside_repository` | all active | all active | all active | all active |
 | steps | ratchets, patterns; format, lint | ratchets, patterns; format, lint | patterns; lint | all | all | all | all |
 | typecheck | after the run, asynchronous (chapter 09) | asynchronous | not run | in order | in order | in order | in order |
 | after a failing step | go on | go on | go on | stop | stop | stop | go on |
@@ -137,7 +137,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 
 ### Steps and phases
 
-- **08.19** Steps run in order: `ratchets` (every ratchet-mode pattern), `patterns` (every `forbid`-mode pattern),
+- **08.19** Steps run in order: `ratchets` (every pattern with a `mode`), `patterns` (every other one),
   then each phase in phase order; a step's rule runs are those of enforcements of its kind and phase.
 - **08.20** Where the run policy says stop, the run ends after the first step holding a blocking finding; advice
   never ends a step. When later steps hold a rule run that is due (08.22), it says so: `not checked: <steps> (the
@@ -204,7 +204,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   checked: the check could not start (<why>)`); its pattern does not compile (the `forge-failure` note `not checked:
   <why>`: Forge could not check it); the type service cannot answer its
   `where`: one note per reason for the rules it skips (`not enforced: the type service is not available (<why>); the
-  rules whose matches need it are not checked: <rule>, <rule>…`, about no item); its `needs` (04.27) are not installed
+  rules whose matches need it are not checked: <rule>, <rule>…`, about no item); a package of its `typed_by` (04.27) are not installed
   (`not enforced: the type service needs <names>, not installed in the project's environment`). A run only asks the
   type service for the unit (`forge check` starts it first and the Stop hook launches its starter first, 06.126, 09.29;
   a unit the service has not loaded when it is asked is such a reason), each question within the time the budget has
@@ -246,7 +246,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.38** An interrupt (INT, HUP, TERM) during a run stops every action's process group at once and ends the run
   `not-run`; a commit run puts the edits back first. A type service the run held is left (06.126).
 - **08.39** A fix is applied as chapter 04 says (04.78–04.81), in its rule's phase, before the rule's `run`
-  enforcements; in an after-edit run, fixes apply after the `format` step and before the `lint` step.
+  enforcements; in an after-edit run, fixes apply after the `format` step and before the `lint` step. What a pattern
+  writes in place of its matches (04.135) is written first in the run, before any pattern is judged.
 
 ### Attribution
 

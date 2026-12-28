@@ -5,41 +5,40 @@ scope: {language: python}
 when:
   dep: pypi:transformers >=5.0.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              transformers.TFAutoModel:
-                msg: removed in transformers 5 (PyTorch only); use transformers.AutoModel
-              transformers.TFAutoModelForSequenceClassification:
-                msg: removed in transformers 5 (PyTorch only); use transformers.AutoModelForSequenceClassification
-              transformers.TFAutoModelForCausalLM:
-                msg: removed in transformers 5 (PyTorch only); use transformers.AutoModelForCausalLM
-              transformers.TFAutoModelForSeq2SeqLM:
-                msg: removed in transformers 5 (PyTorch only); use transformers.AutoModelForSeq2SeqLM
-              transformers.TFPreTrainedModel:
-                msg: removed in transformers 5 (PyTorch only); use transformers.PreTrainedModel
-              transformers.FlaxAutoModel:
-                msg: removed in transformers 5 (PyTorch only); use transformers.AutoModel
-              transformers.FlaxAutoModelForCausalLM:
-                msg: removed in transformers 5 (PyTorch only); use transformers.AutoModelForCausalLM
-              transformers.FlaxPreTrainedModel:
-                msg: removed in transformers 5 (PyTorch only); use transformers.PreTrainedModel
-              transformers.AutoModelWithLMHead:
-                msg: removed in transformers 5; use AutoModelForCausalLM, AutoModelForMaskedLM or AutoModelForSeq2SeqLM
-              transformers.AutoModelForVision2Seq:
-                msg: removed in transformers 5; use transformers.AutoModelForImageTextToText
-              transformers.Text2TextGenerationPipeline:
-                msg: removed in transformers 5; use TextGenerationPipeline with a chat model
-              transformers.SummarizationPipeline:
-                msg: removed in transformers 5; use TextGenerationPipeline with a chat model
-              transformers.TranslationPipeline:
-                msg: removed in transformers 5; use TextGenerationPipeline with a chat model
-              transformers.TRANSFORMERS_CACHE:
-                msg: removed in transformers 5; use HF_HOME or huggingface_hub.constants.HF_HUB_CACHE
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            transformers.TFAutoModel:
+              msg: removed in transformers 5 (PyTorch only); use transformers.AutoModel
+            transformers.TFAutoModelForSequenceClassification:
+              msg: removed in transformers 5 (PyTorch only); use transformers.AutoModelForSequenceClassification
+            transformers.TFAutoModelForCausalLM:
+              msg: removed in transformers 5 (PyTorch only); use transformers.AutoModelForCausalLM
+            transformers.TFAutoModelForSeq2SeqLM:
+              msg: removed in transformers 5 (PyTorch only); use transformers.AutoModelForSeq2SeqLM
+            transformers.TFPreTrainedModel:
+              msg: removed in transformers 5 (PyTorch only); use transformers.PreTrainedModel
+            transformers.FlaxAutoModel:
+              msg: removed in transformers 5 (PyTorch only); use transformers.AutoModel
+            transformers.FlaxAutoModelForCausalLM:
+              msg: removed in transformers 5 (PyTorch only); use transformers.AutoModelForCausalLM
+            transformers.FlaxPreTrainedModel:
+              msg: removed in transformers 5 (PyTorch only); use transformers.PreTrainedModel
+            transformers.AutoModelWithLMHead:
+              msg: removed in transformers 5; use AutoModelForCausalLM, AutoModelForMaskedLM or AutoModelForSeq2SeqLM
+            transformers.AutoModelForVision2Seq:
+              msg: removed in transformers 5; use transformers.AutoModelForImageTextToText
+            transformers.Text2TextGenerationPipeline:
+              msg: removed in transformers 5; use TextGenerationPipeline with a chat model
+            transformers.SummarizationPipeline:
+              msg: removed in transformers 5; use TextGenerationPipeline with a chat model
+            transformers.TranslationPipeline:
+              msg: removed in transformers 5; use TextGenerationPipeline with a chat model
+            transformers.TRANSFORMERS_CACHE:
+              msg: removed in transformers 5; use HF_HOME or huggingface_hub.constants.HF_HUB_CACHE
 tests:
   match:
     - files:

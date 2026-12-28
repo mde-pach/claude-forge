@@ -1,8 +1,7 @@
 description: "Gunicorn runs Uvicorn through uvicorn_worker.UvicornWorker (package uvicorn-worker), not the deprecated uvicorn.workers.UvicornWorker; or Uvicorn runs alone with --workers N."
 scope: {files: ["@dockerfile", "@procfile", "@compose", "@gunicorn-config", "**/*.py"]}
 enforce:
-  - grep:
-      pattern: "uvicorn\\.workers\\.Uvicorn(H11)?Worker"
+  - grep: "uvicorn\\.workers\\.Uvicorn(H11)?Worker"
 tests:
   match:
     - files:

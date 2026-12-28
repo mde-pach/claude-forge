@@ -4,4 +4,5 @@ scope: {"language": "python"}
 when:
   facts: {python.ty: "yes"}
 enforce:
-  - tool: {tool: ty, codes: [missing-type-argument, deprecated, possibly-missing-submodule, unused-ignore-comment, unused-type-ignore-comment, blanket-ignore-comment, redundant-cast, disjoint-cast, missing-override-decorator, dynamic-function-decorator-return]}
+  - tool: ty
+    codes: [missing-type-argument, deprecated, possibly-missing-submodule, unused-ignore-comment, unused-type-ignore-comment, blanket-ignore-comment, redundant-cast, disjoint-cast, missing-override-decorator, dynamic-function-decorator-return]

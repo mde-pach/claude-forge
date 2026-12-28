@@ -2,14 +2,12 @@ description: "In a build stage, copy the manifest and lock file and install depe
 scope: {files: ["@dockerfile"]}
 severity: advice
 enforce:
-  - grep:
-      records: dockerfile
-      key: [RUN]
-      # after a COPY or ADD of the whole build context (. or ./ among its sources), in the stage
-      after: {key: [COPY, ADD], pattern: '(^|[ \t])\./?[ \t]+[^ \t]'}
-      # what the package managers' command models say (06, commands/)
-      installs:
-        any: "dependencies are installed after the whole build context is copied, so any code change reinstalls them; copy the files that list them (manifest and lock file, or requirements files), install, then COPY . ."
+  # what the package managers' command models say (06, commands/)
+  - installs: any
+    records: dockerfile
+    # after a COPY or ADD of the whole build context (. or ./ among its sources), in the stage
+    after: '(?i)^(COPY|ADD)[ \t](.*[ \t])?\./?[ \t]+[^ \t]'
+    says: "dependencies are installed after the whole build context is copied, so any code change reinstalls them; copy the files that list them (manifest and lock file, or requirements files), install, then COPY . ."
 tests:
   match:
     - files:

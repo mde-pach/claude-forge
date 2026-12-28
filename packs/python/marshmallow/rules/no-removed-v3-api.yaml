@@ -5,35 +5,34 @@ scope: {language: python}
 when:
   dep: pypi:marshmallow >=4.0.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              marshmallow.utils.from_iso_datetime:
-                msg: removed in marshmallow 4; use datetime.datetime.fromisoformat
-              marshmallow.utils.from_iso_date:
-                msg: removed in marshmallow 4; use datetime.date.fromisoformat
-              marshmallow.utils.from_iso_time:
-                msg: removed in marshmallow 4; use datetime.time.fromisoformat
-              marshmallow.utils.isoformat:
-                msg: removed in marshmallow 4; use the value's isoformat()
-              marshmallow.utils.to_iso_date:
-                msg: removed in marshmallow 4; use the value's isoformat()
-              marshmallow.utils.to_iso_time:
-                msg: removed in marshmallow 4; use the value's isoformat()
-              marshmallow.utils.from_rfc:
-                msg: removed in marshmallow 4; use email.utils.parsedate_to_datetime
-              marshmallow.utils.rfcformat:
-                msg: removed in marshmallow 4; use email.utils.format_datetime
-              marshmallow.utils.get_fixed_timezone:
-                msg: removed in marshmallow 4; use datetime.timezone(datetime.timedelta(minutes=...))
-              marshmallow.utils.pprint:
-                msg: removed in marshmallow 4; use pprint.pprint
-              marshmallow.base:
-                msg: removed in marshmallow 4; use marshmallow.Schema and marshmallow.fields.Field
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            marshmallow.utils.from_iso_datetime:
+              msg: removed in marshmallow 4; use datetime.datetime.fromisoformat
+            marshmallow.utils.from_iso_date:
+              msg: removed in marshmallow 4; use datetime.date.fromisoformat
+            marshmallow.utils.from_iso_time:
+              msg: removed in marshmallow 4; use datetime.time.fromisoformat
+            marshmallow.utils.isoformat:
+              msg: removed in marshmallow 4; use the value's isoformat()
+            marshmallow.utils.to_iso_date:
+              msg: removed in marshmallow 4; use the value's isoformat()
+            marshmallow.utils.to_iso_time:
+              msg: removed in marshmallow 4; use the value's isoformat()
+            marshmallow.utils.from_rfc:
+              msg: removed in marshmallow 4; use email.utils.parsedate_to_datetime
+            marshmallow.utils.rfcformat:
+              msg: removed in marshmallow 4; use email.utils.format_datetime
+            marshmallow.utils.get_fixed_timezone:
+              msg: removed in marshmallow 4; use datetime.timezone(datetime.timedelta(minutes=...))
+            marshmallow.utils.pprint:
+              msg: removed in marshmallow 4; use pprint.pprint
+            marshmallow.base:
+              msg: removed in marshmallow 4; use marshmallow.Schema and marshmallow.fields.Field
 tests:
   match:
     - files:

@@ -12,7 +12,7 @@ use crate::issues::{FileRef, Issues, ptr};
 use crate::load::Ctx;
 use crate::model::code::Builtin;
 use crate::model::condition::{Condition, EvalTime, Run};
-use crate::model::items::{BaseRef, PatternMode};
+use crate::model::items::BaseRef;
 use crate::model::shell::ShellHole;
 use crate::model::support::Tool;
 use crate::source::TreeFile;
@@ -29,12 +29,11 @@ pub(crate) struct Subject<'a> {
 
 /// Every cross-field check of a rule.
 pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
-    one_per_kind(w, s.file, ctx);
+    one_per_tool(w, s.file, ctx);
     for (i, e) in w.enforce.iter().enumerate() {
         let p = ptr("/enforce", i);
         match e {
-            wr::Enforcement::AstGrep(a) => ast_grep(a, &ptr(&p, "ast-grep"), s.file, ctx),
-            wr::Enforcement::Tool(t) => tool_settings(t, &ptr(&p, "tool"), s, ctx),
+            wr::Enforcement::Tool(t) => tool_settings(t, &p, s, ctx),
             wr::Enforcement::Run(r) => {
                 files_action(r, &p, s, ctx);
                 served_ops(&r.whole.action, &p, s, ctx);
@@ -42,8 +41,11 @@ pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
                     served_ops(&on_files.action, &ptr(&p, "on_files"), s, ctx);
                 }
             }
-            // compiled whole, with their checks (`items::{grep, files, settings}`)
-            wr::Enforcement::Grep(_) | wr::Enforcement::Files(_) | wr::Enforcement::Settings(_) => {}
+            // compiled whole, with their checks
+            wr::Enforcement::AstGrep(_)
+            | wr::Enforcement::Grep(_)
+            | wr::Enforcement::Files(_)
+            | wr::Enforcement::Settings(_) => {}
         }
     }
     if let Some(fix) = &w.fix {
@@ -61,34 +63,16 @@ pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
     tests(w, s, ctx);
 }
 
-/// 04.29, 04.41, 04.44: at most one `ast-grep`, one `grep`, and one `tool` enforcement per tool.
-fn one_per_kind(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let count = |f: fn(&wr::Enforcement) -> bool| w.enforce.iter().filter(|e| f(e)).count();
-    if count(|e| matches!(e, wr::Enforcement::AstGrep(_))) > 1 {
-        ctx.issues.error(file, "/enforce", "a rule has at most one ast-grep enforcement (04.29)");
-    }
-    if count(|e| matches!(e, wr::Enforcement::Grep(_))) > 1 {
-        ctx.issues.error(file, "/enforce", "a rule has at most one grep enforcement (04.41)");
-    }
+/// 04.44: at most one entry for a tool.
+fn one_per_tool(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
     let mut tools = BTreeSet::new();
-    let named = w.enforce.iter().filter_map(|e| match e {
-        wr::Enforcement::Tool(t) => Some(t.tool.as_str()),
-        _ => None,
-    });
-    for twice in named.filter(|t| !tools.insert(*t)) {
-        let m = format!("a rule has one tool enforcement per tool; {twice} has two (04.44)");
-        ctx.issues.error(file, "/enforce", m);
-    }
-}
-
-/// 04.27: `where` takes no ratchet mode; `needs` needs `where`.
-fn ast_grep(a: &wr::AstGrep, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let has_where = a.where_.as_ref().is_some_and(|w| !w.is_empty());
-    if has_where && matches!(a.mode, Some(PatternMode::NoIncrease | PatternMode::NoDecrease)) {
-        ctx.issues.error(file, ptr(p, "where"), "where is refused with a ratchet mode (04.27)");
-    }
-    if !has_where && a.needs.as_ref().is_some_and(|n| !n.is_empty()) {
-        ctx.issues.error(file, ptr(p, "needs"), "needs is given only with where (04.27)");
+    for (i, e) in w.enforce.iter().enumerate() {
+        if let wr::Enforcement::Tool(t) = e
+            && !tools.insert(t.tool.as_str())
+        {
+            let m = format!("a rule has one entry for a tool; {} has two (04.44)", t.tool);
+            ctx.issues.error(file, ptr(&ptr("/enforce", i), "tool"), m);
+        }
     }
 }
 
@@ -202,9 +186,7 @@ fn review(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
 /// rule's `when` reads this machine.
 fn tests(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
     let tool_only = !w.enforce.is_empty()
-        && w.enforce
-            .iter()
-            .all(|e| matches!(e, wr::Enforcement::Tool(t) if t.settings.as_ref().is_none_or(Map::is_empty)));
+        && w.enforce.iter().all(|e| matches!(e, wr::Enforcement::Tool(t) if t.settings.is_none()));
     if tool_only || s.when.time() == EvalTime::Run {
         return;
     }

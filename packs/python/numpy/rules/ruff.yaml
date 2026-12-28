@@ -1,4 +1,5 @@
 description: "Random numbers come from a Generator (rng = np.random.default_rng(seed); rng.random()), not the legacy global functions (np.random.seed, np.random.rand, …; ruff NPY002): their state is shared by every library and thread, so results are not reproducible."
 scope: {"language": "python"}
 enforce:
-  - tool: {tool: ruff, codes: [NPY002]}
+  - tool: ruff
+    codes: [NPY002]

@@ -1,8 +1,7 @@
 description: "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD is not set (Python, .env files, Dockerfiles, Compose files, CI workflows, shell scripts, config files): it turns torch.load's weights_only protection off for the whole process."
 scope: {files: ["**/*.py", "**/.env", "**/.env.*", "**/Dockerfile", "**/Dockerfile.*", "**/*.Dockerfile", "**/compose*.y*ml", "**/docker-compose*.y*ml", "**/*.sh", "**/*.toml", "**/*.ini", "**/*.cfg", ".github/workflows/*.y*ml"]}
 enforce:
-  - grep:
-      pattern: "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD"
+  - grep: "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD"
 tests:
   match: [files: {example.py: "import os\n\nos.environ[\"TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD\"] = \"1\"\n"}, files: {Dockerfile: "FROM python:3.13-slim\nENV TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1\n"}, files: {.env: "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1\n"}, files: {.github/workflows/train.yml: "on: push\nenv:\n  TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD: \"1\"\njobs: {}\n"}]
   no_match: [files: {example.py: "import os\n\nos.environ[\"TORCH_HOME\"] = \"/cache\"\n"}, files: {Dockerfile: "FROM python:3.13-slim\nENV TORCH_FORCE_WEIGHTS_ONLY_LOAD=1\n"}]

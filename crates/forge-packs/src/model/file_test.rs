@@ -27,6 +27,13 @@ impl<'de> Deserialize<'de> for Scalar {
     }
 }
 
+impl Scalar {
+    /// Whether `value` is it.
+    pub(crate) fn is(&self, value: &Value) -> bool {
+        self.0 == *value
+    }
+}
+
 /// A field whose `null` is a value, not a field left out.
 pub(crate) fn given<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Scalar>, D::Error> {
     Scalar::deserialize(d).map(Some)

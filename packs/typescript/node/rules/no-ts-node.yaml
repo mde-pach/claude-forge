@@ -1,8 +1,7 @@
 description: No ts-node, in package.json (scripts or dependencies) or run directly; it is unmaintained since 2023 and breaks on modern ESM. Run TypeScript with node file.ts (type stripping) or tsx.
 scope: {files: ["**/package.json"]}
 enforce:
-  - grep:
-      pattern: "(^|[^A-Za-z0-9_@/-])ts-node(-cwd|-esm|-script|-transpile-only)?([^A-Za-z0-9_-]|$)"
+  - grep: "(^|[^A-Za-z0-9_@/-])ts-node(-cwd|-esm|-script|-transpile-only)?([^A-Za-z0-9_-]|$)"
 tests:
   match:
     - {files: {package.json: "{\"scripts\": {\"seed\": \"ts-node prisma/seed.ts\"}}"}}

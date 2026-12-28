@@ -4,15 +4,14 @@ scope: {language: python}
 when:
   dep: pypi:pyopenssl >=26.2.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              OpenSSL.crypto.X509Extension:
-                msg: removed in pyOpenSSL 26.2; use cryptography.x509 extensions with x509.CertificateBuilder
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            OpenSSL.crypto.X509Extension:
+              msg: removed in pyOpenSSL 26.2; use cryptography.x509 extensions with x509.CertificateBuilder
 tests:
   match:
     - files:

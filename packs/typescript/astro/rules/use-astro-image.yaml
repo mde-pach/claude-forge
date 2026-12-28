@@ -2,8 +2,7 @@ description: "A local image in an .astro file (a relative src, or an imported im
 scope: {files: ["**/*.astro"]}
 severity: advice
 enforce:
-  - grep:
-      pattern: "<img\\s[^>]*src=(\"\\.\\.?/|'\\.\\.?/|\"/src/|'/src/|\\{[A-Za-z_$][A-Za-z0-9_$]*\\.src\\})"
+  - grep: "<img\\s[^>]*src=(\"\\.\\.?/|'\\.\\.?/|\"/src/|'/src/|\\{[A-Za-z_$][A-Za-z0-9_$]*\\.src\\})"
 tests:
   match:
     - files:

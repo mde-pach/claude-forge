@@ -1,8 +1,7 @@
 description: "No Astro.glob(): it is deprecated in Astro 5 and removed in 6. Use getCollection() for content, or import.meta.glob() with { eager: true } for other files."
 scope: {files: ["**/*.astro"]}
 enforce:
-  - grep:
-      pattern: "Astro\\.glob\\s*(<[^>]*>)?\\s*\\("
+  - grep: "Astro\\.glob\\s*(<[^>]*>)?\\s*\\("
 when:
   dep: npm:astro >=5.0.0
 tests:

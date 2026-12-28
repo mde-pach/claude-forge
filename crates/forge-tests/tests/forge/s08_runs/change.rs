@@ -127,7 +127,7 @@ fn no_more_hacks() -> Value {
     json!({
         "description": "No more HACK than before.",
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"grep": {"pattern": "HACK", "mode": "no-increase"}}],
+        "enforce": [{"grep": "HACK", "mode": "no-increase"}],
         "tests": {"match": [{"head": {"a.txt": "HACK\n"}, "files": {"a.txt": "HACK\nHACK\n"}}]}
     })
 }
@@ -292,7 +292,7 @@ fn s08_6_e_errors_outside_the_repository_become_advice() {
 fn s08_6_f_a_scratch_run_judges_only_scratch_rules() {
     let mut scratch = grep_rule("FIXME");
     scratch["description"] = json!("No FIXME in scratch files.");
-    scratch["scope"]["scratch"] = json!(true);
+    scratch["scope"]["outside_repository"] = json!(true);
     let p = grep_project(&[("scratch-fixme", scratch)]);
     p.file("app.txt", "x\n").commit("init");
     let s = turn(&p);
@@ -381,7 +381,7 @@ fn s08_11_b_the_base_is_read_as_git_checks_it_out() {
     let p = one_rule(json!({
         "description": SAYS,
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"grep": {"pattern": "Id: ", "mode": "no-increase"}}],
+        "enforce": [{"grep": "Id: ", "mode": "no-increase"}],
         "tests": {"match": [{"head": {"a.txt": "a\n"}, "files": {"a.txt": "Id: 1\n"}}]}
     }));
     // git keeps `$Id$`, and checks it out as `$Id: <hash> $`
@@ -632,7 +632,7 @@ fn s08_26_a_scratch_file_is_linted_for_the_scratch_rules_codes_only() {
     // the project does not configure ruff, so Forge's configuration is given to it: ruff's defaults, which find unused
     // imports, and the S307 of the scratch rule
     let mut scratch = ruff_rule(&["S307"], json!({}));
-    scratch["scope"]["scratch"] = json!(true);
+    scratch["scope"]["outside_repository"] = json!(true);
     let p = Project::new();
     p.pack(&Pack::new("t").rule("lint", ruff_lint_rule()).rule("no-eval", scratch));
     p.file("pyproject.toml", PYPROJECT);
@@ -650,7 +650,7 @@ fn s08_26_a_scratch_file_is_linted_for_the_scratch_rules_codes_only() {
 #[test]
 fn s08_26_c_a_scratch_file_is_not_linted_for_a_code_a_pack_switches_off() {
     let mut scratch = ruff_rule(&["S307", "S102"], json!({}));
-    scratch["scope"]["scratch"] = json!(true);
+    scratch["scope"]["outside_repository"] = json!(true);
     let p = Project::new();
     let off = json!([{"tool": "ruff", "code": "S307", "reason": "Trusted templates."}]);
     p.pack(&Pack::new("t").rule("lint", ruff_lint_rule()).rule("no-eval", scratch));
@@ -669,7 +669,7 @@ fn s08_26_b_a_scratch_file_is_linted_with_the_scratch_rules_alone_whatever_the_p
     // the project's configuration selects F401, ignores the scratch rule's code in every file and is the one its own
     // files are linted with
     let mut scratch = ruff_rule(&["S307"], json!({}));
-    scratch["scope"]["scratch"] = json!(true);
+    scratch["scope"]["outside_repository"] = json!(true);
     let p = Project::new();
     p.pack(&Pack::new("t").rule("lint", ruff_lint_rule()).rule("no-eval", scratch));
     p.file("pyproject.toml", PYPROJECT);

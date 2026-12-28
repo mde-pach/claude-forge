@@ -2,8 +2,7 @@ description: "UI transitions do not use ease-in: it starts slowly, so the elemen
 scope: {files: ["**/*.{css,scss,sass,less,ts,tsx,js,jsx,vue,svelte,astro,html}"]}
 severity: advice
 enforce:
-  - grep:
-      pattern: "(^|[^A-Za-z0-9_-])ease-in([^A-Za-z0-9_-]|$)|[\"']easeIn[\"']"
+  - grep: "(^|[^A-Za-z0-9_-])ease-in([^A-Za-z0-9_-]|$)|[\"']easeIn[\"']"
 tests:
   match:
     - files:

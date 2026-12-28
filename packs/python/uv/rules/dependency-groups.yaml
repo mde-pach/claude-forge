@@ -1,8 +1,7 @@
 description: "Development dependencies live in [dependency-groups] (PEP 735, uv add --dev), not in the deprecated [tool.uv] dev-dependencies."
 scope: {files: ["**/pyproject.toml"]}
 enforce:
-  - grep:
-      pattern: "^\\s*dev-dependencies\\s*="
+  - grep: "^\\s*dev-dependencies\\s*="
 tests:
   match: [files: {pyproject.toml: "[tool.uv]\ndev-dependencies = [\"pytest>=8\"]\n"}]
   no_match: [files: {pyproject.toml: "[dependency-groups]\ndev = [\"pytest>=8\"]\n"}, files: {pyproject.toml: "[tool.pdm.dev-dependencies]\ntest = [\"pytest>=8\"]\n"}]

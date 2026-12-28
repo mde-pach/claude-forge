@@ -9,9 +9,7 @@ when:
     - facts: {python.ruff: "yes"}
 scope: {files: ["**/pyproject.toml", ".pre-commit-config.yaml"]}
 enforce:
-  - grep:
-      ignore_case: true
-      pattern: "\"(isort|flake8|autopep8|pyupgrade|autoflake)(\\s*[\\]<>=!~;\\[]|\")|repo:\\s*https://github\\.com/(pycqa/(isort|flake8|autoflake)|asottile/pyupgrade|hhatto/autopep8)([.]git)?\\s*$"
+  - grep: "(?i)\"(isort|flake8|autopep8|pyupgrade|autoflake)(\\s*[\\]<>=!~;\\[]|\")|repo:\\s*https://github\\.com/(pycqa/(isort|flake8|autoflake)|asottile/pyupgrade|hhatto/autopep8)([.]git)?\\s*$"
 tests:
   match:
     - files:

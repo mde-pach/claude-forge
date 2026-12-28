@@ -1,15 +1,14 @@
 description: "No async component in a 'use client' file; Client Components cannot be async (oxlint next/no-async-client-component). Fetch in a Server Component, or use a hook."
 scope: {"language": "tsx"}
 enforce:
-  - tool:
-      tool: oxlint
-      codes: [next(no-async-client-component)]
-      settings:
-        plugins:
-          - typescript
-          - unicorn
-          - oxc
-          - nextjs
+  - tool: oxlint
+    codes: [next(no-async-client-component)]
+    settings:
+      plugins:
+        - typescript
+        - unicorn
+        - oxc
+        - nextjs
 tests:
   match:
     - files:

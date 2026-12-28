@@ -41,7 +41,7 @@ pub enum TestEdits {
 pub enum RuleSet {
     /// Every active rule.
     AllActive,
-    /// Only rules that judge scratch files (`scope.scratch: true`).
+    /// Only rules that judge scratch files (`scope.outside_repository: true`).
     ScratchRules,
 }
 

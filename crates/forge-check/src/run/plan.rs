@@ -8,7 +8,7 @@ use forge_packs::model::items::{Action, Enforcement, Phase, Rule, Scratch as Sco
 use super::jobs::{EnforcementAt, UnitJobs};
 use super::{Check, Planned};
 use crate::change::Coverage;
-use crate::exec::{Codes, ScratchCheck, ScratchChecks};
+use crate::exec::{Codes, Exec, ScratchCheck, ScratchChecks};
 use crate::host::Held;
 use crate::outcome::{Part, Skip};
 use crate::policy::{AdviceRules, RuleSet, RunPolicy};
@@ -20,11 +20,11 @@ impl<'c> Check<'_, '_, 'c> {
     /// what its kind runs.
     pub(super) fn prepare(
         &self,
-        policy: &RunPolicy,
+        exec: &Exec<'_>,
         scratch: &ScratchChecks<'c>,
-        coverage: &Coverage,
         branch: Option<&Coverage>,
     ) -> Vec<Planned<'c>> {
+        let (policy, coverage) = (exec.policy, exec.coverage);
         let judge = self.plan.judge_at_run(self.machine);
         let mut held: BTreeMap<UnitId, Held> = BTreeMap::new();
         let mut out = Vec::new();
@@ -48,7 +48,8 @@ impl<'c> Check<'_, '_, 'c> {
                 };
                 out.extend(self.fix_job(policy, &unit));
                 for (i, here) in ru.enforcements.iter().enumerate() {
-                    let at = EnforcementAt { policy, coverage, branch, judge: &judge, part: Part::Enforcement(i) };
+                    let at = EnforcementAt { exec, branch, judge: &judge, part: Part::Enforcement(i) };
+                    out.extend(self.rewrite_job(&unit, exec, here));
                     out.extend(self.enforcement_job(&unit, here, &at));
                 }
             }

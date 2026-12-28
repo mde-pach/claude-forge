@@ -3,15 +3,14 @@ description: "No new import of PyCrypto's `Crypto` package while pycrypto is a d
 # The ban is in this pack because pycryptodome uses the same `Crypto` import name: it fires only while pycrypto is declared.
 scope: {language: python}
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              Crypto:
-                msg: pycrypto is unmaintained with unpatched CVEs; replace the dependency with pycryptodome or use cryptography
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            Crypto:
+              msg: pycrypto is unmaintained with unpatched CVEs; replace the dependency with pycryptodome or use cryptography
 tests:
   match:
     - files:

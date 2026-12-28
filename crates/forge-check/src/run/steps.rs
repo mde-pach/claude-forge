@@ -105,7 +105,7 @@ impl<'c> Check<'_, '_, 'c> {
     /// most one per core (08.21, 08.35, 08.39).
     fn run_step(&self, exec: &Exec<'_>, planned: &mut [Planned<'c>], indices: &[usize]) {
         let alone = |j: &Job<'_>| {
-            matches!(j.work, Work::Fix(_))
+            matches!(j.work, Work::Fix(_) | Work::Rewrite(..))
                 || matches!(j.work, Work::Run { check, .. } if crate::policy::traits(check.phase).alone)
                 || (exec.policy.rewrites == crate::policy::Rewrites::Restored
                     && matches!(j.work, Work::Run { mode: ActionMode::Files, .. }))

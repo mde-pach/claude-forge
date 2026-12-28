@@ -5,25 +5,24 @@ scope: {language: python}
 when:
   dep: pypi:pyjwt >=2.0.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              jwt.ExpiredSignature:
-                msg: removed in PyJWT 2; use jwt.ExpiredSignatureError
-              jwt.InvalidAudience:
-                msg: removed in PyJWT 2; use jwt.InvalidAudienceError
-              jwt.InvalidIssuer:
-                msg: removed in PyJWT 2; use jwt.InvalidIssuerError
-              jwt.exceptions.ExpiredSignature:
-                msg: removed in PyJWT 2; use jwt.exceptions.ExpiredSignatureError
-              jwt.exceptions.InvalidAudience:
-                msg: removed in PyJWT 2; use jwt.exceptions.InvalidAudienceError
-              jwt.exceptions.InvalidIssuer:
-                msg: removed in PyJWT 2; use jwt.exceptions.InvalidIssuerError
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            jwt.ExpiredSignature:
+              msg: removed in PyJWT 2; use jwt.ExpiredSignatureError
+            jwt.InvalidAudience:
+              msg: removed in PyJWT 2; use jwt.InvalidAudienceError
+            jwt.InvalidIssuer:
+              msg: removed in PyJWT 2; use jwt.InvalidIssuerError
+            jwt.exceptions.ExpiredSignature:
+              msg: removed in PyJWT 2; use jwt.exceptions.ExpiredSignatureError
+            jwt.exceptions.InvalidAudience:
+              msg: removed in PyJWT 2; use jwt.exceptions.InvalidAudienceError
+            jwt.exceptions.InvalidIssuer:
+              msg: removed in PyJWT 2; use jwt.exceptions.InvalidIssuerError
 tests:
   match:
     - files:

@@ -2,26 +2,24 @@ description: "A quoted model id that its provider deprecated (still served until
 scope: {files: ["**", "!**/*.{md,mdx,rst,adoc}", "!**/README*", "!**/CHANGELOG*", "!**/docs/**", "!**/doc/**"]}
 severity: advice
 enforce:
-  - grep:
-      table: models
-      patterns:
-        # pydantic-ai's anthropic: / openai: prefix, LiteLLM's anthropic/ / openai/
-        - rows: {status: deprecated, retires: {present: true}}
-          pattern: '["''`]((anthropic|openai)[:/])?{key}["''`]'
-          says: "{key} retires {retires}; use {replacement}"
-        - rows: {status: deprecated, retires: {present: false}}
-          pattern: '["''`]((anthropic|openai)[:/])?{key}["''`]'
-          says: "{key} is deprecated; use {replacement}"
-        - rows: {status: retired-ambiguous, replacement: {present: true}}
-          pattern: '["''`]((anthropic|openai)[:/])?{key}["''`]'
-          says: "{key} is a retired model id (calls to it fail); use {replacement}, unless here it names something else (a deployment, a setting)"
-        - rows: {status: retired-ambiguous, replacement: {present: false}}
-          pattern: '["''`]((anthropic|openai)[:/])?{key}["''`]'
-          says: "{key} is a retired model id (calls to it fail); use a current model, unless here it names something else (a deployment, a setting)"
-        # a dated Claude id that is none of the table's
-        - pattern: '["''`]((anthropic|openai)[:/])?(claude-(opus|sonnet|haiku|fable|mythos)-[0-9][0-9-]*-20[0-9]{6})["''`]'
-          unless_key: 3
-          says: "{3} is not a published Claude model id; use its alias (e.g. claude-opus-5-5)"
+  # pydantic-ai's anthropic: / openai: prefix, LiteLLM's anthropic/ / openai/
+  - grep: '["''`]((anthropic|openai)[:/])?{key}["''`]'
+    table: models
+    rows: {status: deprecated}
+    says: "{key} retires {retires}; use {replacement}"
+  - grep: '["''`]((anthropic|openai)[:/])?{key}["''`]'
+    table: models
+    rows: {status: deprecated, retires: null}
+    says: "{key} is deprecated; use {replacement}"
+  - grep: '["''`]((anthropic|openai)[:/])?{key}["''`]'
+    table: models
+    rows: {status: retired-ambiguous}
+    says: "{key} is a retired model id (calls to it fail); use a current model, unless here it names something else (a deployment, a setting)"
+  # a dated Claude id that is none of the table's
+  - grep: '["''`]((anthropic|openai)[:/])?(claude-(opus|sonnet|haiku|fable|mythos)-[0-9][0-9-]*-20[0-9]{6})["''`]'
+    table: models
+    unless_key: 3
+    says: "{3} is not a published Claude model id; use its alias (e.g. claude-opus-5-5)"
 tests:
   match:
     - files:

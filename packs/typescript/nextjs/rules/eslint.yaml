@@ -1,4 +1,5 @@
 description: "No <img> in a Next.js app (@next/next/no-img-element): use next/image, which sizes, lazy-loads and optimises the image (LCP and layout shift)."
 scope: {"language": "tsx"}
 enforce:
-  - tool: {tool: eslint, codes: ['@next/next/no-img-element']}
+  - tool: eslint
+    codes: ['@next/next/no-img-element']

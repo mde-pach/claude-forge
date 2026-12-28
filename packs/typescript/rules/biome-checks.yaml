@@ -5,14 +5,13 @@ when:
   dep: npm:@biomejs/biome >=2.0.0
 enforce:
   # (accessibility: typescript/biome-a11y; secrets: typescript/biome-secrets)
-  - tool:
-      tool: biome
-      codes: [lint/suspicious/useArraySortCompare, lint/nursery/useAwaitThenable, lint/style/useErrorCause, lint/suspicious/useErrorMessage, lint/nursery/useExhaustiveSwitchCases, lint/nursery/noUnsafeIframeSandbox, lint/performance/noAccumulatingSpread, lint/complexity/noBannedTypes, lint/suspicious/noConsole, lint/suspicious/noConstEnum, lint/suspicious/noEmptyBlockStatements, lint/nursery/noFloatingPromises, lint/suspicious/noImportCycles, lint/suspicious/noProto, lint/suspicious/noShadow, lint/correctness/noUndeclaredDependencies, lint/correctness/noUnusedFunctionParameters, lint/correctness/noUnusedImports, lint/correctness/noUnusedVariables, lint/complexity/noUselessCatch, lint/style/useThrowOnlyError, lint/style/useImportType, lint/style/useExportType]
-      options:
-        lint/suspicious/noConsole:
-          allow:
-            - warn
-            - error
+  - tool: biome
+    codes: [lint/suspicious/useArraySortCompare, lint/nursery/useAwaitThenable, lint/style/useErrorCause, lint/suspicious/useErrorMessage, lint/nursery/useExhaustiveSwitchCases, lint/nursery/noUnsafeIframeSandbox, lint/performance/noAccumulatingSpread, lint/complexity/noBannedTypes, lint/suspicious/noConsole, lint/suspicious/noConstEnum, lint/suspicious/noEmptyBlockStatements, lint/nursery/noFloatingPromises, lint/suspicious/noImportCycles, lint/suspicious/noProto, lint/suspicious/noShadow, lint/correctness/noUndeclaredDependencies, lint/correctness/noUnusedFunctionParameters, lint/correctness/noUnusedImports, lint/correctness/noUnusedVariables, lint/complexity/noUselessCatch, lint/style/useThrowOnlyError, lint/style/useImportType, lint/style/useExportType]
+    options:
+      lint/suspicious/noConsole:
+        allow:
+          - warn
+          - error
 tests:
   match:
     - files:

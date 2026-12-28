@@ -1,8 +1,7 @@
 description: "devcontainer.json names an image with a version tag (or a digest), never latest or nothing, and its lifecycle commands do not pipe curl or wget into a shell."
 scope: {files: [".devcontainer/devcontainer.json", ".devcontainer/**/devcontainer.json", ".devcontainer.json"]}
 enforce:
-  - grep:
-      pattern: "\"image\"\\s*:\\s*\"([^\"@:]*/)*[^\"@:/]+(:latest)?\"|(curl|wget)[^|\"]*\\|\\s*(sudo\\s+)?(ba|z)?sh"
+  - grep: "\"image\"\\s*:\\s*\"([^\"@:]*/)*[^\"@:/]+(:latest)?\"|(curl|wget)[^|\"]*\\|\\s*(sudo\\s+)?(ba|z)?sh"
 tests:
   match:
     - files:

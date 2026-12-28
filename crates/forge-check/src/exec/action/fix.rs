@@ -16,11 +16,6 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
     let reports = (fix.reports && exec.policy.phase_mode == PhaseMode::AfterEdit && matches!(p.ended, Ended::Read(_)))
         .then(|| Reported { performed: p.clone(), left: snapshot(exec.root, &job.files) });
     let mut notes = p.notes;
-    let rewrote: Vec<Rewrite> = before
-        .into_iter()
-        .filter(|(path, bytes)| std::fs::read(exec.root.join(path)).ok() != *bytes)
-        .map(|(path, before)| Rewrite { path, before })
-        .collect();
     // What the fixer still reports is the rule's enforcements' to say: only what it fixed is read here.
     let output = match p.ended {
         Ended::Read(r) => r.output,
@@ -32,15 +27,24 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
             String::new()
         }
     };
-    let run = if rewrote.is_empty() {
-        Ran::Clean
-    } else {
-        let changed: Vec<&str> = rewrote.iter().map(|r| r.path.as_str()).collect();
-        let message = format!("Forge applied {} to {}.", fixed_codes(exec, &fix.apply, &output), changed.join(", "));
-        let finding = Finding::new(job.rule.id.clone(), Severity::Advice, message);
-        Ran::Found(vec![Candidate { finding, origin: exec.self_origin() }])
-    };
-    Done { run: RuleRun::Ran(run), notes, rewrote, formatted: Vec::new(), rerun: None, reports }
+    Done { notes, reports, ..applied(exec, job, before, &fixed_codes(exec, &fix.apply, &output)) }
+}
+
+/// What a fix that applied `what` did: the files that no longer hold what they did `before`, said as advice (04.80).
+pub(crate) fn applied(exec: &Exec<'_>, job: &Job<'_>, before: Vec<(String, Option<Vec<u8>>)>, what: &str) -> Done {
+    let rewrote: Vec<Rewrite> = before
+        .into_iter()
+        .filter(|(path, bytes)| std::fs::read(exec.root.join(path)).ok() != *bytes)
+        .map(|(path, before)| Rewrite { path, before })
+        .collect();
+    if rewrote.is_empty() {
+        return Done::of(RuleRun::Ran(Ran::Clean));
+    }
+    let changed: Vec<&str> = rewrote.iter().map(|r| r.path.as_str()).collect();
+    let message = format!("Forge applied {what} to {}.", changed.join(", "));
+    let finding = Finding::new(job.rule.id.clone(), Severity::Advice, message);
+    let found = Ran::Found(vec![Candidate { finding, origin: exec.self_origin() }]);
+    Done { rewrote, ..Done::of(RuleRun::Ran(found)) }
 }
 
 /// The codes a fix run fixed, as its operation's `fixed` reads them (06.81); `safe fixes` when it says none.

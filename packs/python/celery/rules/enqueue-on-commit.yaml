@@ -22,7 +22,7 @@ enforce:
         T: {type: {package: celery, name: Task}}
         C: {type: {package: django, module: django.db.transaction, name: Atomic}}
         F: {declared: {package: django, module: django.db.transaction, name: atomic}}
-      needs: [pypi:celery-types, pypi:django-stubs]
+      typed_by: [pypi:celery-types, pypi:django-stubs]
 when:
   dep: pypi:django >=4.2
 tests:

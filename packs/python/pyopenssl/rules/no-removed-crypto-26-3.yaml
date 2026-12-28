@@ -4,19 +4,18 @@ scope: {language: python}
 when:
   dep: pypi:pyopenssl >=26.3.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              OpenSSL.crypto.X509Req:
-                msg: removed in pyOpenSSL 26.3; use cryptography.x509.CertificateSigningRequestBuilder
-              OpenSSL.crypto.dump_certificate_request:
-                msg: removed in pyOpenSSL 26.3; use the CSR's public_bytes() (cryptography.x509)
-              OpenSSL.crypto.load_certificate_request:
-                msg: removed in pyOpenSSL 26.3; use cryptography.x509.load_pem_x509_csr / load_der_x509_csr
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            OpenSSL.crypto.X509Req:
+              msg: removed in pyOpenSSL 26.3; use cryptography.x509.CertificateSigningRequestBuilder
+            OpenSSL.crypto.dump_certificate_request:
+              msg: removed in pyOpenSSL 26.3; use the CSR's public_bytes() (cryptography.x509)
+            OpenSSL.crypto.load_certificate_request:
+              msg: removed in pyOpenSSL 26.3; use cryptography.x509.load_pem_x509_csr / load_der_x509_csr
 tests:
   match:
     - files:

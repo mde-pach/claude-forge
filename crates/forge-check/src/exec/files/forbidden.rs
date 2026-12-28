@@ -42,11 +42,11 @@ pub(super) fn forbidden(
 
 /// The shallowest directory above `file` that one of the set's globs names whole (`<dir>/**`), unit-relative with a `/`.
 fn directory(tree: &Tree<'_>, check: &FilesCheck, file: &str) -> Option<String> {
-    let scope = match &tree.job.rule.scope.files {
+    let scope = match &tree.of.scope.files {
         ScopeFiles::Matching(patterns) => Some(patterns),
         ScopeFiles::All => None,
     };
-    let unit = tree.job.unit.dir.as_str();
+    let unit = tree.unit.dir.as_str();
     let globs = check.of.set.files.as_ref().or(scope).into_iter().flat_map(FilePatterns::entries);
     let globs = globs.flat_map(|entry| match entry {
         FilePattern::Glob { polarity: Polarity::Include, anchor: Anchor::Unit, glob }

@@ -5,21 +5,20 @@ scope: {language: python}
 when:
   dep: pypi:flask >=2.3.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              flask.json.JSONEncoder:
-                msg: removed in Flask 2.3; subclass flask.json.provider.DefaultJSONProvider and set app.json
-              flask.json.JSONDecoder:
-                msg: removed in Flask 2.3; subclass flask.json.provider.DefaultJSONProvider and set app.json
-              flask.json.htmlsafe_dumps:
-                msg: removed in Flask 2.3; use markupsafe or the |tojson template filter
-              flask.json.htmlsafe_dump:
-                msg: removed in Flask 2.3; use markupsafe or the |tojson template filter
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            flask.json.JSONEncoder:
+              msg: removed in Flask 2.3; subclass flask.json.provider.DefaultJSONProvider and set app.json
+            flask.json.JSONDecoder:
+              msg: removed in Flask 2.3; subclass flask.json.provider.DefaultJSONProvider and set app.json
+            flask.json.htmlsafe_dumps:
+              msg: removed in Flask 2.3; use markupsafe or the |tojson template filter
+            flask.json.htmlsafe_dump:
+              msg: removed in Flask 2.3; use markupsafe or the |tojson template filter
   - ast-grep:
       rule:
         any:

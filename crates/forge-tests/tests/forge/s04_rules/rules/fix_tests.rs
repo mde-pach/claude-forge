@@ -104,7 +104,7 @@ fn s04_83_a_fixture_case_commits_head_then_writes_the_change() {
         json!({
             "description": "No more MARK.",
             "scope": {"files": ["**/*.txt"]},
-            "enforce": [{"grep": {"pattern": "MARK", "mode": "no-increase"}}],
+            "enforce": [{"grep": "MARK", "mode": "no-increase"}],
             "tests": {
                 "match": [{"head": {"a.txt": "MARK\n"}, "files": {"a.txt": "MARK\nMARK\n"}}],
                 "no_match": [{"head": {"a.txt": "MARK\nMARK\n"}, "files": {"a.txt": "MARK\n"}}],

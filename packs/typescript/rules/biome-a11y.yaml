@@ -7,12 +7,11 @@ scope: {"files": ["**/*.ts", "**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.svelte", 
 enforce:
   # images have alt text and buttons a type, in JSX as in templates (the European Accessibility Act applies to
   # e-commerce since June 2025)
-  - tool:
-      tool: biome
-      codes: [lint/a11y/useAltText, lint/a11y/useButtonType]
-      settings:
-        html:
-          experimentalFullSupportEnabled: true
+  - tool: biome
+    codes: [lint/a11y/useAltText, lint/a11y/useButtonType]
+    settings:
+      html:
+        experimentalFullSupportEnabled: true
 tests:
   match:
     - files:

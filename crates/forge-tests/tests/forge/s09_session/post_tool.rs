@@ -9,7 +9,7 @@ use super::support::*;
 const FIX_TODO: &str = r#"
 description: No TODO left in code.
 enforce:
-  - grep: {pattern: "TODO"}
+  - grep: "TODO"
 fix:
   shell: "perl -pi -e 's/TODO/DONE/' {files}"
 tests:
@@ -18,9 +18,9 @@ tests:
 
 const SCRATCH_FIXME: &str = r#"
 description: No FIXME in scratch files.
-scope: {scratch: true}
+scope: {outside_repository: true}
 enforce:
-  - grep: {pattern: "FIXME"}
+  - grep: "FIXME"
 fix:
   shell: "perl -pi -e 's/FIXME/FIXED/' {files}"
 tests:
@@ -30,7 +30,7 @@ tests:
 const FIXME_RULE: &str = r#"
 description: No FIXME left in code.
 enforce:
-  - grep: {pattern: "FIXME"}
+  - grep: "FIXME"
 tests:
   match: [{files: {app.py: "FIXME\n"}}]
 "#;

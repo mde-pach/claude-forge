@@ -169,6 +169,14 @@ impl FilePatterns {
         })
     }
 
+    /// The roles whose files it takes.
+    pub fn included_roles(&self) -> impl Iterator<Item = &RoleName> {
+        self.entries.iter().filter_map(|e| match e {
+            FilePattern::Role { polarity: Polarity::Include, role, .. } => Some(role),
+            _ => None,
+        })
+    }
+
     /// The files it names one by one, `/` before one from the repository's root.
     pub fn literals(&self) -> impl Iterator<Item = String> {
         self.entries.iter().filter_map(|e| match e {

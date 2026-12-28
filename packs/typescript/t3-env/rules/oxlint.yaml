@@ -1,23 +1,22 @@
 description: "No process.env outside the env module (env.ts, env.mjs, env.js) and tool config files (oxlint node/no-process-env): import the validated env instead."
 scope: {"language": "typescript"}
 enforce:
-  - tool:
-      tool: oxlint
-      codes: [node(no-process-env)]
-      settings:
-        plugins:
-          - typescript
-          - unicorn
-          - oxc
-          - node
-        overrides:
-          - files:
-              - '**/env.ts'
-              - '**/env.mjs'
-              - '**/env.js'
-              - '**/*.config.*'
-            rules:
-              node/no-process-env: off
+  - tool: oxlint
+    codes: [node(no-process-env)]
+    settings:
+      plugins:
+        - typescript
+        - unicorn
+        - oxc
+        - node
+      overrides:
+        - files:
+            - '**/env.ts'
+            - '**/env.mjs'
+            - '**/env.js'
+            - '**/*.config.*'
+          rules:
+            node/no-process-env: off
 tests:
   match:
     - files:

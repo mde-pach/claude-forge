@@ -5,29 +5,28 @@ scope: {language: python}
 when:
   dep: pypi:tortoise-orm >=1.0.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              tortoise.contrib.test.TestCase:
-                msg: removed in Tortoise ORM 1.0; use pytest with tortoise_test_context()
-              tortoise.contrib.test.IsolatedTestCase:
-                msg: removed in Tortoise ORM 1.0; use pytest with tortoise_test_context()
-              tortoise.contrib.test.TruncationTestCase:
-                msg: removed in Tortoise ORM 1.0; use pytest with tortoise_test_context()
-              tortoise.contrib.test.SimpleTestCase:
-                msg: removed in Tortoise ORM 1.0; use pytest with tortoise_test_context()
-              tortoise.contrib.test.initializer:
-                msg: removed in Tortoise ORM 1.0; use tortoise_test_context() in a pytest fixture
-              tortoise.contrib.test.finalizer:
-                msg: removed in Tortoise ORM 1.0; use tortoise_test_context() in a pytest fixture
-              tortoise.contrib.test.env_initializer:
-                msg: removed in Tortoise ORM 1.0; use tortoise_test_context() in a pytest fixture
-              tortoise.contrib.test.getDBConfig:
-                msg: removed in Tortoise ORM 1.0; pass the config to tortoise_test_context()
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            tortoise.contrib.test.TestCase:
+              msg: removed in Tortoise ORM 1.0; use pytest with tortoise_test_context()
+            tortoise.contrib.test.IsolatedTestCase:
+              msg: removed in Tortoise ORM 1.0; use pytest with tortoise_test_context()
+            tortoise.contrib.test.TruncationTestCase:
+              msg: removed in Tortoise ORM 1.0; use pytest with tortoise_test_context()
+            tortoise.contrib.test.SimpleTestCase:
+              msg: removed in Tortoise ORM 1.0; use pytest with tortoise_test_context()
+            tortoise.contrib.test.initializer:
+              msg: removed in Tortoise ORM 1.0; use tortoise_test_context() in a pytest fixture
+            tortoise.contrib.test.finalizer:
+              msg: removed in Tortoise ORM 1.0; use tortoise_test_context() in a pytest fixture
+            tortoise.contrib.test.env_initializer:
+              msg: removed in Tortoise ORM 1.0; use tortoise_test_context() in a pytest fixture
+            tortoise.contrib.test.getDBConfig:
+              msg: removed in Tortoise ORM 1.0; pass the config to tortoise_test_context()
 tests:
   match:
     - files:

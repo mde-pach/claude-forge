@@ -2,8 +2,7 @@ description: "A server island (server:defer) with no children renders nothing un
 scope: {files: ["**/*.astro"]}
 severity: advice
 enforce:
-  - grep:
-      pattern: "server:defer([^>]*/>|[^>]*>\\s*</)"
+  - grep: "server:defer([^>]*/>|[^>]*>\\s*</)"
 tests:
   match:
     - files:

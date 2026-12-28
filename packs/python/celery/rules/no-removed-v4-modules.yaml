@@ -5,17 +5,16 @@ scope: {language: python}
 when:
   dep: pypi:celery >=5.0.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              celery.task:
-                msg: removed in Celery 5; from celery import Task, shared_task (or @app.task)
-              celery.utils.encoding:
-                msg: removed in Celery 5; use kombu.utils.encoding
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            celery.task:
+              msg: removed in Celery 5; from celery import Task, shared_task (or @app.task)
+            celery.utils.encoding:
+              msg: removed in Celery 5; use kombu.utils.encoding
 tests:
   match:
     - files:

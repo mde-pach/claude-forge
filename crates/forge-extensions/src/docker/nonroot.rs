@@ -2,8 +2,8 @@
 //! from the named stage it builds on. Images that run non-root by default (the data `docker`'s `nonroot_images`)
 //! are exempt.
 
-use forge_core::lines;
 use forge_core::pattern::Pattern;
+use forge_sdk::RecordSyntax;
 use forge_sdk::action::{ActionResponse, Attribution, Candidate};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -30,20 +30,6 @@ pub(crate) struct DockerData {
     nonroot_images: Pattern,
 }
 
-/// `data/dockerfile.yaml`.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct SyntaxData {
-    /// Where a line that goes on with the next one ends.
-    continued: Pattern,
-    /// A comment line.
-    comment: Pattern,
-    /// An instruction's name (its first group) and the flags that lead its arguments.
-    head: Pattern,
-    /// The instruction that starts a stage.
-    stage: String,
-}
-
 /// One build stage: its base image, its name (lower-cased, `""` without `AS`), its last `USER` (`""` without).
 struct Stage {
     image: String,
@@ -53,7 +39,7 @@ struct Stage {
 
 pub(crate) fn check(call: &Call<'_>) -> Answer {
     let data: DockerData = call.data(DATA)?;
-    let syntax: SyntaxData = call.data(SYNTAX)?;
+    let syntax: RecordSyntax = call.data(SYNTAX)?;
     let mut found = Vec::new();
     for f in call.files() {
         if !call.in_role(DOCKERFILE, f)? {
@@ -92,20 +78,15 @@ fn judge(call: &Call<'_>, file: &str, stages: &[Stage], exempt: &Pattern) -> Opt
 }
 
 /// The stages of a Dockerfile, in order.
-fn stages(text: &str, syntax: &SyntaxData) -> Vec<Stage> {
+fn stages(text: &str, syntax: &RecordSyntax) -> Vec<Stage> {
     let mut out: Vec<Stage> = Vec::new();
-    let ends = |l: &str| syntax.continued.find(l).map(|m| m.start());
-    for record in lines::logical(text, |l| syntax.comment.is_match(l), ends) {
-        let Some(head) = syntax.head.captures(&record.text) else {
-            continue;
-        };
-        let words: Vec<&str> = record.text[head.get(0).map_or(0, |m| m.end())..].split_whitespace().collect();
-        let key = head.get(1).map_or("", |m| m.as_str());
-        if key.eq_ignore_ascii_case(&syntax.stage) {
+    for record in syntax.records(text) {
+        let words: Vec<&str> = record.text.text[record.body..].split_whitespace().collect();
+        if record.is(syntax.stage.as_deref()) {
             let named = words.get(1).is_some_and(|a| a.eq_ignore_ascii_case("as"));
             let name = words.get(2).filter(|_| named).map(|n| n.to_lowercase()).unwrap_or_default();
             out.push(Stage { image: words.first().copied().unwrap_or("").to_owned(), name, user: String::new() });
-        } else if key.eq_ignore_ascii_case("USER")
+        } else if record.is(Some("USER"))
             && let Some(stage) = out.last_mut()
         {
             words.first().copied().unwrap_or("").clone_into(&mut stage.user);

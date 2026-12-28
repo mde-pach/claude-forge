@@ -84,7 +84,7 @@ macro_rules! check_change {
 pub fn register(r: &mut Registry) {
     r.add::<kind::Check>("docker-nonroot", check!(docker::nonroot::check))
         .data::<docker::nonroot::DockerData>(docker::nonroot::DATA)
-        .data::<docker::nonroot::SyntaxData>(docker::nonroot::SYNTAX);
+        .data::<forge_sdk::RecordSyntax>(docker::nonroot::SYNTAX);
     r.add::<kind::Check>("testcontainers-advice", check!(advice::check)).data::<services::Data>(services::DATA);
     r.add::<kind::SetupAction>("compose-services", |req, _| propose(req, setup::code))
         .data::<services::Data>(services::DATA);

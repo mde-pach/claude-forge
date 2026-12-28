@@ -5,25 +5,24 @@ scope: {language: python}
 when:
   dep: pypi:flask >=3.0.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              flask.escape:
-                msg: removed in Flask 3.0; from markupsafe import escape
-              flask.Markup:
-                msg: removed in Flask 3.0; from markupsafe import Markup
-              flask._app_ctx_stack:
-                msg: removed in Flask 3.0; use flask.g or flask.current_app
-              flask._request_ctx_stack:
-                msg: removed in Flask 3.0; use flask.request or flask.g
-              flask.signals_available:
-                msg: removed in Flask 3.0; signals are always available
-              flask.helpers.locked_cached_property:
-                msg: removed in Flask 3.0; use functools.cached_property with a lock inside the function
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            flask.escape:
+              msg: removed in Flask 3.0; from markupsafe import escape
+            flask.Markup:
+              msg: removed in Flask 3.0; from markupsafe import Markup
+            flask._app_ctx_stack:
+              msg: removed in Flask 3.0; use flask.g or flask.current_app
+            flask._request_ctx_stack:
+              msg: removed in Flask 3.0; use flask.request or flask.g
+            flask.signals_available:
+              msg: removed in Flask 3.0; signals are always available
+            flask.helpers.locked_cached_property:
+              msg: removed in Flask 3.0; use functools.cached_property with a lock inside the function
 tests:
   match:
     - files:

@@ -1,4 +1,5 @@
 description: "No async component in a 'use client' file; Client Components cannot be async (Biome noNextAsyncClientComponent). Fetch in a Server Component, or use a hook."
 scope: {"language": "tsx"}
 enforce:
-  - tool: {tool: biome, codes: [lint/correctness/noNextAsyncClientComponent]}
+  - tool: biome
+    codes: [lint/correctness/noNextAsyncClientComponent]

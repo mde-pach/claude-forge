@@ -1,9 +1,7 @@
 description: "Celery does not use the pickle serializer: no task_serializer, result_serializer, event_serializer or serializer set to \"pickle\" (CELERY_* settings included), and no \"pickle\" or \"application/x-python-serialize\" in accept_content. Anyone who can publish to the broker could run code in the workers; use json."
 scope: {language: python}
 enforce:
-  - grep:
-      ignore_case: true
-      pattern: "((task|result|event)_)?serializer[\"']?\\s*[=:]\\s*[\"']pickle[\"']|accept_content.*[\"'](pickle|application/x-python-serialize)[\"']"
+  - grep: "(?i)((task|result|event)_)?serializer[\"']?\\s*[=:]\\s*[\"']pickle[\"']|accept_content.*[\"'](pickle|application/x-python-serialize)[\"']"
 tests:
   match:
     - files:

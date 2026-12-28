@@ -5,21 +5,20 @@ scope: {language: python}
 when:
   dep: pypi:openai >=1.0.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              openai.ChatCompletion:
-                msg: removed in openai 1.0; use OpenAI().chat.completions.create
-              openai.Completion:
-                msg: removed in openai 1.0; use OpenAI().completions.create
-              openai.Embedding:
-                msg: removed in openai 1.0; use OpenAI().embeddings.create
-              openai.error:
-                msg: removed in openai 1.0; the exceptions are top-level (openai.APIError, openai.RateLimitError, ...)
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            openai.ChatCompletion:
+              msg: removed in openai 1.0; use OpenAI().chat.completions.create
+            openai.Completion:
+              msg: removed in openai 1.0; use OpenAI().completions.create
+            openai.Embedding:
+              msg: removed in openai 1.0; use OpenAI().embeddings.create
+            openai.error:
+              msg: removed in openai 1.0; the exceptions are top-level (openai.APIError, openai.RateLimitError, ...)
 tests:
   match:
     - files:

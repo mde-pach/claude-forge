@@ -2,12 +2,12 @@ description: "Test suites do not opt out of the random test order ({ shuffle: fa
 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
 enforce:
   - ast-grep:
-      mode: no-increase
       rule:
         kind: pair
         all:
           - {has: {field: key, regex: "^shuffle$"}}
           - {has: {field: value, kind: "false"}}
+    mode: no-increase
 tests:
   match:
     - files:

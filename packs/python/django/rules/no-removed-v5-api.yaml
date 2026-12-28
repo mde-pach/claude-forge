@@ -4,21 +4,20 @@ scope: {language: python}
 when:
   dep: pypi:django >=5.0.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              django.utils.timezone.utc:
-                msg: removed in Django 5.0; use datetime.timezone.utc
-              django.utils.baseconv:
-                msg: removed in Django 5.0; use the standard library
-              django.utils.datetime_safe:
-                msg: removed in Django 5.0; use datetime
-              django.contrib.sessions.serializers.PickleSerializer:
-                msg: removed in Django 5.0; use the default JSONSerializer
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            django.utils.timezone.utc:
+              msg: removed in Django 5.0; use datetime.timezone.utc
+            django.utils.baseconv:
+              msg: removed in Django 5.0; use the standard library
+            django.utils.datetime_safe:
+              msg: removed in Django 5.0; use datetime
+            django.contrib.sessions.serializers.PickleSerializer:
+              msg: removed in Django 5.0; use the default JSONSerializer
 tests:
   match:
     - files:

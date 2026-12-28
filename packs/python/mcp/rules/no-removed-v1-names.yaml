@@ -5,19 +5,18 @@ scope: {language: python}
 when:
   dep: pypi:mcp >=2.0.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              mcp.McpError:
-                msg: renamed in mcp 2; use mcp.MCPError
-              mcp.shared.exceptions.McpError:
-                msg: renamed in mcp 2; use mcp.shared.exceptions.MCPError
-              mcp.client.streamable_http.streamablehttp_client:
-                msg: removed in mcp 2; use mcp.client.streamable_http.streamable_http_client
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            mcp.McpError:
+              msg: renamed in mcp 2; use mcp.MCPError
+            mcp.shared.exceptions.McpError:
+              msg: renamed in mcp 2; use mcp.shared.exceptions.MCPError
+            mcp.client.streamable_http.streamablehttp_client:
+              msg: removed in mcp 2; use mcp.client.streamable_http.streamable_http_client
 tests:
   match:
     - files:

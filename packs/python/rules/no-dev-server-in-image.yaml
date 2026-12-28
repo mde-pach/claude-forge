@@ -1,8 +1,7 @@
 description: "Dockerfile CMD / ENTRYPOINT and Procfile processes run no development server: no --reload, fastapi dev or flask run --debug (a reloader wastes CPU in production, and Flask's debugger runs code from the browser). Use fastapi run, uvicorn without --reload, flask run without --debug, or gunicorn."
 scope: {files: ["@dockerfile", "@procfile"]}
 enforce:
-  - grep:
-      pattern: "^\\s*(CMD|ENTRYPOINT|[A-Za-z0-9_-]+:).*(--reload([^-A-Za-z]|$)|fastapi[\"',\\s]+dev([^A-Za-z]|$)|flask[\"',\\s]+(.*[\"',\\s])?--debug)"
+  - grep: "^\\s*(CMD|ENTRYPOINT|[A-Za-z0-9_-]+:).*(--reload([^-A-Za-z]|$)|fastapi[\"',\\s]+dev([^A-Za-z]|$)|flask[\"',\\s]+(.*[\"',\\s])?--debug)"
 tests:
   match:
     - files:

@@ -2,12 +2,13 @@
 //! its language's grammar, each judged file parsed, suppression comments applied as ast-grep applies them.
 
 use std::collections::BTreeMap;
+use std::ops::Range;
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
 use ast_grep_config::{CombinedScan, GlobalRules, RuleConfig, SerializableRuleConfig};
 use ast_grep_core::tree_sitter::LanguageExt;
 use ast_grep_language::SupportLang;
-use forge_core::output::{NoteKind, record};
+use forge_core::output::{Note, NoteKind, record};
 use forge_packs::model::ast::AstRule;
 use forge_packs::model::items::{AstGrep, TypeSpec, TypeTest};
 use forge_sdk::types::{Binding, Match, OneOrMany, Question, Spec, Verdict};
@@ -36,9 +37,15 @@ impl Compiled {
         doc.insert("language".into(), Value::String(lang.to_string()));
         let ser: SerializableRuleConfig<SupportLang> =
             serde_json::from_value(Value::Object(doc)).map_err(|e| e.to_string())?;
-        let config = RuleConfig::try_from(ser, &GlobalRules::default()).map_err(|e| e.to_string())?;
+        let config = RuleConfig::try_from(ser, &GlobalRules::default()).map_err(|e| whole(&e))?;
         Ok(Compiled { lang, config })
     }
+}
+
+/// What `error` says, and what each error it comes from does.
+fn whole(error: &dyn std::error::Error) -> String {
+    let causes = std::iter::successors(error.source(), |e| e.source()).map(|e| format!(": {e}"));
+    std::iter::once(error.to_string()).chain(causes).collect()
 }
 
 /// The rules compiled so far in this process, by id, grammar and object.
@@ -74,6 +81,14 @@ pub(crate) struct Hit {
     pub(crate) line: u32,
     pub(crate) first: String,
     pub(crate) bindings: BTreeMap<String, Binding>,
+    /// What replaces it, when the rule says so.
+    edit: Option<Edit>,
+}
+
+/// A part of a text, and what is written there instead.
+pub(crate) struct Edit {
+    at: Range<usize>,
+    text: String,
 }
 
 /// Each match of `rule` in `source`, in line order, with what the metavariables `vars` (names without `$`) bound.
@@ -99,7 +114,12 @@ pub(crate) fn hits(rule: &Compiled, source: &str, vars: &[&str]) -> Vec<Hit> {
                 })
                 .collect();
             let first = m.text().lines().next().unwrap_or_default().trim().to_owned();
-            Hit { line: u32::try_from(m.start_pos().line() + 1).unwrap_or(u32::MAX), first, bindings }
+            let edit = rule.config.fixer.first().map(|fix| {
+                let edit = m.make_edit(&rule.config.matcher, fix);
+                let at = edit.position..edit.position + edit.deleted_length;
+                Edit { at, text: String::from_utf8_lossy(&edit.inserted_text).into_owned() }
+            });
+            Hit { line: u32::try_from(m.start_pos().line() + 1).unwrap_or(u32::MAX), first, bindings, edit }
         })
         .collect();
     hits.sort_by_key(|h| h.line);
@@ -122,70 +142,97 @@ fn question(test: &TypeTest) -> Question {
 
 /// Runs an `ast-grep` enforcement on the job's files.
 pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, types: Option<&str>) -> Done {
-    let rule = match compiled(job.rule.id.as_str(), &a.rule) {
-        Ok(c) => c,
-        Err(why) => return Done::of(RuleRun::Ran(Ran::Failed(super::action::failure(job, why)))),
-    };
-    if !a.where_.is_empty() {
-        return typed(exec, job, a, &rule, types);
-    }
-    let message = job.rule.description.as_str();
-    super::pattern::run(exec, job, a.mode, |text| {
-        hits(&rule, text, &[]).into_iter().map(|h| (h.line, message.to_owned())).collect()
-    })
+    let message = a.says.as_deref().unwrap_or(&job.rule.description);
+    let read = rule(job, a).and_then(|rule| match a.mode {
+        Some(mode) => Ok(super::pattern::counted(exec, job, mode, message, |text| hits(&rule, text, &[]).len())),
+        None => matches(exec, job, a, &rule, types).map(|(matches, notes)| {
+            let hits = matches.into_iter().map(|(file, hit)| (file, hit.line, message.to_owned()));
+            let mut done = super::pattern::found(exec, job, hits);
+            done.notes.extend(notes);
+            done
+        }),
+    });
+    read.unwrap_or_else(|why| *why)
 }
 
-/// A `forbid` enforcement with `where` (04.27, 04.28): its matches, each kept only when the unit's type service
-/// confirms it; skipped with the reason when the service cannot answer.
-fn typed(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, rule: &Compiled, types: Option<&str>) -> Done {
-    let questions: BTreeMap<String, Question> = a.where_.iter().map(|(v, t)| (v.clone(), question(t))).collect();
-    let vars: Vec<&str> = questions.keys().map(String::as_str).collect();
-    let mut asked = Vec::new();
-    for f in &job.files {
-        let held = forge_core::fs::Content::read(&exec.root.join(f)).held();
-        let Some(held) = held.filter(|h| !super::is_binary(h.bytes())) else {
-            continue;
-        };
-        for hit in hits(rule, &String::from_utf8_lossy(held.bytes()), &vars) {
-            asked.push(Match {
-                file: f.clone(),
-                rule: job.rule.id.as_str().to_owned(),
-                line: hit.line,
-                bindings: hit.bindings,
-                questions: questions.clone(),
-            });
+/// Writes each match of an enforcement in the job's files as its `fix` says; what it could not judge, its own run says.
+pub(crate) fn rewrite(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, types: Option<&str>) -> Done {
+    let read = rule(job, a).and_then(|rule| matches(exec, job, a, &rule, types));
+    let mut edits: BTreeMap<String, Vec<Edit>> = BTreeMap::new();
+    for (file, hit) in read.map(|(matches, _)| matches).unwrap_or_default() {
+        edits.entry(file).or_default().extend(hit.edit);
+    }
+    let before = super::action::snapshot(exec.root, &edits.keys().cloned().collect::<Vec<_>>());
+    for (file, edits) in edits {
+        let at = exec.root.join(&file);
+        // a text of other bytes than UTF-8 is not written again
+        let written = std::fs::read_to_string(&at).ok().map(|text| edited(text, edits));
+        if let Some(Err(e)) = written.map(|text| std::fs::write(&at, text)) {
+            let why = format!("{file} could not be written: {e}");
+            return Done::of(RuleRun::Ran(Ran::Failed(super::action::failure(job, why))));
         }
     }
-    if asked.is_empty() {
-        return Done::of(RuleRun::Ran(Ran::Clean));
+    super::action::applied(exec, job, before, "its fix")
+}
+
+/// `text` with each of `edits` made; of two that overlap, the first.
+fn edited(mut text: String, mut edits: Vec<Edit>) -> String {
+    edits.sort_by_key(|edit| edit.at.start);
+    let mut end = 0;
+    edits.retain(|edit| {
+        let apart = edit.at.start >= end;
+        end = if apart { edit.at.end } else { end };
+        apart
+    });
+    for edit in edits.into_iter().rev() {
+        text.replace_range(edit.at, &edit.text);
     }
-    let Some(types) = types else {
-        return Done::skipped(Skip::NeedsTypeService("no tool serves its language's types".to_owned()));
+    text
+}
+
+/// The rule of `a`, compiled.
+fn rule(job: &Job<'_>, a: &AstGrep) -> Result<Arc<Compiled>, Box<Done>> {
+    let failed = |why| Box::new(Done::of(RuleRun::Ran(Ran::Failed(super::action::failure(job, why)))));
+    compiled(job.rule.id.as_str(), &a.rule).map_err(failed)
+}
+
+/// Matches, each with the file it is in.
+type Located = Vec<(String, Hit)>;
+
+/// Each match in the job's files, with its file; with `where` (04.27, 04.28) those the unit's type service confirms, and
+/// a note for what it could not check. `Err`: how the job ends when the service cannot answer.
+fn matches(
+    exec: &Exec<'_>,
+    job: &Job<'_>,
+    a: &AstGrep,
+    rule: &Compiled,
+    types: Option<&str>,
+) -> Result<(Located, Vec<Note>), Box<Done>> {
+    let questions: BTreeMap<String, Question> = a.where_.iter().map(|(v, t)| (v.clone(), question(t))).collect();
+    let vars: Vec<&str> = questions.keys().map(String::as_str).collect();
+    let texts = job.files.iter().filter_map(|f| Some((f, super::pattern::text(&exec.root.join(f))?)));
+    let found: Vec<(String, Hit)> =
+        texts.flat_map(|(f, text)| hits(rule, &text, &vars).into_iter().map(|hit| (f.clone(), hit))).collect();
+    if questions.is_empty() || found.is_empty() {
+        return Ok((found, Vec::new()));
+    }
+    let skipped = |why: &str| Box::new(Done::skipped(Skip::NeedsTypeService(why.to_owned())));
+    let types = types.ok_or_else(|| skipped("no tool serves its language's types"))?;
+    let left = exec.remaining().ok_or_else(|| Box::new(Done::skipped(Skip::BudgetSpent(exec.policy.budget))))?;
+    let servers = exec.servers.ok_or_else(|| skipped("no repository runs a type service here"))?;
+    let asked = |(file, hit): &(String, Hit)| Match {
+        file: file.clone(),
+        rule: job.rule.id.as_str().to_owned(),
+        line: hit.line,
+        bindings: hit.bindings.clone(),
+        questions: questions.clone(),
     };
-    let Some(left) = exec.remaining() else {
-        return Done::skipped(Skip::BudgetSpent(exec.policy.budget));
-    };
-    let Some(servers) = exec.servers else {
-        return Done::skipped(Skip::NeedsTypeService("no repository runs a type service here".to_owned()));
-    };
-    let verdicts = match servers.verdicts(&job.unit.dir, types, &asked, left) {
-        Ok(v) => v,
-        Err(e) => return Done::skipped(Skip::NeedsTypeService(e.to_string())),
-    };
-    let severity = super::rule_severity(job.rule);
-    let mut findings = Vec::new();
-    let mut notes = Vec::new();
-    for (m, verdict) in asked.iter().zip(verdicts) {
+    let asked: Vec<Match> = found.iter().map(asked).collect();
+    let verdicts = servers.verdicts(&job.unit.dir, types, &asked, left).map_err(|e| skipped(&e.to_string()))?;
+    let (mut held, mut notes) = (Vec::new(), Vec::new());
+    for (hit, verdict) in found.into_iter().zip(verdicts) {
         match verdict {
-            Verdict::Holds => {
-                findings.push(super::finding_at(
-                    &job.rule.id,
-                    severity,
-                    &m.file,
-                    Some(m.line),
-                    job.rule.description.clone(),
-                ));
-            }
+            Verdict::Holds => held.push(hit),
             Verdict::Fails => {}
             // one note per reason (06.164: a package the server cannot import, said once for all its matches)
             Verdict::Unchecked { why } => {
@@ -193,8 +240,5 @@ fn typed(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, rule: &Compiled, types: Op
             }
         }
     }
-    let found = super::candidates(findings, |f| exec.origin_by_file(f.location.as_ref().map(|l| l.path.as_str())));
-    let mut done = Done::of(RuleRun::Ran(if found.is_empty() { Ran::Clean } else { Ran::Found(found) }));
-    done.notes.extend(notes);
-    done
+    Ok((held, notes))
 }

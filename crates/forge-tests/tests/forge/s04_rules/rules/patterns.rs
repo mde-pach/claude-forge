@@ -22,8 +22,7 @@ fn s04_23_forbid_reports_each_match_at_its_first_line() {
 fn s04_24_a_ratchet_counts_matches_over_the_change() {
     let p = Project::new();
     p.pack(
-        &Pack::new("acme")
-            .rule("few", grep_entry_rule("No more MARK.", json!({"pattern": "MARK", "mode": "no-increase"}))),
+        &Pack::new("acme").rule("few", entry_rule("No more MARK.", json!([{"grep": "MARK", "mode": "no-increase"}]))),
     );
     p.file("a.txt", "MARK\n").file("b.txt", "ok\n");
     p.commit("base");
@@ -39,7 +38,7 @@ fn s04_24_a_ratchet_counts_matches_over_the_change() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
-            .rule("keep", grep_entry_rule("Keep every MARK.", json!({"pattern": "MARK", "mode": "no-decrease"}))),
+            .rule("keep", entry_rule("Keep every MARK.", json!([{"grep": "MARK", "mode": "no-decrease"}]))),
     );
     p.file("a.txt", "MARK\n").file("b.txt", "ok\n");
     p.commit("base");
@@ -51,8 +50,7 @@ fn s04_24_a_ratchet_counts_matches_over_the_change() {
 fn s04_25_a_ratchet_finding_names_both_counts_and_the_files_that_moved() {
     let p = Project::new();
     p.pack(
-        &Pack::new("acme")
-            .rule("few", grep_entry_rule("No more MARK.", json!({"pattern": "MARK", "mode": "no-increase"}))),
+        &Pack::new("acme").rule("few", entry_rule("No more MARK.", json!([{"grep": "MARK", "mode": "no-increase"}]))),
     );
     p.file("a.txt", "MARK\n").file("b.txt", "ok\n");
     p.commit("base");
@@ -82,7 +80,10 @@ fn s04_26_an_ast_grep_ignore_comment_suppresses_its_match() {
 fn s04_28_where_without_the_type_service_is_skipped_with_a_note() {
     let p = Project::new();
     p.forge_yaml(bundled_off());
-    p.pack(&Pack::new("acme").rule("no-print", print_rule(json!({"where": {"A": {"type": {"name": "str"}}}}))));
+    p.pack(
+        &Pack::new("acme")
+            .rule("no-print", print_rule(json!({"ast-grep": {"where": {"A": {"type": {"name": "str"}}}}}))),
+    );
     p.file("a.py", "print('x')\n");
 
     let run = p.check_with("FORGE_SERVERS", "off");
@@ -91,11 +92,11 @@ fn s04_28_where_without_the_type_service_is_skipped_with_a_note() {
 }
 
 #[test]
-fn s04_27_an_enforcement_whose_needs_are_not_installed_is_not_in_effect() {
+fn s04_27_an_entry_whose_types_are_not_installed_is_not_in_effect() {
     let p = Project::new();
     p.forge_yaml(bundled_off());
     let stubs = json!(["pypi:Acme_Stubs"]);
-    let entry = json!({"where": {"A": {"type": {"name": "str"}}}, "needs": stubs});
+    let entry = json!({"ast-grep": {"where": {"A": {"type": {"name": "str"}}}, "typed_by": stubs}});
     p.pack(&Pack::new("acme").rule("no-print", print_rule(entry)));
     p.file("pyproject.toml", PYPROJECT).file("a.py", "print('x')\n").commit("init");
     let why = "the type service needs Acme_Stubs, not installed in the project's environment";
@@ -108,18 +109,58 @@ fn s04_27_an_enforcement_whose_needs_are_not_installed_is_not_in_effect() {
     assert!(enforcement["why"].to_string().contains(why), "{enforcement:#}");
 }
 
+/// A match is written as `fix` says before it is judged, with a name `transform` makes; of two that overlap, the outer
+/// one; and a match the edit leaves is a finding.
+#[test]
+fn s04_135_a_match_is_replaced_as_its_fix_says() {
+    let p = Project::new();
+    p.forge_yaml(bundled_off());
+    let entry = json!({
+        "ast-grep": {
+            "rule": {"pattern": "print($A)"},
+            "transform": {"LOUD": {"convert": {"source": "$A", "toCase": "upperCase"}}},
+        },
+        "fix": "log($LOUD)",
+    });
+    p.pack(&Pack::new("acme").rule("no-print", print_rule(entry)));
+    p.file("a.py", "x = 1\n").commit("init");
+
+    p.apply();
+    let s = p.session().started().prompted("print x");
+
+    let edit = s.write_through("a.py", "x = 1\nprint(x)\nprint(print(x))\n");
+
+    p.assert_file_eq("a.py", "x = 1\nlog(X)\nlog(PRINT(X))\n");
+    edit.batch.has_context("Forge applied its fix to a.py.");
+}
+
+/// An entry reads the files it names, of those of the scope; a counted one, the deleted ones too.
+#[test]
+fn s04_4_b_an_entry_reads_the_files_it_names() {
+    let p = Project::new();
+    let entries = json!([
+        {"grep": "MARK", "files": ["a/**"], "says": "in a"},
+        {"grep": "MARK", "content": "^strict", "says": "strict"},
+        {"grep": "MARK", "files": ["b/**"], "mode": "no-decrease", "says": "fewer in b"},
+    ]);
+    p.pack(&Pack::new("acme").rule("marks", entry_rule("No MARK.", entries)));
+    p.file("a/x.txt", "x\n").file("b/x.txt", "MARK\n").file("b/y.txt", "MARK\n").commit("base");
+    p.remove("b/x.txt").file("a/x.txt", "MARK\n").file("b/y.txt", "strict\nMARK\n").stage_all();
+
+    // the ratchets are judged first, and a change that fails them stops there (08.19)
+    assert_eq!(p.check_changed().sorted_messages("acme/marks"), ["fewer in b (2 -> 1)"]);
+    assert_eq!(p.check().sorted_messages("acme/marks"), ["in a", "strict"]);
+}
+
 // ----- grep -----
 
 #[test]
-fn s04_30_grep_matches_each_line_with_patterns_and_ignore_case() {
+fn s04_30_each_grep_of_a_rule_reads_each_line() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "words",
-        grep_entry_rule(
-            "No foo or bar.",
-            json!({"patterns": [{"pattern": "foo"}, {"pattern": "bar"}], "ignore_case": true}),
-        ),
-    ));
+    p.pack(
+        &Pack::new("acme")
+            .rule("words", entry_rule("No foo or bar.", json!([{"grep": "(?i)foo"}, {"grep": "(?i)bar"}]))),
+    );
     p.file("a.txt", "FOO\nfine\nBar\n");
 
     let run = p.check();
@@ -136,46 +177,35 @@ fn s04_31_grep_never_reads_a_binary_file() {
 }
 
 #[test]
-fn s04_32_grep_skips_prose_files_unless_it_says_prose() {
+fn s04_32_prose_is_read_where_the_entry_or_the_scope_names_it() {
     let p = Project::new();
     p.role("acme-prose", json!({"description": "Prose.", "files": ["prose/**"], "marks": ["prose"]}));
     let mut reads_prose = marker_rule();
-    reads_prose["enforce"][0]["grep"]["prose"] = json!(true);
-    p.pack(&Pack::new("acme").rule("plain", marker_rule()).rule("prose", reads_prose));
+    reads_prose["enforce"][0]["files"] = json!(["@acme-prose"]);
+    let mut scoped = marker_rule();
+    scoped["scope"]["files"] = json!(["**/*.txt", "@acme-prose"]);
+    p.pack(&Pack::new("acme").rule("plain", marker_rule()).rule("prose", reads_prose).rule("scoped", scoped));
     p.file("prose/a.txt", "MARK\n");
 
     let run = p.check();
     run.no_finding("acme/plain");
     run.has_finding_at("acme/prose", "prose/a.txt");
+    run.has_finding_at("acme/scoped", "prose/a.txt");
 }
 
 #[test]
-fn s04_33_a_table_renders_each_selected_record_escaped() {
+fn s04_33_a_pattern_is_looked_for_once_for_each_row_as_text() {
     let p = Project::new();
     p.pack(&Pack::new("acme").data("acme-calls", json!({"a.b": {"kind": "bad"}, "ok": {"kind": "good"}})).rule(
         "calls",
-        grep_entry_rule(
+        entry_rule(
             "No banned calls.",
-            json!({"table": "acme-calls", "patterns": [
-                {"pattern": "{key}\\(", "rows": {"kind": "bad"}, "says": "{key} is {kind}"},
-            ]}),
+            json!([{"grep": "{key}\\(", "table": "acme-calls", "rows": {"kind": "bad"}, "says": "{key} is {kind}"}]),
         ),
     ));
     p.file("a.txt", "a.b(1)\naXb(2)\nok(3)\n");
     let run = p.check();
     assert_eq!(run.finding_messages("acme/calls"), ["a.b is bad"]);
-
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .data("acme-calls", json!({"x": {"kind": "bad"}}))
-            .data("acme-recs", json!({"head": "^(\\w+)"}))
-            .rule(
-                "calls",
-                grep_entry_rule("Both.", json!({"table": "acme-calls", "records": "acme-recs", "pattern": "x"})),
-            ),
-    );
-    p.assert_refused_at("acme/rules/calls.yaml", "/enforce/0");
 }
 
 #[test]
@@ -193,13 +223,13 @@ fn s04_34_rows_select_records_by_field() {
             )
             .rule(
                 "words",
-                grep_entry_rule(
+                entry_rule(
                     "Selected words.",
-                    json!({"table": "acme-words", "patterns": [
-                        {"pattern": "^{key}$", "rows": {"kind": ["x", "z"]}, "says": "list {key}"},
-                        {"pattern": "^{key}$", "rows": {"alt": {"present": true}}, "says": "present {key}"},
-                        {"pattern": "^{key}$", "rows": {"alt": {"present": false}}, "says": "absent {key}"},
-                    ]}),
+                    json!([
+                        {"grep": "^{key}$", "table": "acme-words", "rows": {"kind": "x"}, "says": "kind x: {key}"},
+                        {"grep": "^{key}$", "table": "acme-words", "says": "{key} is {alt}"},
+                        {"grep": "^{key}$", "table": "acme-words", "rows": {"alt": null}, "says": "no alt: {key}"},
+                    ]),
                 ),
             ),
     );
@@ -207,7 +237,7 @@ fn s04_34_rows_select_records_by_field() {
 
     assert_eq!(
         p.check().sorted_messages("acme/words"),
-        ["absent beta", "absent gamma", "list alpha", "list gamma", "present alpha"]
+        ["alpha is y", "kind x: alpha", "no alt: beta", "no alt: gamma"]
     );
 }
 
@@ -216,13 +246,13 @@ fn s04_35_says_gives_the_message_with_groups_once_per_distinct_message() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
         "uses",
-        grep_entry_rule(
+        entry_rule(
             "No use statements.",
-            json!({"patterns": [
-                {"pattern": "use (\\w+)", "says": "drop {1}"},
-                {"pattern": "use (\\w+)\\b", "says": "drop {1}"},
-                {"pattern": "plain"},
-            ]}),
+            json!([
+                {"grep": "use (\\w+)", "says": "drop {1}"},
+                {"grep": "use (\\w+)\\b", "says": "drop {1}"},
+                {"grep": "plain"},
+            ]),
         ),
     ));
     p.file("a.txt", "use foo\nplain\n");
@@ -236,11 +266,9 @@ fn s04_36_unless_key_drops_a_match_whose_group_is_a_key() {
     let p = Project::new();
     p.pack(&Pack::new("acme").data("acme-allowed", json!({"okname": {"note": "allowed"}})).rule(
         "calls",
-        grep_entry_rule(
+        entry_rule(
             "No calls.",
-            json!({"table": "acme-allowed", "patterns": [
-                {"pattern": "use (\\w+)", "says": "use {1}", "unless_key": 1},
-            ]}),
+            json!([{"grep": "use (\\w+)", "table": "acme-allowed", "unless_key": 1, "says": "use {1}"}]),
         ),
     ));
     p.file("a.txt", "use okname\nuse other\n");
@@ -249,18 +277,19 @@ fn s04_36_unless_key_drops_a_match_whose_group_is_a_key() {
 }
 
 /// Record syntax of a small script language: `\` continues, `#` comments, a word heads a record, `FROM` a stage.
-fn records_pack(grep: Value) -> Pack {
+fn records_pack(enforce: Value) -> Pack {
     Pack::new("acme")
         .data(
             "acme-script",
-            json!({"continued": "\\\\[ \\t]*$", "comment": "^[ \\t]*#", "head": "^([A-Za-z]+)[ \\t]*", "stage": "FROM"}),
+            json!({"continued": "\\\\[ \\t]*$", "comment": "^[ \\t]*#", "head": "^([A-Za-z]+)[ \\t]*",
+                   "stage": "FROM", "commands": "RUN"}),
         )
         .rule(
             "script",
             json!({
                 "description": "No MARK in scripts.",
                 "scope": {"files": ["**/*.script"]},
-                "enforce": [{"grep": grep}],
+                "enforce": enforce,
                 "tests": {"match": [{"files": {"a.script": "RUN MARK\n"}}]},
             }),
         )
@@ -271,7 +300,7 @@ fn s04_38_records_read_logical_records() {
     let p = Project::new();
     p.pack(&records_pack(
         // the continued line keeps its indentation: the joined body reads `echo a ` + ` ` + `    MARK`
-        json!({"records": "acme-script", "pattern": "a\\s+MARK"}),
+        json!([{"grep": "a\\s+(MARK)", "records": "acme-script", "says": "{1}"}]),
     ));
     p.file("build.script", "# a MARK in a comment\nRUN echo a \\\n    MARK\nCOPY x\n");
 
@@ -279,17 +308,18 @@ fn s04_38_records_read_logical_records() {
     let findings = run.findings_of("acme/script");
     assert_eq!(findings.len(), 1, "{run:?}");
     assert_eq!(findings[0]["path"], "build.script");
+    assert_eq!(findings[0]["line"], 3, "the line of the group its message names");
 }
 
 #[test]
-fn s04_39_records_keep_keys_after_a_record_of_the_stage() {
+fn s04_39_records_count_after_a_record_of_the_stage() {
     let p = Project::new();
-    p.pack(&records_pack(json!({
+    p.pack(&records_pack(json!([{
+        "grep": "^(RUN) MARK",
         "records": "acme-script",
-        "key": ["RUN"],
-        "after": {"key": ["COPY"], "pattern": "^\\.\\s"},
-        "patterns": [{"pattern": "MARK", "says": "{key} after the copy"}],
-    })));
+        "after": "^COPY \\.\\s",
+        "says": "{1} after the copy",
+    }])));
     p.file("build.script", "FROM a\nRUN MARK one\nCOPY . .\nRUN MARK two\nENV MARK\nFROM b\nRUN MARK three\n");
 
     let run = p.check();
@@ -302,15 +332,11 @@ fn s04_39_records_keep_keys_after_a_record_of_the_stage() {
 #[test]
 fn s04_40_records_report_installs_as_the_guard_reads_them() {
     let p = Project::new();
-    p.pack(&records_pack(json!({
-        "records": "acme-script",
-        "key": ["RUN"],
-        "installs": {
-            "any": "{command} installs",
-            "unlocked": "{command}: use {locked}",
-            "packages": "{command}: declare packages in the manifest",
-        },
-    })));
+    p.pack(&records_pack(json!([
+        {"installs": "any", "records": "acme-script", "says": "{command} installs"},
+        {"installs": "unlocked", "records": "acme-script", "says": "{command}: use {locked}"},
+        {"installs": "packages", "records": "acme-script", "says": "{command}: declare packages in the manifest"},
+    ])));
     p.file("build.script", "FROM node\nRUN npm ci && npm install\nRUN npm install left-pad\nRUN uv sync --no-dev\n");
 
     let run = p.check();
@@ -320,11 +346,11 @@ fn s04_40_records_report_installs_as_the_guard_reads_them() {
         said,
         [
             (&json!(2), "npm ci installs"),
-            (&json!(2), "npm install: use npm ci"),
             (&json!(3), "npm install left-pad installs"),
-            (&json!(3), "npm install left-pad: declare packages in the manifest"),
             (&json!(4), "uv sync --no-dev installs"),
+            (&json!(2), "npm install: use npm ci"),
             (&json!(4), "uv sync --no-dev: use uv sync --locked or --frozen"),
+            (&json!(3), "npm install left-pad: declare packages in the manifest"),
         ],
         "{run:?}"
     );
@@ -336,8 +362,8 @@ fn s04_42_a_stand_in_applies_only_where_the_tool_enforcement_is_not_in_effect() 
         "description": "No eval.",
         "scope": {"language": "python"},
         "enforce": [
-            {"tool": {"tool": "ruff", "codes": ["S307"]}},
-            {"ast-grep": {"rule": {"pattern": "eval($$$A)"}, "stand_in": true}},
+            {"tool": "ruff", "codes": ["S307"]},
+            {"ast-grep": {"rule": {"pattern": "eval($$$A)"}}, "stand_in": true},
         ],
         "tests": {"match": [{"files": {"app.py": "eval('1')\n"}}]},
     });

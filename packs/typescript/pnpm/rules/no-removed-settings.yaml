@@ -1,8 +1,7 @@
 description: "No pnpm-workspace.yaml settings removed in pnpm 11: onlyBuiltDependencies, neverBuiltDependencies, ignoredBuiltDependencies, ignoreDepScripts (use allowBuilds), allowNonAppliedPatches (use allowUnusedPatches), auditConfig.ignoreCves (use auditConfig.ignoreGhsas)."
 scope: {files: ["**/pnpm-workspace.yaml"]}
 enforce:
-  - grep:
-      pattern: '^["'']?(onlyBuiltDependencies|neverBuiltDependencies|ignoredBuiltDependencies|ignoreDepScripts|allowNonAppliedPatches)["'']?\s*:|^\s+["'']?ignoreCves["'']?\s*:'
+  - grep: '^["'']?(onlyBuiltDependencies|neverBuiltDependencies|ignoredBuiltDependencies|ignoreDepScripts|allowNonAppliedPatches)["'']?\s*:|^\s+["'']?ignoreCves["'']?\s*:'
 when:
   dep: npm:pnpm >=11.0.0
 tests:

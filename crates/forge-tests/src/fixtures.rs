@@ -109,7 +109,7 @@ pub fn grep_rule_at(description: &str, pattern: &str, files: &[&str], path: &str
     json!({
         "description": description,
         "scope": {"files": files},
-        "enforce": [{"grep": {"pattern": pattern}}],
+        "enforce": [{"grep": pattern}],
         "tests": {"match": [file_case(path, sample)], "no_match": [file_case(path, "nothing to see\n")]},
     })
 }
@@ -287,23 +287,25 @@ pub fn files_rule(description: &str, entry: Value) -> Value {
     })
 }
 
-/// A grep rule over `.txt` files with this `grep` entry.
-pub fn grep_entry_rule(description: &str, grep: Value) -> Value {
+/// A rule over `.txt` files with these entries.
+pub fn entry_rule(description: &str, enforce: Value) -> Value {
     json!({
         "description": description,
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"grep": grep}],
+        "enforce": enforce,
         "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]},
     })
 }
 
 /// An `ast-grep` rule on python finding `print(…)` calls, with `extra` merged into the entry.
 pub fn print_rule(extra: Value) -> Value {
-    let entry = crate::merge(json!({"rule": {"pattern": "print($$$A)"}}), extra);
+    let mut entry = crate::merge(json!({"ast-grep": {}}), extra);
+    let search = crate::merge(json!({"rule": {"pattern": "print($$$A)"}}), entry["ast-grep"].take());
+    entry["ast-grep"] = search;
     json!({
         "description": "No print calls.",
         "scope": {"language": "python"},
-        "enforce": [{"ast-grep": entry}],
+        "enforce": [entry],
         "tests": {"match": [{"files": {"app.py": "print(1)\n"}}], "no_match": [{"files": {"app.py": "log(1)\n"}}]},
     })
 }
@@ -376,7 +378,7 @@ pub const RERUN_YES: &str = "Re-run with --yes to confirm non-interactively.";
 pub const TODO_RULE: &str = r#"
 description: No TODO left in code.
 enforce:
-  - grep: {pattern: "TODO"}
+  - grep: "TODO"
 tests:
   match: [{files: {app.py: "x = 1  # TODO\n"}}]
   no_match: [{files: {app.py: "x = 1\n"}}]
@@ -389,7 +391,7 @@ pub const NOTE_RULE: &str = r#"
 description: Notes are better kept in the tracker.
 severity: advice
 enforce:
-  - grep: {pattern: "NOTE"}
+  - grep: "NOTE"
 tests:
   match: [{files: {app.py: "x = 1  # NOTE\n"}}]
 "#;
@@ -411,7 +413,8 @@ pub const SHIPIT_REASON: &str = "Shipping is done by the release pipeline, not b
 pub const NO_MORE_HACKS: &str = r#"
 description: No more HACK markers than before.
 enforce:
-  - grep: {mode: no-increase, pattern: "HACK"}
+  - grep: "HACK"
+    mode: no-increase
 tests:
   match:
     - {head: {a.txt: "HACK\n"}, files: {a.txt: "HACK\nHACK\n"}}
@@ -516,7 +519,7 @@ pub fn ruff_rule(codes: &[&str], fields: Value) -> Value {
     json!({
         "description": "ruff's checks hold.",
         "scope": {"files": ["**/*.py"]},
-        "enforce": [{"tool": crate::merge(json!({"tool": "ruff", "codes": codes}), fields)}],
+        "enforce": [crate::merge(json!({"tool": "ruff", "codes": codes}), fields)],
         "tests": {"match": [{"files": {"app.py": "eval('1')\n"}}]}
     })
 }

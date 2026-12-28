@@ -17,7 +17,7 @@ enforce:
       # the class is a Django model: its base is (a subclass of) Model, by its type
       where:
         B: {type: {package: django, name: Model}}
-      needs: [pypi:django-stubs]
+      typed_by: [pypi:django-stubs]
 tests:
   match:
     - files:

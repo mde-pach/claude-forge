@@ -4,37 +4,36 @@ scope: {language: python}
 when:
   dep: pypi:django >=4.0.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              django.conf.urls.url:
-                msg: removed in Django 4.0; use django.urls.path() or re_path()
-              django.utils.translation.ugettext:
-                msg: removed in Django 4.0; use django.utils.translation.gettext
-              django.utils.translation.ugettext_lazy:
-                msg: removed in Django 4.0; use django.utils.translation.gettext_lazy
-              django.utils.translation.ugettext_noop:
-                msg: removed in Django 4.0; use django.utils.translation.gettext_noop
-              django.utils.translation.ungettext:
-                msg: removed in Django 4.0; use django.utils.translation.ngettext
-              django.utils.translation.ungettext_lazy:
-                msg: removed in Django 4.0; use django.utils.translation.ngettext_lazy
-              django.utils.encoding.force_text:
-                msg: removed in Django 4.0; use django.utils.encoding.force_str
-              django.utils.encoding.smart_text:
-                msg: removed in Django 4.0; use django.utils.encoding.smart_str
-              django.utils.http.urlquote:
-                msg: removed in Django 4.0; use urllib.parse.quote
-              django.utils.http.urlquote_plus:
-                msg: removed in Django 4.0; use urllib.parse.quote_plus
-              django.utils.http.urlunquote:
-                msg: removed in Django 4.0; use urllib.parse.unquote
-              django.utils.http.urlunquote_plus:
-                msg: removed in Django 4.0; use urllib.parse.unquote_plus
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            django.conf.urls.url:
+              msg: removed in Django 4.0; use django.urls.path() or re_path()
+            django.utils.translation.ugettext:
+              msg: removed in Django 4.0; use django.utils.translation.gettext
+            django.utils.translation.ugettext_lazy:
+              msg: removed in Django 4.0; use django.utils.translation.gettext_lazy
+            django.utils.translation.ugettext_noop:
+              msg: removed in Django 4.0; use django.utils.translation.gettext_noop
+            django.utils.translation.ungettext:
+              msg: removed in Django 4.0; use django.utils.translation.ngettext
+            django.utils.translation.ungettext_lazy:
+              msg: removed in Django 4.0; use django.utils.translation.ngettext_lazy
+            django.utils.encoding.force_text:
+              msg: removed in Django 4.0; use django.utils.encoding.force_str
+            django.utils.encoding.smart_text:
+              msg: removed in Django 4.0; use django.utils.encoding.smart_str
+            django.utils.http.urlquote:
+              msg: removed in Django 4.0; use urllib.parse.quote
+            django.utils.http.urlquote_plus:
+              msg: removed in Django 4.0; use urllib.parse.quote_plus
+            django.utils.http.urlunquote:
+              msg: removed in Django 4.0; use urllib.parse.unquote
+            django.utils.http.urlunquote_plus:
+              msg: removed in Django 4.0; use urllib.parse.unquote_plus
 tests:
   match:
     - files:

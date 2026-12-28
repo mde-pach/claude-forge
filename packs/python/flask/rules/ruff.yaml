@@ -1,4 +1,5 @@
 description: "No app.run(debug=True) on a Flask app (ruff S201): the Werkzeug debugger lets anyone who reaches the server run code. Use flask run --debug in development."
 scope: {"language": "python"}
 enforce:
-  - tool: {tool: ruff, codes: [S201]}
+  - tool: ruff
+    codes: [S201]

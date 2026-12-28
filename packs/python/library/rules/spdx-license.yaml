@@ -1,8 +1,7 @@
 description: "[project] license is an SPDX expression string (PEP 639: license = \"MIT\", with license-files), not a {text = ...} / {file = ...} table, and there is no License :: classifier."
 scope: {files: ["**/pyproject.toml"]}
 enforce:
-  - grep:
-      pattern: "^\\s*license\\s*=\\s*\\{|\"License ::"
+  - grep: "^\\s*license\\s*=\\s*\\{|\"License ::"
 tests:
   match:
     - files:

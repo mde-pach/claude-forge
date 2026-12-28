@@ -1,21 +1,20 @@
 description: "No Airflow 2 API that Airflow 3 removed, moved or deprecated (ruff AIR301, AIR302, AIR303, AIR311, AIR312: days_ago, schedule_interval, execution_date, DummyOperator, airflow.operators.* now in the standard provider, airflow.models / airflow.decorators names now in airflow.sdk), and no direct metadata-database access (airflow.settings.Session, airflow.settings.engine, provide_session, create_session): Airflow 3 tasks reach the database only through the Task SDK and the API server."
 scope: {language: python}
 enforce:
-  - tool:
-      tool: ruff
-      codes: [AIR301, AIR302, AIR303, AIR311, AIR312, TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              airflow.settings.Session:
-                msg: Airflow 3 tasks have no metadata-database access; use the Task SDK (airflow.sdk) or the REST API
-              airflow.settings.engine:
-                msg: Airflow 3 tasks have no metadata-database access; use the Task SDK (airflow.sdk) or the REST API
-              airflow.utils.session.provide_session:
-                msg: Airflow 3 tasks have no metadata-database access; use the Task SDK (airflow.sdk) or the REST API
-              airflow.utils.session.create_session:
-                msg: Airflow 3 tasks have no metadata-database access; use the Task SDK (airflow.sdk) or the REST API
+  - tool: ruff
+    codes: [AIR301, AIR302, AIR303, AIR311, AIR312, TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            airflow.settings.Session:
+              msg: Airflow 3 tasks have no metadata-database access; use the Task SDK (airflow.sdk) or the REST API
+            airflow.settings.engine:
+              msg: Airflow 3 tasks have no metadata-database access; use the Task SDK (airflow.sdk) or the REST API
+            airflow.utils.session.provide_session:
+              msg: Airflow 3 tasks have no metadata-database access; use the Task SDK (airflow.sdk) or the REST API
+            airflow.utils.session.create_session:
+              msg: Airflow 3 tasks have no metadata-database access; use the Task SDK (airflow.sdk) or the REST API
 when:
   dep: pypi:apache-airflow >=3.0.0
 tests:

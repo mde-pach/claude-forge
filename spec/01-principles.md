@@ -353,7 +353,7 @@ chapter that restates a term uses this definition.
   (03).
 - **Machine record**: `<state>/<repo-id>/record.toml`, the record of a project's machine-audience artifacts (10).
 - **Marked block**: Forge's block in a hook manager's file, between its begin and end markers (10).
-- **Mode**: how a pattern enforcement counts: `forbid`, or a ratchet mode `no-increase` / `no-decrease` (04).
+- **Mode**: that a pattern enforcement counts its matches, a ratchet: `no-increase` or `no-decrease` (04).
 - **MSRV**: the minimum supported Rust version Forge builds with, workspace-wide: 1.90 (12).
 - **Norm**: text every session reads while its pack is active: what is true here, never what is checked (05).
 - **Norm holds**: said of a norm whose pack is active in a unit and whose `when` holds there (05).
@@ -463,7 +463,7 @@ chapter that restates a term uses this definition.
 - **Sandbox policy**: a policy of sandbox entries, written to Claude Code's sandbox settings (04).
 - **Scope**: the files a rule judges: its language, file globs and roles, and whether it judges scratch files (04).
 - **Scratch file**: a file the agent writes in the session's temporary directories, judged only by rules with
-  `scope.scratch` (04, 09).
+  `scope.outside_repository` (04, 09).
 - **Search path**: Forge's exposed PATH directories, then the `PATH` Forge read at startup (06).
 - **Section**: one named part of the report, rendered under the same name as text and as JSON (11).
 - **Selected**: said of a capability the capability selector chose at the current trigger (05).

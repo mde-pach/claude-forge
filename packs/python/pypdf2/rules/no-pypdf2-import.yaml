@@ -2,15 +2,14 @@ description: "No new import of PyPDF2: it gets no more releases and CVE-2023-364
 # github.com/advisories/GHSA-4vvm-4w3v-6mr8: PyPDF2 >= 2.2.0, <= 3.0.1, patched versions: none
 scope: {language: python}
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              PyPDF2:
-                msg: PyPDF2 is dead and has an unpatched advisory (CVE-2023-36464); use pypdf
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            PyPDF2:
+              msg: PyPDF2 is dead and has an unpatched advisory (CVE-2023-36464); use pypdf
 tests:
   match:
     - files:

@@ -2,10 +2,9 @@ description: "PHPStan's baseline gains no entry: an error is fixed in the code, 
 scope: {files: ["**/phpstan-baseline.neon", "**/phpstan.neon", "**/phpstan.neon.dist", "**/phpstan.dist.neon"]}
 tools: [phpstan]
 enforce:
-  - grep:
-      mode: no-increase
-      # an entry of ignoreErrors: a map with its message, or a bare pattern
-      pattern: '^\s*(-\s+)?(message|messages|rawMessage|identifier|identifiers):|^\s*-\s+[''"]?#'
+  # an entry of ignoreErrors: a map with its message, or a bare pattern
+  - grep: '^\s*(-\s+)?(message|messages|rawMessage|identifier|identifiers):|^\s*-\s+[''"]?#'
+    mode: no-increase
 tests:
   match:
     - head: {phpstan.neon: "includes:\n\t- phpstan-baseline.neon\n", phpstan-baseline.neon: "parameters:\n\tignoreErrors: []\n"}

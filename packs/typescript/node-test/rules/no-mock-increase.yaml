@@ -2,11 +2,11 @@ description: "A test file that imports from node:test may not gain mocks (mock.f
 scope: {language: typescript, files: ["**/*.test.*", "**/*.spec.*", "**/*-test.*", "**/*_test.*", "**/test-*.*", "**/test/**", "**/__tests__/**", "!@e2e-tests"]}
 enforce:
   - ast-grep:
-      mode: no-increase
       rule:
         kind: call_expression
         has: {field: function, regex: "^([A-Za-z_$][A-Za-z0-9_$]*\\.)?mock\\.(fn|method|getter|setter|property|module)$"}
         inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: call_expression, all: [has: {field: function, regex: "^require$"}, has: {field: arguments, regex: "^\\(\\s*[\"']node:test[\"']\\s*\\)$"}]}]}}
+    mode: no-increase
 tests:
   match:
     - files:

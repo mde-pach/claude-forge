@@ -82,7 +82,7 @@ pub struct EntryFiles {
 
 impl EntryFiles {
     /// Whether it is every file of the rule's scope.
-    pub(crate) fn is_every_file(&self) -> bool {
+    pub fn is_every_file(&self) -> bool {
         self.set.files.is_none() && self.set.is_of_places() && self.language.is_none()
     }
 }

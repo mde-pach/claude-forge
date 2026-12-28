@@ -5,7 +5,8 @@ scope: {language: python}
 when:
   dep: pypi:numpy >=2.0.0
 enforce:
-  - tool: {tool: ruff, codes: [NPY201]}
+  - tool: ruff
+    codes: [NPY201]
 tests:
   match:
     - files:

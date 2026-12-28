@@ -528,7 +528,7 @@ fn s05_109_a_pack_text_names_a_capability_by_its_whole_id() {
         let p = Project::new();
         let rule = json!({
             "description": format!("No TODO; `claude-forge use {name}` has the steps."),
-            "enforce": [{"grep": {"pattern": "TODO"}}],
+            "enforce": [{"grep": "TODO"}],
             "tests": {"match": [{"files": {"a.txt": "TODO\n"}}]},
         });
         p.pack(&Pack::new("t").rule("no-todo", rule).capability("steps", capability("Steps.", "Do it.")));

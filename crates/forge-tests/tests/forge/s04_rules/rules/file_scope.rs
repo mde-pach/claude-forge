@@ -42,10 +42,7 @@ fn s04_2_description_is_one_line_and_the_finding_text() {
 #[test]
 fn s04_5_without_scope_every_file_of_the_unit_is_judged() {
     let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .rule("marker", rule_with("No MARK anywhere.", json!({"grep": {"pattern": "MARK"}}), "MARK\n")),
-    );
+    p.pack(&Pack::new("acme").rule("marker", rule_with("No MARK anywhere.", json!({"grep": "MARK"}), "MARK\n")));
     // outside `docs/` and Markdown: grep never reads files of a role marked `prose` (04.32)
     p.file("a.txt", "MARK\n").file("src/b.cfg", "MARK\n").file("c.cfg", "MARK\n");
 
@@ -117,7 +114,7 @@ fn s04_8_an_anchored_glob_matches_from_the_root_and_never_outside() {
 #[test]
 fn s04_9_scratch_files_are_judged_only_with_scope_scratch() {
     let mut scratch = grep_rule_in("Scratch MARK found.", "MARK", &["**/*.txt"], "MARK\n");
-    scratch["scope"]["scratch"] = json!(true);
+    scratch["scope"]["outside_repository"] = json!(true);
     let plain = grep_rule_in("Plain MARK found.", "MARK", &["**/*.txt"], "MARK\n");
     let p = ready(&[Pack::new("acme").rule("scratch", scratch).rule("plain", plain)]);
 
@@ -252,7 +249,7 @@ fn s04_17_advice_reads_with_the_advice_prefix_and_an_advice_description_is_linte
     let p = Project::new();
     let mut rule = marker_rule();
     rule["description"] = json!("Advice: no MARK left in text files.");
-    rule["enforce"][0]["grep"] = json!({"patterns": [{"pattern": "MARK", "says": "Advice: take MARK out."}]});
+    rule["enforce"][0]["says"] = json!("Advice: take MARK out.");
     p.pack(&Pack::new("acme").rule("marker", rule));
     let run = p.pack_validate();
     run.success();
@@ -263,7 +260,7 @@ fn s04_17_advice_reads_with_the_advice_prefix_and_an_advice_description_is_linte
         "{run:?}"
     );
     let warned: Vec<Value> = run.json_lines().iter().map(|i| i["pointer"].clone()).collect();
-    for text in ["/description", "/enforce/0/grep/patterns/0/says"] {
+    for text in ["/description", "/enforce/0/says"] {
         assert!(warned.contains(&json!(text)), "{text} is not reported: {run:?}");
     }
 }

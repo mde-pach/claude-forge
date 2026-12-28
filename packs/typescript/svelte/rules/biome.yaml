@@ -1,12 +1,11 @@
 description: "An {#each} block has a key ({#each items as item (item.id)}), so Svelte can track each item instead of patching in place, and no {@debug} tag is left (Biome useSvelteRequireEachKey, noSvelteAtDebugTags)."
 scope: {"files": ["**/*.svelte"]}
 enforce:
-  - tool:
-      tool: biome
-      codes: [lint/nursery/useSvelteRequireEachKey, lint/nursery/noSvelteAtDebugTags]
-      settings:
-        html:
-          experimentalFullSupportEnabled: true
+  - tool: biome
+    codes: [lint/nursery/useSvelteRequireEachKey, lint/nursery/noSvelteAtDebugTags]
+    settings:
+      html:
+        experimentalFullSupportEnabled: true
 tests:
   match:
     - files:

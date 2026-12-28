@@ -1,13 +1,14 @@
 description: "Tests do not import or call Testing Library's cleanup(): it runs after each test on its own with Jest and Vitest globals (Vitest without globals: import @testing-library/react/vitest or set globals: true)."
 scope: {language: typescript, files: ["@ts-tests", "**/setupTests.*", "**/vitest.setup.*", "**/jest.setup.*"]}
 enforce:
-  - tool: {tool: eslint, codes: [testing-library/no-manual-cleanup]}
+  - tool: eslint
+    codes: [testing-library/no-manual-cleanup]
   - ast-grep:
       rule:
         kind: import_specifier
         has: {field: name, regex: "^cleanup$"}
         inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']@testing-library/[a-z-]+[\"']$"}}
-      stand_in: true
+    stand_in: true
 tests:
   match:
     - head:

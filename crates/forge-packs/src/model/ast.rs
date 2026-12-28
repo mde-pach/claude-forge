@@ -24,12 +24,19 @@ impl AstRule {
         AstRule { grammar, object }
     }
 
+    /// With what replaces a match (`fix`), and the names made for it (`transform`).
+    pub(crate) fn replacing(mut self, fix: &str, transform: Option<&Map<String, Value>>) -> AstRule {
+        self.object.insert("fix".to_owned(), fix.into());
+        self.object.extend(transform.map(|made| ("transform".to_owned(), Value::Object(made.clone()))));
+        self
+    }
+
     /// The grammar it is for.
     pub fn grammar(&self) -> &str {
         &self.grammar
     }
 
-    /// The rule object as ast-grep reads it: `rule`, `constraints`, `utils`.
+    /// The rule object as ast-grep reads it: `rule`, `constraints`, `utils`, `transform`, `fix`.
     pub fn object(&self) -> &Map<String, Value> {
         &self.object
     }

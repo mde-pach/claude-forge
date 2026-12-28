@@ -2,7 +2,6 @@ description: "A test file may not gain mocks: vi.mock, vi.doMock, vi.spyOn, vi.f
 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
 enforce:
   - ast-grep:
-      mode: no-increase
       rule:
         kind: call_expression
         any:
@@ -22,6 +21,7 @@ enforce:
                     all:
                       - has: {field: source, regex: "^[\"']vitest[\"']$"}
                       - has: {stopBy: end, kind: import_specifier, all: [has: {field: name, regex: "^vi$"}, has: {field: alias, pattern: $V}]}
+    mode: no-increase
 tests:
   match:
     - files:

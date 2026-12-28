@@ -1,8 +1,7 @@
 description: "The Prisma 7 schema's datasource block has no url, directUrl or shadowDatabaseUrl (prisma fails: \"no longer supported in schema files\"): set the URL in prisma.config.ts (datasource.url) and pass a driver adapter (or accelerateUrl) to new PrismaClient()."
 scope: {files: ["**/*.prisma"]}
 enforce:
-  - grep:
-      pattern: "^\\s*(url|directUrl|shadowDatabaseUrl)\\s*="
+  - grep: "^\\s*(url|directUrl|shadowDatabaseUrl)\\s*="
 when:
   dep: npm:prisma >=7.0.0
 tests:

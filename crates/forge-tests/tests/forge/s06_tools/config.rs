@@ -16,7 +16,7 @@ fn python_with(pack: Pack) -> Project {
 fn ty_rule() -> Value {
     json!({
         "description": "ty's unresolved references block.",
-        "enforce": [{"tool": {"tool": "ty", "codes": ["unresolved-reference"]}}]
+        "enforce": [{"tool": "ty", "codes": ["unresolved-reference"]}]
     })
 }
 
@@ -137,7 +137,7 @@ fn s06_61_g_oxlints_and_typescripts_configs_are_created_where_the_project_has_no
     let created = |tool: &str, package: &str, check: Value, file: &str| {
         let p = Project::new();
         let check = forge_tests::merge(json!({"tool": tool}), check);
-        let rule = json!({"description": "Checked by the project's tool.", "enforce": [{"tool": check}], "tests": {"match": [{"files": {"a.ts": "eval('1');\n"}}]}});
+        let rule = json!({"description": "Checked by the project's tool.", "enforce": [check], "tests": {"match": [{"files": {"a.ts": "eval('1');\n"}}]}});
         p.pack(&Pack::new("t").rule("codes", rule));
         p.file("package.json", &json!({"name": "a", "devDependencies": {package: "*"}}).to_string());
         p.file("a.ts", "export const a = 1;\n");
@@ -181,8 +181,7 @@ fn an_eslint_config_is_given_and_comes_back(ending: &str) {
     let config = "import js from \"@eslint/js\";\n\n// ours\nexport default [js.configs.recommended];\n";
     let config = config.replace('\n', ending);
     let commonjs = "module.exports = require(\"./rules.cjs\").config";
-    let rule =
-        json!({"description": "No loose equality.", "enforce": [{"tool": {"tool": "eslint", "codes": ["eqeqeq"]}}]});
+    let rule = json!({"description": "No loose equality.", "enforce": [{"tool": "eslint", "codes": ["eqeqeq"]}]});
     let p = Project::new();
     p.pack(&Pack::new("t").rule("equality", rule));
     p.file("package.json", r#"{"name": "a", "workspaces": ["b"], "devDependencies": {"eslint": "^10.0.0"}}"#);
@@ -209,7 +208,7 @@ fn eslint_project(config: &str, codes: &[&str], files: Value) -> Project {
     let rule = json!({
         "description": "Checked by ESLint.",
         "scope": {"files": files},
-        "enforce": [{"tool": {"tool": "eslint", "codes": codes}}],
+        "enforce": [{"tool": "eslint", "codes": codes}],
     });
     let p = Project::new();
     p.pack(&Pack::new("t").rule("codes", rule));
@@ -415,7 +414,7 @@ fn s06_69_b_a_personal_variable_is_exported_to_the_session() {
 fn s06_69_c_biomes_variable_is_exported_to_the_session() {
     let p = Project::new();
     let check = json!({"tool": "biome", "codes": ["lint/suspicious/noDebugger"]});
-    p.pack(&Pack::new("t").rule("biome", json!({"description": "No debugger.", "enforce": [{"tool": check}]})));
+    p.pack(&Pack::new("t").rule("biome", json!({"description": "No debugger.", "enforce": [check]})));
     p.file("package.json", r#"{"name": "a", "devDependencies": {"@biomejs/biome": "2.6.3"}}"#);
     p.file("biome.json", "{}\n").file("a.js", "export const a = 1;\n");
     p.forge_yaml("decisions:\n  t/biome: personal\n");
@@ -437,7 +436,7 @@ fn configured_gg(tune: impl FnOnce(&mut forge_tests::Value)) -> Project {
     tool["audit"] = json!({"op": "lint", "also_when": {"files": "**/*.txt"}});
     tune(&mut tool);
     let mut rule = forge_tests::gg::run_rule("gg", "lint");
-    rule["enforce"].as_array_mut().expect("a list").push(json!({"tool": {"tool": "gg", "settings": {"x": 1}}}));
+    rule["enforce"].as_array_mut().expect("a list").push(json!({"tool": "gg", "settings": {"x": 1}}));
     let p = Project::new();
     p.pack(&Pack::new("t").tool("gg", tool).rule("x", rule));
     p.file("app.txt", "hello\n");

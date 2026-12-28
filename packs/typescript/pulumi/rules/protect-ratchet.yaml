@@ -1,9 +1,8 @@
 description: "A changed file keeps its protect: true resource options (their count does not decrease): removing protection is the step before deleting a resource; that change is the user's to make."
 scope: {language: typescript}
 enforce:
-  - grep:
-      mode: no-decrease
-      pattern: '(^|[^A-Za-z0-9_$])protect\s*:\s*true([^A-Za-z0-9_$]|$)'
+  - grep: '(^|[^A-Za-z0-9_$])protect\s*:\s*true([^A-Za-z0-9_$]|$)'
+    mode: no-decrease
 tests:
   match:
     - {head: {index.ts: "export const db = new aws.rds.Instance(\"db\", { instanceClass: \"db.t4g.micro\" }, { protect: true });\n"}, files: {index.ts: ''}}

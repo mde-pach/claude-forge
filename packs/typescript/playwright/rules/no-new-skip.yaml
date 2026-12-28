@@ -2,7 +2,6 @@ description: End-to-end tests are not skipped, or marked fixme or fail (typescri
 scope: {language: typescript, files: ["@e2e-tests"]}
 enforce:
   - ast-grep:
-      mode: no-increase
       rule:
         any:
           - {pattern: "test.skip"}
@@ -10,6 +9,7 @@ enforce:
           - {pattern: "test.fail"}
           - {pattern: "test.describe.skip"}
           - {pattern: "test.describe.fixme"}
+    mode: no-increase
 tests:
   match: [files: {e2e/example.ts: "test.skip(\"login\", async ({ page }) => {});"}, files: {e2e/example.ts: "test.fail(\"b\", async () => {});"}, files: {e2e/example.ts: "test.describe.skip(\"c\", () => {});"}]
   no_match: [files: {e2e/example.ts: "test.only(\"a\", async () => {});"}, files: {e2e/example.ts: "test(\"login\", async ({ page }) => { await page.goto(\"/\"); });"}]

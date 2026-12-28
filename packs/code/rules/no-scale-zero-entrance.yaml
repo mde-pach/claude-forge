@@ -2,8 +2,7 @@ description: "Animations do not start from scale(0): nothing in the real world a
 scope: {files: ["**/*.{css,scss,sass,less,ts,tsx,js,jsx,vue,svelte,astro,html}"]}
 severity: advice
 enforce:
-  - grep:
-      pattern: "scale\\(\\s*0\\s*\\)|scale[\"']?\\s*:\\s*0([^.0-9]|$)"
+  - grep: "scale\\(\\s*0\\s*\\)|scale[\"']?\\s*:\\s*0([^.0-9]|$)"
 tests:
   match:
     - files:

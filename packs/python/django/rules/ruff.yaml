@@ -1,4 +1,5 @@
 description: "Django code passes ruff's Django checks: no null=True on string fields (DJ001), no locals() as template context (DJ003), a ModelForm lists its fields instead of exclude or \"__all__\", which make new model fields editable (DJ006, DJ007), @receiver is the outermost decorator, else the handler is not connected (DJ013), no mark_safe() (S308), no extra() with built arguments and no RawSQL (S610, S611)."
 scope: {"language": "python"}
 enforce:
-  - tool: {tool: ruff, codes: [DJ001, DJ003, DJ006, DJ007, DJ013, S308, S610, S611]}
+  - tool: ruff
+    codes: [DJ001, DJ003, DJ006, DJ007, DJ013, S308, S610, S611]

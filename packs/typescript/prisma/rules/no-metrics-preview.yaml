@@ -1,8 +1,7 @@
 description: "No \"metrics\" in previewFeatures: Prisma 7 removed the metrics feature. Read pool metrics from the driver adapter's pool, or count queries with a Client Extension."
 scope: {files: ["**/*.prisma"]}
 enforce:
-  - grep:
-      pattern: "previewFeatures\\s*=.*\"metrics\""
+  - grep: "previewFeatures\\s*=.*\"metrics\""
 when:
   dep: npm:prisma >=7.0.0 <8.0.0-0
 tests:

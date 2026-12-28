@@ -7,7 +7,7 @@ enforce:
       # the argument is a Django QuerySet by its type, which ty sees through django-stubs
       where:
         Q: {type: {package: django, name: QuerySet}}
-      needs: [pypi:django-stubs]
+      typed_by: [pypi:django-stubs]
 tests:
   match:
     - files:

@@ -21,7 +21,7 @@ use super::{Exec, Job, Keyed, Places, shell};
 use crate::outcome::Skip;
 
 pub(crate) use self::check::{attribute_by_key, excerpt, run_check};
-pub(crate) use self::fix::fix;
+pub(crate) use self::fix::{applied, fix};
 
 /// How an action ended, before the run decides what its output means.
 #[derive(Debug, Clone)]
@@ -234,7 +234,7 @@ pub fn command_line(unit: &str, line: &str) -> String {
 }
 
 /// The bytes of each file, to see what an action rewrote.
-fn snapshot(root: &Path, files: &[String]) -> Vec<(String, Option<Vec<u8>>)> {
+pub(crate) fn snapshot(root: &Path, files: &[String]) -> Vec<(String, Option<Vec<u8>>)> {
     files.iter().map(|f| (f.clone(), std::fs::read(root.join(f)).ok())).collect()
 }
 

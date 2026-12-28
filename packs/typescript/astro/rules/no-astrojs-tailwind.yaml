@@ -1,10 +1,8 @@
 description: "No @astrojs/tailwind with Tailwind CSS 4: the integration supports Tailwind 3 only. Remove it and add the @tailwindcss/vite plugin under vite.plugins in astro.config, with @import \"tailwindcss\" in the global CSS."
 scope: {files: [package.json]}
 enforce:
-  - grep:
-      patterns:
-        - pattern: '"@astrojs/tailwind"\s*:'
-          says: "has @astrojs/tailwind, which supports Tailwind 3 only"
+  - grep: '"@astrojs/tailwind"\s*:'
+    says: "has @astrojs/tailwind, which supports Tailwind 3 only"
 when:
   dep: npm:tailwindcss >=4.0.0
 tests:

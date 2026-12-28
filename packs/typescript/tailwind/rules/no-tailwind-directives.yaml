@@ -4,8 +4,7 @@ when:
   dep: npm:tailwindcss >=4.0.0
 scope: {files: ["**/*.css", "**/*.pcss", "**/*.scss", "**/*.vue", "**/*.svelte", "**/*.astro"]}
 enforce:
-  - grep:
-      pattern: "^\\s*@tailwind\\s+(base|components|utilities|variants|screens)"
+  - grep: "^\\s*@tailwind\\s+(base|components|utilities|variants|screens)"
 tests:
   match: [files: {example.css: "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n"}]
   no_match: [files: {example.css: "@import \"tailwindcss\";\n\n@theme {\n  --color-brand: oklch(0.6 0.2 250);\n}\n"}]

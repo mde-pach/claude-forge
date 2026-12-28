@@ -64,7 +64,7 @@ impl<'w> ToolBench<'w> {
         forge_tools::unit::installed_version(self.units.unit(unit), ecosystem, name)
     }
 
-    /// Those of the packages an enforcement `needs` (04.27) that the environment of the unit at `unit` does not hold.
+    /// Those of the packages an enforcement's types come from (`typed_by`, 04.27) that the environment of the unit at `unit` does not hold.
     pub(crate) fn lacking<'n>(&self, unit: &str, needs: &'n [PackageOf]) -> Vec<&'n PackageOf> {
         needs.iter().filter(|n| self.units.unit(unit).lacks(n)).collect()
     }

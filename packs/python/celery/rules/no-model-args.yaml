@@ -37,7 +37,7 @@ enforce:
       where:
         T: {type: {package: celery, name: Task}}
         A: {type: {package: django, name: Model}}
-      needs: [pypi:celery-types, pypi:django-stubs]
+      typed_by: [pypi:celery-types, pypi:django-stubs]
 when:
   dep: pypi:django >=4.2
 tests:

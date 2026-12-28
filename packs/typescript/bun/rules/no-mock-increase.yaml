@@ -2,7 +2,6 @@ description: A bun:test file may not gain mocks (mock(), mock.module(), spyOn(),
 scope: {language: typescript, files: ["**/*.test.*", "**/*_test.*", "**/*.spec.*", "**/*_spec.*", "!@e2e-tests"]}
 enforce:
   - ast-grep:
-      mode: no-increase
       rule:
         kind: call_expression
         inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"']bun:test[\"']$"}}}
@@ -20,6 +19,7 @@ enforce:
                     all:
                       - has: {field: source, regex: "^[\"']bun:test[\"']$"}
                       - has: {stopBy: end, kind: import_specifier, all: [has: {field: name, regex: "^(mock|spyOn)$"}, has: {field: alias, pattern: $F}]}
+    mode: no-increase
 tests:
   match:
     - files:

@@ -2,8 +2,7 @@ description: "No commented-out code: version control keeps old code, and a comme
 scope: {language: typescript}
 severity: advice
 enforce:
-  - grep:
-      pattern: '^\s*//\s*((const|let|var)\s+[A-Za-z_$][A-Za-z0-9_$]*\s*(:[^=]*)?=[^=>]|return(\s.*)?;\s*$|await\s+[A-Za-z_$][A-Za-z0-9_$.]*\(|import\s.*\sfrom\s+["'']|import\s+["'']|export\s+(const|function|class|default|\{)|[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*\(.*\);?\s*$|[A-Za-z_$][A-Za-z0-9_$.]*\s*[-+]?=[^=].*;\s*$|if\s*\(.*\)\s*\{\s*$|\}\s*(else\s*\{)?\s*$)'
+  - grep: '^\s*//\s*((const|let|var)\s+[A-Za-z_$][A-Za-z0-9_$]*\s*(:[^=]*)?=[^=>]|return(\s.*)?;\s*$|await\s+[A-Za-z_$][A-Za-z0-9_$.]*\(|import\s.*\sfrom\s+["'']|import\s+["'']|export\s+(const|function|class|default|\{)|[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*\(.*\);?\s*$|[A-Za-z_$][A-Za-z0-9_$.]*\s*[-+]?=[^=].*;\s*$|if\s*\(.*\)\s*\{\s*$|\}\s*(else\s*\{)?\s*$)'
 tests:
   match:
     - files:

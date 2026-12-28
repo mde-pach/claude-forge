@@ -1,5 +1,5 @@
-//! A rule's `grep` enforcement (spec 04.30–04.42): each pattern compiled, a table's once for each record its entry
-//! selects.
+//! A rule's `grep` (spec 04.30–04.40): its pattern compiled, one that names a field of a table once for each row its entry
+//! selects; or the installs of a file's commands.
 
 use std::collections::BTreeMap;
 
@@ -7,13 +7,16 @@ use forge_core::pattern::escape;
 use forge_core::template::{Hole, Template};
 use serde_json::Value;
 
+use super::compile::Compile;
 use crate::issues::{FileRef, ptr};
 use crate::load::Ctx;
-use crate::model::grep::{Grep, GrepPattern, RecordSyntax, Records, Row, SaysHole, UnlessKey};
+use crate::model::grep::{
+    Grep, GrepPattern, InstallHole, InstallKind, LooksFor, RecordSyntax, Records, Row, SaysHole, UnlessKey,
+};
 use crate::model::values::Pattern;
 use crate::wire::rule as wr;
 
-/// What a table's pattern holds (04.33): `{key}`, the record's key, and `{<field>}`, a field of it.
+/// What a table's pattern holds (04.33): `{key}`, the row's key, and `{<field>}`, a field of it.
 #[derive(Debug, PartialEq, Eq)]
 enum RowHole {
     Key,
@@ -32,192 +35,182 @@ impl Hole for RowHole {
     }
 }
 
-/// A table's records, by key.
+/// A table's rows, by key.
 type Table = BTreeMap<String, Value>;
 
-/// A `grep` enforcement: its patterns compile (a table's once rendered); `records` reads its record syntax from the
-/// data of that name.
-pub(super) fn grep(g: &wr::Grep, p: String, file: &FileRef, ctx: &mut Ctx<'_>) -> Grep {
-    let entries = g.patterns.as_deref().unwrap_or_default();
-    if g.pattern.is_some() && g.patterns.is_some() {
-        ctx.issues.error(file, p.clone(), "a grep gives pattern or patterns, not both (04.41)");
-    }
-    if g.table.is_some() && g.records.is_some() {
-        ctx.issues.error(file, p.clone(), "a grep gives table or records, not both (04.33)");
-    }
-    if g.pattern.is_none() && entries.is_empty() && g.table.is_none() && g.records.is_none() {
-        ctx.issues.error(file, p.clone(), "a grep enforcement gives pattern, patterns, table or records");
-    }
-    let table = g.table.as_deref().and_then(|t| ctx.data_name(t, file, ptr(&p, "table")));
-    let table = table.map(|name| ctx.names.data[&name].clone());
-    let records = g.records.as_deref().and_then(|r| records(r, g, &p, file, ctx));
-    let ignore_case = g.ignore_case.is_some();
-    let mut patterns = Vec::new();
-    if let Some(source) = &g.pattern {
-        let at = At { p: p.clone(), file, ignore_case, table: table.as_ref(), keyed: false };
-        let pattern = at.no_placeholder(source).and_then(|()| at.compile(source));
-        match pattern {
-            Ok(pattern) => patterns.push(GrepPattern { pattern, says: None, row: Row::default(), unless_key: None }),
-            Err((field, why)) => ctx.issues.error(file, ptr(&p, field), why),
-        }
-    }
-    for (i, entry) in entries.iter().enumerate() {
-        let p = ptr(&ptr(&p, "patterns"), i);
-        let at = At { p, file, ignore_case, table: table.as_ref(), keyed: g.records.is_some() };
-        // a table that is not loaded is said where it is named
-        if g.table.is_some() && table.is_none() {
-            continue;
-        }
-        match at.entry(entry) {
-            Ok(of_entry) => patterns.extend(of_entry),
-            Err((field, why)) => ctx.issues.error(at.file, ptr(&at.p, field), why),
-        }
-    }
-    Grep { mode: g.mode.unwrap_or_default(), patterns, prose: g.prose.is_some(), records }
+/// The `grep` written at `p`.
+pub(super) fn grep(w: &wr::Grep, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -> Option<Grep> {
+    let mut c = Compile { file, ctx };
+    let of = c.entry_files(&w.entry, &[], p);
+    let records = match &w.records {
+        Some(name) => c.records(name, w, p).map(Some),
+        None => Some(None),
+    };
+    let looks_for = match (&w.grep, w.installs) {
+        (Some(source), _) => c.patterns(source, w, p).map(LooksFor::Patterns),
+        (None, Some(kind)) => c.installs(kind, w.entry.says.as_deref(), p),
+        (None, None) => c.refused(p, "one of grep and installs is written"),
+    };
+    Some(Grep { of: of?, mode: w.mode, looks_for: looks_for?, records: records? })
 }
 
-/// The logical records a `records` grep reads.
-fn records(name: &str, g: &wr::Grep, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -> Option<Records> {
-    let data = ctx.data_name(name, file, ptr(p, "records"))?;
-    let syntax = RecordSyntax::of(&ctx.names.data[&data]);
-    let syntax = syntax.map_err(|e| ctx.issues.error(file, ptr(p, "records"), e)).ok()?;
-    let key = g.key.clone().unwrap_or_default();
-    Some(Records { syntax, key, after: g.after.clone(), installs: g.installs.clone() })
-}
-
-/// The field of a `patterns` entry that is refused, and why.
+/// The field of the entry that is refused, and why.
 type Refused = (&'static str, String);
 
-/// Where a pattern is written, and what it reads.
-struct At<'a> {
-    p: String,
-    file: &'a FileRef,
-    ignore_case: bool,
-    table: Option<&'a Table>,
-    /// Whether it reads logical records, each with its key.
-    keyed: bool,
+impl Compile<'_, '_> {
+    /// The logical records the entry reads, in the syntax of the data `name`.
+    fn records(&mut self, name: &str, w: &wr::Grep, p: &str) -> Option<Records> {
+        let at = ptr(p, "records");
+        let data = self.ctx.data_name(name, self.file, at.clone())?;
+        let syntax = match RecordSyntax::of(&self.ctx.names.data[&data]) {
+            Ok(syntax) => syntax,
+            Err(why) => return self.refused(at, why),
+        };
+        if w.installs.is_some() && syntax.commands.is_none() {
+            return self.refused(at, format!("{name} says no key whose records are commands (04.38)"));
+        }
+        let after = match w.after.as_deref().map(compiled).transpose() {
+            Ok(after) => after,
+            Err(why) => return self.refused(ptr(p, "after"), why),
+        };
+        Some(Records { syntax, after })
+    }
+
+    fn installs(&mut self, kind: InstallKind, says: Option<&str>, p: &str) -> Option<LooksFor> {
+        let says = match says {
+            Some(text) => Some(self.template::<InstallHole>(text, ptr(p, "says"))?),
+            None => None,
+        };
+        let locked = says.iter().flat_map(Template::holes).any(|hole| *hole == InstallHole::Locked);
+        if locked && kind != InstallKind::Unlocked {
+            return self.refused(
+                ptr(p, "says"),
+                "{locked} is the form that keeps to the lock file: only installs: unlocked has it (04.40)",
+            );
+        }
+        Some(LooksFor::Installs(kind, says))
+    }
+
+    fn patterns(&mut self, source: &str, w: &wr::Grep, p: &str) -> Option<Vec<GrepPattern>> {
+        let table = match &w.table {
+            Some(name) => {
+                let name = self.ctx.data_name(name, self.file, ptr(p, "table"))?;
+                Some(&self.ctx.names.data[&name])
+            }
+            None => None,
+        };
+        let read = Entry { w, table }.patterns(source);
+        read.map_err(|(field, why)| self.refused::<()>(ptr(p, field), why)).ok()
+    }
 }
 
-impl At<'_> {
-    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-    fn compile(&self, source: &str) -> Result<Pattern, Refused> {
-        let compiled = if self.ignore_case { Pattern::ignoring_case(source) } else { Pattern::new(source) };
-        compiled.map_err(|e| ("pattern", e.to_string()))
-    }
+#[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
+fn compiled(source: &str) -> Result<Pattern, String> {
+    Pattern::new(source).map_err(|e| e.to_string())
+}
 
-    /// 04.37: a pattern beside a table that is written for no record names no placeholder.
-    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-    fn no_placeholder(&self, source: &str) -> Result<(), Refused> {
-        let Some(_) = self.table else { return Ok(()) };
-        let template = Template::<RowHole>::parse(source).map_err(|e| ("pattern", e.to_string()))?;
-        match template.holes().next() {
-            None => Ok(()),
-            Some(hole) => {
-                let name = if let RowHole::Field(f) = hole { f } else { "key" };
-                Err(("pattern", format!("{{{name}}}: a pattern without rows names no placeholder (04.37)")))
-            }
-        }
-    }
+/// An entry with a pattern, and the table it names.
+struct Entry<'a> {
+    w: &'a wr::Grep,
+    table: Option<&'a Table>,
+}
 
-    /// An entry's patterns: one as it is written, or with `rows` one per record they select.
+impl Entry<'_> {
+    /// Its pattern as it is written, or once for each row it selects when it names a field of one.
     #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-    fn entry(&self, entry: &wr::GrepPattern) -> Result<Vec<GrepPattern>, Refused> {
-        let says = entry.says.as_deref().map(Template::<SaysHole>::parse).transpose();
+    fn patterns(&self, source: &str) -> Result<Vec<GrepPattern>, Refused> {
+        let says = self.w.entry.says.as_deref().map(Template::<SaysHole>::parse).transpose();
         let says = says.map_err(|e| ("says", e.to_string()))?;
-        let unless_key = match (entry.unless_key, self.table) {
-            (None, _) => None,
-            (Some(_), None) => {
-                let why = "unless_key asks for a key of a table, which the grep does not name (04.36)";
-                return Err(("unless_key", why.to_owned()));
+        if self.w.mode.is_some() && says.iter().flat_map(Template::holes).next().is_some() {
+            return Err(("says", "the message of matches that are counted names none of them (04.25)".to_owned()));
+        }
+        let of_rows = match self.table {
+            Some(table) => {
+                let template = Template::<RowHole>::parse(source).map_err(|e| ("grep", e.to_string()))?;
+                let of_row = template.holes().next().is_some();
+                of_row.then_some((table, template))
             }
-            (Some(group), Some(table)) => {
-                let group = usize::try_from(group).unwrap_or(usize::MAX);
-                Some(UnlessKey { group, keys: table.keys().cloned().collect() })
+            None => None,
+        };
+        let Some((table, template)) = of_rows else {
+            if self.w.rows.is_some() {
+                return Err(("rows", "the pattern names no {key} and no {<field>} of a row (04.34)".to_owned()));
             }
+            return Ok(vec![self.pattern(source, says, None)?]);
         };
-        let checked = |pattern: Pattern, row: Row| {
-            let groups = pattern.group_count();
-            if let Some(u) = unless_key.as_ref().filter(|u| u.group > groups) {
-                return Err(("unless_key", format!("the pattern has no group {} (04.36)", u.group)));
-            }
-            for hole in says.iter().flat_map(Template::holes) {
-                self.said(hole, &row, groups, entry.rows.is_some())?;
-            }
-            Ok(GrepPattern { pattern, says: says.clone(), row, unless_key: unless_key.clone() })
-        };
-        let Some(rows) = &entry.rows else {
-            self.no_placeholder(&entry.pattern)?;
-            return Ok(vec![checked(self.compile(&entry.pattern)?, Row::default())?]);
-        };
-        let Some(table) = self.table else {
-            return Err(("rows", "rows selects the records of a table (04.34)".to_owned()));
-        };
-        let template = Template::<RowHole>::parse(&entry.pattern).map_err(|e| ("pattern", e.to_string()))?;
-        // a field no record has is an error whichever records are selected
-        let fields = says.iter().flat_map(Template::holes).filter_map(|h| match h {
-            SaysHole::Field(f) => Some(("says", f)),
+        // a field no row has is an error whichever rows are selected
+        let said = says.iter().flat_map(Template::holes).filter_map(|h| match h {
+            SaysHole::Field(f) => Some(f),
             SaysHole::Key | SaysHole::Group(_) => None,
         });
-        let named =
-            template.holes().filter_map(|h| if let RowHole::Field(f) = h { Some(("pattern", f)) } else { None });
-        for (field, name) in fields.chain(named) {
-            if !table.values().any(|r| r.get(name).is_some()) {
-                return Err((field, format!("{{{name}}}: no record has the field {name} (04.37)")));
+        let said: Vec<&String> = said.collect();
+        let named = template.holes().filter_map(|h| if let RowHole::Field(f) = h { Some(("grep", f)) } else { None });
+        for (field, name) in said.iter().map(|f| ("says", *f)).chain(named) {
+            if !table.values().any(|row| row.get(name).is_some()) {
+                return Err((field, format!("{{{name}}}: no row has the field {name} (04.37)")));
             }
         }
-        selected(table, rows)
-            .map(|(key, record)| {
-                let fields = record.as_object().into_iter().flatten();
-                let fields = fields.filter_map(|(k, v)| Some((k.clone(), scalar(v)?))).collect();
-                let row = Row { key: key.clone(), fields };
-                let source = template.try_fill(|hole| match hole {
-                    RowHole::Key => Ok(escape(&row.key).into()),
-                    RowHole::Field(f) => match row.fields.get(f) {
-                        Some(v) => Ok(escape(v).into()),
-                        None => Err(("pattern", unvalued(f, key))),
-                    },
-                })?;
-                checked(self.compile(&source)?, row)
-            })
-            .collect()
-    }
-
-    /// 04.35, 04.37: what a message names, there: a group of the pattern, the record's key or field.
-    fn said(&self, hole: &SaysHole, row: &Row, groups: usize, of_row: bool) -> Result<(), Refused> {
-        let why = match hole {
-            SaysHole::Group(n) if *n > groups => format!("{{{n}}}: the pattern has no group {n} (04.35)"),
-            SaysHole::Key if !of_row && !self.keyed => "{key}: an entry without rows has no record (04.37)".to_owned(),
-            SaysHole::Field(f) if !of_row => format!("{{{f}}}: an entry without rows has no record (04.37)"),
-            SaysHole::Field(f) if !row.fields.contains_key(f) => unvalued(f, &row.key),
-            SaysHole::Key | SaysHole::Group(_) | SaysHole::Field(_) => return Ok(()),
+        let rows = table.iter().filter(|(_, row)| self.selects(row)).map(|(key, row)| Row::of(key, row));
+        let rows = rows.filter(|row| said.iter().all(|field| row.fields.contains_key(*field)));
+        let of_row = |row: Row| {
+            let source = template.try_fill(|hole| match hole {
+                RowHole::Key => Ok(escape(&row.key).into()),
+                RowHole::Field(f) => match row.fields.get(f) {
+                    Some(v) => Ok(escape(v).into()),
+                    None => Err(("grep", format!("{{{f}}}: the row {} has no text or number at {f} (04.33)", row.key))),
+                },
+            })?;
+            self.pattern(&source, says.clone(), Some(row))
         };
-        Err(("says", why))
+        rows.map(of_row).collect()
+    }
+
+    /// Whether the entry selects `row`: each field of `rows` is what it says there (04.34).
+    fn selects(&self, row: &Value) -> bool {
+        let tests = self.w.rows.iter().flatten();
+        tests.into_iter().all(|(field, value)| value.is(row.get(field).unwrap_or(&Value::Null)))
+    }
+
+    /// `source`, compiled for `row`: `says` and `unless_key` name what it has (04.35–04.37).
+    fn pattern(
+        &self,
+        source: &str,
+        says: Option<Template<SaysHole>>,
+        row: Option<Row>,
+    ) -> Result<GrepPattern, Refused> {
+        let pattern = compiled(source).map_err(|why| ("grep", why))?;
+        let groups = pattern.group_count();
+        for hole in says.iter().flat_map(Template::holes) {
+            let why = match hole {
+                SaysHole::Group(n) if *n > groups => format!("{{{n}}}: the pattern has no group {n} (04.35)"),
+                SaysHole::Key if row.is_none() => "{key}: the pattern names no field of a row (04.37)".to_owned(),
+                SaysHole::Field(f) if row.is_none() => format!("{{{f}}}: the pattern names no field of a row (04.37)"),
+                SaysHole::Key | SaysHole::Group(_) | SaysHole::Field(_) => continue,
+            };
+            return Err(("says", why));
+        }
+        let unless_key = match (self.w.unless_key, self.table) {
+            (Some(group), Some(table)) => {
+                let group = usize::try_from(group).unwrap_or(usize::MAX);
+                if group > groups {
+                    return Err(("unless_key", format!("the pattern has no group {group} (04.36)")));
+                }
+                Some(UnlessKey { group, keys: table.keys().cloned().collect() })
+            }
+            _ => None,
+        };
+        Ok(GrepPattern { pattern, says, row: row.unwrap_or_default(), unless_key })
     }
 }
 
-/// The refusal of a field a selected record gives no value.
-fn unvalued(field: &str, key: &str) -> String {
-    format!("{{{field}}}: the record {key} its rows select gives no text or number at {field} (04.33)")
-}
-
-/// The records of `table` whose fields pass every test of `rows` (04.34); every one without `rows`.
-fn selected<'t>(table: &'t Table, rows: &wr::Rows) -> impl Iterator<Item = (&'t String, &'t Value)> {
-    table.iter().filter(move |(_, record)| {
-        rows.iter().all(|(field, test)| {
-            let v = record.get(field).unwrap_or(&Value::Null);
-            match test {
-                wr::RowTest::Present { present } => *present != v.is_null(),
-                wr::RowTest::OneOf(items) => items.contains(v),
-                wr::RowTest::Equals(other) => other == v,
-            }
-        })
-    })
-}
-
-/// A field's value as a pattern or a message holds it.
-fn scalar(v: &Value) -> Option<String> {
-    match v {
-        Value::String(_) | Value::Number(_) | Value::Bool(_) => Some(forge_core::keypath::text(v)),
-        Value::Null | Value::Array(_) | Value::Object(_) => None,
+impl Row {
+    /// The row `key`: its fields a pattern or a message can hold.
+    fn of(key: &str, row: &Value) -> Row {
+        let text = |v: &Value| match v {
+            Value::String(_) | Value::Number(_) | Value::Bool(_) => Some(forge_core::keypath::text(v)),
+            Value::Null | Value::Array(_) | Value::Object(_) => None,
+        };
+        let fields = row.as_object().into_iter().flatten().filter_map(|(k, v)| Some((k.clone(), text(v)?)));
+        Row { key: key.to_owned(), fields: fields.collect() }
     }
 }

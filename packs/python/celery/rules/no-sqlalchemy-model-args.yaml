@@ -37,7 +37,7 @@ enforce:
       where:
         T: {type: {package: celery, name: Task}}
         A: {type: {package: sqlalchemy, name: DeclarativeBase}}
-      needs: [pypi:celery-types]
+      typed_by: [pypi:celery-types]
 when:
   dep: pypi:sqlalchemy >=2.0
 tests:

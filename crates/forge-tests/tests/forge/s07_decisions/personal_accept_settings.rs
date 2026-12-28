@@ -210,7 +210,7 @@ fn accepted(accept: Value) -> Project {
         json!({
             "description": "No TODO is left in the text files.",
             "scope": {"files": ["**/*.txt"]},
-            "enforce": [{"grep": {"patterns": [{"pattern": "TODO ([a-z]+)", "says": "TODO {1} is left"}]}}],
+            "enforce": [{"grep": "TODO ([a-z]+)", "says": "TODO {1} is left"}],
             "tests": {"match": [file_case("a.txt", "TODO one\n")], "no_match": [file_case("a.txt", "TODO\n")]}
         }),
     ));
@@ -342,7 +342,7 @@ fn roles_project(forge_yaml: &str) -> Project {
         json!({
             "description": "No TODO in drafts.",
             "scope": {"files": ["@drafts"]},
-            "enforce": [{"grep": {"pattern": "TODO"}}],
+            "enforce": [{"grep": "TODO"}],
             "tests": {
                 "match": [file_case("drafts/a.txt", "TODO a\n")],
                 "no_match": [file_case("drafts/a.txt", "fine\n")]

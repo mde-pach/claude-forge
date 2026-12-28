@@ -288,23 +288,23 @@ fn s02_56_settings_is_one_shape_of_the_subset() {
 fn s02_48_yaml_is_plain_core_schema() {
     in_file(".forge/packs/acme/rules/anchored.yaml", "").refuses(&Pack::new("acme").rule(
         "anchored",
-        "description: &d No MARK.\nhint: *d\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
+        "description: &d No MARK.\nhint: *d\nenforce:\n  - grep: MARK\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
     ));
 
     in_file(".forge/packs/acme/rules/tagged.yaml", "").refuses(&Pack::new("acme").rule(
         "tagged",
-        "description: !custom No MARK.\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
+        "description: !custom No MARK.\nenforce:\n  - grep: MARK\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
     ));
 
     in_file(".forge/packs/acme/rules/twice.yaml", "").refuses(&Pack::new("acme").rule(
         "twice",
-        "description: No MARK.\ndescription: No MARK again.\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
+        "description: No MARK.\ndescription: No MARK again.\nenforce:\n  - grep: MARK\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
     ));
 
     // core schema: `yes` is a string, so it is not the marker value `true`
-    in_file(".forge/packs/acme/rules/yes.yaml", "/enforce/0/grep/prose").refuses(&Pack::new("acme").rule(
+    in_file(".forge/packs/acme/rules/yes.yaml", "/enforce/0/stand_in").refuses(&Pack::new("acme").rule(
         "yes",
-        "description: No MARK.\nenforce:\n  - grep: {pattern: MARK, prose: yes}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
+        "description: No MARK.\nenforce:\n  - ast-grep: {rule: {pattern: a}}\n    stand_in: yes\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
     ));
 }
 #[test]
@@ -818,7 +818,7 @@ fn s04_3_a_rule_without_enforcement_is_refused() {
 fn s04_4_an_entry_has_exactly_one_kind_and_no_unknown_field() {
     let p = Load::new();
     let mut rule = marker_rule();
-    rule["enforce"] = json!([{"grep": {"pattern": "MARK"}, "files": {"says": "x", "forbidden": {"files": ["*.log"]}}}]);
+    rule["enforce"] = json!([{"grep": "MARK", "forbidden": true, "says": "x"}]);
     p.pack(&Pack::new("acme").rule("marker", rule));
     p.assert_refused_at("acme/rules/marker.yaml", "/enforce/0");
 
@@ -830,9 +830,9 @@ fn s04_4_an_entry_has_exactly_one_kind_and_no_unknown_field() {
 
     let p = Load::new();
     let mut rule = marker_rule();
-    rule["enforce"][0]["grep"]["colour"] = json!("red");
+    rule["enforce"][0]["colour"] = json!("red");
     p.pack(&Pack::new("acme").rule("marker", rule));
-    p.assert_refused_at("acme/rules/marker.yaml", "/enforce/0/grep/colour");
+    p.assert_refused_at("acme/rules/marker.yaml", "/enforce/0/colour");
 }
 #[test]
 fn s04_13_unmet_without_a_machine_fact_when_is_refused() {
@@ -969,10 +969,10 @@ fn s04_82_tests_are_required_but_for_tool_only_rules() {
     p.assert_refused_at("acme/rules/marker.yaml", "/tests");
 
     let p = Load::new();
-    p.pack(&Pack::new("acme").rule(
-        "no-eval",
-        json!({"description": "No eval.", "enforce": [{"tool": {"tool": "ruff", "codes": ["S307"]}}]}),
-    ));
+    p.pack(
+        &Pack::new("acme")
+            .rule("no-eval", json!({"description": "No eval.", "enforce": [{"tool": "ruff", "codes": ["S307"]}]})),
+    );
     p.assert_loads();
 }
 
@@ -1008,11 +1008,11 @@ fn s04_22_an_ast_grep_rule_that_does_not_compile_is_refused() {
 #[case::a_version(json!(["pypi:attrs >=25"]))]
 #[case::no_ecosystem(json!(["attrs"]))]
 #[case::unknown_ecosystem(json!(["cobol:attrs"]))]
-fn s04_27_needs_names_packages_of_any_version(#[case] needs: Value) {
+fn s04_27_typed_by_names_packages_of_any_version(#[case] typed_by: Value) {
     let p = Load::new();
-    let entry = json!({"where": {"A": {"type": {"name": "str"}}}, "needs": needs});
+    let entry = json!({"ast-grep": {"where": {"A": {"type": {"name": "str"}}}, "typed_by": typed_by}});
     p.pack(&Pack::new("acme").rule("no-print", print_rule(entry)));
-    p.assert_refused_at("acme/rules/no-print.yaml", "/enforce/0/ast-grep/needs/0");
+    p.assert_refused_at("acme/rules/no-print.yaml", "/enforce/0/ast-grep/typed_by/0");
 }
 
 #[rstest]
@@ -1028,65 +1028,25 @@ fn s04_83_a_tests_package_is_of_one_version(#[case] deps: Value) {
 }
 
 #[test]
-fn s04_27_where_refuses_ratchets_and_needs_requires_where() {
-    in_file("acme/rules/no-print.yaml", "/enforce/0").refuses(
-        &Pack::new("acme")
-            .rule("no-print", print_rule(json!({"mode": "no-increase", "where": {"A": {"type": {"name": "str"}}}}))),
-    );
+fn s04_27_where_refuses_ratchets_and_typed_by_requires_where() {
+    let typed = json!({"mode": "no-increase", "ast-grep": {"where": {"A": {"type": {"name": "str"}}}}});
+    in_file("acme/rules/no-print.yaml", "/enforce/0/ast-grep/where")
+        .refuses(&Pack::new("acme").rule("no-print", print_rule(typed)));
 
-    in_file("acme/rules/no-print.yaml", "/enforce/0")
-        .refuses(&Pack::new("acme").rule("no-print", print_rule(json!({"needs": ["pypi:attrs"]}))));
+    in_file("acme/rules/no-print.yaml", "/enforce/0/ast-grep")
+        .refuses(&Pack::new("acme").rule("no-print", print_rule(json!({"ast-grep": {"typed_by": ["pypi:attrs"]}}))));
 }
-#[test]
-fn s04_29_a_rule_has_at_most_one_ast_grep_enforcement() {
-    let p = Load::new();
-    let mut rule = print_rule(json!({}));
-    let second = rule["enforce"][0].clone();
-    push_enforce(&mut rule, second);
-    p.pack(&Pack::new("acme").rule("no-print", rule));
-    p.assert_refused_at("acme/rules/no-print.yaml", "/enforce");
-}
-#[test]
-fn s04_37_table_references_are_checked_at_load() {
-    let cases = [
-        // an unknown data name
-        (json!({}), json!({"table": "acme-none", "patterns": [{"pattern": "{key}", "rows": {"kind": "x"}}]})),
-        // a field no record has
-        (
-            json!({"a": {"kind": "x"}}),
-            json!({"table": "acme-data", "patterns": [{"pattern": "{colour}", "rows": {"kind": "x"}}]}),
-        ),
-        // a placeholder in an entry without rows
-        (json!({"a": {"kind": "x"}}), json!({"table": "acme-data", "patterns": [{"pattern": "{key}"}]})),
-    ];
-    for (data, grep) in cases {
-        let p = Load::new();
-        let mut pack = Pack::new("acme").rule("calls", grep_entry_rule("Calls.", grep));
-        if data.as_object().is_some_and(|d| !d.is_empty()) {
-            pack = pack.data("acme-data", data);
-        }
-        p.pack(&pack);
-        p.assert_refused_at("acme/rules/calls.yaml", "/enforce/0");
-    }
-}
-#[test]
-fn s04_41_grep_shape_is_checked_at_load() {
-    let cases = [
-        json!({"pattern": "a", "patterns": [{"pattern": "b"}]}),
-        json!({"ignore_case": true}),
-        json!({"pattern": "a", "ignore_case": false}),
-    ];
-    for grep in cases {
-        let p = Load::new();
-        p.pack(&Pack::new("acme").rule("words", grep_entry_rule("Words.", grep)));
-        p.assert_refused_at("acme/rules/words.yaml", "/enforce/0");
-    }
 
+#[rstest]
+#[case::with_a_mode(json!({"fix": "log($A)", "mode": "no-increase"}), "fix", "mode")]
+#[case::a_name_without_a_fix(json!({"ast-grep": {"transform": {"B": {"replace": {"source": "$A", "replace": "a", "by": "b"}}}}}),
+                             "ast-grep/transform", "fix")]
+#[case::a_name_of_nothing(json!({"fix": "log($NOPE)"}), "ast-grep", "NOPE")]
+fn s04_135_what_replaces_a_match(#[case] extra: Value, #[case] at: &str, #[case] says: &str) {
     let p = Load::new();
-    let mut rule = marker_rule();
-    rule["enforce"] = json!([{"grep": {"pattern": "A"}}, {"grep": {"pattern": "B"}}]);
-    p.pack(&Pack::new("acme").rule("words", rule));
-    p.assert_refused_at("acme/rules/words.yaml", "/enforce");
+    p.pack(&Pack::new("acme").rule("no-print", print_rule(extra)));
+    let issue = p.assert_refused_at("acme/rules/no-print.yaml", &format!("/enforce/0/{at}"));
+    assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{says:?} is not said: {issue:#}");
 }
 
 // ----- 04: `tool` -----
@@ -1104,13 +1064,13 @@ fn s04_43_a_tool_enforcement_needs_a_tool_with_an_audit() {
 fn s04_44_a_rule_has_one_tool_enforcement_per_tool() {
     let p = Load::new();
     let mut rule = ruff_rule(&["S307"], json!({}));
-    push_enforce(&mut rule, json!({"tool": {"tool": "ruff", "codes": ["S102"]}}));
+    push_enforce(&mut rule, json!({"tool": "ruff", "codes": ["S102"]}));
     p.pack(&Pack::new("acme").rule("no-eval", rule));
-    p.assert_refused_at("acme/rules/no-eval.yaml", "/enforce");
+    p.assert_refused_at("acme/rules/no-eval.yaml", "/enforce/1/tool");
 }
 #[test]
 fn s04_46_codes_are_never_switched_on_through_settings() {
-    in_file("acme/rules/no-eval.yaml", "/enforce/0/tool/settings").refuses(
+    in_file("acme/rules/no-eval.yaml", "/enforce/0/settings").refuses(
         &Pack::new("acme")
             .rule("no-eval", ruff_rule(&["S307"], json!({"settings": {"lint": {"extend-select": ["S102"]}}}))),
     );
@@ -1154,7 +1114,7 @@ fn s04_50_c_an_ini_files_key_is_one_section() {
 #[test]
 fn s04_127_options_go_with_codes_of_tools_that_place_them() {
     // A code in `options` that is not in `codes`.
-    in_file("acme/rules/no-console.yaml", "/enforce/0/tool/options").refuses(
+    in_file("acme/rules/no-console.yaml", "/enforce/0/options").refuses(
         &Pack::new("acme").rule(
             "no-console",
             ruff_rule(&["no-console"], json!({"tool": "eslint", "options": {"eqeqeq": ["always"]}})),
@@ -1162,7 +1122,7 @@ fn s04_127_options_go_with_codes_of_tools_that_place_them() {
     );
 
     // Options for a tool that places no options (no `options_at` in `config.codes`).
-    in_file("acme/rules/no-eval.yaml", "/enforce/0/tool/options")
+    in_file("acme/rules/no-eval.yaml", "/enforce/0/options")
         .refuses(&Pack::new("acme").rule("no-eval", ruff_rule(&["S307"], json!({"options": {"S307": true}}))));
 }
 
@@ -1178,7 +1138,7 @@ fn s06_145_b_codes_for_a_tool_that_places_none_are_refused() {
     p.pack(
         &Pack::new("t")
             .tool("gg", tool)
-            .rule("codes", json!({"description": "X1 is on.", "enforce": [{"tool": {"tool": "gg", "codes": ["X1"]}}]})),
+            .rule("codes", json!({"description": "X1 is on.", "enforce": [{"tool": "gg", "codes": ["X1"]}]})),
     );
 
     p.assert_refused_at("rules/codes.yaml", "");
@@ -1235,7 +1195,7 @@ fn s04_46_b_settings_for_a_tool_whose_config_extends_no_file_are_refused() {
     );
     p.pack(&Pack::new("t").rule("typed", rule));
 
-    p.assert_refused_at("rules/typed.yaml", "/enforce/0/tool/settings");
+    p.assert_refused_at("rules/typed.yaml", "/enforce/0/settings");
 }
 #[test]
 fn s06_146_options_for_a_tool_placing_no_options_are_refused() {
@@ -1515,20 +1475,33 @@ fn refused(enforcement: Value, pointer: &str, says: &str) {
 }
 
 #[rstest]
-#[case::pattern_of_a_record("pattern", json!({"pattern": "{key}(", "rows": {"kind": "x"}}), "does not compile")]
-#[case::unknown_field("says", json!({"pattern": "{key}", "rows": {"kind": "x"}, "says": "{colour}"}), "colour")]
-#[case::field_without_value("says", json!({"pattern": "{key}", "rows": {"kind": "x"}, "says": "{none}"}), "none")]
-#[case::unknown_group("says", json!({"pattern": "(M)ARK", "says": "{2}"}), "{2}")]
-#[case::unless_group("unless_key", json!({"pattern": "(M)ARK", "unless_key": 2}), "group 2")]
-fn s04_37_a_table_entry(#[case] field: &str, #[case] entry: Value, #[case] says: &str) {
-    let grep = json!({"grep": {"table": "acme-data", "patterns": [entry]}});
-    refused(grep, &format!("grep/patterns/0/{field}"), says);
+#[case::no_pattern("grep", json!({"grep": "a("}), "does not compile")]
+#[case::unknown_table("table", json!({"grep": "{key}", "table": "acme-none"}), "acme-none")]
+#[case::unknown_field_of_the_pattern("grep", json!({"grep": "{colour}", "table": "acme-data"}), "colour")]
+#[case::unknown_field("says", json!({"grep": "{key}", "table": "acme-data", "says": "{colour}"}), "colour")]
+#[case::field_of_no_row("says", json!({"grep": "MARK", "table": "acme-data", "says": "{kind}"}), "names no field")]
+#[case::rows_for_nothing("rows", json!({"grep": "MARK", "table": "acme-data", "rows": {"kind": "x"}}), "{key}")]
+#[case::unknown_group("says", json!({"grep": "(M)ARK", "says": "{2}"}), "{2}")]
+#[case::unless_group("unless_key", json!({"grep": "(M)ARK", "table": "acme-data", "unless_key": 2}), "group 2")]
+#[case::a_match_of_a_count("says", json!({"grep": "(M)ARK", "mode": "no-increase", "says": "{1}"}), "counted")]
+fn s04_37_a_grep(#[case] field: &str, #[case] entry: Value, #[case] says: &str) {
+    refused(entry, field, says);
+}
+
+#[rstest]
+#[case::rows_without_a_table(json!({"grep": "MARK", "rows": {"kind": "x"}}))]
+#[case::unless_key_without_a_table(json!({"grep": "(M)ARK", "unless_key": 1}))]
+#[case::after_without_records(json!({"grep": "MARK", "after": "x"}))]
+#[case::installs_without_records(json!({"installs": "any"}))]
+#[case::two(json!({"grep": "MARK", "installs": "any", "records": "dockerfile"}))]
+fn s04_41_what_a_grep_s_fields_need(#[case] entry: Value) {
+    refused(entry, "", "");
 }
 
 #[test]
-fn s04_40_an_installs_message() {
-    let installs = json!({"packages": "{command}: {locked}"});
-    refused(json!({"grep": {"records": "dockerfile", "installs": installs}}), "grep/installs/packages", "{locked}");
+fn s04_40_only_an_unlocked_install_has_a_form_that_is_locked() {
+    let entry = json!({"installs": "packages", "records": "dockerfile", "says": "{command}: {locked}"});
+    refused(entry, "says", "{locked}");
 }
 
 #[rstest]
@@ -1699,12 +1672,6 @@ fn s04_49_b_a_regex_of_a_key_is_written_in_quotes() {
 fn s04_52_only_selected_asks_of_a_tool_whose_file_says_what_selects_a_code() {
     let check = json!([{"key": "rules.*", "never": "remove", "only": "selected", "says": "x"}]);
     refused(json!({"settings": "ty", "check": check}), "check/0/only", "selected_by");
-}
-
-#[test]
-fn s04_36_unless_key_reads_a_table() {
-    let grep = json!({"grep": {"patterns": [{"pattern": "(M)ARK", "unless_key": 1}]}});
-    refused(grep, "grep/patterns/0/unless_key", "table");
 }
 
 #[rstest]

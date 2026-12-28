@@ -90,7 +90,7 @@ impl Skip {
     }
 }
 
-/// Why an enforcement whose `needs` are not installed in the unit is not in effect there (04.86).
+/// Why an enforcement whose types come from packages not installed in the unit is not in effect there (04.86).
 pub fn lacks(packages: &[String]) -> String {
     format!("the type service needs {}, not installed in the project's environment", packages.join(", "))
 }

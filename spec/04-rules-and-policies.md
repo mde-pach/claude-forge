@@ -16,7 +16,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   files.
 - **Enforcement**: one way a rule is checked. Kinds: `ast-grep`, `grep` (the two **pattern** kinds), `tool`, `settings`,
   `files`, `run`.
-- **Mode** (pattern kinds): `forbid` (each match is a finding), `no-increase`, `no-decrease` (the change's count of
+- **Mode** (pattern kinds): left out (each match is a finding), `no-increase`, `no-decrease` (the change's count of
   matches against its base's; the two **ratchet** modes).
 - **Base-relative enforcement**: one whose findings exist only against a base: a ratchet mode, a `never` of `settings`,
   a `forbidden` with `change`, `needs`, and `beside` but for `git_ignored`.
@@ -57,9 +57,11 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.2** `description` is one line (no newline, no tab); it is the text the agent reads with each finding of the
   rule that has no message of its own.
 - **04.3** A rule has at least one enforcement; a rule file with an empty or missing `enforce` is refused.
-- **04.4** An enforcement entry is a map with exactly one kind key: `ast-grep`, `grep`, `tool` or `files`, its fields
-  under it; `settings`, or `run` or `shell` (a run enforcement), its other fields beside it. An entry with none or two
-  is refused, and an unknown field anywhere in a rule is refused.
+- **04.4** An enforcement entry has exactly one check: `ast-grep`, `grep`, `installs`, `tool`, `run`, `shell`, `check`,
+  `forbidden`, `needs` or `beside`; what says more of it stands beside it. An entry with none or two is refused, and an
+  unknown field anywhere in a rule is refused. A rule may have several entries of one kind. An entry is about the files
+  of the rule's scope, or those of them its own file set names (04.57), beside its check; a `tool` entry has no file
+  set: its codes are switched on for the scope. `says`, on an entry, is its message; left out, the rule's description.
 
 #### Scope
 
@@ -71,7 +73,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   glob matches; a role with no files there matches nothing.
 - **04.8** A `scope.files` glob starting with `/` is anchored at the repository root and never matches a file outside
   the repository; a glob not anchored matches a file outside the repository by its absolute path.
-- **04.9** A rule judges scratch files (chapter 09) only with `scope.scratch: true`.
+- **04.9** A rule judges scratch files (chapter 09) only with `scope.outside_repository: true`.
 - **04.132** With `scope.unformatted: true`, a rule judges only the files that no formatter rule (one with a `format`
   run in effect) active in the same unit judges: what a formatter owns is the formatter's to keep.
 - **04.10** A finding about a file out of the rule's scope is dropped (chapter 08, disposition `out-of-scope`).
@@ -101,65 +103,63 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 
 #### Pattern enforcements: `ast-grep`
 
-- **04.21** An `ast-grep` enforcement needs `scope.language`, and the language a grammar (chapter 03); otherwise
-  refused.
-- **04.22** Its `rule`, `constraints` and `utils` are ast-grep's rule objects, passed as written; a rule that does not
-  compile is refused at load.
-- **04.23** In mode `forbid`, each match in a judged file is a finding at the match's first line, whatever line of
+- **04.21** An `ast-grep` enforcement needs a `language`, of the entry or of the scope, and the language a grammar
+  (chapter 03); otherwise refused.
+- **04.22** Its `rule`, `constraints`, `utils` and `transform` are ast-grep's rule objects, passed as written; a rule that
+  does not compile is refused at load.
+- **04.23** Without a `mode`, each match in a judged file is a finding at the match's first line, whatever line of
   the file it is on.
-- **04.24** In a ratchet mode, the count is the number of matches over the change's files in scope, deleted files
-  counted at their base copy; `no-increase` reports when the count rose, `no-decrease` when it fell; moving a match
-  from one file to another changes nothing.
-- **04.25** A ratchet finding's message is `<description> (<before> -> <after>)`; it is located at the file whose
-  count moved, and when several did, at the first of them with the others as related locations (11.1).
+- **04.24** With a `mode`, the matches are counted: the count is the number of matches over the change's files the entry
+  is about, deleted files counted at their base copy; `no-increase` reports when the count rose, `no-decrease` when it
+  fell; moving a match from one file to another changes nothing.
+- **04.25** The message of a counted entry is `<its message> (<before> -> <after>)`, and names no match; it is located at
+  the file whose count moved, and when several did, at the first of them with the others as related locations (11.1).
 - **04.26** An `ast-grep-ignore` comment in the source suppresses the match it applies to, as ast-grep reads it.
+- **04.135** `fix` is what replaces a match, as ast-grep writes it: `$NAME` is a part of the match, or one that `transform`
+  makes. Forge writes it where the run applies fixes (chapter 08), before the rule's entries are judged, says so as advice (`Forge applied its fix to <files>.`), and
+  reports the matches it leaves; of two that overlap, the first is replaced. With a `where`, only a match its types
+  confirm is replaced. A `fix` beside a `mode`, and a `transform` without a `fix`, are refused at load.
 - **04.27** `where` asks the type service (chapter 06) a question about a metavariable; a match is kept only when the
-  answer confirms it. `needs` names the packages (chapter 02, no versions) the type service needs installed to answer: where one is not, the
-  enforcement is not in effect (04.86). `where` with a ratchet mode,
-  and `needs` without `where`, are refused.
+  answer confirms it. `typed_by` names the packages (chapter 02, no versions) that give the types it asks for: where one
+  is not installed, the entry is not in effect (04.86). `where` with a `mode`, and `typed_by` without `where`, are
+  refused.
 - **04.28** Where the type service cannot answer, an enforcement with `where` is skipped with a note (chapter 08).
-- **04.29** A rule has at most one `ast-grep` enforcement.
+- **04.42** `stand_in: true` makes it apply only in units where none of the rule's `tool` enforcements is in effect;
+  `stand_in` in a rule with no `tool` enforcement is refused.
 
-#### Pattern enforcements: `grep`
+#### Pattern enforcements: `grep`, `installs`
 
-- **04.30** A `grep` enforcement matches a regular expression `pattern` (one line; 03's dialect, 03.61), or each of its
-  `patterns`, against each line of a judged file; `ignore_case: true` ignores case. Counts and ratchets are as 04.23–
-  04.25, counting matching lines.
+- **04.30** A `grep` enforcement matches a regular expression (03's dialect, 03.61; `(?i)` ignores case) against each line
+  of a judged file. `mode` counts matching lines as 04.24 and 04.25 say.
 - **04.31** A grep enforcement never reads a binary file (one holding a NUL byte).
-- **04.32** A grep enforcement does not read the files of any role marked `prose` (chapter 03) unless it says
-  `prose: true`.
-- **04.33** `table: <name>` reads the data `<name>` (chapter 02), a map of records: each key is a record's key and
-  its entry the record's fields (scalars, lists or `null`); each `patterns` entry is rendered once per record that
-  its `rows` selects, `{key}` in its `pattern` being the record's key and `{<field>}` a scalar field's value, both
-  regex-escaped. Without `rows`, the entry is one pattern and names no field. A grep with both `table` and `records`
-  is refused.
-- **04.34** `rows` selects records by field: a value (equal), a list (one of them), `{present: true|false}` (the
-  field is non-null or null).
-- **04.35** An entry's `says` is its finding's message (`{key}` and `{<field>}` the record's, `{<n>}` the match's group
-  `n`); without `says` the message is the description. A line gives one finding per distinct message.
-- **04.36** An entry's `unless_key: <group>` drops a match where the text of that group is a key of `table`; without
-  `table` it is refused at load. A match to leave out by its own text is written in the pattern
-  (a look-ahead or look-behind, 03.61).
-- **04.37** A `table` naming an unknown data name, a `{<field>}` no record has, or a placeholder in an entry without
-  `rows`, is refused at load, and so is a pattern that does not compile with a record's fields, or a `{<n>}` or an
-  `unless_key` its pattern has not; the data file is part of the rule's content hash (chapter 10).
+- **04.32** A grep enforcement does not read the files of any role marked `prose` (chapter 03) unless the `files` of the
+  entry or of the scope name such a role.
+- **04.33** `table: <name>` reads the data `<name>` (chapter 02), a map of rows: each key is a row's key and its entry the
+  row's fields (scalars, lists or `null`). A pattern that names `{key}` or a scalar field, `{<field>}`, is looked for once
+  for each row, both regex-escaped; one that names neither is one pattern, and the table is only what `unless_key`
+  reads.
+- **04.34** `rows` selects the rows whose fields are these values; `null` is an empty field, or none. A row whose field
+  named in `says` is empty is left out. `rows` where the pattern names nothing of a row is refused at load.
+- **04.35** In `says`, `{<n>}` is the match's group `n`, and, where the pattern names something of a row, `{key}` and
+  `{<field>}` are the row's. A line gives one finding per distinct message.
+- **04.36** `unless_key: <group>` drops a match where the text of that group is a key of `table`. A match to leave out by
+  its own text is written in the pattern (a look-ahead or look-behind, 03.61).
+- **04.37** A `table` naming an unknown data name, a `{<field>}` no row has, a pattern that does not compile with a row's
+  fields, and a `{<n>}` or an `unless_key` its pattern has not, are refused at load; the data file is part of the rule's
+  content hash (chapter 10).
 - **04.38** `records: <name>` reads logical records instead of lines, with the record syntax `data/<name>.yaml`
   gives: `continued` (a line it matches goes on with the next, the matched part dropped, joined by a space),
-  `comment` (a line it matches is left out), `head` (a record's start; group 1 its key, the rest its body), `stage`
-  (the key that starts a stage). Patterns read the body.
-- **04.39** With `records`, `key` keeps records of these keys; `after: {key, pattern}` keeps only records after a
-  record of the same stage whose key is one of these and whose body `pattern` matches; a finding is at the line the
-  match starts; `{key}` in `says` is the record's key.
-- **04.40** With `records`, `installs` reads each record body's commands as the guard parses them (04.98) and reports
-  installs, each key saying which, its value their message: `any`, the record's first install of the project's
-  dependencies, a requirements file's included; `unlocked`, each that names no package and does not take the lock as it
-  is, by the command models; `packages`, each of packages the command names. `{command}` is the command, and in
-  `unlocked` `{locked}` the form of it that takes the lock: with one of its `locked` options
+  `comment` (a line it matches is left out), `head` (a record's start; group 1 its key), `stage` (the key that starts a
+  stage), `commands` (the key whose records are commands). A pattern reads the whole record, its head included
+  (`^RUN .*sudo`).
+- **04.39** With `records`, a finding is at the line of the last group its message names, else at the line the match
+  starts; `after` keeps only the records that follow one of the same stage it matches.
+- **04.40** With `records`, `installs` stands in place of a pattern: it reads the commands of each record that holds some
+  as the guard parses them (04.98) and reports installs: `any`, the record's first install of the project's dependencies,
+  a requirements file's included; `unlocked`, each that names no package and does not take the lock as it is, by the
+  command models; `packages`, each of packages the command names. In `says`, `{command}` is the command, and for
+  `unlocked` alone `{locked}` the form of it that takes the lock: with one of its `locked` options
   (`uv sync --locked or --frozen`), or the `sync` subcommand that takes it by itself (`npm ci`).
-- **04.41** A rule has at most one `grep` enforcement; a grep with both `pattern` and `patterns`, or with none of
-  `pattern`, `patterns`, `table` and `records`, is refused.
-- **04.42** `stand_in: true` (an `ast-grep` enforcement) makes it apply only in units where none of the rule's
-  `tool` enforcements is in effect; `stand_in` in a rule with no `tool` enforcement is refused.
 
 #### Tool enforcements: `tool`
 
@@ -426,7 +426,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 
 - **04.86** An enforcement of an active rule is not in effect in a unit, with its reason, when: its role holds no
   files there; its tool is not configured there; its codes are switched off by an active pack; it is a stand-in and the
-  tool enforcement is in effect; its extension's pack is not active there; its `needs` are not installed there; the
+  tool enforcement is in effect; its extension's pack is not active there; a package of its `typed_by` is not installed there; the
   rule is `off` or not this person's (chapter 07). Status lists each with its reason (chapter 11).
 
 ### Policies
@@ -626,7 +626,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 | Field | Type | Meaning |
 |---|---|---|
 | `description` | string, one line | required |
-| `scope` | `{language?, files?, scratch?, unformatted?}` | 04.5–04.10, 04.132 |
+| `scope` | `{language?, files?, outside_repository?, unformatted?}` | 04.5–04.10, 04.132 |
 | `when` | Condition | chapter 03 |
 | `unmet` | string, one line | 04.12 |
 | `severity` | `error` \| `advice` \| `advice-in-turn` | default `error` |
@@ -638,27 +638,27 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 | `tools` | list of tool ids | the tools it is about without running them (a `grep` for a tool's config file): bounded by their span as the tools it runs (06.158). A rule about a tool names it. |
 | `tests` | `{match, no_match, fails, deps}` | 04.82, 04.83 |
 
-### Pattern entries
+### `ast-grep`
 
-| Field | `ast-grep` | `grep` | Meaning |
-|---|---|---|---|
-| `mode` | ✓ | ✓ | `forbid` (default), `no-increase`, `no-decrease` |
-| `rule`, `constraints`, `utils` | ✓ | | ast-grep's objects |
-| `where` | ✓ | | map metavariable → type test (below), 04.27 |
-| `needs` | ✓ | | list of package without versions: what the type service needs (04.27) |
-| `pattern` | | ✓ | one regex (03.61) |
-| `ignore_case` | | ✓ | `true` |
-| `patterns` | | ✓ | `[{pattern, rows?, says?, unless_key?}]` (below) |
-| `table` | | ✓ | a data name: a map of records (04.33) |
-| `prose` | | ✓ | `true`: read prose files (04.32) |
-| `records` | | ✓ | a data name: the record syntax (04.38) |
-| `key` | | ✓ | list of record keys (04.39) |
-| `after` | | ✓ | `{key: [record key], pattern}` (04.39) |
-| `installs` | | ✓ | `{any?, unlocked?, packages?}`, each a message (04.40) |
-| `stand_in` | ✓ | | `true` (04.42) |
+| Field | Meaning |
+|---|---|
+| `ast-grep` | `{rule, constraints?, utils?, transform?, where?, typed_by?}`: ast-grep's objects; `where`, map metavariable → type test (below); `typed_by`, list of packages without versions (04.27) |
+| `mode` | `no-increase`, `no-decrease` (04.24); left out, no match may be there |
+| `fix` | text: what replaces a match (04.135) |
+| `stand_in` | `true` (04.42) |
 
-A `patterns` entry: `pattern` (required; `{key}`, `{<field>}` with `table`), `rows` (map field → selector: a value, a
-list of values, `{present: true | false}`; 04.34), `says`, `unless_key` (a group of the pattern, 04.36).
+### `grep`, `installs`
+
+| Field | Meaning |
+|---|---|
+| `grep` | one regex (03.61); with `table`, `{key}` and `{<field>}` |
+| `installs` | in place of `grep`, with `records`: `any`, `unlocked` or `packages` (04.40) |
+| `mode` | with `grep`: `no-increase`, `no-decrease` (04.24) |
+| `records` | a data name: the record syntax (04.38) |
+| `after` | with `records`: a regex, matched against the records before (04.39) |
+| `table` | a data name: a map of rows (04.33) |
+| `rows` | with `table`: map field → value, `null` an empty field (04.34) |
+| `unless_key` | with `table`: a group of the pattern (04.36) |
 
 A `where` test, keyed by the metavariable's name without `$` (`M` for `$M`):
 
@@ -676,7 +676,7 @@ service reports as unknown matches no spec.
 | Field | Meaning |
 |---|---|
 | `tool` | tool id (chapter 06) |
-| `codes` | list of codes; with `settings`, may be absent (04.43) |
+| `codes` | list of codes, one at least; with `settings`, may be absent (04.43) |
 | `settings` | map merged into Forge's tool configuration |
 | `options` | `{<code>: <value>}`: options of codes of `codes` (04.127) |
 

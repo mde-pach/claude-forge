@@ -2,7 +2,6 @@ description: Tests are not skipped, made conditional, or left as todo, nor focus
 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
 enforce:
   - ast-grep:
-      mode: no-increase
       rule:
         any:
           - {pattern: "it.skip"}
@@ -14,6 +13,7 @@ enforce:
           - {pattern: "$X.skipIf"}
           - {pattern: "$X.runIf"}
           - all: [pattern: "$X.only", not: {regex: "^(it|test|describe)\\.only$"}]
+    mode: no-increase
 tests:
   match: [files: {example.test.ts: "it.skip(\"a\", () => {});"}, files: {example.test.ts: "test.todo(\"later\");"}, files: {example.test.ts: "it.concurrent.only(\"x\", async () => {});"}, files: {example.test.ts: "it.skipIf(process.platform === \"win32\")(\"a\", () => {});"}, files: {example.test.ts: "describe.runIf(ci)(\"b\", () => {});"}]
   no_match: [files: {example.test.ts: "it(\"a\", () => { expect(1).toBe(1); });"}, files: {example.test.ts: "describe.only(\"x\", () => {});"}]

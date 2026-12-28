@@ -121,7 +121,7 @@ fn audited_gg(mut tool: Value) -> Pack {
     let rule = json!({
         "description": "No TODO.",
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"tool": {"tool": "gg", "codes": ["TODO"]}}],
+        "enforce": [{"tool": "gg", "codes": ["TODO"]}],
         "tests": {"match": [{"files": {"notes/a.txt": "TODO\n", "notes/b.txt": "x\n"}}]},
     });
     Pack::new("t").tool("gg", tool).rule("no-todo", rule)
@@ -226,7 +226,7 @@ fn stated_rule(tool: &str, codes: &[&str], files: Value, good: Value) -> Value {
     json!({
         "description": "Checked by the project's tool.",
         "scope": {"files": files},
-        "enforce": [{"tool": {"tool": tool, "codes": codes}}],
+        "enforce": [{"tool": tool, "codes": codes}],
         "tests": {"no_match": [{"files": good}]},
     })
 }
@@ -302,7 +302,7 @@ fn s06_108_c_oxlint_and_biome_say_which_codes_are_on() {
     };
     // oxlint prints this plugin under another name
     let mut hooks = rule("oxlint", "react-hooks(rules-of-hooks)");
-    hooks["enforce"][0]["tool"]["settings"] = json!({"plugins": ["react"]});
+    hooks["enforce"][0]["settings"] = json!({"plugins": ["react"]});
     hooks["tests"]["match"] = json!([{"files": {
         "src/a.js": "import { useState } from \"react\";\nexport function List(on) {\n  if (on) useState(1);\n}\n",
     }}]);
@@ -433,7 +433,7 @@ fn s06_111_d_a_rule_of_settings_alone_expects_any_error_of_its_tool() {
     let rule = json!({
         "description": "An indexed value may be undefined.",
         "scope": {"language": "typescript"},
-        "enforce": [{"tool": {"tool": "tsc", "settings": {"compilerOptions": {"noUncheckedIndexedAccess": true}}}}],
+        "enforce": [{"tool": "tsc", "settings": {"compilerOptions": {"noUncheckedIndexedAccess": true}}}],
         "tests": {
             "match": [{"files": {"src/a.ts": "export const first = (xs: number[]): number => xs[0];\n"}}],
             "no_match": [{"files": {"src/a.ts": "export const first = (xs: number[]): number => xs[0] ?? 0;\n"}}],
@@ -460,7 +460,7 @@ fn tried_rule(tool: &str, code: &str, tests: Value) -> Value {
     json!({
         "description": "Checked by the project's tool.",
         "scope": {"files": ["src/**/*.js"]},
-        "enforce": [{"tool": {"tool": tool, "codes": [code]}}],
+        "enforce": [{"tool": tool, "codes": [code]}],
         "tests": tests,
     })
 }
@@ -596,7 +596,7 @@ fn s06_109_c_audits_of_one_tool_at_once_read_their_own_tests() {
         json!({
             "description": "The compiler is strict.",
             "scope": {"language": "typescript"},
-            "enforce": [{"tool": {"tool": "tsc", "settings": {"compilerOptions": {option: true}}}}],
+            "enforce": [{"tool": "tsc", "settings": {"compilerOptions": {option: true}}}],
             "tests": {"match": [{"files": {"src/a.ts": bad}}], "no_match": [{"files": {"src/a.ts": good}}]},
         })
     };

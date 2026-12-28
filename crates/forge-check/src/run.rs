@@ -223,7 +223,6 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let mut coverage = ground.coverage(request)?;
         let branch = self.branch_coverage(policy, &ground, &coverage)?;
         let scratch_checks = self.scratch_checks(policy);
-        let planned = self.prepare(policy, &scratch_checks, &coverage, branch.as_ref().and_then(|b| b.as_ref().ok()));
         let deadline = std::time::Instant::now() + policy.budget;
         let shared = SharedRuns::default();
         let seat = Seat {
@@ -235,6 +234,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             shared: &shared,
             scratch_checks: &scratch_checks,
         };
+        let against = branch.as_ref().and_then(|b| b.as_ref().ok());
+        let planned = self.prepare(&self.exec(&seat, &coverage), &scratch_checks, against);
         if let Coverage::Change(change) = &mut coverage {
             let whole = Coverage::Change(change.clone());
             let formatted = self.formatted_added(&self.exec(&seat, &whole), change);

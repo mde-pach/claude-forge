@@ -2,15 +2,14 @@ description: "No new import of orjson: it has unpatched critical vulnerabilities
 # blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson: no patched upstream release
 scope: {language: python}
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              orjson:
-                msg: orjson has unpatched critical vulnerabilities (PYSEC-2026-4403..4406); use json, jiter or meteorjson
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            orjson:
+              msg: orjson has unpatched critical vulnerabilities (PYSEC-2026-4403..4406); use json, jiter or meteorjson
 tests:
   match:
     - files:

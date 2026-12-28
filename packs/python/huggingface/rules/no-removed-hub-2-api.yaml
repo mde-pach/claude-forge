@@ -5,25 +5,24 @@ scope: {language: python}
 when:
   dep: pypi:huggingface-hub >=2.0.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              huggingface_hub.upload_large_folder:
-                msg: removed in huggingface_hub 2.0; use upload_folder
-              huggingface_hub.duplicate_space:
-                msg: removed in huggingface_hub 2.0; use duplicate_repo
-              huggingface_hub.request_space_storage:
-                msg: removed in huggingface_hub 2.0; use set_space_volumes
-              huggingface_hub.delete_space_storage:
-                msg: removed in huggingface_hub 2.0; use delete_space_volumes
-              huggingface_hub.repo_type_and_id_from_hf_id:
-                msg: removed in huggingface_hub 2.0; use parse_hf_uri
-              huggingface_hub.hf_api.repo_type_and_id_from_hf_id:
-                msg: removed in huggingface_hub 2.0; use parse_hf_uri
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            huggingface_hub.upload_large_folder:
+              msg: removed in huggingface_hub 2.0; use upload_folder
+            huggingface_hub.duplicate_space:
+              msg: removed in huggingface_hub 2.0; use duplicate_repo
+            huggingface_hub.request_space_storage:
+              msg: removed in huggingface_hub 2.0; use set_space_volumes
+            huggingface_hub.delete_space_storage:
+              msg: removed in huggingface_hub 2.0; use delete_space_volumes
+            huggingface_hub.repo_type_and_id_from_hf_id:
+              msg: removed in huggingface_hub 2.0; use parse_hf_uri
+            huggingface_hub.hf_api.repo_type_and_id_from_hf_id:
+              msg: removed in huggingface_hub 2.0; use parse_hf_uri
 tests:
   match:
     - files:

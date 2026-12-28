@@ -2,8 +2,7 @@ description: "Transitions name the properties they animate (transition: transfor
 scope: {files: ["**/*.{css,scss,sass,less,ts,tsx,js,jsx,vue,svelte,astro,html}"]}
 severity: advice
 enforce:
-  - grep:
-      pattern: "transition(-property)?[\"']?\\s*:\\s*[\"'`]?all([^A-Za-z0-9_-]|$)|(^|[^A-Za-z0-9_-])transition-all([^A-Za-z0-9_-]|$)"
+  - grep: "transition(-property)?[\"']?\\s*:\\s*[\"'`]?all([^A-Za-z0-9_-]|$)|(^|[^A-Za-z0-9_-])transition-all([^A-Za-z0-9_-]|$)"
 tests:
   match:
     - files:

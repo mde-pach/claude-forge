@@ -5,20 +5,19 @@ scope: {"language": "typescript"}
 when:
   dep: npm:@biomejs/biome >=2.0.0
 enforce:
-  - tool:
-      tool: biome
-      codes: [lint/style/noProcessEnv]
-      settings:
-        overrides:
-          - includes:
-              - '**/env.ts'
-              - '**/env.mjs'
-              - '**/env.js'
-              - '**/*.config.*'
-            linter:
-              rules:
-                style:
-                  noProcessEnv: off
+  - tool: biome
+    codes: [lint/style/noProcessEnv]
+    settings:
+      overrides:
+        - includes:
+            - '**/env.ts'
+            - '**/env.mjs'
+            - '**/env.js'
+            - '**/*.config.*'
+          linter:
+            rules:
+              style:
+                noProcessEnv: off
 tests:
   match:
     - files:

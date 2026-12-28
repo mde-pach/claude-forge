@@ -36,7 +36,7 @@ fn s03_1_b_a_number_equals_itself_in_every_format() {
         let atoms: Vec<String> =
             places.clone().map(|(f, at)| format!("      - {{key: {at}, files: {f}, equals: {to}}}\n")).collect();
         format!(
-            "description: No MARK left.\nwhen:\n  all:\n{}enforce:\n  - grep: {{pattern: MARK}}\ntests:\n  match: [{{files: {{a.txt: MARK}}}}]\n",
+            "description: No MARK left.\nwhen:\n  all:\n{}enforce:\n  - grep: MARK\ntests:\n  match: [{{files: {{a.txt: MARK}}}}]\n",
             atoms.concat().replace("      -", "    -")
         )
     };

@@ -2,11 +2,11 @@ description: Tests that import from bun:test are not skipped, made conditional, 
 scope: {language: typescript, files: ["**/*.test.*", "**/*_test.*", "**/*.spec.*", "**/*_spec.*", "!@e2e-tests"]}
 enforce:
   - ast-grep:
-      mode: no-increase
       rule:
         kind: member_expression
         regex: "^(it|test|describe)\\.(skip|todo|failing|if|skipIf|todoIf)$"
         inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"']bun:test[\"']$"}}}
+    mode: no-increase
 tests:
   match:
     - files:

@@ -496,7 +496,7 @@ fn s06_81_the_note_about_a_fixed_file_names_the_codes_fixed() {
         json!({
             "description": "No TODO is left.",
             "scope": {"files": ["**/*.txt"]},
-            "enforce": [{"grep": {"pattern": "TODO"}}],
+            "enforce": [{"grep": "TODO"}],
             "fix": {"run": "gg/out"},
             "tests": {"match": [file_case("a.txt", "TODO\n")], "no_match": [file_case("a.txt", "fine\n")]}
         }),

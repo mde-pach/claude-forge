@@ -16,7 +16,7 @@ fn in_language(language: &str) -> Value {
     json!({
         "description": "No MARK in these sources.",
         "scope": {"language": language},
-        "enforce": [{"grep": {"pattern": "MARK"}}],
+        "enforce": [{"grep": "MARK"}],
         "tests": {"match": [{"files": {"a.one": "MARK\n"}}], "no_match": [{"files": {"a.one": "fine\n"}}]},
     })
 }

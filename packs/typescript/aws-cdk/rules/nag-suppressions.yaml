@@ -2,7 +2,6 @@ description: A changed file does not add cdk-nag suppressions (NagSuppressions.a
 scope: {language: typescript}
 enforce:
   - ast-grep:
-      mode: no-increase
       rule:
         kind: call_expression
         all:
@@ -20,6 +19,7 @@ enforce:
                       any:
                         - all: [has: {field: name, regex: "^NagSuppressions$"}, has: {field: alias, pattern: $N}]
                         - all: [has: {field: name, regex: "^NagSuppressions$", pattern: $N}, not: {has: {field: alias, kind: identifier}}]
+    mode: no-increase
 tests:
   match:
     - files:

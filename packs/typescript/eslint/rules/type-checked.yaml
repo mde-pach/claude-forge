@@ -1,13 +1,12 @@
 description: "Code passes typescript-eslint's type-aware rules that Biome has no equivalent for: no any flowing through assignments, calls, member access, returns and arguments; return await in try; no unbound methods, misused spreads, array delete or for-in over arrays; template expressions, promise rejections and catch callbacks typed; no unnecessary assertions or conditions; no object literal assertions. They need parserOptions.projectService and TypeScript 6 or older."
 scope: {"language": "typescript"}
 enforce:
-  - tool:
-      tool: eslint
-      codes: ['@typescript-eslint/no-unsafe-assignment', '@typescript-eslint/no-unsafe-call', '@typescript-eslint/no-unsafe-member-access', '@typescript-eslint/no-unsafe-return', '@typescript-eslint/no-unsafe-argument', '@typescript-eslint/return-await', '@typescript-eslint/unbound-method', '@typescript-eslint/no-misused-spread', '@typescript-eslint/no-array-delete', '@typescript-eslint/no-for-in-array', '@typescript-eslint/restrict-template-expressions', '@typescript-eslint/prefer-promise-reject-errors', '@typescript-eslint/use-unknown-in-catch-callback-variable', '@typescript-eslint/no-unnecessary-type-assertion', '@typescript-eslint/no-unnecessary-condition', '@typescript-eslint/consistent-type-assertions']
-      options:
-        '@typescript-eslint/consistent-type-assertions':
-          assertionStyle: as
-          objectLiteralTypeAssertions: never
+  - tool: eslint
+    codes: ['@typescript-eslint/no-unsafe-assignment', '@typescript-eslint/no-unsafe-call', '@typescript-eslint/no-unsafe-member-access', '@typescript-eslint/no-unsafe-return', '@typescript-eslint/no-unsafe-argument', '@typescript-eslint/return-await', '@typescript-eslint/unbound-method', '@typescript-eslint/no-misused-spread', '@typescript-eslint/no-array-delete', '@typescript-eslint/no-for-in-array', '@typescript-eslint/restrict-template-expressions', '@typescript-eslint/prefer-promise-reject-errors', '@typescript-eslint/use-unknown-in-catch-callback-variable', '@typescript-eslint/no-unnecessary-type-assertion', '@typescript-eslint/no-unnecessary-condition', '@typescript-eslint/consistent-type-assertions']
+    options:
+      '@typescript-eslint/consistent-type-assertions':
+        assertionStyle: as
+        objectLiteralTypeAssertions: never
 tests:
   match:
     - head:

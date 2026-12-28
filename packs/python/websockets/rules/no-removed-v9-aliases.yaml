@@ -5,23 +5,22 @@ scope: {language: python}
 when:
   dep: pypi:websockets >=17.0
 enforce:
-  - tool:
-      tool: ruff
-      codes: [TID251]
-      settings:
-        lint:
-          flake8-tidy-imports:
-            banned-api:
-              websockets.http:
-                msg: removed in websockets 17; use websockets.datastructures (Headers) or websockets.http11
-              websockets.framing:
-                msg: removed in websockets 17; use websockets.frames
-              websockets.handshake:
-                msg: removed in websockets 17; the handshake is part of the connection API
-              websockets.parse_uri:
-                msg: removed in websockets 17; use websockets.uri.parse_uri
-              websockets.WebSocketURI:
-                msg: removed in websockets 17; use websockets.uri.WebSocketURI
+  - tool: ruff
+    codes: [TID251]
+    settings:
+      lint:
+        flake8-tidy-imports:
+          banned-api:
+            websockets.http:
+              msg: removed in websockets 17; use websockets.datastructures (Headers) or websockets.http11
+            websockets.framing:
+              msg: removed in websockets 17; use websockets.frames
+            websockets.handshake:
+              msg: removed in websockets 17; the handshake is part of the connection API
+            websockets.parse_uri:
+              msg: removed in websockets 17; use websockets.uri.parse_uri
+            websockets.WebSocketURI:
+              msg: removed in websockets 17; use websockets.uri.WebSocketURI
 tests:
   match:
     - files:

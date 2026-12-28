@@ -4,11 +4,11 @@ when:
   dep: "npm:nock *"
 enforce:
   - ast-grep:
-      mode: no-increase
       rule:
         any:
           - {pattern: "nock.enableNetConnect($$$)"}
           - {pattern: "nock.restore()"}
+    mode: no-increase
 tests:
   match:
     - files:

@@ -17,7 +17,7 @@ enforce:
       where:
         C: {type: {package: django, module: django.db.transaction, name: Atomic}}
         F: {declared: {package: django, module: django.db.transaction, name: atomic}}
-      needs: [pypi:django-stubs]
+      typed_by: [pypi:django-stubs]
 tests:
   match:
     - files:

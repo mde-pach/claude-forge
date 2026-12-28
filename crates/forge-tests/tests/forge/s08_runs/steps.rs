@@ -540,7 +540,7 @@ fn s08_28_the_full_report_says_a_base_relative_rule_is_not_applicable() {
     let p = one_rule(json!({
         "description": SAYS,
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"grep": {"pattern": "TODO", "mode": "no-decrease"}}],
+        "enforce": [{"grep": "TODO", "mode": "no-decrease"}],
         "tests": {
             "match": [{"head": {"a.txt": "TODO\nTODO\n"}, "files": {"a.txt": "TODO\n"}}],
             "no_match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nTODO\n"}}]

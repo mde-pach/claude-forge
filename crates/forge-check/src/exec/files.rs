@@ -19,44 +19,47 @@ use forge_core::relpath::dir_of;
 use forge_model::{Places, RuleInUnit, ScopePath};
 use forge_packs::model::file_set::Change;
 use forge_packs::model::files::{Asks, FilesCheck, Found, Per, Said};
+use forge_packs::model::items::Rule;
 use forge_packs::model::values::FilePatterns;
 
 use super::{Done, Exec, Job};
 use crate::change;
+use crate::host;
 use crate::outcome::{Candidate, Ran, RuleRun};
 pub(crate) use beside::{Around, files_via};
 pub(crate) use sets::Set;
 
-/// The change (or the project) as one job reads it: paths relative to the rule's unit, `/` before one outside it.
+/// The change (or the project) as a rule reads it in a unit: paths relative to the rule's unit, `/` before one outside it.
 pub(crate) struct Tree<'a> {
     exec: &'a Exec<'a>,
-    job: &'a Job<'a>,
+    of: &'a Rule,
+    unit: &'a host::Held,
     change: Option<&'a change::Change>,
     rule: Option<&'a RuleInUnit<'a>>,
     project: OnceCell<Vec<String>>,
 }
 
 impl<'a> Tree<'a> {
-    pub(super) fn new(exec: &'a Exec<'a>, job: &'a Job<'a>) -> Tree<'a> {
-        let units = exec.plan.rule(&job.rule.id).map(|rule| rule.units.iter());
-        let here = |ru: &&RuleInUnit<'a>| exec.engine.facts.units().get(ru.unit).dir() == job.unit.dir;
+    pub(crate) fn new(exec: &'a Exec<'a>, of: &'a Rule, unit: &'a host::Held) -> Tree<'a> {
+        let units = exec.plan.rule(&of.id).map(|rule| rule.units.iter());
+        let here = |ru: &&RuleInUnit<'a>| exec.engine.facts.units().get(ru.unit).dir() == unit.dir;
         let rule = units.into_iter().flatten().find(here);
-        Tree { exec, job, change: exec.coverage.change(), rule, project: OnceCell::new() }
+        Tree { exec, of, unit, change: exec.coverage.change(), rule, project: OnceCell::new() }
     }
 
     /// A repository path relative to the unit; `None` outside it (or outside the repository).
     fn rel(&self, path: &str) -> Option<String> {
-        forge_core::relpath::within(&self.job.unit.dir, path).filter(|r| !r.starts_with('/')).map(str::to_owned)
+        forge_core::relpath::within(&self.unit.dir, path).filter(|r| !r.starts_with('/')).map(str::to_owned)
     }
 
     /// A repository path as the unit's sets are judged on it: relative to it, or with `/` before it outside it.
-    pub(super) fn path_of(&self, path: &str) -> String {
+    pub(crate) fn path_of(&self, path: &str) -> String {
         self.rel(path).unwrap_or_else(|| format!("/{path}"))
     }
 
     /// A path as the repository's, a directory's `/` kept.
-    pub(super) fn repo(&self, rel: &str) -> String {
-        let path = rel.strip_prefix('/').map_or_else(|| self.job.unit.repo_path(rel), str::to_owned);
+    pub(crate) fn repo(&self, rel: &str) -> String {
+        let path = rel.strip_prefix('/').map_or_else(|| self.unit.repo_path(rel), str::to_owned);
         if rel.ends_with('/') && !path.ends_with('/') { path + "/" } else { path }
     }
 
@@ -116,7 +119,7 @@ impl<'a> Tree<'a> {
     /// The unit's files (excluded ones left out), with the change's files there now.
     pub(super) fn project(&self) -> &[String] {
         self.project.get_or_init(|| {
-            let mut all: BTreeSet<String> = self.job.unit.listing.iter().cloned().collect();
+            let mut all: BTreeSet<String> = self.unit.listing.iter().cloned().collect();
             all.extend(self.changed().filter(|p| self.exists(p)));
             all.into_iter().collect()
         })
@@ -124,7 +127,7 @@ impl<'a> Tree<'a> {
 
     /// Where the files beside one are looked for.
     pub(super) fn around(&self) -> Around<'_> {
-        Around { root: self.exec.root, unit: &self.job.unit, files: self.project() }
+        Around { root: self.exec.root, unit: self.unit, files: self.project() }
     }
 
     /// Whether the rule judges `rel`.
@@ -134,7 +137,7 @@ impl<'a> Tree<'a> {
 
     /// Whether a file-pattern list judged in the unit holds `rel` (04.7, 04.57).
     pub(super) fn holds(&self, files: &FilePatterns, rel: &str) -> bool {
-        self.exec.engine.facts.holds(files, &self.job.unit.dir, ScopePath::Repository(&self.repo(rel)))
+        self.exec.engine.facts.holds(files, &self.unit.dir, ScopePath::of(&self.repo(rel)))
     }
 
     fn git(&self) -> forge_core::world::git::GitRepo {
@@ -219,7 +222,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, check: &FilesCheck) -> Done {
     if exec.whole() && check.compares_with_base() {
         return Done::of(RuleRun::NotApplicable);
     }
-    let tree = Tree::new(exec, job);
+    let tree = Tree::new(exec, job.rule, &job.unit);
     let otherwise: &[Change] = match check.asks {
         Asks::Forbidden(_) => &[],
         Asks::Needs(_) | Asks::Beside(_) => &[Change::Created, Change::Modified],
@@ -266,13 +269,12 @@ fn findings(tree: &Tree<'_>, check: &FilesCheck, hits: Vec<Hit>) -> Vec<Finding>
 
 /// The finding of `hit`, one of `all`.
 fn finding(tree: &Tree<'_>, check: &FilesCheck, all: &[Hit], hit: &Hit) -> Finding {
-    let job = tree.job;
     let dir = |hit: &Hit| match tree.repo(hit.dir.as_deref().unwrap_or_default()) {
         root if root.is_empty() => ".".to_owned(),
         dir => dir,
     };
     let message = check.says.as_ref().map_or_else(
-        || job.rule.description.clone(),
+        || tree.of.description.clone(),
         |says| {
             says.fill(|hole| match hole {
                 Said::Found(Found::File) => tree.repo(&hit.file).into(),
@@ -286,14 +288,14 @@ fn finding(tree: &Tree<'_>, check: &FilesCheck, all: &[Hit], hit: &Hit) -> Findi
                 Said::Found(Found::Missing) => hit.missing.as_str().into(),
                 Said::Found(Found::What) => hit.what.map_or("", <&'static str>::from).into(),
                 Said::Manager(m) => {
-                    let name = job.unit.facts.get(m.fact.as_str()).map_or("", String::as_str);
+                    let name = tree.unit.facts.get(m.fact.as_str()).map_or("", String::as_str);
                     let manager = tree.exec.catalog.ecosystems().managers.get(name);
                     manager.and_then(|manager| manager.command(m.command)).unwrap_or(name).into()
                 }
             })
         },
     );
-    let finding = Finding::new(job.rule.id.clone(), super::rule_severity(job.rule), message);
+    let finding = Finding::new(tree.of.id.clone(), super::rule_severity(tree.of), message);
     match (&hit.at, hit.line) {
         (Some(p), Some(line)) => finding.at(Location::line(tree.repo(p), line)),
         (Some(p), None) => finding.at(Location::file(tree.repo(p))),

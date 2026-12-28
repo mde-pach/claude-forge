@@ -1,9 +1,8 @@
 description: "Workflow changes do not switch checks off: a changed workflow may not have more continue-on-error: true, run lines ending in || true / || exit 0 / || :, if: false or paths-ignore than it had. Fix the failing step instead; switching a check off is the user's decision: ask them."
 scope: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml"]}
 enforce:
-  - grep:
-      mode: no-increase
-      pattern: "continue-on-error:\\s*(true|\\$\\{\\{\\s*true\\s*\\}\\})|\\|\\|\\s*(true|exit\\s+0|:)([\\s;)\"']|$)|^\\s*-?\\s*if:\\s*(false|\\$\\{\\{\\s*false\\s*\\}\\})\\s*$|paths-ignore:"
+  - grep: "continue-on-error:\\s*(true|\\$\\{\\{\\s*true\\s*\\}\\})|\\|\\|\\s*(true|exit\\s+0|:)([\\s;)\"']|$)|^\\s*-?\\s*if:\\s*(false|\\$\\{\\{\\s*false\\s*\\}\\})\\s*$|paths-ignore:"
+    mode: no-increase
 tests:
   match:
     - files:

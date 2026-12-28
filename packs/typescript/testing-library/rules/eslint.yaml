@@ -1,4 +1,5 @@
 description: "Testing Library tests await async queries, keep side effects out of waitFor callbacks, use findBy instead of waitFor + getBy, query through screen, and have no unnecessary act() and no DOM node access (eslint-plugin-testing-library, in ESLint projects)."
 scope: {"files": ["@ts-tests"], "language": "typescript"}
 enforce:
-  - tool: {tool: eslint, codes: [testing-library/await-async-queries, testing-library/no-wait-for-side-effects, testing-library/prefer-find-by, testing-library/prefer-screen-queries, testing-library/no-unnecessary-act, testing-library/no-node-access]}
+  - tool: eslint
+    codes: [testing-library/await-async-queries, testing-library/no-wait-for-side-effects, testing-library/prefer-find-by, testing-library/prefer-screen-queries, testing-library/no-unnecessary-act, testing-library/no-node-access]

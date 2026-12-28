@@ -1,8 +1,7 @@
 description: "Scripts, Dockerfiles, CI and commands use the hf CLI (hf auth login, hf download, hf upload), not huggingface-cli: huggingface_hub 0.34 replaced it and 1.0 removed it."
 scope: {files: ["**/*.sh", "**/*.bash", "**/Dockerfile", "**/Dockerfile.*", "**/*.Dockerfile", "**/Containerfile", "**/Makefile", "**/*.mk", "**/justfile", "**/Justfile", ".github/workflows/*.yml", ".github/workflows/*.yaml", ".gitlab-ci.yml", "**/*.py", "**/*.ipynb"]}
 enforce:
-  - grep:
-      pattern: "(^|[^A-Za-z0-9_.-])huggingface-cli([^A-Za-z0-9_-]|$)"
+  - grep: "(^|[^A-Za-z0-9_.-])huggingface-cli([^A-Za-z0-9_-]|$)"
 when:
   dep: pypi:huggingface-hub >=0.34.0
 tests:

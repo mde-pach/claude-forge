@@ -1,5 +1,6 @@
 description: "An expected exception is tested with pytest.raises(SomeError, match=…) around the one statement that raises (ruff PT017, B017, PT012): an assert in an except block never runs when nothing raises, and pytest.raises(Exception) or several statements under it pass for the wrong error."
 scope: {"files": ["@python-tests", "!**/conftest.py"], "language": "python"}
 enforce:
-  - tool: {tool: ruff, codes: [PT017, B017, PT012]}
+  - tool: ruff
+    codes: [PT017, B017, PT012]
 tools: [pytest]
