@@ -894,8 +894,8 @@ ordered, and the first one there is is used.
 - **06.127** The type service answers one JSON object per line on each connection, and a connection may carry several
   requests. An unreadable request gets `{"error": "unreadable request: …"}`. Requests are listed in the Formats
   section.
-- **06.128** Before each question to a server (a rule's, a code question, a relayed client's request, 06.133), the
-  type service looks what changed on disk since it last looked, whoever changed it (an edit, a command, a checkout, a
+- **06.128** Before each question to a server (a rule's, a code question; a relayed client's request, 06.133, when the
+  last look is more than a second old, as a client sends hundreds in a row), the type service looks what changed on disk since it last looked, whoever changed it (an edit, a command, a checkout, a
   person), and tells every running server each file by what happened to it: created, edited or deleted. An LSP server
   is told in one `workspace/didChangeWatchedFiles`; a document it was shown is shown again as it is, or closed when it
   is gone, and one a client has open stays as the client has it (06.136). One `git status` says what differs from HEAD:

@@ -69,6 +69,7 @@ pub fn serve(place: &Place, world: HostWorld<'_>) -> Result<(), ServiceError> {
             shared: shared.clone(),
             world,
             disk: Disk::new(world.world.git.repo(root)),
+            looked: None,
             units: BTreeMap::new(),
             clients: BTreeMap::new(),
             instances: BTreeMap::new(),
@@ -99,6 +100,8 @@ struct Host<'scope, 'env> {
     world: HostWorld<'env>,
     /// The files as every instance knows them.
     disk: Disk,
+    /// When they were last looked at.
+    looked: Option<Instant>,
     /// Each unit's configuration, as its starter handed it.
     units: BTreeMap<String, TypesConfig>,
     /// What each language LSP clients are relayed for runs with, as their starter handed it (06.133): beside the
@@ -191,7 +194,8 @@ impl<'scope, 'env> Host<'scope, 'env> {
                 true
             }
             HostJob::Relay(client, msg) => {
-                if msg.get("id").is_some() && msg.get("method").is_some() {
+                let request = msg.get("id").is_some() && msg.get("method").is_some();
+                if request && self.looked.is_none_or(|l| l.elapsed() >= SUPERVISION.relayed_look) {
                     self.look();
                 }
                 if let Some(instance) = self.relayed.get(&client).and_then(|k| self.instances.get(k)) {
@@ -367,6 +371,7 @@ impl<'scope, 'env> Host<'scope, 'env> {
     /// Before a question: every instance is told what changed on disk since the last look (06.128), but a unit's
     /// changed `type_environment` file restarts that unit's servers.
     fn look(&mut self) {
+        self.looked = Some(Instant::now());
         let changes: Arc<[_]> = match self.disk.look() {
             Ok(changes) if changes.is_empty() => return,
             Ok(changes) => changes.into(),

@@ -686,7 +686,7 @@ fn s06_128_d_a_document_a_client_has_open_stays_as_it_has_it_when_the_file_chang
 
     p.file("app.py", "x: int = 2\n").file("other.py", "x: int = 'a'\n");
 
-    assert!(ask("other.py"), "a client's question is answered with the files as they are");
+    assert!(wait_until(5, || ask("other.py")), "a client is answered with the files as they are a second later");
     assert!(ask("app.py"), "the client's text, not the file's");
 }
 
