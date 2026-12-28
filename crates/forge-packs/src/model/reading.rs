@@ -31,6 +31,9 @@ pub type Fields = BTreeMap<String, String>;
 /// `{key}`, where a field's path is written.
 const KEY: &str = "{key}";
 
+/// The field `{code}` stands for in the keys of the others.
+pub const CODE: &str = "code";
+
 /// The path of the file, and its name without its extension, where a field's path is written.
 const PATH: &str = "{path}";
 const STEM: &str = "{stem}";
@@ -101,12 +104,16 @@ pub struct Item<'v> {
     pub place: &'v Segments,
     /// The path of the file; empty for what a program prints.
     pub file: &'v str,
+    /// Its field `code`, once read: what `{code}` is in the keys of its other fields.
+    pub code: Option<&'v str>,
 }
 
 impl Item<'_> {
     /// The texts `field` gives: those of the first of its keys that gives any, through its steps.
     pub fn field(&self, field: &Field) -> Vec<String> {
-        let texts = |v: &Value, path: &KeyPath| path.matches(v).iter().filter_map(|m| scalar(&m.value)).collect();
+        let texts = |v: &Value, path: &KeyPath| {
+            path.given(CODE, self.code.unwrap_or_default()).matches(v).iter().filter_map(|m| scalar(&m.value)).collect()
+        };
         let read = |path: &FieldPath| match path {
             FieldPath::Item(path) => texts(self.value, path),
             FieldPath::Holder(path) => texts(self.holder, path),
@@ -135,7 +142,7 @@ pub fn items<T>(doc: &Value, file: &str, at: &[KeyPath], mut read: impl FnMut(&I
             for item in last.matches(&outer.value) {
                 let key = item.key.as_ref().or(outer.key.as_ref()).map(String::as_str);
                 let place = &outer.place.join(&item.place);
-                out.push(read(&Item { value: &item.value, holder: &outer.value, key, place, file }));
+                out.push(read(&Item { value: &item.value, holder: &outer.value, key, place, file, code: None }));
             }
         }
     }
@@ -300,6 +307,11 @@ struct Through {
 }
 
 impl Field {
+    /// Whether one of its keys names the field `code`.
+    pub(crate) fn names_the_code(&self) -> bool {
+        self.at.iter().any(|at| matches!(at, FieldPath::Item(key) | FieldPath::Holder(key) if key.names(CODE)))
+    }
+
     /// Whether it says something of the file the value is in.
     pub(crate) fn of_file(&self) -> bool {
         self.at.iter().any(|at| matches!(at, FieldPath::Path | FieldPath::Stem))
@@ -684,7 +696,7 @@ impl<C> PackageRead<C> {
         };
         if self.key.is_empty() {
             let place = &Segments::default();
-            return read(&Item { value: file.doc, holder: file.doc, key: None, place, file: file.path });
+            return read(&Item { value: file.doc, holder: file.doc, key: None, place, file: file.path, code: None });
         }
         items(file.doc, file.path, &self.key, read).concat()
     }

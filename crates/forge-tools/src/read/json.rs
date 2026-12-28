@@ -1,9 +1,9 @@
-//! A JSON report read as items (06.76): the output's first JSON document that has the shape of `findings.json`, or the
+//! A JSON or XML report read as items (06.76): the XML document the output is, or its first JSON document that has the shape of `findings.json`, or the
 //! list of those its lines are, their items, and each item's fields. Paths are key paths
 //! (`forge_core::keypath`): `*` takes each element of a list or each value of an object.
 
 use forge_core::keypath::KeyPath;
-use forge_packs::model::reading::{self, Field, Fields, Item};
+use forge_packs::model::reading::{self, CODE, Field, Fields, Item};
 use indexmap::IndexMap;
 use serde_json::Value;
 
@@ -24,10 +24,16 @@ pub fn first_object(output: &str) -> Option<Value> {
     first(output, Value::is_object, String::new).ok()
 }
 
-/// The first JSON document of `output` that has the shape of one of `items`, else the list of the documents its lines
+/// The XML document `output` is, else its first JSON document that has the shape of one of `items`, else the list of the documents its lines
 /// are, when that has, or when `items` say which of them they are about (`*[kind=message]`): it may hold none. An object
 /// without their key, when it holds no other, has none of them.
 pub(super) fn document(output: &str, items: &[KeyPath]) -> Result<Value, String> {
+    let xml = output.trim_start().starts_with('<').then(|| forge_core::xml::parse(output.trim_start()));
+    let not_xml = match xml {
+        Some(Ok(doc)) => return Ok(doc),
+        Some(Err(why)) => Some(format!("it is not XML ({why})")),
+        None => None,
+    };
     let named = || items.iter().map(KeyPath::to_string).collect::<Vec<_>>().join(" nor ");
     let shaped = |v: &Value| items.iter().any(|i| holds(v, i));
     let held = first(output, shaped, || format!("it holds no {}", named()));
@@ -36,7 +42,7 @@ pub(super) fn document(output: &str, items: &[KeyPath]) -> Result<Value, String>
     held.or_else(|why| {
         let some = |l: &Value| l.as_array().is_some_and(|l| !l.is_empty()) && shaped(l);
         let lines = Some(each_line(output)).filter(|l| items.iter().any(of_lines) || some(l));
-        lines.or_else(|| first_object(output).filter(|_| items.iter().any(keyed))).ok_or(why)
+        lines.or_else(|| first_object(output).filter(|_| items.iter().any(keyed))).ok_or(not_xml.unwrap_or(why))
     })
 }
 
@@ -77,12 +83,17 @@ fn first(output: &str, wanted: impl Fn(&Value) -> bool, other: impl Fn() -> Stri
 /// The items of `doc` at each of `at`, each with the fields it has: what the first path of a field that gives any
 /// value gives, several joined with `, `, but of [`PLACE`] the first.
 pub(super) fn items(doc: &Value, at: &[KeyPath], fields: &IndexMap<String, Field>) -> Vec<Fields> {
-    let field = |item: &Item<'_>, (name, at): (&String, &Field)| {
+    let field = |item: &Item<'_>, (name, at): (&str, &Field)| {
         let mut found = item.field(at);
-        if PLACE.contains(&name.as_str()) {
+        if PLACE.contains(&name) {
             found.truncate(1);
         }
-        (!found.is_empty()).then(|| (name.clone(), found.join(", ")))
+        (!found.is_empty()).then(|| (name.to_owned(), found.join(", ")))
     };
-    reading::items(doc, "", at, |item| fields.iter().filter_map(|f| field(item, f)).collect())
+    reading::items(doc, "", at, |item| {
+        // the keys of the others may name it
+        let code = fields.get(CODE).and_then(|at| field(item, (CODE, at)));
+        let item = &Item { code: code.as_ref().map(|(_, code)| code.as_str()), ..*item };
+        fields.iter().filter_map(|(name, at)| field(item, (name, at))).collect()
+    })
 }

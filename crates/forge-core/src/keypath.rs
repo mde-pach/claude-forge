@@ -9,6 +9,7 @@
 //! JSON pointer of a key (RFC 6901) is its other written form.
 
 use crate::pattern::{Pattern, RE};
+use std::borrow::Cow;
 use std::fmt;
 use std::hash::{Hash, Hasher};
 
@@ -57,7 +58,18 @@ struct Seg {
     filter: Option<Filter>,
 }
 
+/// Whether `text` is `{name}`.
+fn is_hole(text: &str, name: &str) -> bool {
+    text.strip_prefix('{').and_then(|t| t.strip_suffix('}')) == Some(name)
+}
+
 impl Seg {
+    /// Whether `{name}` stands in it for a value.
+    fn names(&self, name: &str) -> bool {
+        let filtered = matches!(&self.filter, Some(Filter::Eq(_, v)) if is_hole(v, name));
+        filtered || matches!(&self.sel, Sel::Set(names) if names.iter().eq([name]))
+    }
+
     /// It matches keys or items it does not name (`{a,b}` names them).
     fn wild(&self) -> bool {
         matches!(self.sel, Sel::Any | Sel::Re(_)) || matches!(self.filter, Some(Filter::Index(_)))
@@ -185,6 +197,26 @@ impl KeyPath {
     /// Whether a segment is a wildcard (`*`, a regex, `[k=*]`): it may reach several values.
     pub fn is_wild(&self) -> bool {
         self.alts.iter().flat_map(|a| &a.segs).any(Seg::wild)
+    }
+
+    /// Whether `{name}` stands in it for a value: that of a filter (`[id={code}]`), or a whole segment.
+    pub fn names(&self, name: &str) -> bool {
+        self.alts.iter().flat_map(|a| &a.segs).any(|s| s.names(name))
+    }
+
+    /// The path with `value` where `{name}` stands for it.
+    pub fn given(&self, name: &str, value: &str) -> Cow<'_, KeyPath> {
+        if !self.names(name) {
+            return Cow::Borrowed(self);
+        }
+        let mut path = self.clone();
+        for seg in path.alts.iter_mut().flat_map(|a| &mut a.segs).filter(|s| s.names(name)) {
+            match &mut seg.filter {
+                Some(Filter::Eq(_, v)) if is_hole(v, name) => value.clone_into(v),
+                _ => seg.sel = Sel::Name(value.to_owned()),
+            }
+        }
+        Cow::Owned(path)
     }
 
     /// How many of its matches' `caps` it can fill: its wildcards, name sets among them.

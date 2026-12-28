@@ -1398,6 +1398,13 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "data": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A reader kept in a data file: `sarif`. An option written beside it stands for the reader's own; of `fields`, only the\nfields written."
+        },
         "within": {
           "anyOf": [
             {
@@ -1436,14 +1443,14 @@
               "type": "null"
             }
           ],
-          "description": "The findings in a JSON output: the values at these keys. The output is read as one document when the key's first\nstep is there in it; else as a list, with one entry for each line that is a document. For a tool that prints one a\nline, that step says which: `*[reason=compiler-message]`."
+          "description": "The findings in a JSON or an XML output: the values at these keys. The output is read as one document when the key's first\nstep is there in it; else as a list, with one entry for each line that is a document. For a tool that prints one a\nline, that step says which: `*[reason=compiler-message]`."
         },
         "fields": {
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/Field"
           },
-          "description": "Where each field of a finding is. A `path` that names no file as it is written is tried again without `file://`\nand with its `%20` decoded, in every form of output. `^` starts at what holds the finding, `{key}` is the key it\nwas under. `path`, `line` and `column` are the first value of several."
+          "description": "Where each field of a finding is. A `path` that names no file as it is written is tried again without `file://`\nand with its `%20` decoded, in every form of output. `^` starts at what holds the finding, `{key}` is the key it\nwas under, and `{code}` in a key is the field `code`, read before. `path`, `line` and `column` are the first value of several."
         },
         "says": {
           "anyOf": [
@@ -1508,7 +1515,7 @@
             "string",
             "null"
           ],
-          "description": "The file of the run's scratch directory the tool writes its report in, read instead of its output."
+          "description": "The files that hold the output. A name alone is in `{scratch}`: `report.json`, `*.trx`. A path is in the project, and\nonly the files this run wrote are read: `**/target/test-reports/*.xml`."
         },
         "uninstalled": {
           "type": [

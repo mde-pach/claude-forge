@@ -547,6 +547,15 @@ ordered, and the first one there is is used.
   runs. It runs once in the directory of each project (03.76) the run is about, whether or not that directory is a unit
   (08.72). It is given no files: with `{file}`, `{files}`, `reads` or `copies`, or with a manifest no
   ecosystem lists in `workspaces.units`, the tool file is refused when it loads.
+- **06.169** `findings: {data: <name>}` reads as the data file `<name>` says, a map of the options of `findings`: `sarif` and `junit`
+  are bundled. An option written beside `data` stands for the reader's own; of `fields`, only the fields written do. A tool's
+  operation and a rule's shell command say it alike. A data file that reads as `findings` is there for the tools of
+  projects: it is not refused when nothing names it (02.38).
+- **06.170** `findings.report` names the files that hold a run's output. A name without a `/` (`report.json`, `*.trx`) is in the run's
+  `{scratch}`. A path is from where the run was made, in the project, `**` any folders: sbt, Maven and Gradle write a file for each
+  test class, `**/target/test-reports/*.xml`. Only the files written since the run started are read, each on its own, and their
+  findings are added up: a report of an earlier run says nothing. A report named whole that was not written is an empty output;
+  a glob may match nothing.
 - **06.72** A rule's action may take only some codes of an operation (`codes`, chapter 04): the findings of the others
   are left out. Every rule that takes codes of the same run shares it: the operation runs once with the codes of all of
   them, which the files it `prepares` may name (`{code}`). A finding that says the tool could not read the file is taken by
@@ -576,7 +585,8 @@ ordered, and the first one there is is used.
   `{by: <field>, cases: {<value or glob>: <template>}}`, the closest case holding (the value itself, else the glob with the most
   text of its own); without it, the field `message`, else the line. A name in it that is no field read, and a group that nothing reads
   (a finding reads `path`, `line`, `column`, `code`, `message` and `level`), is refused at load.
-- **06.76** With `findings.json`, the lines of `findings.lines` are those the tool prints beside its documents (trivy's log
+- **06.76** With `findings.json`, the output is a JSON or an XML document. XML is read as the tree JSON is (03.59): a report that
+  starts with `<` and reads as XML is one. The lines of `findings.lines` are those the tool prints beside its documents (trivy's log
   names the files it cannot parse), and there is no `gnu`. Forge reads the first JSON document in the output (or in the `report` file) that has the
   shape of `json`, trying the first `[` or `{` of the output and then each line that starts with one. `json`
   is a key path (chapter 04 Formats, "Key path") or a list of them, each read: `*` each element of a list or each value of an object. `""` is the
@@ -589,7 +599,8 @@ ordered, and the first one there is is used.
   the value of the longest leading part of `json` that is not a list, ESLint's `^filePath` for
   `*.messages.*`), `{key}` the key the item was found under: the last one of an object that a `*`, a `"re:"` (its first group when it has one)
   or a `{a,b}` of the path matched, PHPStan's file for `files.*.messages.*`), or a list of paths (the first giving a
-  value); a number or a boolean is read as its text. Several values of one path are joined with `, `, but a finding is at
+  value); a number or a boolean is read as its text. `{code}` in a path is the item's field `code`, read first (SARIF's
+  `^tool.driver.rules.*[id={code}].defaultConfiguration.level`). Several values of one path are joined with `, `, but a finding is at
   one place: `path`, `line` and `column` take the first.
 - **06.77** Paths in findings are made relative to the repository: Forge's copy, base and scratch directories are removed,
   then the repository root, then `./`; one that names no file as it is written is tried without `file://` and percent-decoded, in
@@ -601,7 +612,8 @@ ordered, and the first one there is is used.
 - **06.78** `findings.counts_from: 0` says that the tool counts lines and columns from 0; findings count from 1.
 - **06.79** `findings.levels` says what each value of a finding's `level` field does: `blocks` or `advises` (it
   never blocks; 08 says when it is shown); a value may be a glob (`*`: any other). A finding without that field takes
-  the run's exit status for its value. A value it does not name is no finding. Without `levels`, every finding blocks.
+  the run's exit status for its value, else `""`, the value of a finding without a level. A value it does not name is no
+  finding. Without `levels`, every finding blocks.
 - **06.80** Without `exits`, any status but 0 fails the check: what is read are its findings, and when nothing is, its
   output is the finding (08.47). So does an operation without `findings`, run by a phase enforcement (chapter 08).
 - **06.81** An operation that fixes says how its output names a code it fixed (`fixed`, a pattern with the group
@@ -1049,6 +1061,7 @@ operations:
 |---|---|---|
 | `within` | all of it | The part of the output that is read, in whole lines: `from` is the line it starts with, and every such line starts one. It ends with the line `through` matches, before the line `until` matches (each: else with the output), or with the line that closes what its first line opens (`balance: "()"`); with `from` alone it is that one line. |
 | `lines` | none | A form of a finding in a text, or a list of them (06.75). |
+| `data` | none | A reader kept in a data file, by its name; what is written beside it stands for its own (06.169). |
 | `gnu` | `false` | `true`: `path:line[:column]: message` is one too (06.75). |
 | `json` | none | The key path, or paths, of each finding in a JSON output, one document or one a line (06.76). |
 | `fields` | none | map field → key path or paths in it, or `{key}` (06.76). |
@@ -1058,7 +1071,7 @@ operations:
 | `exits` | any but 0 fails the check | `{ok: [int], found?: [int]}` (06.73, 06.80). |
 | `same_as` | `[code, message]` | The fields that say two findings are one (06.83). |
 | `counts_from` | `1` | `0`: the tool counts lines and columns from 0 (06.78). |
-| `report` | its output | The file of `{scratch}` the tool writes its report in, read instead. |
+| `report` | its output | The files that hold the output, read instead: a name or a glob in `{scratch}`, a path with a `/` in the project (06.170). |
 | `uninstalled` | none | The form of a message about a module that is not installed: its group `module` (06.82). |
 
 ```yaml

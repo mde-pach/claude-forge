@@ -1,0 +1,12 @@
+# A report in SARIF 2.1.0, which most scanners can write, for a tool or a command that says
+# `findings: {data: sarif, exits: …}`: the statuses are its own, not the report's.
+json: "runs.*.results.*"
+fields:
+  path: "locations.*.physicalLocation.artifactLocation.uri"
+  line: "locations.*.physicalLocation.region.startLine"
+  column: "locations.*.physicalLocation.region.startColumn"
+  code: ruleId
+  # a result without a level has that of its rule, else it is a warning (SARIF 2.1.0, 3.27.10)
+  level: [level, "^tool.driver.rules.*[id={code}].defaultConfiguration.level"]
+  message: message.text
+levels: {error: blocks, warning: blocks, "": blocks, note: advises}

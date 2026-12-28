@@ -13,8 +13,9 @@ use std::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
+use super::clock::Clock;
 use crate::world::env::Env;
 
 /// A process could not be run at all.
@@ -185,6 +186,8 @@ pub struct ProcOutput {
     pub stdout: Vec<u8>,
     /// Its standard error.
     pub stderr: Vec<u8>,
+    /// When it started.
+    pub began: SystemTime,
     /// How long it ran.
     pub took: Duration,
 }
@@ -315,7 +318,7 @@ impl Proc {
 
     /// Runs `inv` to its end (or its timeout) and captures its output.
     pub fn run(&self, inv: &Invocation) -> Result<ProcOutput, ProcError> {
-        let started = Instant::now();
+        let (began, started) = (Clock.now(), Instant::now());
         let mut cmd = self.command(inv, Group::Own);
         cmd.stdin(match inv.stdin {
             Stdin::Null => Stdio::null(),
@@ -372,6 +375,7 @@ impl Proc {
             status,
             stdout: stdout.map(|c| c.take()).unwrap_or_default(),
             stderr: stderr.map(|c| c.take()).unwrap_or_default(),
+            began,
             took: started.elapsed(),
         };
         let failed = out.status != ExitStatus::Exited(0);

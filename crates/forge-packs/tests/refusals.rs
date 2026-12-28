@@ -1468,6 +1468,12 @@ fn s06_38_a_an_undeclared_placeholder_or_words_that_take_other_things_on_another
        "/operations/lint/not_ready/0/says", "{whyy}")]
 #[case("/operations/lint/findings/says", "{what}", "/operations/lint/findings", "what")]
 #[case("/operations/lint/findings/same_as", json!(["resource"]), "/operations/lint/findings", "resource")]
+#[case("/operations/lint/findings", json!({"data": "no-such"}), "/operations/lint/findings/data", "no-such")]
+#[case("/operations/lint/findings", json!({"data": "config-formats"}), "/operations/lint/findings/data",
+       "config-formats is no reader of findings")]
+#[case("/operations/lint/findings", json!({"data": "sarif", "same_as": ["resource"]}), "/operations/lint/findings", "resource")]
+#[case("/operations/lint/findings", json!({"json": "*", "fields": {"level": "rules[id={code}].level"}}),
+       "/operations/lint/findings/fields/level", "`{code}` is the field `code`")]
 #[case("/operations/lint/findings/json", "*", "/operations/lint/findings", "`fields` what they hold")]
 #[case("/values/v", json!({"run": ["gg"], "kept_by": ["{nope}/*.pth"]}), "/values/v/kept_by/0", "{nope}")]
 #[case("/values/v", json!({"run": "gitleaks/nope"}), "/values/v/run", "gitleaks has no operation nope: it has ")]
@@ -1514,6 +1520,20 @@ fn s06_38_b_a_name_a_tool_file_s_text_cannot_give_is_refused_where_it_is_written
 
     let issue = p.assert_refused_at("tools/gg.yaml", pointer);
     assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{issue}");
+}
+#[test]
+fn s06_169_c_a_data_file_that_is_no_reader_says_so_where_it_is_wrong() {
+    let p = Load::new();
+    let mut tool = gg();
+    tool["operations"]["lint"]["findings"] = json!({"data": "scan"});
+    let scan = |reader: Value| Pack::new("t").tool("gg", tool.clone()).data("scan", reader);
+    p.pack(&scan(json!({"json": "results.*", "fields": {"path": "file"}, "leves": {}})));
+    let issue = p.assert_refused_at("t/data/scan.yaml", "/leves");
+    assert!(issue["message"].as_str().is_some_and(|m| m.contains("leves")), "{issue}");
+
+    // one that no bundled tool names is there for a project's
+    let p = Load::new();
+    p.pack(&Pack::new("t").data("scan", json!({"json": "results.*", "fields": {"path": "file"}}))).assert_loads();
 }
 #[test]
 fn s06_40_a_call_with_fewer_arguments_than_its_placeholders_is_refused() {

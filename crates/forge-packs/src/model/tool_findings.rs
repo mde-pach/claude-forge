@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use forge_core::glob::{Dialect, Glob};
 use forge_core::keypath::KeyPath;
 use forge_core::output::Severity;
 use forge_core::pattern::escape;
@@ -12,11 +13,11 @@ use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::fields::{OneOrMany, True, many_of_text, marker, of_text, one_or_many, part, some_of_text};
 use crate::model::holes::names;
-use crate::model::reading::Field;
+use crate::model::reading::{CODE, Field};
 use crate::model::steps::{End, Part};
 use crate::model::values::Pattern;
 use forge_core::holes;
@@ -240,6 +241,9 @@ pub(crate) enum Weight {
 #[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Findings {
+    /// A reader kept in a data file: `sarif`. An option written beside it stands for the reader's own; of `fields`, only the
+    /// fields written.
+    pub(crate) data: Option<String>,
     /// Only this part of the output is read.
     pub within: Option<Part>,
     /// Forms of a finding in a text, the first that fits; its named groups are the fields. A form is tried from the start
@@ -253,7 +257,7 @@ pub struct Findings {
     #[serde(default, deserialize_with = "marker")]
     #[schemars(with = "Option<True>")]
     pub gnu: bool,
-    /// The findings in a JSON output: the values at these keys. The output is read as one document when the key's first
+    /// The findings in a JSON or an XML output: the values at these keys. The output is read as one document when the key's first
     /// step is there in it; else as a list, with one entry for each line that is a document. For a tool that prints one a
     /// line, that step says which: `*[reason=compiler-message]`.
     #[serde(default, deserialize_with = "one_or_many")]
@@ -261,7 +265,7 @@ pub struct Findings {
     pub json: Vec<KeyPath>,
     /// Where each field of a finding is. A `path` that names no file as it is written is tried again without `file://`
     /// and with its `%20` decoded, in every form of output. `^` starts at what holds the finding, `{key}` is the key it
-    /// was under. `path`, `line` and `column` are the first value of several.
+    /// was under, and `{code}` in a key is the field `code`, read before. `path`, `line` and `column` are the first value of several.
     #[serde(default)]
     #[schemars(with = "IndexMap<String, Field>")]
     pub fields: IndexMap<String, Field>,
@@ -286,7 +290,8 @@ pub struct Findings {
     #[serde(default = "one")]
     #[schemars(range(min = 0, max = 0))]
     pub counts_from: u32,
-    /// The file of the run's scratch directory the tool writes its report in, read instead of its output.
+    /// The files that hold the output. A name alone is in `{scratch}`: `report.json`, `*.trx`. A path is in the project, and
+    /// only the files this run wrote are read: `**/target/test-reports/*.xml`.
     pub report: Option<String>,
     /// A message about a module (its group `module`) that is not installed: one a declared dependency provides is the
     /// machine's state, not a finding (08.45).
@@ -323,7 +328,7 @@ impl Findings {
         }
         let weight = match fields.get("level") {
             Some(level) => self.levels.get(level),
-            None => self.levels.get(&status.to_string()),
+            None => self.levels.get(&status.to_string()).or_else(|| self.levels.get("")),
         };
         weight.map(|w| match w {
             Weight::Blocks => Severity::Error,
@@ -366,6 +371,14 @@ impl Findings {
             let says = "findings are read from `lines` (or `gnu`), or from `json` (and the `lines` beside it)";
             out.push((String::new(), says.to_owned()));
         }
+        let coded = self.fields.get(CODE).is_some_and(|code| !code.names_the_code());
+        for (name, _) in self.fields.iter().filter(|(_, field)| !coded && field.names_the_code()) {
+            let why = "`{code}` is the field `code`, and nothing here reads it first";
+            out.push((crate::issues::ptr("/fields", name), why.to_owned()));
+        }
+        if let Some(Err(why)) = self.report.as_ref().map(|report| Glob::new(report, Dialect::Names)) {
+            out.push(("/report".to_owned(), why.to_string()));
+        }
         let groups = self.lines.iter().flat_map(Pattern::groups);
         let known: BTreeSet<&str> =
             FIELDS.iter().copied().chain(groups).chain(self.fields.keys().map(String::as_str)).collect();
@@ -402,7 +415,46 @@ pub(crate) enum FindingsOf {
     /// As this operation of the tool reads them.
     As(String),
     /// Its own.
-    Own(Box<Findings>),
+    Own(#[schemars(with = "Findings")] Box<WrittenFindings>),
+}
+
+/// Findings as a file writes them, whose reader may be kept in a data file (`data`).
+#[derive(Debug, Clone)]
+pub(crate) struct WrittenFindings {
+    pub(crate) own: Findings,
+    written: Value,
+}
+
+impl<'de> Deserialize<'de> for WrittenFindings {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<WrittenFindings, D::Error> {
+        let written = Value::deserialize(d)?;
+        let own = part(&written, "").map_err(serde::de::Error::custom)?;
+        Ok(WrittenFindings { own, written })
+    }
+}
+
+impl WrittenFindings {
+    /// The findings of the data file `reader`, with what is written beside its name in place of its own; `None` when that
+    /// file does not read.
+    pub(crate) fn over(&self, reader: &BTreeMap<String, Value>) -> Option<Findings> {
+        let mut whole: Map<String, Value> = reader.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+        for (option, written) in self.written.as_object().into_iter().flatten().filter(|(k, _)| *k != "data") {
+            match (whole.get_mut(option), written) {
+                (Some(Value::Object(fields)), Value::Object(own)) if option == "fields" => {
+                    fields.extend(own.iter().map(|(k, v)| (k.clone(), v.clone())));
+                }
+                _ => {
+                    whole.insert(option.clone(), written.clone());
+                }
+            }
+        }
+        Findings::deserialize(Value::Object(whole)).ok()
+    }
+}
+
+/// Whether the data file `read` holds a reader of findings.
+pub(crate) fn is_reader(read: &Value) -> bool {
+    Findings::deserialize(read).is_ok_and(|findings| findings.data.is_none() && findings.wrong().is_empty())
 }
 
 // a text is the one, a mapping the other, each read with its own error

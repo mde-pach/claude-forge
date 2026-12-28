@@ -4,10 +4,13 @@
 
 pub mod json;
 
+use std::collections::BTreeSet;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use forge_core::file_uri::path_of;
+use forge_core::fs::written_since;
+use forge_core::glob;
 use forge_core::ids::{RuleId, ToolId};
 use forge_core::output::{Finding, Location, Note, NoteKind, Position, Severity};
 use forge_core::pattern::{self, Fixed};
@@ -17,7 +20,7 @@ use forge_packs::model::tool_findings::{Findings, NotReady, NotReadyHole};
 use forge_packs::model::values::Pattern;
 
 use crate::ops::BoundOp;
-use crate::output::ToolOutput;
+use crate::output::{ToolOutput, strip_ansi};
 
 /// How the URI of a file starts.
 const SCHEME: &str = "file://";
@@ -53,16 +56,14 @@ pub fn read(findings: &Findings, out: &ToolOutput, ctx: &ReadContext<'_>) -> Rea
         });
         return could_not(NoteKind::Machine, says);
     }
-    let text = match &findings.report {
-        Some(name) => {
-            let report = ctx.scratch.and_then(|dir| std::fs::read_to_string(dir.join(name)).ok());
-            crate::output::strip_ansi(&report.unwrap_or_default())
-        }
-        None => both,
+    let texts = match &findings.report {
+        Some(report) => ctx.reports(report, out),
+        None => vec![both],
     };
     let listed = findings.exits.as_ref().is_none_or(|e| e.found.contains(&status));
     if ok || listed {
-        match read.all(&text) {
+        let read = texts.iter().map(|text| read.all(text)).collect::<Result<Vec<_>, _>>();
+        match read.map(|hits| hits.concat()) {
             Ok(hits) if ok || !hits.is_empty() => return ReadOutcome::Hits(hits),
             Err(why) if ok => {
                 let text = format!("not checked: {}'s report could not be read: {why}", ctx.name());
@@ -100,7 +101,7 @@ struct Reading<'a> {
 }
 
 impl Reading<'_> {
-    /// Every finding of `text`: of its JSON documents, then of the lines beside them; `Err`: it holds no document to
+    /// Every finding of `text`: of its document, then of the lines beside them; `Err`: it holds no document to
     /// read.
     fn all(&self, text: &str) -> Result<Vec<Hit>, String> {
         let Findings { json, fields, within, .. } = self.findings;
@@ -267,6 +268,22 @@ impl ReadContext<'_> {
     /// What ran, as a note names it.
     fn name(&self) -> &str {
         self.tool.map_or("the shell command", ToolId::as_str)
+    }
+
+    /// The texts of the files `report` names that the run `out` is of wrote (06.78): a name in its scratch directory, a
+    /// path from where it ran, in the repository or in Forge's copy of it. A file named whole is there: without it, an
+    /// empty text.
+    fn reports(&self, report: &str, out: &ToolOutput) -> Vec<String> {
+        let dir = self.dir.unwrap_or_default();
+        let from: Vec<PathBuf> = match report.contains('/') {
+            true => self.copies.iter().map(PathBuf::as_path).chain([self.root]).map(|tree| tree.join(dir)).collect(),
+            false => self.scratch.map(Path::to_path_buf).into_iter().collect(),
+        };
+        let found: BTreeSet<PathBuf> = from.iter().flat_map(|dir| glob::expand(dir, report)).collect();
+        let written = |file: &PathBuf| out.began.is_some_and(|began| written_since(file, began));
+        let texts = found.into_iter().filter(written).filter_map(|file| forge_core::fs::read_lossy(&file));
+        let texts: Vec<String> = texts.map(|text| strip_ansi(&text)).collect();
+        if texts.is_empty() && !glob::has_wildcard(report) { vec![String::new()] } else { texts }
     }
 
     /// The prefixes a tool prints before paths, longest first, each with whether it is the repository's.

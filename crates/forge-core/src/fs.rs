@@ -462,6 +462,14 @@ pub fn modified(path: &Path) -> Option<Duration> {
     fs::symlink_metadata(path).and_then(|m| m.modified()).ok().and_then(since_epoch)
 }
 
+/// How far behind the clock a file system may stamp what is written now: it takes the time of the kernel's last tick.
+const TICK: Duration = Duration::from_millis(10);
+
+/// Whether the file at `path` was written at `time` or after it.
+pub fn written_since(path: &Path, time: SystemTime) -> bool {
+    fs::metadata(path).and_then(|m| m.modified()).is_ok_and(|at| at + TICK >= time)
+}
+
 fn since_epoch(t: SystemTime) -> Option<Duration> {
     t.duration_since(UNIX_EPOCH).ok()
 }

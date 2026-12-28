@@ -19,7 +19,7 @@ use crate::model::grep::InstallKind;
 use crate::model::items::{Phase, Ratchet, Severity, TypeTest};
 use crate::model::package::PackageOf;
 use crate::model::support::InEach;
-use crate::model::tool_findings::Findings;
+use crate::model::tool_findings::{Findings, WrittenFindings};
 
 /// A rule: a convention the project holds, with the enforcements that check it. Its id is `<pack id>/<file stem>`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -292,7 +292,8 @@ pub(crate) struct Action {
     /// run; one that says `select` is told their codes.
     pub(crate) codes: Option<FindingCodes>,
     /// Beside `shell`: how what it prints is read. A tool's operation says it in the tool file.
-    pub(crate) findings: Option<Box<Findings>>,
+    #[schemars(with = "Option<Findings>")]
+    pub(crate) findings: Option<Box<WrittenFindings>>,
     /// It runs once in each of these: `file` (`{file}`: each one of the scope, or each that changed), `directory` (those of
     /// its files), or the directory that holds this file or folder (`go.mod`, `app/`). A finding that names no path is about
     /// the file, or the directory, of its run.

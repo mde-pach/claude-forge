@@ -56,10 +56,7 @@ pub(super) fn operations(
             }
         }
         if let Some(FindingsOf::Own(findings)) = &operation.findings_of {
-            for (at, why) in findings.wrong() {
-                ctx.issues.error(file, format!("{p}/findings{at}"), why);
-            }
-            operation.findings = Some(Arc::new((**findings).clone()));
+            operation.findings = Some(Arc::new(ctx.findings(findings, file, &ptr(&p, "findings"))));
         }
         if operation.args.changes().next().is_none() && operation.served.is_none() {
             let why = "it says no words: `args`, or `served` where only the tool's server can answer (06.38)";

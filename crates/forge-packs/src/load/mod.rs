@@ -33,6 +33,7 @@ use crate::model::condition::{Condition, Plan, Run, Site};
 use crate::model::data::EngineData;
 use crate::model::package::PackageOf;
 use crate::model::support::{Operation, OperationOf, Tool};
+use crate::model::tool_findings::{Findings, WrittenFindings};
 use crate::model::values::{DataEntry, DataFormat};
 use crate::model::{Owner, Provenance};
 use crate::source::{BundledChecks, Inputs, TreeFile};
@@ -79,6 +80,8 @@ pub(crate) struct Ctx<'a> {
     pub(crate) code: BTreeMap<(CodeKind, CodeName), CodeEntry>,
     /// The data `files_via` names: their `related` entries are checked once read (04.129).
     pub(crate) related_data: BTreeSet<DataName>,
+    /// The data that hold a reader of findings (`findings.data`, 06.75).
+    pub(crate) readers: BTreeSet<DataName>,
     /// Code entries' raw `data`, `roles` and `tools`, checked once every name is known (02.45).
     pending_code: BTreeMap<(CodeKind, CodeName), code::PendingCode>,
     /// The operations asked with no argument, checked once the tools are read.
@@ -208,6 +211,30 @@ impl Ctx<'_> {
         self.names.data_entry(s, file, pointer, &mut self.issues)
     }
 
+    /// The findings `written` at `pointer`, over the reader a data file keeps when they name one, their mistakes said.
+    pub(crate) fn findings(&mut self, written: &WrittenFindings, file: &FileRef, pointer: &str) -> Findings {
+        let mut findings = written.own.clone();
+        if let Some(data) = &findings.data {
+            let Some(name) = self.data_name(data, file, ptr(pointer, "data")) else { return findings };
+            let read = self.names.data.get(&name).and_then(|reader| written.over(reader));
+            if read.is_none() && EngineData::schemas().iter().any(|(engine, _)| *engine == name.as_str()) {
+                self.issues.error(
+                    file,
+                    ptr(pointer, "data"),
+                    format!("the data {name} is no reader of findings (06.169)"),
+                );
+            }
+            self.readers.insert(name);
+            // a data file that does not read says why itself
+            let Some(read) = read else { return findings };
+            findings = read;
+        }
+        for (at, why) in findings.wrong() {
+            self.issues.error(file, format!("{pointer}{at}"), why);
+        }
+        findings
+    }
+
     /// A plan-time site's condition, written at `pointer` (absent: always).
     pub(crate) fn plan(
         &mut self,
@@ -261,6 +288,7 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
             .collect(),
         code: BTreeMap::new(),
         related_data: BTreeSet::new(),
+        readers: BTreeSet::new(),
         pending_code: BTreeMap::new(),
         asked: Vec::new(),
         ast_grep_checks: Vec::new(),

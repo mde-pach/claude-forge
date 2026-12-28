@@ -122,6 +122,7 @@ fn with_key(format: DataFormat, before: Option<&str>, key: &Segments, value: &Va
         DataFormat::Ini => ini(text, table.segments().first().map_or("", String::as_str), last, value),
         DataFormat::KvLines => ini(text, "", last, value),
         DataFormat::Text => Err("a text file has no keys".to_owned()),
+        DataFormat::Xml => Err("an XML file is read, never written".to_owned()),
     }
 }
 

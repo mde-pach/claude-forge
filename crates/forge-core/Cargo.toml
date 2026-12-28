@@ -19,6 +19,7 @@ imara-diff.workspace = true
 flate2.workspace = true
 nodejs-semver.workspace = true
 percent-encoding.workspace = true
+roxmltree.workspace = true
 rustix.workspace = true
 saphyr-parser.workspace = true
 schemars.workspace = true

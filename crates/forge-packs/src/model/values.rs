@@ -333,6 +333,8 @@ pub enum DataFormat {
     KvLines,
     /// Java's `.properties`, whose names join levels with dots.
     Properties,
+    /// XML, as a tree: an attribute is `@name`, an element's text `#text`, the elements of one name a list.
+    Xml,
     /// Plain text.
     Text,
 }
@@ -350,6 +352,7 @@ impl DataFormat {
             DataFormat::Ini => forge_core::ini::Ini::parse(text).map(|i| i.to_json()).map_err(|e| e.to_string()),
             DataFormat::KvLines => Ok(kv_lines(text)),
             DataFormat::Properties => Ok(forge_core::properties::parse(text)),
+            DataFormat::Xml => forge_core::xml::parse(text),
             DataFormat::Text => Ok(Value::String(text.to_owned())),
         }
     }
@@ -370,6 +373,7 @@ impl DataFormat {
             }
             DataFormat::Properties => forge_core::properties::line_of(text, path),
             DataFormat::Ini => forge_core::ini::line_of(text, path),
+            DataFormat::Xml => forge_core::xml::line_of(text, path),
             DataFormat::KvLines => {
                 let (key, index) = match path.segments() {
                     [key] => (key, 0),

@@ -165,21 +165,19 @@ fn forge(name: &str, with: Map<String, Value>, here: &Here<'_>, pointer: String,
 /// A shell command, and how what it prints is read.
 #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
 fn shell(a: &wr::Action, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Option<Action> {
-    let wrong = a.findings.iter().flat_map(|findings| findings.wrong()).map(|(at, why)| {
-        ctx.issues.error(here.file, format!("{pointer}/findings{at}"), why);
-    });
-    let wrong = wrong.count();
+    let findings = a.findings.as_ref();
+    let findings = findings.map(|written| ctx.findings(written, here.file, &ptr(pointer, "findings")));
     let pointer = ptr(pointer, "shell");
     let text =
         Template::parse(a.shell.as_ref()?).map_err(|e| ctx.issues.error(here.file, pointer.clone(), e.to_string()));
-    let mut findings = a.findings.clone();
-    if let Some(findings) = &mut findings {
+    let findings = findings.map(|mut findings| {
         // the statuses of every shell command (04.74), where it says no others
         findings.exits.get_or_insert_with(|| Exits { ok: vec![0], found: vec![1] });
-    }
+        Box::new(findings)
+    });
     let script = Script { text: text.ok()?, findings };
     let unknown = script.text.holes().filter(|hole| !names_loaded(hole, here, &pointer, ctx)).count();
-    (unknown + wrong == 0).then(|| Action::Shell(script))
+    (unknown == 0).then(|| Action::Shell(script))
 }
 
 /// The codes of its operation's findings that the rule takes.

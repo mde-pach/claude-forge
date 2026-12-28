@@ -33,3 +33,4 @@ and the spec defines it as such; "might be useful" is not a reason.
 - Reference.lines: a version is named on another line of a text without keys, as in a Gradle or sbt script (03.77)
 - Through.key: a project's file writes a name or a version inside a longer text, or in its path (03.77)
 - Through.steps: a project's file writes a name or a version inside a longer text, or in its path (03.77)
+- Findings.data: a project's tool reads its report by its format's name (06.169)

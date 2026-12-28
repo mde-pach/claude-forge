@@ -663,3 +663,109 @@ fn s06_72_b_a_migration_squawk_cannot_read_is_said_and_does_not_block() {
     assert!(said.iter().all(|f| f["severity"] == json!("advice") && f["line"] == json!(2)), "{run:?}");
     assert!(run.json().to_string().contains("squawk cannot read this file"), "{run:?}");
 }
+
+/// What `bun test --reporter=junit` 1.4.3 wrote for three tests of `t/a.test.ts`, two of which fail in a `describe`.
+const BUN_JUNIT: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="3" assertions="2" failures="2" skipped="0" time="0.071032">
+  <testsuite name="t/a.test.ts" file="t/a.test.ts" tests="3" assertions="2" failures="2" skipped="0" time="0.03449">
+    <testsuite name="sums" file="t/a.test.ts" line="2" tests="3" assertions="2" failures="2" skipped="0" time="0.012">
+      <testcase name="adds" classname="sums" time="0.012583" file="t/a.test.ts" line="3" assertions="1">
+        <failure type="AssertionError" message="expect(received).toBe(expected)&#10;&#10;Expected: 3&#10;Received: 2&#10;">AssertionError: expect(received).toBe(expected)&#10;&#10;Expected: 3&#10;Received: 2&#10;&#10;      at t/a.test.ts:3:38&#10;</failure>
+      </testcase>
+      <testcase name="works" classname="sums" time="0.000055" file="t/a.test.ts" line="4" assertions="1" />
+      <testcase name="throws" classname="sums" time="0.000715" file="t/a.test.ts" line="5" assertions="0">
+        <failure type="Error" message="no &lt;way&gt;">Error: no &lt;way&gt;&#10;      at t/a.test.ts:5:52&#10;</failure>
+      </testcase>
+    </testsuite>
+  </testsuite>
+</testsuites>
+"#;
+
+#[test]
+fn s06_169_a_a_reader_kept_in_a_data_file_reads_a_real_sarif_report() {
+    let mut ruff = bundled_for_a_project(RUFF);
+    ruff["operations"]["scan"] = json!({
+        "args": ["check", "--isolated", "--no-cache", "--output-format", "sarif", "--select", "F401", "{files}"],
+        "findings": {"data": "sarif", "says": "{code}: {message}", "exits": {"ok": [0, 1]}}
+    });
+    let mut rule = run_rule("ruff", "scan");
+    rule["scope"] = json!({"files": ["**/*.py"]});
+    rule["tests"] = json!({"match": [file_case("app.py", "import os\n")]});
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("ruff", ruff).rule("no-todo", rule));
+    // the report writes this path with %20
+    p.file("my code/app.py", "x = 1\nimport os\n");
+
+    let run = p.check_all();
+
+    let found = [("my code/app.py".to_string(), 2, "F401: `os` imported but unused".to_string())];
+    assert_eq!(finding_tuples(&run, RULE), found, "{run:?}");
+}
+
+#[test]
+fn s06_169_b_a_result_without_a_level_has_that_of_its_rule() {
+    let result = |rule: &str, line: u32| {
+        json!({"ruleId": rule, "message": {"text": rule}, "locations": [{"physicalLocation": {
+            "artifactLocation": {"uri": "app.txt"}, "region": {"startLine": line}
+        }}]})
+    };
+    let rule = |id: &str, level: &str| json!({"id": id, "defaultConfiguration": {"level": level}});
+    let report = json!({"version": "2.1.0", "runs": [{
+        "tool": {"driver": {"name": "scan", "rules": [rule("bad", "error"), rule("so-so", "note"), {"id": "plain"}]}},
+        "results": [result("bad", 1), result("so-so", 2), result("plain", 3)]
+    }]});
+    let p = out_project("cat out.sarif", Some(json!({"data": "sarif", "exits": {"ok": [0]}})));
+    p.file("out.sarif", &report.to_string());
+
+    let run = p.check_all();
+
+    let severity =
+        |f: &Value| (f["code"].as_str().unwrap_or("").to_owned(), f["severity"].as_str().unwrap_or("").to_owned());
+    let mut found: Vec<_> = run.findings_of(RULE).iter().map(severity).collect();
+    found.sort();
+    let want = [("bad", "error"), ("plain", "error"), ("so-so", "advice")];
+    assert_eq!(found, want.map(|(c, s)| (c.to_owned(), s.to_owned())), "{run:?}");
+}
+
+#[test]
+fn s06_170_the_reports_a_run_writes_in_the_project_are_read_and_no_older_one() {
+    // the build's folder holds a report of a module that this run does not test
+    let script = "mkdir -p web/target/test-reports && cp bun.xml web/target/test-reports/a.xml; exit 1";
+    let findings =
+        json!({"data": "junit", "report": "**/target/test-reports/*.xml", "exits": {"ok": [0], "found": [1]}});
+    let mut rule = run_rule("gg", "out");
+    rule["scope"] = json!({"files": ["**/*.ts"]});
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", gg_out(script, Some(findings))).rule("no-todo", rule));
+    p.file("t/a.test.ts", "\n\n\n\n\n");
+    let old = BUN_JUNIT.replace("adds", "adds, long ago");
+    p.file(".gitignore", "target\n").file("bun.xml", BUN_JUNIT).file("api/target/test-reports/b.xml", &old);
+    let status = std::process::Command::new("touch")
+        .args(["-t", "202001010000"])
+        .arg(p.path("api/target/test-reports/b.xml"))
+        .status();
+    assert!(status.expect("touch runs").success());
+
+    let run = p.check_all();
+
+    let mut found = finding_tuples(&run, RULE);
+    found.sort();
+    let at = |line: u64, text: &str| ("t/a.test.ts".to_string(), line, text.to_string());
+    let failed = "adds: expect(received).toBe(expected)\n\nExpected: 3\nReceived: 2";
+    assert_eq!(found, [at(3, failed), at(5, "throws: no <way>")], "{run:?}");
+}
+
+#[test]
+fn s06_170_b_a_shell_command_is_read_by_a_reader_too() {
+    let p = Project::new();
+    let mut rule = shell_rule("test", &or_broken("cat bun.xml; ! test -s bun.xml"));
+    rule["scope"] = json!({"files": ["**/*.ts"]});
+    rule["enforce"][0]["findings"] = json!({"data": "junit"});
+    rule["tests"] = json!({"match": [{"files": {"t/a.test.ts": "x\n", "bun.xml": BUN_JUNIT}}]});
+    p.pack(&Pack::new("t").rule("no-todo", rule));
+    p.file("t/a.test.ts", "\n\n\n\n\n").file("bun.xml", BUN_JUNIT);
+
+    let run = p.check_all();
+
+    assert_eq!(run.findings_of(RULE).len(), 2, "{run:?}");
+}
