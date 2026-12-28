@@ -1,4 +1,5 @@
-//! Taking executables out of a verified release asset (`.tar.gz`, `.tgz`, `.zip`, or an executable, bare or in `.gz`).
+//! Taking executables out of a verified release asset (`.tar.gz`, `.tgz`, `.tar.xz`, `.tar.zst`,
+//! `.zip`, or an executable, bare or in `.gz`).
 //!
 //! Only regular files whose last path component is one of the wanted names are read, and each is written to
 //! `<dest>/<name>` under that fixed name, so an archive's own paths (`../`, absolute, symbolic links) never decide
@@ -6,7 +7,7 @@
 
 use std::collections::BTreeSet;
 use std::fs::{self, File};
-use std::io::{self, Read};
+use std::io::{self, BufReader, Read};
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
@@ -15,6 +16,10 @@ use std::path::Path;
 pub enum ArchiveKind {
     /// A gzipped tarball.
     TarGz,
+    /// A tarball compressed with xz.
+    TarXz,
+    /// A tarball compressed with zstd.
+    TarZst,
     /// A zip file.
     Zip,
     /// The executable itself, gzipped.
@@ -24,10 +29,14 @@ pub enum ArchiveKind {
 }
 
 impl ArchiveKind {
-    /// The kind an asset's file name says (`.tar.gz`/`.tgz`, `.zip`, `.gz`, else raw).
+    /// The kind an asset's file name says (`.tar.gz`/`.tgz`, `.tar.xz`, `.tar.zst`, `.zip`, `.gz`, else raw).
     pub fn of(asset_name: &str) -> ArchiveKind {
         if asset_name.ends_with(".tar.gz") || asset_name.ends_with(".tgz") {
             ArchiveKind::TarGz
+        } else if asset_name.ends_with(".tar.xz") {
+            ArchiveKind::TarXz
+        } else if asset_name.ends_with(".tar.zst") {
+            ArchiveKind::TarZst
         } else if asset_name.ends_with(".zip") {
             ArchiveKind::Zip
         } else if asset_name.ends_with(".gz") {
@@ -74,7 +83,14 @@ pub fn extract(asset: &Path, kind: ArchiveKind, names: &[&str], dest: &Path) -> 
                 _ => keep(name, &mut { file })?,
             }
         }
-        ArchiveKind::TarGz => tar_files(asset, &mut keep)?,
+        ArchiveKind::TarGz => tar_files(flate2::read::GzDecoder::new(File::open(asset)?), &mut keep)?,
+        ArchiveKind::TarXz => {
+            tar_files(lzma_rust2::XzReader::new(BufReader::new(File::open(asset)?), true), &mut keep)?
+        }
+        ArchiveKind::TarZst => {
+            let read = ruzstd::decoding::StreamingDecoder::new(BufReader::new(File::open(asset)?));
+            tar_files(read.map_err(io::Error::other)?, &mut keep)?;
+        }
         ArchiveKind::Zip => zip_files(asset, &mut keep)?,
     }
     for n in names {
@@ -89,8 +105,8 @@ pub fn extract(asset: &Path, kind: ArchiveKind, names: &[&str], dest: &Path) -> 
 /// Takes a regular file of an archive by its last path component.
 type Keep<'a> = dyn FnMut(&str, &mut dyn Read) -> io::Result<()> + 'a;
 
-fn tar_files(asset: &Path, keep: &mut Keep<'_>) -> Result<(), ArchiveError> {
-    let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(File::open(asset)?));
+fn tar_files(read: impl Read, keep: &mut Keep<'_>) -> Result<(), ArchiveError> {
+    let mut tar = tar::Archive::new(read);
     for entry in tar.entries()? {
         let mut entry = entry?;
         if !entry.header().entry_type().is_file() {

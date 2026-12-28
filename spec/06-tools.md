@@ -646,7 +646,7 @@ ordered, and the first one there is is used.
   `The downloaded <tool> <version> (<url>) does not match its pinned sha256 <want> (got <got>), so it was not installed`,
   and records the install state `failed`. Nothing is extracted or run before the sha256 matches.
 - **06.88** Only the tool's executables (its first of `programs`, and those its pin's `linked` names) are extracted (from
-  `.tar.gz` or `.zip`; a binary alone, bare or in `.gz`, is taken under the tool's executable name). The
+  `.tar.gz`, `.tar.xz`, `.tar.zst` or `.zip`; a binary alone, bare or in `.gz`, is taken under the tool's executable name). The
   directory is renamed into place, so `<cache>/tools/<tool>/<version>/` exists only when it is complete.
 - **06.89** A package pin is installed by the installer for its ecosystem after that installer is itself provisioned. The
   installer runs from the tool directory, with the installer's `args` and `env` (a variable that is `null` is taken away), once its `files` are written there. No project's or person's config for the installer applies.
