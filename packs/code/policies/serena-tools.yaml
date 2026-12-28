@@ -1,0 +1,21 @@
+# What Serena may not do here, whoever set it up under this name: Forge's (its context and .serena/project.yml leave these
+# out already) or a person's own, started in another way.
+description: Serena's code tools only; the project's commands, configuration and choice of files stay with Claude Code
+deny:
+  # no policy on commands would see them
+  - {tool: mcp__serena__execute_shell_command, says: Run commands with Bash in this project.}
+  - tool: [mcp__serena__activate_project, mcp__serena__remove_project, mcp__serena__get_current_config, mcp__serena__open_dashboard, mcp__serena__switch_modes]
+    says: Serena's project and configuration are fixed in this project; use its code tools.
+  - {tool: mcp__serena__replace_in_files, says: Which files it changes is known only once it ran; edit each file with replace_content.}
+tests:
+  match:
+    - 'mcp__serena__execute_shell_command({"command": "ls"})'
+    - 'mcp__serena__activate_project({"project": "x"})'
+    - 'mcp__serena__remove_project({"project_name": "x"})'
+    - 'mcp__serena__get_current_config({})'
+    - 'mcp__serena__open_dashboard({})'
+    - 'mcp__serena__switch_modes({"modes": ["editing"]})'
+    - 'mcp__serena__replace_in_files({"paths_include_glob": "*.py", "needle": "a", "repl": "b"})'
+  no_match:
+    - 'mcp__serena__find_symbol({"name_path_pattern": "total"})'
+    - 'mcp__serena__replace_content({"relative_path": "a.py", "needle": "a", "repl": "b", "mode": "literal"})'

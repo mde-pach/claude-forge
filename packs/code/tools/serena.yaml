@@ -1,7 +1,7 @@
 # Serena, the code-navigation MCP server every Forge project's session gets: where
 # Forge's pinned copy comes from, and the server (`mcp`): its files, how it starts, the languages
-# it serves and what each of its tools is under Forge's rules. Its reminder is the rule
-# code/use-serena; its code files, the role serena-code.
+# it serves and what each of its tools is under Forge's rules. Its reminder is the policy
+# code/use-serena; what it may not do, code/serena-tools; its code files, the role serena-code.
 
 description: Serena, the code-navigation MCP server
 label: Serena
@@ -34,6 +34,7 @@ mcp:
 
   # .serena/project.yml: every key Serena 2.1 reads, so it never re-saves the file; its own
   # .gitignore (its symbol cache and local overrides).
+  # `replace_in_files` is left out: which files it changes is known only once it ran.
   files:
     .serena/project.yml: |
       # Written by the project's tooling; Serena's project configuration (see .mcp.json).
@@ -45,7 +46,7 @@ mcp:
       added_modes:
       included_apis: []
       excluded_apis: []
-      excluded_tools: []
+      excluded_tools: [replace_in_files]
       included_optional_tools: []
       fixed_tools: []
       symbol_info_budget:
@@ -75,7 +76,8 @@ mcp:
 
   # A tool not listed (its notes and instructions, a rename across files, a newer Serena's) may read
   # or change the files it names, so what protects them from either holds; every tool that only reads
-  # is listed for that.
+  # is listed for that. Serena cannot be asked: it announces as read-only every tool that does not edit
+  # a file, `activate_project` and its debugger, which runs code, included.
   tools:
     path_inputs: [relative_path, file_path]
     read: [find_symbol, find_referencing_symbols, get_symbols_overview, find_declaration, find_implementations, get_diagnostics_for_file, read_file, list_dir, find_file, search_for_pattern]
@@ -88,13 +90,6 @@ mcp:
       replace_symbol_body: {}
       insert_before_symbol: {}
       insert_after_symbol: {}
-    refused:
-      - tools: [execute_shell_command]
-        says: Run commands with Bash in this project.
-      - tools: [activate_project, remove_project, get_current_config, open_dashboard, switch_modes]
-        says: Serena's project and configuration are fixed in this project; use its code tools.
-      - tools: [replace_in_files]
-        says: Which files it changes is known only once it ran; edit each file with replace_content.
 
   # A Serena plugin the person enabled would give the agent a second Serena.
   conflicting_plugins: [serena]

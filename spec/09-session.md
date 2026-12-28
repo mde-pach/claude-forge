@@ -257,7 +257,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   each subagent counted apart); a call no policy counts reads no session state.
 - **09.48** A policy the hook decides (every case without `via: settings`, chapter 04) refuses or asks with its reason, never with
   Claude Code's own words.
-- **09.49** A server's tool that its tool file refuses (`mcp.tools.refused`) is denied with the reason it `says`.
+- **09.49** What a server may not do here is refused by a policy naming its tools (04.95), as any other call: a tool file
+  refuses nothing.
 - **09.50** At project level, an edit of a repository file (an edit tool's call, Claude Code's or a server's) that an active rule running the engine
   function `test-edits` (04.72) judges (the file in the rule's scope and in a role marked `tests`) compares the
   file's text after the edit (Write's content, or Edit's replacement applied to the file as it is now; for a server's

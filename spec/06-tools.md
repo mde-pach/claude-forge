@@ -1215,7 +1215,7 @@ language_server:
 | `languages` | Absent: it is set up wherever its pack is active. `{<id>: {when, server?}}`: the languages it can read, by the id it gives them; `when`, where the project has it (06.141); `server`, the tool whose `language_server` Forge gives it (06.139), absent: its own. |
 | `files` | `{<path>: <text>}`: its files, in the repository (10.33) or in its own folder on this machine (`{home}/<path>`, 06.139). |
 | `state` | The folders it writes in the repository while it runs (10.33). |
-| `tools` | Its tools as the agent sees them (06.142): `path_inputs`, `read`, `edit`, `refused: [{tools, says}]`. |
+| `tools` | Its tools as the agent sees them (06.142): `path_inputs`, `read`, `edit`. |
 | `conflicting_plugins` | The Claude Code plugins that would give the agent a second one (10.35). |
 
 ### Placeholders

@@ -260,9 +260,6 @@ pub struct McpTools {
     /// Tools that edit the file they name, each with what its inputs say of the file's text.
     #[serde(default)]
     pub edit: IndexMap<String, McpEdit>,
-    /// Tools refused, with what is said.
-    #[serde(default)]
-    pub(crate) refused: Vec<Refused>,
 }
 
 /// The inputs of an edit tool that tell its file's text after the edit. With none, the edit is judged once made (09.50).
@@ -281,14 +278,4 @@ pub struct McpEdit {
     /// The values a call's inputs must have for `old` to be the text itself, not a pattern.
     #[serde(default)]
     pub if_input: IndexMap<String, Value>,
-}
-
-/// Tools of an MCP server the guard refuses.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Refused {
-    /// The tools.
-    pub(crate) tools: Vec<String>,
-    /// What is said.
-    pub(crate) says: String,
 }
