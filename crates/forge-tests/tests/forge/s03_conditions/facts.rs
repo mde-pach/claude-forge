@@ -495,6 +495,79 @@ fn s03_77_f_a_lock_refers_to_the_files_of_its_project_root() {
     assert!(active_at_root(&p, "acme"));
 }
 
+/// 03.25: a manager's lock can hold the packages of another ecosystem.
+#[test]
+fn s03_25_f_a_lock_says_whose_packages_it_holds() {
+    let p = Project::new();
+    let requirements = json!({"key": "deps.*", "lines": "^(?P<name>[a-z-]+)(?P<version>.*)$"});
+    p.pack(
+        &Pack::new("acme-deps")
+            .when(json!({"files": ["never.flag"]}))
+            .ecosystem(json!({
+                "ecosystems": {"acmeown": {"manager": "acme.pm"}, "acmeother": {}},
+                "facts": {"acme.pm": "acmepm"},
+                "dependencies": [
+                    {"rank": 1, "ecosystem": "acmeown", "files": "own.toml", "read": requirements},
+                    {"rank": 1, "ecosystem": "acmeother", "files": "other.toml", "read": requirements},
+                ],
+                "managers": {"acmepm": {
+                    "ecosystem": "acmeown", "says": "Use acmepm.", "manifest": "own.toml",
+                    "locks": [{"file": "both.lock", "ecosystem": "acmeother", "read": {"key": "package.*"}}],
+                }},
+            }))
+            .data("config-formats", json!({"both.lock": "toml"})),
+    );
+    for of in ["own", "other"] {
+        p.pack(&marked_when(of, json!({"dep": format!("acme{of}:left-pad >=2 <3")})));
+        p.file(&format!("{of}.toml"), &deps_toml(&["left-pad>=1.0"]));
+    }
+    p.file("a.txt", "MARK\n");
+    let active = |version: &str| {
+        p.file("both.lock", &lock(&[("left-pad", version)]));
+        ["own", "other"].map(|of| active_at_root(&p, of))
+    };
+
+    // the lock's version decides for the one it holds, the declared range for the other
+    let [own, other] = active("2.0.0");
+    assert!(other);
+    assert_eq!(active("3.0.0"), [own, false]);
+}
+
+/// 03.77: the name of the file, or its path, says what the document does not; and an entry a value names is looked for on
+/// the lines of a text without keys.
+#[test]
+fn s03_77_g_a_package_is_read_by_its_files_name_and_by_the_line_it_refers_to() {
+    let through = |key: &str, capture: &str| json!({"key": key, "steps": [{"capture": capture}]});
+    let p = Project::new();
+    p.pack(&Pack::new("acme-deps").when(json!({"files": ["never.flag"]})).ecosystem(json!({
+        "ecosystems": {"acme": {}},
+        "dependencies": [
+            {"rank": 1, "ecosystem": "acme", "files": "held/*.json",
+             "read": {"key": ".", "fields": {"name": "{stem}", "version": through("v", "^v(.+)$")}}},
+            {"rank": 2, "ecosystem": "acme", "files": "in/*/pkg.json",
+             "read": {"key": ".", "fields": {"name": through("{path}", "^in/([a-z]+)/"), "version": "v"}}},
+            {"rank": 3, "ecosystem": "acme", "files": "acme.json", "read": {
+                "key": "deps.*", "fields": {"name": "{key}", "version": ["version", "."]},
+                "refers": {"matches": "^shared$", "files": "versions.txt", "lines": r"^{key} = (?P<version>\S+)$"},
+            }},
+        ],
+    })));
+    let declared = ["stem 1.0.0", "path 2.0.0", "referring 3.0.0", "own 4.0.0"];
+    let not = ["stem 2.x", "referring 5.x"];
+    for (i, package) in declared.iter().chain(&not).enumerate() {
+        p.pack(&marked_when(&format!("p{i}"), json!({"dep": format!("acme:{package}")})));
+    }
+    p.file("a.txt", "MARK\n")
+        .file("held/stem.json", r#"{"v": "v1.0.0"}"#)
+        .file("in/path/pkg.json", r#"{"v": "2.0.0"}"#);
+    p.file("acme.json", r#"{"deps": {"referring": "shared", "own": "4.0.0"}}"#);
+    p.file("versions.txt", "own = 5.0.0\nreferring = 3.0.0\n");
+
+    for (i, package) in declared.iter().chain(&not).enumerate() {
+        assert_eq!(active_at_root(&p, &format!("p{i}")), i < declared.len(), "{package}");
+    }
+}
+
 /// 03.77: the catalogs of a JavaScript workspace, where each package manager writes them.
 #[rstest::rstest]
 #[case::pnpm("{}", ("pnpm-workspace.yaml", "packages: [a]\ncatalog: {left.pad: ^1.2.0}\ncatalogs: {old: {left.pad: ^0.9.0}}\n"))]

@@ -188,7 +188,7 @@ impl Eval<'_> {
             side,
             &found.file,
             format_of(found.format),
-            found.within.settings().as_ref().map(KeyPath::at).as_ref(),
+            found.within.settings().as_ref().map(KeyPath::from).as_ref(),
         ))
     }
 

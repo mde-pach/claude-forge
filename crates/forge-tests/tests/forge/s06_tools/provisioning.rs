@@ -621,6 +621,21 @@ fn s06_101_f_forges_copy_never_hides_the_one_the_project_declares() {
     assert!(!on_path("package.json", &npm("yarn"), "yarn"));
 }
 
+/// `on_path: declared`: a tool that loads plugins, which Forge's copy of it does not have.
+#[test]
+fn s06_101_h_a_tool_with_plugins_is_on_the_path_only_where_the_project_declares_it() {
+    let exposed = |file: &str, text: &str| {
+        let p = Project::new();
+        p.file(file, text);
+        p.apply();
+        p.session().session_start("startup");
+        launched(&p, "flake8")
+    };
+
+    assert!(!exposed(".flake8", "[flake8]\nmax-line-length = 100\n"));
+    assert!(exposed("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"flake8\"]\n"));
+}
+
 #[test]
 fn s06_102_a_a_project_tool_an_active_rule_calls_is_on_the_sessions_path() {
     let p = gg_project();

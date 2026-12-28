@@ -116,13 +116,21 @@ impl Part {
         out
     }
 
+    /// The bytes of each such part of `text`, in whole lines.
+    pub fn bytes(&self, text: &str) -> Vec<Range<usize>> {
+        let lines: Vec<&str> = text.lines().collect();
+        let starts: Vec<usize> = std::iter::once(0).chain(text.match_indices('\n').map(|(i, _)| i + 1)).collect();
+        let at = |line: usize| starts.get(line).copied().unwrap_or(text.len());
+        self.ranges(&lines).into_iter().map(|lines| at(lines.start)..at(lines.end)).collect()
+    }
+
     /// Each such part of `text`, without the ending of its last line.
     pub fn of(&self, text: &Traced) -> Vec<Traced> {
-        let ends = text.text.match_indices('\n').map(|(i, _)| i + 1);
-        let starts: Vec<usize> = std::iter::once(0).chain(ends).collect();
-        let lines: Vec<&str> = text.text.lines().collect();
-        let bytes = |r: Range<usize>| starts[r.start]..starts[r.end - 1] + lines[r.end - 1].len();
-        self.ranges(&lines).into_iter().map(|r| text.part(bytes(r))).collect()
+        let ended = |part: &Range<usize>| {
+            let part = &text.text[part.clone()];
+            part.strip_suffix('\n').map_or(part, |part| part.strip_suffix('\r').unwrap_or(part)).len()
+        };
+        self.bytes(&text.text).into_iter().map(|part| text.part(part.start..part.start + ended(&part))).collect()
     }
 }
 

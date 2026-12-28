@@ -136,14 +136,6 @@ impl KeyPath {
         })
     }
 
-    /// The path of the names `place` holds.
-    pub fn at(place: &Segments) -> KeyPath {
-        let text = place.to_string();
-        let segs = place.0.iter().map(|name| Seg { sel: Sel::Name(name.clone()), filter: None }).collect();
-        let parts = place.0.iter().map(|name| Segments::new([name]).to_string()).collect();
-        KeyPath { text: text.clone(), alts: vec![Alt { text, segs, parts }] }
-    }
-
     /// Its first alternative, a path of its own (`a.b` of `a.b|c`): as findings name an unset key.
     pub fn first(&self) -> KeyPath {
         let alts: Vec<Alt> = self.alts.iter().take(1).cloned().collect();

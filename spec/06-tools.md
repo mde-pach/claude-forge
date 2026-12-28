@@ -1048,7 +1048,7 @@ operations:
 | Field | Default | Meaning |
 |---|---|---|
 | `within` | all of it | The part of the output that is read, in whole lines: `from` is the line it starts with, and every such line starts one. It ends with the line `through` matches, before the line `until` matches (each: else with the output), or with the line that closes what its first line opens (`balance: "()"`); with `from` alone it is that one line. |
-| `lines` | none | Forms of a finding in a text (06.75). |
+| `lines` | none | A form of a finding in a text, or a list of them (06.75). |
 | `gnu` | `false` | `true`: `path:line[:column]: message` is one too (06.75). |
 | `json` | none | The key path, or paths, of each finding in a JSON output, one document or one a line (06.76). |
 | `fields` | none | map field → key path or paths in it, or `{key}` (06.76). |

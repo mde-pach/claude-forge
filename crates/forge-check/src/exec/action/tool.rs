@@ -9,7 +9,7 @@ use forge_core::output::{Note, NoteKind};
 use forge_core::relpath::{dir_of, name_of};
 use forge_packs::ids::EcosystemId;
 use forge_packs::model::items::Takes;
-use forge_packs::model::support::Operation;
+use forge_packs::model::support::{InEach, Operation};
 use forge_tools::config::says::{LayerSays, unstated_text};
 use forge_tools::config::{self, LayerEntry, LayerFiles};
 use forge_tools::ops::code_on_release;
@@ -136,7 +136,7 @@ fn groups(job: &Job<'_>, call: &OpCall, op: &Operation, given: &[String]) -> Opt
     if op.takes_a_file() {
         return Some(files.into_iter().map(|f| (vec![f], String::new())).collect());
     }
-    if !op.in_each_directory() {
+    if op.in_each != Some(InEach::Directory) {
         return Some(vec![(files, String::new())]);
     }
     let mut dirs: BTreeMap<String, Vec<String>> = BTreeMap::new();

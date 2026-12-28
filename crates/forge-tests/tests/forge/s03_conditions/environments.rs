@@ -7,9 +7,9 @@ use std::fs;
 use std::path::Path;
 
 use forge_tests::fixtures::RULE;
-use forge_tests::gg::{acmeeco_project, env_with_gg};
-use forge_tests::json;
+use forge_tests::gg::{acmeeco_project, env_with_gg, grep_rule};
 use forge_tests::report::assert_note_starts;
+use forge_tests::{Pack, Project, json};
 
 #[test]
 fn s03_66_a_the_manager_finds_the_environment_where_its_when_holds() {
@@ -25,6 +25,41 @@ fn s03_66_a_the_manager_finds_the_environment_where_its_when_holds() {
     own.no_finding(RULE);
     assert_note_starts(&own, "missing-tool", "skipped: gg is not installed");
     managed.exit(1).has_finding_at(RULE, "app.txt");
+}
+
+/// 03.74: what is installed is what the environment's files list, each read as a lock is.
+#[test]
+fn s03_74_the_files_of_an_environment_say_what_is_installed() {
+    let through = |key: &str, capture: &str| json!({"key": key, "steps": [{"capture": capture}]});
+    let read = json!({"key": ".", "fields": {
+        "name": through("{path}", "^packages/([^/]+)/"), "version": through("made.version", "^v(.+)$"),
+    }});
+    let environment =
+        json!({"find": [{"dir": "acme-env"}], "package_manifest": {"files": "packages/*/made.json", "read": read}});
+    let p = Project::new();
+    p.pack(
+        &Pack::new("t")
+            .ecosystem(json!({
+                "ecosystems": {"acmeeco": {"manager": "acme.pm", "environment": environment}},
+                "facts": {"acme.pm": "none"},
+                "signals": {"acme.pm": [{"rank": 10, "value": "acmepm", "when": {"files": ["acme.lock"]}}]},
+                "managers": {"acmepm": {"ecosystem": "acmeeco", "says": "This project uses acmepm."}},
+            }))
+            .rule("no-todo", {
+                let mut rule = grep_rule("TODO");
+                rule["when"] = json!({"installed": "acmeeco:left >=2"});
+                rule
+            }),
+    );
+    p.file("acme.lock", "").file("app.txt", "TODO\n");
+    p.file("acme-env/packages/other/made.json", r#"{"made": {"version": "v9.0.0"}}"#);
+    let installed = |version: &str| {
+        p.file("acme-env/packages/left/made.json", &json!({"made": {"version": version}}).to_string());
+        p.check_all()
+    };
+
+    installed("v1.5.0").no_finding(RULE);
+    installed("v2.1.0").exit(1).has_finding_at(RULE, "app.txt");
 }
 
 #[test]

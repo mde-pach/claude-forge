@@ -73,6 +73,13 @@ impl<T> OneOrMany<T> {
         }
     }
 
+    pub(crate) fn as_mut_slice(&mut self) -> &mut [T] {
+        match self {
+            OneOrMany::One(v) => std::slice::from_mut(v),
+            OneOrMany::Many(v) => v,
+        }
+    }
+
     /// Every element.
     pub fn as_slice(&self) -> &[T] {
         match self {
@@ -139,6 +146,27 @@ impl JsonSchema for True {
 /// `#[schemars(with = "Option<True>")]`).
 pub(crate) fn marker<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
     Option::<True>::deserialize(d).map(|t| t.is_some())
+}
+
+/// `true`, or what more there is to say.
+#[derive(JsonSchema)]
+#[schemars(untagged)]
+#[expect(dead_code, reason = "the schema of what `true_or` reads")]
+pub(crate) enum TrueOr<T> {
+    /// Nothing more.
+    True(True),
+    /// More.
+    More(T),
+}
+
+/// A field that is `true`, read as the default, or says more (`#[schemars(with = "Option<TrueOr<T>>")]`).
+pub(crate) fn true_or<'de, D: Deserializer<'de>, T: DeserializeOwned + Default>(d: D) -> Result<Option<T>, D::Error> {
+    let read = match Value::deserialize(d)? {
+        Value::Null => return Ok(None),
+        word @ Value::Bool(_) => part::<True>(&word, "").map(|True| T::default()),
+        more => part(&more, ""),
+    };
+    read.map(Some).map_err(serde::de::Error::custom)
 }
 
 /// A unit variant written as a marker (`{deprecated: true}`).

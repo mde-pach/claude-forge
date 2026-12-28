@@ -53,41 +53,14 @@ pub struct PackageFile {
     pub pinned_by: Option<ToolId>,
 }
 
-/// One place, or several tried in order (06.123).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub enum Candidates {
-    /// One.
-    One(PackageFile),
-    /// Several.
-    Many(#[schemars(length(min = 1))] Vec<PackageFile>),
-}
-
-impl Candidates {
-    /// They, in order.
-    pub fn as_slice(&self) -> &[PackageFile] {
-        match self {
-            Candidates::One(c) => std::slice::from_ref(c),
-            Candidates::Many(c) => c,
-        }
-    }
-
-    fn as_mut_slice(&mut self) -> &mut [PackageFile] {
-        match self {
-            Candidates::One(c) => std::slice::from_mut(c),
-            Candidates::Many(c) => c,
-        }
-    }
-}
-
 /// What a server is: a tool, or a program of a package.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum Run {
     /// A tool, as Forge finds it for a rule.
     Tool(#[schemars(with = "String")] ToolId),
-    /// A program: the first candidate there is.
-    Program(Candidates),
+    /// A program: the first candidate there is (06.123).
+    Program(OneOrMany<PackageFile>),
 }
 
 /// The tool's language server, which the type service runs: it answers the language's code questions (`code`), the
@@ -128,7 +101,7 @@ impl LanguageServer {
                 Some(Run::Program(c)) => c.as_mut_slice(),
                 Some(Run::Tool(_)) | None => &mut [],
             };
-            let files = run.iter_mut().chain(server.files.values_mut().flat_map(Candidates::as_mut_slice));
+            let files = run.iter_mut().chain(server.files.values_mut().flat_map(OneOrMany::as_mut_slice));
             for file in files.filter(|c| c.pinned_by.is_none() && own(c)) {
                 file.pinned_by = Some(tool.clone());
             }
@@ -185,7 +158,7 @@ pub struct Server {
     /// Files its `args`, `configuration` and `initialization_options` name (`{<name>}`), each the first candidate there
     /// is.
     #[serde(default)]
-    pub files: BTreeMap<String, Candidates>,
+    pub files: BTreeMap<String, OneOrMany<PackageFile>>,
     /// The folder it opens: its unit's, or the repository's for a server that finds each file's configuration itself.
     #[serde(default)]
     pub opens: Opens,
@@ -205,7 +178,7 @@ impl Server {
             Some(Run::Program(c)) => c.as_slice(),
             Some(Run::Tool(_)) | None => &[],
         };
-        run.iter().chain(self.files.values().flat_map(Candidates::as_slice))
+        run.iter().chain(self.files.values().flat_map(OneOrMany::as_slice))
     }
 }
 

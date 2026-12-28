@@ -1290,6 +1290,16 @@ fn s06_123_a_server_whose_pin_is_no_copy_of_its_package_is_refused(#[case] packa
 
     p.assert_refused("tools/gg.yaml", &format!("invalid tool: {pin}'s pin is no copy of {package}"));
 }
+
+#[test]
+fn s06_123_f_a_server_run_from_no_place_is_refused() {
+    let mut tool = gg();
+    tool["language_server"] = json!({"language": "typescript", "servers": {"gg": {"run": []}}});
+
+    in_file(".forge/packs/t/tools/gg.yaml", "/language_server/servers/gg/run")
+        .refuses(&Pack::new("t").tool("gg", tool));
+}
+
 #[rstest]
 #[case::two_files(json!({"a.json": "{file}", "b.json": "{file}"}), "/audit/example_config", "more than 1 property")]
 #[case::no_file(json!({}), "/audit/example_config", "less than 1 property")]

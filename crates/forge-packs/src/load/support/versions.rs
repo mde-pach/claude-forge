@@ -9,7 +9,7 @@ use indexmap::IndexMap;
 use crate::ids::OpName;
 use crate::issues::ptr;
 use crate::load::Ctx;
-use crate::model::support::{Asked, EnvironmentValue, Formats, Operation};
+use crate::model::support::{Asked, EnvironmentValue, Formats, InEach, Operation};
 use crate::model::tool_findings::{Findings, FindingsOf, Prepared};
 use crate::model::tool_ops::Word;
 use crate::wire::{OneOrMany, tool as wt};
@@ -77,7 +77,7 @@ pub(super) fn operations(
                 ctx.issues.error(file, ptr(&p, "formats"), why);
             }
         }
-        if let Some(manifest) = operation.in_each_project() {
+        if let Some(InEach::Holding(manifest)) = &operation.in_each {
             let p = ptr(&p, "in_each");
             if !ctx.names.package_manifests.contains(manifest) {
                 let why = format!(

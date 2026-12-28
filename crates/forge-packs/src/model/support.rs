@@ -12,7 +12,7 @@ use forge_core::version::Version;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::fields::part;
+use crate::fields::{TrueOr, part, true_or};
 use crate::hook::Saved;
 use crate::ids::{CommandId, OpName, RoleName, ToolId};
 use crate::model::Provenance;
@@ -275,6 +275,8 @@ pub struct Operation {
     #[serde(default)]
     pub prepares: BTreeMap<String, Prepared>,
     /// It runs on Forge's copies of its files (`true`), and what they hide.
+    #[serde(default, deserialize_with = "true_or")]
+    #[schemars(with = "Option<TrueOr<Copies>>")]
     pub copies: Option<Copies>,
     /// Output that says the machine or the project is not ready for it.
     #[serde(default)]
@@ -333,19 +335,6 @@ impl Operation {
         self.stdin || self.formats == Some(Formats::Stdin)
     }
 
-    /// Whether it runs in each directory of its files, once.
-    pub fn in_each_directory(&self) -> bool {
-        self.in_each == Some(InEach::Directory)
-    }
-
-    /// The package manifest whose directories it runs in, one project a run (06.168).
-    pub fn in_each_project(&self) -> Option<&str> {
-        match &self.in_each {
-            Some(InEach::Holding(manifest)) => Some(manifest),
-            _ => None,
-        }
-    }
-
     /// What its words name.
     fn names(&self) -> impl Iterator<Item = Cow<'_, str>> {
         self.args.values().flatten().flat_map(Word::names)
@@ -368,7 +357,7 @@ impl Operation {
 
     /// Whether it reads files: those it is given, else the rule's (06.71).
     pub fn reads_files(&self) -> bool {
-        self.takes_files() || self.copies.is_some() || self.in_each_directory()
+        self.takes_files() || self.copies.is_some() || self.in_each == Some(InEach::Directory)
     }
 
     /// Whether a call with `args` is given the rule's files: it reads files and its own arguments name none (06.71).

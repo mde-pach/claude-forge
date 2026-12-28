@@ -133,7 +133,7 @@ fn s06_76_b_the_lines_beside_a_json_document_are_read_too() {
         Some(json!({
             "json": "*",
             "fields": {"path": "f", "line": "l", "code": "c", "message": "m"},
-            "lines": ["^ERROR (?P<path>[^:]+):(?P<line>[0-9]+) (?P<message>.*)$"],
+            "lines": "^ERROR (?P<path>[^:]+):(?P<line>[0-9]+) (?P<message>.*)$",
             "exits": {"ok": [0]}
         })),
     );

@@ -10,7 +10,7 @@ use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
 use forge_packs::model::items::{Action, AstGrep, BaseRef, Enforcement, FilesVia, Phase, Rule, RunCheck, ScopeFiles};
 use forge_packs::model::settings::Settings;
-use forge_packs::model::support::RoleMarker;
+use forge_packs::model::support::{InEach, RoleMarker};
 use forge_packs::model::values::FilePatterns;
 
 use super::{Check, Planned};
@@ -269,7 +269,7 @@ impl<'c> Check<'_, '_, 'c> {
             Action::Tool { tool, op, .. } => self.catalog().tool(tool).and_then(|t| t.operations.get(op)),
             _ => None,
         };
-        let Some(manifest) = manifest.and_then(|op| op.in_each_project()) else {
+        let Some(InEach::Holding(manifest)) = manifest.and_then(|op| op.in_each.as_ref()) else {
             return (Places::unit(), None);
         };
         let units = self.facts().units();

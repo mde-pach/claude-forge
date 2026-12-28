@@ -145,7 +145,7 @@ impl Compile<'_, '_> {
             let why = format!("{file} is an INI file: its key is one section's name, not {key} (04.50)");
             return self.refused(ptr(p, "key"), why);
         }
-        Some(Place { file: file.clone(), format, key: key.map(KeyPath::at) })
+        Some(Place { file: file.clone(), format, key: key.map(KeyPath::from) })
     }
 
     /// A value a check reads in another file.
