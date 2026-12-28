@@ -3,7 +3,8 @@
 //! packages (`read`, 03.77) are read here, and nowhere else.
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 use std::ops::Range;
 use std::rc::Rc;
@@ -105,10 +106,25 @@ pub struct Item<'v> {
     /// The path of the file; empty for what a program prints.
     pub file: &'v str,
     /// Its fields already read: what `{<field>}` is in the keys of its others.
-    pub read: &'v Fields,
+    read: &'v Fields,
+    /// What the document gave so far.
+    looked_up: &'v LookedUp,
 }
 
+/// What the paths of holders filled with the values of fields gave in a document: many of its items ask the same of it,
+/// each time of all its rules or its files.
+#[derive(Debug, Default)]
+struct LookedUp(RefCell<HashMap<Asked, Vec<String>>>);
+
+/// A path, the holder it is asked of, and the values it is filled with.
+type Asked = (*const KeyPath, *const Value, Vec<String>);
+
 impl Item<'_> {
+    /// It, with these fields already read.
+    pub fn having<'a>(&'a self, read: &'a Fields) -> Item<'a> {
+        Item { read, ..*self }
+    }
+
     /// The texts `field` gives: those of the first of its keys that gives any, through its steps.
     pub fn field(&self, field: &Field) -> Vec<String> {
         let texts = |v: &Value, path: &KeyPath| {
@@ -117,7 +133,14 @@ impl Item<'_> {
         };
         let read = |path: &FieldPath| match path {
             FieldPath::Item(path) => texts(self.value, path),
-            FieldPath::Holder(path) => texts(self.holder, path),
+            FieldPath::Holder(path) => {
+                let filled: Vec<String> = path.holes().filter_map(|name| self.read.get(name).cloned()).collect();
+                if filled.is_empty() {
+                    return texts(self.holder, path);
+                }
+                let asked = (std::ptr::from_ref(path), std::ptr::from_ref(self.holder), filled);
+                self.looked_up.0.borrow_mut().entry(asked).or_insert_with(|| texts(self.holder, path)).clone()
+            }
             FieldPath::Key => self.key.map(str::to_owned).into_iter().collect(),
             FieldPath::Path => vec![self.file.to_owned()],
             FieldPath::Stem => {
@@ -137,13 +160,15 @@ impl Item<'_> {
 /// What `read` gives of each value the paths `at` reach in `doc`, the values of `file`, in their order.
 pub fn items<T>(doc: &Value, file: &str, at: &[KeyPath], mut read: impl FnMut(&Item<'_>) -> T) -> Vec<T> {
     let mut out = Vec::new();
+    let looked_up = &LookedUp::default();
     for path in at {
         let (outer_path, last) = split_holder(doc, path);
         for outer in outer_path.matches(doc) {
             for item in last.matches(outer.value) {
                 let key = item.key.as_ref().or(outer.key.as_ref()).map(String::as_str);
                 let place = &outer.place.join(&item.place);
-                out.push(read(&Item { value: item.value, holder: outer.value, key, place, file, read: &UNREAD }));
+                let (value, holder) = (item.value, outer.value);
+                out.push(read(&Item { value, holder, key, place, file, read: &UNREAD, looked_up }));
             }
         }
     }
@@ -703,7 +728,8 @@ impl<C> PackageRead<C> {
         };
         if self.key.is_empty() {
             let place = &Segments::default();
-            return read(&Item { value: file.doc, holder: file.doc, key: None, place, file: file.path, read: &UNREAD });
+            let (value, looked_up) = (file.doc, &LookedUp::default());
+            return read(&Item { value, holder: value, key: None, place, file: file.path, read: &UNREAD, looked_up });
         }
         items(file.doc, file.path, &self.key, read).concat()
     }

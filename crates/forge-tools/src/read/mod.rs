@@ -35,7 +35,8 @@ pub fn read(findings: &Findings, out: &ToolOutput, ctx: &ReadContext<'_>) -> Rea
     let status = out.code().unwrap_or(-1);
     let read_of = Reading { findings, status, ctx, prefixes: ctx.prefixes() };
     if let Some(answered) = &out.answered {
-        return ReadOutcome::Hits(answered.iter().filter_map(|fields| read_of.hit(fields.clone(), "")).collect(), None);
+        let hits = answered.iter().map(|fields| read_of.hit(fields.clone(), ""));
+        return ReadOutcome::Hits(hits.filter_map(|(hit, counts)| counts.then_some(hit)).collect(), None);
     }
     let ok = findings.exits.as_ref().map_or(status == 0, |e| e.ok.contains(&status));
     let note = |kind: NoteKind, text: String| {
@@ -61,19 +62,21 @@ pub fn read(findings: &Findings, out: &ToolOutput, ctx: &ReadContext<'_>) -> Rea
         None => vec![(String::new(), both)],
     };
     let exits = findings.exits.as_ref();
-    let (mut hits, mut unread) = (Vec::new(), Vec::new());
+    let (mut read, mut unread) = (Vec::new(), Vec::new());
     if ok || exits.is_none_or(|e| e.found.contains(&status)) {
         for (name, text) in &reports {
             match read_of.all(text) {
-                Ok(found) => hits.extend(found),
+                Ok(found) => read.extend(found),
                 Err(why) if name.is_empty() => unread.push(why),
                 Err(why) => unread.push(format!("{name}: {why}")),
             }
         }
-        if ok || exits.is_some() {
-            read_of.unsaid(&mut hits, ok || !unread.is_empty());
+        // a status that is not `ok`, with nothing read of the forms it has, is that of a run that could not run (06.73)
+        if ok || exits.is_some() && !(findings.reads_a_form() && read.is_empty()) {
+            read_of.unsaid(&mut read, ok || !unread.is_empty());
         }
     }
+    let hits: Vec<Hit> = read.into_iter().filter_map(|(hit, counts)| counts.then_some(hit)).collect();
     let unread = (!unread.is_empty()).then(|| unread.join("; "));
     let not_read = |why| format!("not checked: {}'s report could not be read: {why}", ctx.name());
     if ok || !hits.is_empty() {
@@ -91,8 +94,10 @@ pub fn read(findings: &Findings, out: &ToolOutput, ctx: &ReadContext<'_>) -> Rea
         (None, Some(dir)) => format!(" in {dir}"),
         (None, None) => String::new(),
     };
-    // a report that was there says more than an output that is empty
-    let why = unread.filter(|_| findings.report.is_some() && out.both().trim().is_empty()).unwrap_or_else(why);
+    // a file of its report that cannot be read is named, after what the tool says
+    let unread = unread.filter(|_| findings.report.is_some());
+    let said = Some(why()).filter(|_| unread.is_none() || !out.both().trim().is_empty());
+    let why = said.into_iter().chain(unread).collect::<Vec<_>>().join(" | ");
     let text = format!("not checked: {} could not run{at} (exit {status}: {why})", ctx.name());
     ReadOutcome::Skipped(note(NoteKind::ForgeFailure, text))
 }
@@ -114,26 +119,26 @@ struct Reading<'a> {
 }
 
 impl Reading<'_> {
-    /// Adds to `hits` what the output does not say (06.175): each file whose copy the run changed and no finding
-    /// names, and, when there is none at all, a status that says only that it found something (`quiet`: it says
-    /// nothing).
-    fn unsaid(&self, hits: &mut Vec<Hit>, quiet: bool) {
+    /// Adds to what was `read` what the output does not say (06.175): each file whose copy the run changed and no finding
+    /// names, whatever its level, and, when there is none at all, a status that says only that it found something
+    /// (`quiet`: it says nothing).
+    fn unsaid(&self, read: &mut Vec<(Hit, bool)>, quiet: bool) {
         // it has no level to weigh it by: it blocks
-        let found = |fields: Fields| Hit { unread: false, ..self.weighing(Severity::Error, fields, "") };
+        let found = |fields: Fields| (Hit { unread: false, ..self.weighing(Severity::Error, fields, "") }, true);
         for file in self.ctx.changed {
             let hit = found([("path".to_owned(), (*file).to_owned())].into());
-            if !hits.iter().any(|h| h.path == hit.path) {
-                hits.push(hit);
+            if !read.iter().any(|(h, _)| h.path == hit.0.path) {
+                read.push(hit);
             }
         }
-        if hits.is_empty() && !quiet && !self.findings.reads_a_form() {
-            hits.push(found(Fields::new()));
+        if read.is_empty() && !quiet {
+            read.push(found(Fields::new()));
         }
     }
 
-    /// Every finding of `text`: of its document, then of the lines beside them; `Err`: it holds no document to
-    /// read.
-    fn all(&self, text: &str) -> Result<Vec<Hit>, String> {
+    /// Every finding of `text`, as [`Self::hit`] gives it: of its document, then of the lines beside them; `Err`: it
+    /// holds no document to read.
+    fn all(&self, text: &str) -> Result<Vec<(Hit, bool)>, String> {
         let Findings { json, within, .. } = self.findings;
         let fields = self.findings.in_order().unwrap_or_default();
         let text = &*unix(text);
@@ -141,7 +146,7 @@ impl Reading<'_> {
         for part in blocks(text, within.as_ref()) {
             if !json.is_empty() {
                 let items = json::items(&json::document(&text[part.clone()], json)?, json, &fields);
-                hits.extend(items.into_iter().filter_map(|fields| self.hit(fields, "")));
+                hits.extend(items.into_iter().map(|fields| self.hit(fields, "")));
             }
             hits.extend(self.lines(text, part));
         }
@@ -150,7 +155,7 @@ impl Reading<'_> {
 
     /// The findings of the lines of `text` in `part`: each line's by the first form that matches from it, else by the
     /// GNU form.
-    fn lines(&self, text: &str, part: Range<usize>) -> Vec<Hit> {
+    fn lines(&self, text: &str, part: Range<usize>) -> Vec<(Hit, bool)> {
         let gnu = |line: &str| {
             let c = GNU.captures(line).filter(|_| self.findings.gnu)?;
             let groups = ["path", "line", "column", "message"].into_iter();
@@ -158,12 +163,14 @@ impl Reading<'_> {
         };
         let read = read_lines(&self.findings.lines, text, part, gnu).into_iter();
         let line = |at: usize| text[at..].lines().next().unwrap_or_default();
-        read.filter_map(|(at, found)| self.hit(found.into_iter().next()?, line(at))).collect()
+        read.filter_map(|(at, found)| Some(self.hit(found.into_iter().next()?, line(at)))).collect()
     }
 
-    /// The finding these `fields` make, read on the line `raw`; `None` when its level is none (06.79).
-    fn hit(&self, fields: Fields, raw: &str) -> Option<Hit> {
-        Some(self.weighing(self.findings.severity(&fields, self.status)?, fields, raw))
+    /// The finding these `fields` make, read on the line `raw`, and whether it counts: one whose level is none does
+    /// not (06.79).
+    fn hit(&self, fields: Fields, raw: &str) -> (Hit, bool) {
+        let severity = self.findings.severity(&fields, self.status);
+        (self.weighing(severity.unwrap_or(Severity::Advice), fields, raw), severity.is_some())
     }
 
     /// The finding of `severity` these `fields` make, read on the line `raw`.

@@ -4,11 +4,11 @@
 //! (`forge_core::keypath`): `*` takes each element of a list or each value of an object.
 
 use forge_core::keypath::KeyPath;
-use forge_packs::model::reading::{self, Field, Fields, Item};
+use forge_packs::model::reading::{self, Field, Fields};
 use serde_json::Value;
 
-/// The fields that say where a finding is: one place, the first of several values.
-const PLACE: [&str; 4] = ["dir", "path", "line", "column"];
+/// The fields that are one value, the first of several: a finding is at one place, of one level and one code.
+const ONE: [&str; 6] = ["dir", "path", "line", "column", "level", "code"];
 
 /// Whether `doc` has the shape of `items`: its first segment holds (`*`: the document is a list or an object).
 fn holds(doc: &Value, items: &KeyPath) -> bool {
@@ -99,13 +99,13 @@ fn first(output: &str, wanted: impl Fn(&Value) -> bool, other: impl Fn() -> Stri
 }
 
 /// The items of `doc` at each of `at`, each with the fields it has, each read after those its keys name: what the first
-/// path of a field that gives any value gives, several joined with `, `, but of [`PLACE`] the first.
+/// path of a field that gives any value gives, several joined with `, `, but of [`ONE`] the first.
 pub(super) fn items(doc: &Value, at: &[KeyPath], fields: &[(&str, &Field)]) -> Vec<Fields> {
     reading::items(doc, "", at, |item| {
         let mut read = Fields::new();
         for (name, field) in fields {
-            let mut found = Item { read: &read, ..*item }.field(field);
-            if PLACE.contains(name) {
+            let mut found = item.having(&read).field(field);
+            if ONE.contains(name) {
                 found.truncate(1);
             }
             if !found.is_empty() {

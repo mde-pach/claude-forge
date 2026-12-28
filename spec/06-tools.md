@@ -567,9 +567,11 @@ ordered, and the first one there is is used.
   test class, `**/target/test-reports/*.xml`. Only the files written since the run started are read, each on its own, and their
   findings are added up: a report of an earlier run says nothing. A report named whole that was not written is an empty output;
   a glob may match nothing. One that cannot be read takes nothing from the others: their findings stand, and a `forge-failure`
-  note names it, `not checked: <tool>'s report could not be read: <file>: <why>`.
+  note names it, `not checked: <tool>'s report could not be read: <file>: <why>`; where the run is one that could not run (06.73),
+  that note says it after what the tool's output does.
 - **06.175** A run may have a finding that its output does not name. A file whose copy the run changed or deleted (`copies`), and that no
-  finding names, is one, at the file: a tool that only writes says so what it would change. A run that failed (06.73, 06.80)
+  finding names, is one, at the file: a tool that only writes says so what it would change. A finding that is none by its level (06.79)
+  names its file all the same. A run that failed or could not run (06.73, 06.80)
   has none of these: its copies may be half written. An operation that reads no form of finding
   (`lines`, `gnu`, `json`, `data`) has one, about its run, when it ends with a status of `exits.found`. Its message is `findings.says`, else the
   rule's description; it has no level, and blocks.
@@ -580,9 +582,9 @@ ordered, and the first one there is is used.
   are, by the values of their fields (ruff's code `invalid-syntax`, ESLint's message `Parsing error: *`): each field named
   has the value, one of the values, or matches the glob; `""` is a field that was not read. Without it, they are those that
   have no code, when the operation's findings have a `code`.
+  A code taken takes those that fall under it, as 06.173 says.
 - **06.173** `select` is the words that switch codes on, on the command line of an operation, `{codes}` standing for the codes
   with commas between: `[--only, "{codes}"]`. The `tool` enforcements that name codes of the tool, and the actions that
-  A code taken takes those that fall under it, as 06.173 says.
   take codes of the operation, share one run of it (06.72), told the codes of all of them, each by its name on the
   installed release. A fix is told its rule's alone: those its `codes` names, else those that the rule's `tool` enforcements switch on
   and its actions take of the same tool; never one that a pack switches off (04.47), and with none left it does not run. The words come after the operation's own. No server knows them, so
@@ -609,7 +611,7 @@ ordered, and the first one there is is used.
   way.
 - **06.74** Output that a `not_ready` entry of the operation `matches`, on a status that is not `ok`, says that the
   machine or the project is not ready for the tool: it gives the `machine` note `says` and no finding. When an action is several runs (06.71),
-  one that could not check does not take away what the others found: both are said.
+  one that could not check, or was killed, does not take away what the others found: both are said.
 - **06.75** The output (stdout, then stderr; with `findings.within`, only the parts it says, Formats) is
   read against `findings.lines`, a list of forms, in order. A form is tried from the start of each line that is not blank, and may go
   on over the next lines, to the end of the part read; the first that fits takes its lines, which are not read again. `.` stops
@@ -617,8 +619,10 @@ ordered, and the first one there is is used.
   A form's named groups are the finding's fields. With `gnu: true`, a line no pattern takes is a finding when it reads
   `path:line[:column]: message`. The finding's text is `says`: one template of its fields, or
   `{by: <field>, cases: {<value or glob>: <template>}}`, the closest case holding (the value itself, else the glob with the most
-  text of its own); without it, the field `message`, else the line. A name in it that is no field read, and a group that nothing reads
-  (a finding reads `dir`, `path`, `line`, `column`, `code`, `message` and `level`), is refused at load.
+  text of its own); without it, the field `message`, else the line. A name in it that is no field read, and a group that nothing reads,
+  is refused at load. Seven names of fields and groups are kept for what a finding reads itself: `path`, `line` and `column`, where it is; `dir`,
+  the folder a relative `path` starts from (06.77); `code`; `level`, what it weighs (06.79); `message`, its text. A field of another name
+  serves `says`, `same_as`, `unreadable` and the paths of the others.
 - **06.76** With `findings.json`, the output is a JSON or an XML document. XML is read as the tree JSON is (03.59), from its
   declaration, else from the first line that starts with `<`, to the last line that ends with `>`; it needs the shape of
   `json` as JSON does. It is read in UTF-8: a text that says another encoding and does not read as UTF-8, and elements
@@ -638,7 +642,7 @@ ordered, and the first one there is is used.
   value); a number or a boolean is read as its text. `{<field>}` in a path is what another field of the item is (SARIF's
   `^tool.driver.rules.*[id={code}].defaultConfiguration.level`); a path that names a field without a value gives none, and one
   that names no field, or fields that name one another, are refused at load. Several values of one path are joined with `, `, but a finding is at
-  one place: `dir`, `path`, `line` and `column` take the first.
+  one place, of one level and one code: `dir`, `path`, `line`, `column`, `level` and `code` take the first.
 - **06.77** Paths in findings are made relative to the repository: Forge's copy, base and scratch directories are removed,
   then the repository root, then `./`; one that names no file as it is written is tried without `file://` and percent-decoded, in
   every form of output; a path left relative is relative to the finding's field `dir` when it has one (SARIF's

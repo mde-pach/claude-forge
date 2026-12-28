@@ -995,7 +995,7 @@ fn s06_169_d_a_sarif_result_names_its_rule_its_text_and_its_file_elsewhere_in_th
     let rule = json!({"id": "R1", "messageStrings": {"default": {"text": "not so"}}});
     let run = json!({
         "tool": {
-            "driver": {"rules": [rule]},
+            "driver": {"name": "scan", "rules": [rule]},
             "extensions": [{"rules": [{"id": "E1", "defaultConfiguration": {"level": "note"}}]}]
         },
         "artifacts": [{"location": {"uri": "other.txt"}}],
@@ -1197,6 +1197,233 @@ fn s06_175_d_a_changed_or_deleted_copy_blocks_without_a_level() {
     let mut found = run.finding_messages("acme/done");
     found.sort();
     assert_eq!(found, ["a.txt is not done", "b.txt is not done"], "{run:?}");
+}
+
+/// `gg` whose `out` runs `script` in Forge's copies, `$*` the files, its findings read as `findings` says.
+fn copying(script: &str, findings: Value) -> Value {
+    let mut tool = gg_out(script, Some(findings));
+    tool["operations"]["out"]["args"].as_array_mut().expect("its words").push(json!("{files}"));
+    tool["operations"]["out"]["copies"] = json!(true);
+    tool
+}
+
+/// What `acme/done` finds in `a.txt` and `d/b.txt` with `tool`, by file, and the run.
+fn found_in_copies(tool: Value) -> (Vec<String>, forge_tests::Run) {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").tool("gg", tool).rule("done", entry_rule("Done.", json!([{"run": "gg/out"}]))));
+    p.file("a.txt", "to do\n").file("d/b.txt", "to do\n");
+    let run = p.check();
+    let mut found: Vec<_> =
+        finding_tuples(&run, "acme/done").into_iter().map(|(path, _, says)| format!("{path} {says}")).collect();
+    found.sort();
+    (found, run)
+}
+
+/// The run of `d` changes its copy; the one before it, or after it, changes none and found nothing.
+#[test]
+fn s06_175_e_a_changed_copy_is_a_finding_whichever_run_changed_it() {
+    for changed in ["a.txt", "b.txt"] {
+        let script = format!("case \"$*\" in *{changed}) for f in $*; do printf 'done' > $f; done;; esac; true");
+        let mut tool = copying(&script, json!({"lines": ["^(?P<path>[^:]+): (?P<message>.*)$"]}));
+        tool["operations"]["out"]["in_each"] = json!("directory");
+        let (found, run) = found_in_copies(tool);
+        let at = if changed == "a.txt" { "a.txt" } else { "d/b.txt" };
+        assert_eq!(found, [format!("{at} Done.")], "{run:?}");
+        run.exit(1);
+    }
+}
+
+/// The failure of a run stays one, whatever another found of codes that are not the rule's.
+#[test]
+fn s06_175_f_a_run_that_failed_is_said_beside_one_that_decided() {
+    for (failed, other) in [("a.txt", "b.txt"), ("b.txt", "a.txt")] {
+        let script =
+            format!("case \"$*\" in *{other}) printf 'x:B2: one\\n';; *) printf 'no memory left\\n' >&2;; esac; false");
+        let findings = json!({"lines": ["^(?P<path>[^:]+):(?P<code>[A-Z0-9]+): (?P<message>.*)$"]});
+        let mut tool = copying(&script, findings);
+        tool["operations"]["out"]["in_each"] = json!("directory");
+        let p = Project::new();
+        let rule = entry_rule("Done.", json!([{"run": "gg/out", "codes": ["A1"]}]));
+        p.pack(&Pack::new("acme").tool("gg", tool).rule("done", rule));
+        p.file("a.txt", "to do\n").file("d/b.txt", "to do\n");
+        let run = p.check();
+        let said = run.finding_messages("acme/done").join("\n");
+        assert!(said.contains("no memory left"), "{failed}: {run:?}");
+    }
+}
+
+/// What one run found of other codes is no failure, whatever ran before it (08.47).
+#[test]
+fn s06_175_i_a_run_whose_findings_are_not_the_rule_s_passed_beside_the_others() {
+    for other in ["a.txt", "b.txt"] {
+        let script = format!("case \"$*\" in *{other}) printf 'x:B2: one\\n'; exit 1;; esac; true");
+        let findings = json!({"lines": ["^(?P<path>[^:]+):(?P<code>[A-Z0-9]+): (?P<message>.*)$"]});
+        let mut tool = copying(&script, findings);
+        tool["operations"]["out"]["in_each"] = json!("directory");
+        let p = Project::new();
+        let rule = entry_rule("Done.", json!([{"run": "gg/out", "codes": ["A1"]}]));
+        p.pack(&Pack::new("acme").tool("gg", tool).rule("done", rule));
+        p.file("a.txt", "to do\n").file("d/b.txt", "to do\n");
+        p.check().success().no_finding("acme/done");
+    }
+}
+
+/// A `found` status with nothing read could not run (06.73): what it wrote is no finding. With something read, it is.
+#[test]
+fn s06_175_g_a_run_that_could_not_run_changed_no_copy() {
+    let findings = || json!({"lines": ["^(?P<path>[^:]+):(?P<message>.*)$"], "exits": {"ok": [0], "found": [1]}, "unreadable": {"message": "never"}});
+    let (found, run) = found_in_copies(copying("printf '' > a.txt; printf 'panic\\n' >&2; false", findings()));
+    assert!(found.is_empty(), "{run:?}");
+    assert_note_starts(&run, "forge-failure", "not checked: gg could not run");
+
+    let (found, run) = found_in_copies(copying("printf '' > a.txt; printf 'd/b.txt:one\\n'; false", findings()));
+    assert_eq!(found, ["a.txt Done.", "d/b.txt one"], "{run:?}");
+}
+
+/// A finding whose level is none still says what is in its file.
+#[test]
+fn s06_175_h_a_finding_left_out_by_its_level_names_its_file() {
+    let findings = json!({
+        "lines": ["^(?P<path>[^:]+):(?P<level>[a-z]+):(?P<message>.*)$"], "levels": {"error": "blocks"}, "exits": {"ok": [0]}
+    });
+    let (found, run) = found_in_copies(copying("printf 'x' > a.txt; printf 'a.txt:info:one\\n'", findings));
+    assert!(found.is_empty(), "{run:?}");
+    run.success();
+}
+
+/// What the runs in the other directories found stands beside the one that was killed.
+#[test]
+fn s06_74_b_a_run_that_was_killed_takes_nothing_from_the_others() {
+    for killed in ["a.txt", "b.txt"] {
+        let script = format!("case \"$*\" in *{killed}) kill -9 $PPID;; *) printf '%s:one\\n' $*;; esac; true");
+        let mut tool = copying(&script, json!({"lines": ["^(?P<path>[^:]+):(?P<message>.*)$"], "exits": {"ok": [0]}}));
+        tool["operations"]["out"]["in_each"] = json!("directory");
+        let (found, run) = found_in_copies(tool);
+        let at = if killed == "a.txt" { "d/b.txt" } else { "a.txt" };
+        assert_eq!(found, [format!("{at} one")], "{run:?}");
+        assert!(!note_texts(&run, "forge-failure").is_empty(), "{run:?}");
+        run.exit(1);
+    }
+}
+
+/// Of a level and a code, as of a place, the first value is the finding's; texts are joined.
+#[test]
+fn s06_76_i_a_level_and_a_code_are_the_first_value_found() {
+    let report = json!({"w": [{"f": "app.txt", "l": ["error", "error"], "c": ["A1", "B2"], "m": ["one", "two"]}]});
+    let findings = json!({
+        "json": "w.*", "fields": {"path": "f", "level": "l.*", "code": "c.*", "message": "m.*"},
+        "levels": {"error": "blocks"}, "exits": {"ok": [0]}
+    });
+    let p = out_project("cat out.json", Some(findings));
+    p.file("out.json", &report.to_string());
+
+    let run = p.check_all();
+
+    let found = run.findings_of(RULE);
+    assert_eq!(found.len(), 1, "{run:?}");
+    assert_eq!((found[0]["code"].as_str(), found[0]["message"].as_str()), (Some("A1"), Some("one, two")), "{run:?}");
+}
+
+/// A rule told by its place is that of the component that the result names, never of another.
+#[test]
+fn s06_169_e_a_sarif_result_has_the_rule_of_its_own_component() {
+    let rule = |id: &str, level: &str| json!({"id": id, "defaultConfiguration": {"level": level}, "messageStrings": {"m": {"text": format!("said by {id}")}}});
+    let run = json!({"tool": {
+        "driver": {"name": "scan", "rules": [rule("D0", "note"), rule("both", "note")]},
+        "extensions": [
+            {"name": "one", "guid": "g-1", "rules": [rule("E0", "error"), rule("both", "error")]},
+            {"name": "two", "guid": "g-2", "rules": [rule("T0", "error"), rule("both", "error")]},
+        ]
+    }});
+    let of = |line: u32, over: Value| {
+        let mut one = result(line, over);
+        one.as_object_mut().expect("a result").remove("ruleId");
+        one
+    };
+    let at = |component: Value| json!({"ruleIndex": 0, "rule": {"index": 0, "toolComponent": component}, "message": {"id": "m"}});
+    let results = json!([
+        of(1, at(json!({"index": 1}))),
+        of(2, at(json!({"name": "one"}))),
+        of(3, at(json!({"guid": "g-2"}))),
+        of(4, at(json!({"name": "gone"}))),
+        of(5, json!({"ruleIndex": 0})),
+        // a rule of several components, and one below its rule
+        result(6, json!({"ruleId": "both", "rule": {"index": 1, "toolComponent": {"index": 0}}})),
+        result(7, json!({"ruleId": "D0/below", "ruleIndex": 0})),
+        result(8, json!({"ruleId": "D0/below"})),
+        result(9, json!({"ruleId": "E0", "message": {"id": "m"}})),
+    ]);
+    // `result` writes a text beside the id
+    let results = Value::Array(
+        results
+            .as_array()
+            .expect("a list")
+            .iter()
+            .cloned()
+            .map(|mut r| {
+                if r["message"]["id"].is_string() {
+                    r["message"].as_object_mut().expect("a message").remove("text");
+                }
+                r
+            })
+            .collect(),
+    );
+    let (_, run) = read_as("sarif", &sarif(results, run));
+    let text = |f: &Value, key: &str| f[key].as_str().unwrap_or_default().to_owned();
+    let mut found: Vec<_> = run
+        .findings_of(RULE)
+        .iter()
+        .map(|f| format!("{} {} {} {}", f["line"], text(f, "code"), text(f, "severity"), text(f, "message")))
+        .collect();
+    found.sort();
+    assert_eq!(
+        found[..3],
+        ["1 T0 error said by T0", "2 E0 error said by E0", "3 T0 error said by T0"].map(str::to_owned),
+        "{run:?}"
+    );
+    assert!(found[3].starts_with("4  error"), "{run:?}");
+    assert_eq!(
+        found[4..],
+        ["5 D0 advice m", "6 both error m", "7 D0/below advice m", "8 D0/below advice m", "9 E0 error said by E0"]
+            .map(str::to_owned),
+        "{run:?}"
+    );
+}
+
+/// A report cut short is named, whatever the tool printed.
+#[test]
+fn s06_170_d_a_report_that_cannot_be_read_is_named_beside_what_the_tool_says() {
+    let script = "mkdir -p rep && cp .git/*.xml rep/; printf 'two suites\\n'; exit 1";
+    let findings = json!({"data": "junit", "report": "**/rep/*.xml", "exits": {"ok": [0], "found": [1]}});
+    let p = out_project(script, Some(findings));
+    p.file(".gitignore", "rep\n").commit("init");
+    let report = junit(1, &[]);
+    std::fs::write(p.path(".git/a.xml"), &report).expect("a report");
+    std::fs::write(p.path(".git/b.xml"), &report[..report.len() / 2]).expect("one cut short");
+
+    let run = p.check_all();
+
+    let note = note_texts(&run, "forge-failure").join("\n");
+    assert!(note.contains("two suites") && note.contains("rep/b.xml: it is not XML"), "{run:?}");
+
+    // an output that is its report is what it says already
+    let findings = json!({"data": "junit", "exits": {"ok": [0], "found": [1]}});
+    let run = out_project("printf 'no memory left\\n'; exit 1", Some(findings)).check_all();
+    let note = note_texts(&run, "forge-failure").join("\n");
+    assert!(note.contains("(exit 1: no memory left)"), "{run:?}");
+}
+
+/// A report of as many results as rules is read in a time that follows its size: a lookup by the values of fields is made once.
+#[test]
+fn s06_76_j_equal_lookups_in_a_document_are_one() {
+    let rules: Vec<Value> =
+        (0..2000).map(|i| json!({"id": format!("R{i}"), "defaultConfiguration": {"level": "note"}})).collect();
+    let results: Vec<Value> = (0..12_000).map(|i| result(i + 1, json!({"ruleId": format!("R{}", i % 2000)}))).collect();
+    let began = std::time::Instant::now();
+    let (_, run) =
+        read_as("sarif", &sarif(json!(results), json!({"tool": {"driver": {"name": "scan", "rules": rules}}})));
+    assert_eq!(run.findings_of(RULE).len(), 12_000);
+    assert!(began.elapsed().as_secs() < 10, "{:?}", began.elapsed());
 }
 
 /// Two codes that say the same of one line are two findings.
