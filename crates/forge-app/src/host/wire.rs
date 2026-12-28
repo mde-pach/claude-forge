@@ -247,7 +247,7 @@ pub(crate) fn render(response: &Response, claude_event: &str) -> Emitted {
             specific(json!({ "permissionDecision": decision, key: value }))
         }
         Response::Context(text) | Response::Block(text) => specific(json!({ "additionalContext": text })),
-        Response::Start { context, message } => {
+        Response::Told { context, message } => {
             let mut out = serde_json::Map::new();
             if let Some(c) = context {
                 out.insert(

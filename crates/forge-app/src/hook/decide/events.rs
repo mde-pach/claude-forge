@@ -12,6 +12,7 @@ use forge_guard::File;
 
 use super::{Ctx, Decision, Effect, EnvFile, RepoSummary, Terminal, TypesEffect, answered, capability_effects, failed};
 use crate::hook::budgets;
+use crate::hook::error::HookError;
 use crate::hook::event::{Call, Prompt, StartSource, ToolUseId};
 use crate::hook::response::Response;
 use crate::hook::scope::{Applied, Level, Project};
@@ -110,14 +111,24 @@ fn session_line(notes: Vec<forge_core::output::Note>) -> Option<String> {
     (!lines.is_empty()).then(|| lines.join("\n"))
 }
 
+/// What a session plan that fails to build is called in its note.
+const NO_PLAN: &str = "The session plan could not be built";
+
+/// What the person and the agent are told while the session plan fails to build (09.22).
+fn off(e: &HookError) -> String {
+    let issues: Vec<String> = e.to_string().lines().map(str::to_owned).collect();
+    let issues = shortened(&issues, budgets::START_PATHS, |n| format!("({n} more)"));
+    format!("Forge is off in this project: no policy or check applies until this is fixed:\n{}", issues.join("\n"))
+}
+
 /// SessionStart (09.23–09.31, 09.113).
 pub(super) fn session_start(ctx: &Ctx<'_>, source: StartSource) -> Decision {
     let launcher = ctx.fixed.settings.launcher_note.clone();
     if applied_project(ctx).is_none() {
-        return Decision::of(Response::Start { context: None, message: launcher });
+        return Decision::of(Response::Told { context: None, message: launcher });
     }
-    let message = paragraphs([launcher, session_line(ctx.ports.waiting_notes())].into_iter().flatten());
     let mut effects = vec![Effect::Sweep];
+    let mut waiting = ctx.ports.waiting_notes();
     let facts = match ctx.ports.summary() {
         Ok(s) => Some(git_facts(&s)),
         Err(e) => {
@@ -129,15 +140,19 @@ pub(super) fn session_start(ctx: &Ctx<'_>, source: StartSource) -> Decision {
         StartSource::Compact => ctx.state.told.after_compaction(),
         StartSource::Other => None,
     };
-    let path_lines = match ctx.ports.session_plan() {
-        Ok(plan) => session_env(ctx, plan, &mut effects),
+    let (off, path_lines) = match ctx.ports.session_plan() {
+        Ok(plan) => (None, session_env(ctx, plan, &mut effects)),
         Err(e) => {
-            effects.push(failed(&e, "The session plan could not be built"));
-            None
+            // said as what is wrong now, not again as a note that waits
+            let note = e.note(NO_PLAN);
+            waiting.retain(|n| (n.kind, &n.text) != (note.kind, &note.text));
+            effects.push(Effect::Note(note));
+            (Some(off(&e)), None)
         }
     };
-    Decision::of(Response::Start { context: paragraphs([facts, path_lines, compacted].into_iter().flatten()), message })
-        .with(effects)
+    let message = paragraphs([launcher, off.clone(), session_line(waiting)].into_iter().flatten());
+    let context = paragraphs([off, facts, path_lines, compacted].into_iter().flatten());
+    Decision::of(Response::Told { context, message }).with(effects)
 }
 
 /// UserPromptSubmit (09.32–09.40).
@@ -153,6 +168,11 @@ pub(super) fn prompt(ctx: &Ctx<'_>, prompt: &Prompt) -> Decision {
     let store = &ctx.scope.store;
     if answered(store.turn(|t| t.continued(prompt)), &mut effects) == Some(false) {
         open_turn(ctx, prompt, &mut effects);
+    }
+    if let Err(e) = ctx.ports.session_plan() {
+        effects.push(failed(&e, NO_PLAN));
+        let off = off(&e);
+        return Decision::of(Response::Told { context: Some(off.clone()), message: Some(off) }).with(effects);
     }
     let (context, more) = capability_effects(ctx.ports.trigger(&hook_call(ctx, None)));
     Decision::of(Response::context(context)).with(effects).with(more)

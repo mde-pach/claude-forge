@@ -217,6 +217,35 @@ fn s09_22_a_plan_that_fails_answers_no_opinion() {
     p.assert_note("forge-failure");
 }
 
+/// Policies and `forge.yaml` alike: the person and the agent are told, at the start and at each prompt, until it is mended.
+#[test]
+fn s09_22_c_a_project_whose_files_are_refused_says_forge_is_off() {
+    let policy = ".forge/packs/acme/policies/broken.yaml";
+    for (file, text) in [(policy, "deny: [unclosed\n"), ("forge.yaml", "bogus: 1\n")] {
+        let p = ready(&[acme()]);
+        let mended = std::fs::read_to_string(p.path(file)).ok();
+        p.file(file, text);
+        let s = p.session();
+
+        for told in
+            [s.session_start("startup"), s.prompt("go"), s.prompt("go on"), p.session().session_start("startup")]
+        {
+            for says in ["Forge is off in this project", file] {
+                told.has_message(says).has_context(says);
+            }
+            let message = told.system_message().unwrap_or_default();
+            assert_eq!(message.matches(file).count(), 1, "said once\n{message}");
+        }
+
+        match mended {
+            Some(text) => _ = p.file(file, &text),
+            None => _ = p.remove(file),
+        }
+        assert_eq!(s.prompt("again").system_message(), None);
+        s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
+    }
+}
+
 #[test]
 fn s09_22_b_the_note_names_every_load_issue_a_command_prints() {
     let p = ready(&[acme()]);

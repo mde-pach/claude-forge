@@ -45,8 +45,8 @@ pub(crate) enum Response {
     Pre(Pre),
     /// Text for the agent (`additionalContext` of the event at hand).
     Context(String),
-    /// SessionStart's answer: context for the agent and a message for the person, either or both.
-    Start {
+    /// Context for the agent and a message for the person, either or both (SessionStart, UserPromptSubmit).
+    Told {
         /// For the agent.
         context: Option<String>,
         /// For the person.

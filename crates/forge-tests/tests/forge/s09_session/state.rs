@@ -118,7 +118,8 @@ fn s09_108_a_failure_inside_forge_never_refuses() {
 #[test]
 fn s09_110_hooks_record_notes_and_never_print_them() {
     let p = ready(&[acme()]);
-    p.with_broken_index(|| p.session().prompt("do it")).no_opinion();
+    let s = p.session().prompted("do it");
+    p.with_broken_index(|| s.pre_tool(&s.bash("shipit now"))).no_opinion();
     p.assert_note("forge-failure");
 }
 

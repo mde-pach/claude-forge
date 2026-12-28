@@ -28,8 +28,8 @@ holds pack settings. `.forge/personal/forge.yaml` holds one person's own decisio
 - **07.2** A `forge.yaml` holding nothing but comments is read as no file; a key with an empty value is read as
   absent.
 - **07.3** An unknown key, a value of the wrong shape, or an id that is not a valid id is refused, naming its path:
-  `forge: forge.yaml: /<path>: <error>`. Every command that loads the file then exits 2; a hook stays silent and
-  records a `config` note.
+  `forge: forge.yaml: /<path>: <error>`. Every command that loads the file then exits 2; a hook decides nothing,
+  records a `config` note, and the session says so (09.22).
 - **07.4** `forge.yaml` is an input. Forge writes it only to record the person's answers in `decisions` (07.25); it
   keeps the rest of the file, comments and formatting included.
 - **07.5** At user level there is no `forge.yaml`, no personal file and no active item (02.17): `forge apply --user` asks no decision.

@@ -190,7 +190,7 @@ fn s09_35_d_a_submodule_is_no_part_of_the_change_with_a_turn_or_without() {
 fn s09_36_a_snapshot_that_cannot_be_taken_leaves_no_turn_and_a_note() {
     let p = ready(&[todo_pack()]);
     let r = p.with_broken_index(|| p.session().prompt("do something"));
-    r.no_opinion();
+    r.has_message("Forge is off in this project").has_message("index file");
     p.assert_note("forge-failure");
 }
 

@@ -143,7 +143,9 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.22** The session plan fails to build when the packs do not load (a load error), `forge.yaml` or the personal
   file is refused (07.3), or git cannot list the repository's files. There is no fallback: the hook then answers no
   opinion on every tool call (09.108), and records a `forge-failure` note, except a refused `forge.yaml` or personal
-  file, which records the `config` note of 07.3.
+  file, which records the `config` note of 07.3. While it fails, SessionStart and every person's prompt tell it, to the
+  person as a message and to the agent as context: `Forge is off in this project: no policy or check applies until this is fixed:`, then
+  the first 10 lines of the error a command prints. SessionStart's session line (09.113) does not repeat it.
 
 ### SessionStart (`session-start`)
 
@@ -155,7 +157,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   follows. `<branch>` is the branch's name, `(detached at <7 hex>)` on a detached HEAD, `(no commits yet)` in a
   repository with no commit. Then, with commits, the line `Last commits:` and one line per commit, indented two
   spaces, `<short hash> <subject>`.
-- **09.25** The SessionStart context holds repository facts only, besides the lines of 09.27–09.28 and 09.114: no
+- **09.25** The SessionStart context holds repository facts only, besides the lines of 09.22, 09.27–09.28 and 09.114: no
   pack, rule, tool or Forge state.
 - **09.26** For each tool the session plan exposes (06.101), its launchers are written and one
   `export PATH=<launcher dir>:$PATH` line is appended to `CLAUDE_ENV_FILE`.
@@ -470,7 +472,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   capability selector failing, a run crashing) answers no opinion and leaves a `forge-failure` note; it never
   denies, asks or blocks, except the Agent call that would start a reviewer without Forge's prompt (09.87).
 - **09.109** A panic in a hook is caught and answered with no opinion and a `forge-failure` note.
-- **09.110** Hooks never print notes (the session line of 09.113 aside): they record them for `forge status` (chapter 11), keeping the newest
+- **09.110** Hooks never print notes (the session line of 09.113 and the lines of 09.22 aside): they record them for `forge status` (chapter 11), keeping the newest
   notes-budget of them, each note once (11.10: its kind, `about` and text).
 - **09.111** The `pre-tool` entry for Bash fails closed (`onFailure: block`): only a hook process that does not
   answer at all (killed, timed out) blocks the command.
@@ -512,7 +514,7 @@ Matchers named in angle brackets are generated from the tool-kind table and the 
 | block (subagent) | SubagentStop | `{"decision": "block", "reason": "<text>"}` |
 | verdict | PermissionRequest | `{"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": {"behavior": "allow"}}}`, or `"behavior": "deny", "message": "<reason>"` |
 | wake | PostToolBatch (asynchronous) | the text on stderr, exit 2 |
-| message | SessionStart | `{"systemMessage": "<text>"}` (with a context, both keys in one object) |
+| message | SessionStart, UserPromptSubmit | `{"systemMessage": "<text>"}` (with a context, both keys in one object) |
 | terminal | Notification | `{"terminalSequence": "<sequence>"}` |
 
 Who reads what: the agent reads reasons, context, block text and wake text; the person reads messages, the
