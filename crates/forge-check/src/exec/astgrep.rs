@@ -45,6 +45,13 @@ impl Compiled {
         let name = rule.grammar();
         let lang = name.parse::<SupportLang>().ok().filter(|l| LINKED.contains(l));
         let lang = lang.ok_or_else(|| format!("this Forge has no grammar {name}"))?;
+        if lang == SupportLang::Php
+            && let Some(name) = rule.object().values().find_map(php_variable)
+        {
+            return Err(format!(
+                "`{name}` in a pattern of PHP is a wildcard, not the variable: write `$A`, and `constraints: {{A: {{regex: '^\\{name}$'}}}}`"
+            ));
+        }
         let mut doc = rule.object().clone();
         doc.insert("id".into(), Value::String(id.to_owned()));
         doc.insert("language".into(), Value::String(lang.to_string()));
@@ -53,6 +60,46 @@ impl Compiled {
         let config = RuleConfig::try_from(ser, &GlobalRules::default()).map_err(|e| whole(&e))?;
         Ok(Compiled { lang, config })
     }
+}
+
+/// The first variable of PHP a `pattern` in `rule` writes as ast-grep writes a wildcard: `$_POST`.
+fn php_variable(rule: &Value) -> Option<String> {
+    let named = |pattern: &str| {
+        let rest = pattern.split("$_").skip(1).find(|rest| rest.starts_with(|c: char| c.is_ascii_uppercase()))?;
+        let word = rest.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').next()?;
+        Some(format!("$_{word}"))
+    };
+    match rule {
+        Value::Object(map) => map.iter().find_map(|(key, value)| match value {
+            Value::String(pattern) if matches!(key.as_str(), "pattern" | "context") => named(pattern),
+            value => php_variable(value),
+        }),
+        Value::Array(rules) => rules.iter().find_map(php_variable),
+        _ => None,
+    }
+}
+
+/// `source`, a page, with the text outside its `<?php … ?>` blanked and every byte of code at its place: ast-grep
+/// parses it with the grammar of code alone, which reads that text as code. `None` when it does not parse.
+fn code_of_page(source: &str) -> Option<String> {
+    let mut parser = tree_sitter::Parser::new();
+    parser.set_language(&tree_sitter_php::LANGUAGE_PHP.into()).ok()?;
+    let page = parser.parse(source, None)?;
+    let mut code = source.as_bytes().to_vec();
+    let mut left = vec![page.root_node()];
+    while let Some(node) = left.pop() {
+        if !matches!(node.kind(), "text" | "php_tag" | "php_end_tag") {
+            left.extend(node.children(&mut node.walk()));
+            continue;
+        }
+        let outside = code.get_mut(node.byte_range())?;
+        outside.iter_mut().filter(|byte| **byte != b'\n').for_each(|byte| *byte = b' ');
+        // `?>` ends the statement before it
+        if let (Some(first), "php_end_tag") = (outside.first_mut(), node.kind()) {
+            *first = b';';
+        }
+    }
+    String::from_utf8(code).ok()
 }
 
 /// What `error` says, and what each error it comes from does.
@@ -106,7 +153,9 @@ pub(crate) struct Edit {
 
 /// Each match of `rule` in `source`, in line order, with what the metavariables `vars` (names without `$`) bound.
 pub(crate) fn hits(rule: &Compiled, source: &str, vars: &[&str]) -> Vec<Hit> {
-    let root = rule.lang.ast_grep(source);
+    let page = (rule.lang == SupportLang::Php).then(|| code_of_page(source)).flatten();
+    let code = page.as_deref().unwrap_or(source);
+    let root = rule.lang.ast_grep(code);
     let scan = CombinedScan::new(vec![&rule.config]);
     let result = scan.scan(&root, false);
     let mut hits: Vec<Hit> = result
@@ -132,6 +181,8 @@ pub(crate) fn hits(rule: &Compiled, source: &str, vars: &[&str]) -> Vec<Hit> {
                 let at = edit.position..edit.position + edit.deleted_length;
                 Edit { at, text: String::from_utf8_lossy(&edit.inserted_text).into_owned() }
             });
+            // what holds text outside the code is not written again: the match does not have that text
+            let edit = edit.filter(|edit| source.get(edit.at.clone()) == code.get(edit.at.clone()));
             Hit { line: u32::try_from(m.start_pos().line() + 1).unwrap_or(u32::MAX), first, bindings, edit }
         })
         .collect();
@@ -212,8 +263,8 @@ fn rule(job: &Job<'_>, a: &AstGrep) -> Result<Arc<Compiled>, Box<Done>> {
 /// Matches, each with the file it is in.
 type Located = Vec<(String, Hit)>;
 
-/// Each match in the job's files, with its file; with `where` (04.27, 04.28) those the unit's type service confirms, and
-/// a note for what it could not check. `Err`: how the job ends when the service cannot answer.
+/// Each match in the job's files, with its file; with `where` (04.27, 04.28) those the unit's type service confirms,
+/// and a note for what it could not check. `Err`: how the job ends when the service cannot answer.
 fn matches(
     exec: &Exec<'_>,
     job: &Job<'_>,

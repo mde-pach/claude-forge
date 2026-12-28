@@ -33,6 +33,9 @@ ast-grep-language = { workspace = true, features = [
     "tree-sitter-typescript",
     "tree-sitter-yaml",
 ] }
+# the text a page has outside its PHP, which ast-grep's own grammar of PHP reads as code
+tree-sitter.workspace = true
+tree-sitter-php.workspace = true
 rayon.workspace = true
 serde.workspace = true
 serde_json.workspace = true

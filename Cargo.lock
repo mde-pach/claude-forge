@@ -815,6 +815,8 @@ dependencies = [
  "serde_json",
  "strum",
  "thiserror 2.0.21",
+ "tree-sitter",
+ "tree-sitter-php",
 ]
 
 [[package]]
@@ -1042,7 +1044,6 @@ dependencies = [
  "forge-core",
  "forge-packs",
  "forge-sdk",
- "indexmap",
  "serde",
  "serde_json",
  "strum",
