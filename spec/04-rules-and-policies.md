@@ -106,9 +106,12 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 #### Pattern enforcements: `ast-grep`
 
 - **04.21** An `ast-grep` enforcement needs a `language`, of the entry or of the scope, and the language a grammar
-  (chapter 03); otherwise refused.
+  (chapter 03); otherwise refused. Of a page of PHP the code alone is judged, what is in `<?php … ?>` or `<?= … ?>`; a match with text of the
+  page in it is reported, and never rewritten.
 - **04.22** Its `rule`, `constraints`, `utils` and `transform` are ast-grep's rule objects, passed as written; a rule that
-  does not compile is refused at load.
+  does not compile is refused at load. So is `$_POST` in a pattern of PHP, which stands for any code: the variable is said by
+  a constraint, `extract($A)` with `constraints: {A: {regex: '^\$_POST$'}}`. C and Go read a call alone as something else: `free($A);` in C, and in Go a
+  pattern with its context.
 - **04.23** Without a `mode`, each match in a judged file is a finding at the match's first line, whatever line of
   the file it is on.
 - **04.24** With a `mode`, the matches are counted: the count is the number of matches over the change's files the entry

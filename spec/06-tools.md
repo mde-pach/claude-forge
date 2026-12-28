@@ -934,10 +934,14 @@ ordered, and the first one there is is used.
   and a `listed_by` with `workspace/diagnostic` are refused at load.
 - **06.174** `textDocument/diagnostic` takes what a server announces by itself (`textDocument/publishDiagnostics`) as the
   answer, where the server's `initialize` answer has no `diagnosticProvider`: the last announcement for the file since its
-  text was shown, of that version when it names one. A server that asks to know of saves is told that the text is the one on disk
-  (`textDocument/didSave`). While a server says that it works (`$/progress`), no file is called clean: its end is
-  waited for, and what was asked meanwhile is asked again. What does not come within the time of a request
-  is no answer.
+  text was shown, of that version when it names one. One without a finding is taken once the server has said nothing for half a
+  second: it may announce what it has read so far. A server that registers `textDocument/diagnostic` after its start
+  (`client/registerCapability`) is asked. A server that asks to know of saves is told that the text is the one on disk
+  (`textDocument/didSave`). While a server says that it works (`$/progress`), but for what it says of Forge's own question, no
+  file is called clean, whether files or the whole repository are asked: its end is waited for, and what was asked meanwhile is
+  asked once more. All of this has 5 seconds, less than a question has, and ends when nobody waits for the answer. A server that
+  did not settle in that time is waited for no more while it lives: it answers when it is settled already, else the command line
+  runs.
 - **06.157** A unit has one running server for each tool that has a `language_server`, and it is known by the tool: requests,
   `forge status` and notes name it so. A language's code questions go to the tool of that language whose servers have `code`; its linters each
   run their own.
