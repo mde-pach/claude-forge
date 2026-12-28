@@ -97,7 +97,7 @@ pub(super) fn mcp(w: Mcp<wire::condition::Condition>, file: &FileRef, ctx: &mut 
     }
     for (path, text) in w.home_files() {
         let at = || ptr("/mcp/files", format!("{{home}}/{path}"));
-        if forge_core::relpath::join("", path).is_none_or(|clean| clean != path) {
+        if path.is_empty() || forge_core::relpath::join("", path).is_none_or(|clean| clean != path) {
             ctx.issues.error(file, at(), "it is no file in `{home}`");
         }
         if text.holes().any(|hole| *hole == McpFileHole::Name) {

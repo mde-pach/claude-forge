@@ -12,7 +12,7 @@ use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Found};
 use crate::model::code::Builtin;
 use crate::model::condition::Site;
-use crate::model::guard::{Case, Judges, Run, not_hooked};
+use crate::model::guard::{Case, Judges, Run};
 use crate::model::items::{Policy, SandboxEntry};
 use crate::model::permission::Decision;
 use crate::model::support::Tool;
@@ -64,9 +64,14 @@ fn check(judges: &Judges, tools: &BTreeMap<ToolId, Tool>, file: &FileRef, ctx: &
         ctx.issues.error(file, at, format!("no role {role} is loaded"));
     }
     // the hook is asked about the servers it knows (09.2)
-    let known = |server: &str| tools.values().any(|t| t.mcp.is_some() && t.id.as_str() == server);
-    for (at, server) in judges.servers().filter(|(_, server)| !known(server)) {
-        ctx.issues.error(file, at, not_hooked(&format!("mcp__{server}")));
+    let known: Vec<&str> = tools.values().filter(|t| t.mcp.is_some()).map(|t| t.id.as_str()).collect();
+    for (at, server) in judges.servers().filter(|(_, server)| !known.contains(&server.as_str())) {
+        let known = known.join(", ");
+        let why = format!(
+            "no tool file describes an MCP server `{server}` (`mcp`): Forge knows {known}; a case on another one's tools \
+             needs `via: settings` (04.95)"
+        );
+        ctx.issues.error(file, at, why);
     }
     for decision in [Decision::Deny, Decision::Ask] {
         for case in judges.cases(decision) {

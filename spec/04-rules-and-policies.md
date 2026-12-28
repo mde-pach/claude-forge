@@ -482,7 +482,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.95** Without `via`, Forge's PreToolUse hook decides, and gives the reason. `tool` names a tool as Claude Code's
   permission rules do (`Tool` or `Tool(specifier)`); the hook decides the file tools (`Read`, `Edit`, `Write`,
   `NotebookEdit`), the searches `Grep`, `Glob`, and the tools of an MCP server a tool file describes (`mcp`, chapter 06),
-  whoever set it up: another one without `via: settings` is refused at load. So are a
+  whoever set it up: another one without `via: settings` is refused at load. A counted call (04.118) on the tools of a
+  server no tool file describes is too. So are a
   file tool with a path, which is written `read`, `edit` or `write`, and a `Grep(…)` or a `Glob(…)` with a path, naming
   the `Read(…)` that covers it (04.96).
 - **04.96** An entry on files covers a call by what the call does to the files it names (09 "What a call does").

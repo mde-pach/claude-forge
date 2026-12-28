@@ -92,8 +92,10 @@ fn check_servers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
                 ctx.issues.error(file, ptr(&ptr("/mcp/languages", id), "server"), why);
             }
         }
+        // a project's file says no server (06.4), and a pin that does not read is said there
+        let unpinned = t.origin == Origin::Bundled && t.wire.pin.is_none();
         // a download is run by its name
-        if t.pin.is_none() || packaged(t).is_some_and(|package| !runs_once(&package.ecosystem)) {
+        if unpinned || packaged(t).is_some_and(|package| !runs_once(&package.ecosystem)) {
             let why = "a machine without Forge runs the server from its package, or by its name where the pin is a \
                        download: the tool has a pin, and the installer of its package's ecosystem says `run_once` \
                        (10.32)";

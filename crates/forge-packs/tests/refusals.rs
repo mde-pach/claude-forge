@@ -1300,13 +1300,15 @@ fn s06_44_c_a_variable_is_written_by_its_name_alone(#[case] value: &str) {
 #[case::this_machines_program(".gg/a.yml", "{command}\n", "`{command}` is a program of this machine")]
 #[case::the_repositorys_name("{home}/a.yml", "{name}\n", "the server's folder is shared by them all")]
 #[case::out_of_its_folder("{home}/../a.yml", "x\n", "it is no file in `{home}`")]
+#[case::the_folder_itself("{home}/", "x\n", "it is no file in `{home}`")]
 fn s06_139_a_servers_file_is_the_repositorys_or_its_folders(#[case] path: &str, #[case] text: &str, #[case] why: &str) {
     let p = Load::new();
     let mut tool = gg();
     tool["mcp"] = json!({"files": {path: text}});
     p.pack(&Pack::new("t").tool("gg", tool));
 
-    p.assert_refused("tools/gg.yaml", why);
+    let issues = p.assert_refused("tools/gg.yaml", why).load_errors();
+    assert!(!json!(issues).to_string().contains("without Forge"), "a mistake that is not made: {issues:?}");
 }
 
 /// A project's file cannot declare a server either (06.4); a bundled one would be refused with these words.
