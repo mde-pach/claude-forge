@@ -86,8 +86,8 @@ impl RunFailure {
 }
 
 /// The variables every process of `tool` is launched with (`env`, 06.44), `None` taking one away: `{home}` is the
-/// folder of the MCP server it is, and `${NAME}` the machine's variable; one that names a variable the machine has not
-/// is taken away.
+/// folder of the MCP server it is, and `${NAME}` the machine's variable; one that names a variable not set there, or
+/// empty, is taken away.
 pub fn variables(tool: &Tool, proc: &Proc, home: &Home) -> BTreeMap<String, Option<String>> {
     let value = |written: &Template<EnvHole>| {
         expanded(&written.fill(|EnvHole::Home| home.server_home(&tool.id).to_string_lossy().into_owned().into()), proc)
@@ -95,7 +95,7 @@ pub fn variables(tool: &Tool, proc: &Proc, home: &Home) -> BTreeMap<String, Opti
     tool.env.iter().map(|(name, written)| (name.clone(), written.as_ref().and_then(value))).collect()
 }
 
-/// `text` with each `${NAME}` as the variable `proc`'s children inherit; `None` when one is not set.
+/// `text` with each `${NAME}` as the variable `proc`'s children inherit; `None` when one is not set, or empty.
 fn expanded(text: &str, proc: &Proc) -> Option<String> {
     let mut parts = text.split("${");
     let mut out = parts.next()?.to_owned();

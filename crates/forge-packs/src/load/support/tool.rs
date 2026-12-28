@@ -218,6 +218,15 @@ fn project_sections(f: &Found, id: &ToolId, written: &mut serde_json::Value, ctx
     }
 }
 
+/// Whether each `${` of `value` opens the name of a variable, closed.
+fn variables_named(value: &str) -> bool {
+    let named = |name: &str| {
+        name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    };
+    value.split("${").skip(1).all(|of| of.split_once('}').is_some_and(|(name, _)| named(name)))
+}
+
 /// One tool's sections, compiled.
 fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
     let ReadTool { id, found: f, origin, wire: mut w, packages, pin, serves: _ } = t;
@@ -261,6 +270,12 @@ fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
     for (name, _) in homes.filter(|_| mcp.is_none()) {
         let why = "`{home}` is the folder of an MCP server, and this tool is none (`mcp`, 06.44)";
         ctx.issues.error(&file, ptr("/env", name), why);
+    }
+    for (name, value) in w.env.iter().flatten().filter_map(|(name, v)| Some((name, v.as_ref()?))) {
+        if !variables_named(value.as_str()) {
+            let why = "a variable of the machine is written `${NAME}`, its name alone (06.44)";
+            ctx.issues.error(&file, ptr("/env", name), why);
+        }
     }
     let requires = (w.requires.iter().flat_map(OneOrMany::as_slice).enumerate())
         .filter_map(|(i, n)| {

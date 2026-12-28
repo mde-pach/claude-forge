@@ -397,7 +397,8 @@ ordered, and the first one there is is used.
 - **06.44** An invocation runs with `NO_COLOR=1`. Its environment also sets the variables in the tool's `env`, and has not those
   whose value there is `null`. In a value, `{home}` is the folder on this machine of the MCP server the tool is (06.138; any
   other tool is refused at load), and `${NAME}` the variable of that name Forge was started with: a secret is
-  written so, never as itself. A value naming a variable that is not set takes its own away.
+  written so, never as itself; a `${` that is not one's name, closed, is refused at load. A value naming a variable that is
+  not set, or is empty, takes its own away.
   Nothing else in the environment differs from what Forge read at startup, except the search path
   (06.23). A server the tool's file declares, a language server or an MCP server, is started with the same variables.
 - **06.45** When the tool declares a personal layer argument (`config.flag`) and a personal layer file applies to

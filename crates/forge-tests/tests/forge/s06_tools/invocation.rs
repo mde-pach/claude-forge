@@ -19,12 +19,11 @@ fn s06_44_an_invocation_gets_no_color_and_the_tools_env() {
 #[test]
 fn s06_44_b_a_variable_is_the_machines_or_is_taken_away() {
     let p = Project::new();
-    let shown = "env | grep ^GG_ | grep -v ^GG_SECRET | sort | tr '\\n' ' '; echo";
+    let shown = "env | grep ^GG_ | grep -v -e ^GG_SECRET -e ^GG_EMPTY | sort | tr '\\n' ' '; echo";
     let mut tool = gg_out(shown, Some(message_findings()));
-    tool["env"] =
-        json!({"GG_TOKEN": "t-${GG_SECRET}", "GG_LESS": "x${GG_ABSENT}", "GG_GONE": null, "GG_TEXT": "{a} $b"});
+    tool["env"] = json!({"GG_TOKEN": "t-${GG_SECRET}", "GG_LESS": "x${GG_ABSENT}", "GG_VOID": "x${GG_EMPTY}", "GG_GONE": null, "GG_TEXT": "{a} $b"});
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
-    p.env("GG_SECRET", "s3").env("GG_LESS", "inherited").env("GG_GONE", "inherited");
+    p.env("GG_SECRET", "s3").env("GG_EMPTY", "").env("GG_LESS", "inherited").env("GG_GONE", "inherited");
 
     let run = p.check_all();
 
