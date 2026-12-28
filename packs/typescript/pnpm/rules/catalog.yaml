@@ -5,11 +5,10 @@ severity: advice
 when: {not: {key: catalogMode, files: pnpm-workspace.yaml, equals: strict, in: [unit, project]}}
 enforce:
   # a dependency whose name pnpm-workspace.yaml's catalog has, added or changed without catalog:
-  - settings: ["**/package.json"]
-    check:
+  - check:
       - key: "{dependencies,devDependencies,optionalDependencies,peerDependencies}.*"
         listed_in:
-          file: pnpm-workspace.yaml
+          files: pnpm-workspace.yaml
           key: [catalog.*, catalogs.*.*]
         must: {matches: "^(catalog|workspace):"}
         missing: allowed

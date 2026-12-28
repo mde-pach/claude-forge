@@ -5,7 +5,7 @@ use forge_packs::model::items::{Action, Enforcement};
 
 use super::Check;
 use crate::change::{Change, Lines};
-use crate::exec::{self, Codes, Exec, Job, Places, UnitData, Work};
+use crate::exec::{self, Codes, Exec, Job, Places, Work};
 use crate::outcome::Part;
 use crate::policy::Step;
 
@@ -49,7 +49,7 @@ impl<'c> Check<'_, '_, 'c> {
                 for (r, action) in &filtering {
                     let job = Job {
                         rule: pr.rule,
-                        unit: UnitData::at(facts.units().get(ru.unit).dir()),
+                        unit: crate::host::Held::at(facts.units().get(ru.unit).dir()),
                         part: Part::Fix,
                         step: Step::Phase(r.phase),
                         work: Work::Decided,

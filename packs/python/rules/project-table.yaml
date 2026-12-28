@@ -9,8 +9,7 @@ when:
       - not: {key: project, files: pyproject.toml}
 scope: {files: [pyproject.toml]}
 enforce:
-  - settings: [pyproject.toml]
-    check:
+  - check:
       - key: project.requires-python
         must: be_set
         says: no [project] requires-python; declare the project in a PEP 621 [project] table (name, version, requires-python, dependencies)

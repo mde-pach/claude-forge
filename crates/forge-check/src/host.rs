@@ -99,6 +99,11 @@ pub struct Held {
 }
 
 impl Held {
+    /// The unit at `dir`, of which nothing more is read.
+    pub(crate) fn at(dir: &str) -> Held {
+        Held { dir: dir.to_owned(), ..Held::default() }
+    }
+
     /// What `unit` has, without roles ([`Held::with_roles`]); `judge` decides the conditions left to the run
     /// ([`Plan::judge_at_run`]).
     pub fn of<'c>(plan: &Plan<'_, 'c>, unit: UnitId, judge: &Judge<'_, 'c>) -> Held {

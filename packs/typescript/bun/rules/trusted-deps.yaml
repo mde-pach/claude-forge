@@ -1,6 +1,6 @@
 description: "No new trustedDependencies entries in package.json: each one lets that package run its install scripts. The user trusts packages, not Claude."
 enforce:
-  - settings: ["**/package.json"]
+  - files: ["**/package.json"]
     missing_file: empty
     check:
       - key: trustedDependencies

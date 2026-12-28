@@ -1,30 +1,27 @@
-//! Where a value is in a file: the checks of a tool's settings and the needs of a file set read it here.
+//! Where a value is in a file: a check of settings reads it here.
 
 use forge_core::keypath::{KeyPath, Match};
 use serde_json::Value;
 
-use crate::model::values::{DataFormat, LiteralPath};
+use crate::model::values::{DataFormat, LiteralPath, Places};
 
-/// Where a value is: a file (`F`), the format of its name (03.59) and the key paths read in it, every one of them.
+/// A value in a file.
 #[derive(Debug, Clone)]
-pub struct ValueAt<F = LiteralPath> {
+pub struct ValueAt {
     /// The file.
-    pub file: F,
-    /// How it parses.
+    pub file: LiteralPath,
+    /// How it parses, as its name says (03.59).
     pub format: DataFormat,
-    /// The key paths.
+    /// The key paths, every one of them read.
     pub keys: Vec<KeyPath>,
+    /// Where the file is looked for; `None`: in the unit and the directories above it, the nearest read.
+    pub places: Option<Places>,
 }
 
-impl<F> ValueAt<F> {
+impl ValueAt {
     /// What its key paths reach in the document of its file, each with the path's position.
     pub fn matches(&self, doc: &Value) -> Vec<(usize, Match)> {
         all_matches(&self.keys, doc)
-    }
-
-    /// The value of the first of its key paths that has one there, a wildcard path's the list of what it reached.
-    pub fn value(&self, doc: &Value) -> Option<Value> {
-        self.keys.iter().find_map(|key| key.value(doc))
     }
 }
 

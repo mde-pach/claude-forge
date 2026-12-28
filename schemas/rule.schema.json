@@ -499,10 +499,10 @@
       "description": "How bad a rule's finding is (spec 04)."
     },
     "Enforcement": {
-      "description": "One enforcement: what is asked of files (`forbidden`, `needs`, `beside`), checks of `settings`, what a phase runs (`run`, `shell`), or a map with exactly one kind key.",
+      "description": "One enforcement: what is asked of files (`forbidden`, `needs`, `beside`), a `check` of settings, what a phase runs (`run`, `shell`), or a map with exactly one kind key.",
       "if": {
         "required": [
-          "settings"
+          "check"
         ]
       },
       "then": {
@@ -559,9 +559,147 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "files": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Which files. A glob is relative to the unit, or to the repository when it starts with `/`; `@role` is the files of\na role, `@role/**/*.sql` those of them that match; `!` takes out."
+        },
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Content"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The text of the file holds it."
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
+        },
+        "equals": {
+          "description": "Beside `key`: the value.",
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+        },
+        "not": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany6"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the file must not hold; of a list, none of them."
+        },
+        "change": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany7"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What happened to the file. Left out: nothing is asked in `forbidden`; created or modified elsewhere."
+        },
+        "ignore": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Ignored"
+          },
+          "description": "What is no change: taken out of both texts before they are compared.",
+          "minItems": 1
+        },
+        "attribute": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A git attribute the file has: `name`, `name=value`; `!` before it: does not have."
+        },
+        "size_over": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "description": "The file is bigger than this, in bytes."
+        },
+        "executable": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Git marks the file executable."
+        },
+        "nearest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Nearest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The nearest file of this name, in the file's directory or above it, and what is asked of it."
+        },
+        "language": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The language the files are of."
+        },
+        "says": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The message of a finding the check itself has no words for; left out, the rule's description. For files\n(`forbidden`, `needs`, `beside`): with `{files}` or `{groups}` in it, it is said once; with the `{dir}` of\n`nearest`, once for each; else once for each file.",
+          "minLength": 1
+        },
         "settings": {
-          "$ref": "#/$defs/SettingsFiles",
-          "description": "The files whose settings are checked."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SettingsPlaces"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the settings are, when it is not all of `files`."
         },
         "missing_file": {
           "anyOf": [
@@ -572,48 +710,245 @@
               "type": "null"
             }
           ],
-          "description": "How a file that the change created or deleted is compared: with an empty one. Left out: it is not."
+          "description": "A file the change created or deleted is compared with an empty one; left out, it is not compared."
         },
-        "new_file_gets": {
-          "type": [
-            "string",
-            "null"
+        "new_file": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SettingsNewFile"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "description": "The setup action (`<setup id>#<action id>`) that a file created during a turn gets first."
+          "description": "What a file the change created gets before it is checked."
         },
         "check": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/SettingsCheck"
           },
+          "description": "What is asked of each setting.",
           "minItems": 1
         }
       },
+      "description": "Values in configuration files.",
       "required": [
-        "settings",
         "check"
-      ],
-      "description": "Checks of the values in the project's configuration files."
+      ]
     },
-    "SettingsFiles": {
+    "OneOrMany6": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Held"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Held"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "Held": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Content"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The text of the file holds it."
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
+        },
+        "equals": {
+          "description": "Beside `key`: the value.",
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+        }
+      },
+      "description": "What a file holds: a text, or a value at a key."
+    },
+    "OneOrMany7": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Change"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Change"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "Change": {
+      "type": "string",
+      "enum": [
+        "created",
+        "modified",
+        "deleted"
+      ],
+      "description": "What the change made of a file."
+    },
+    "Ignored": {
       "anyOf": [
         {
           "type": "string",
-          "description": "A tool's id: with `never`, each of its configuration files that changed; with `must`, the one it reads for the\nunit."
+          "pattern": "^(comments$|re:.)"
+        },
+        {
+          "$ref": "#/$defs/Part"
+        }
+      ],
+      "description": "What is no change of a file: its comments (`comments`), as its language writes them; what a regular expression matches\n(`re:…`); or a part of its text."
+    },
+    "Part": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "The line the part starts with; every such line starts one. Alone: that one line."
+        },
+        "through": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "It ends with this line, which can be the first one; or with the text."
+        },
+        "until": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "It ends before this line, or with the text."
+        },
+        "balance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "It ends with the line that closes what its first line opens: `()`."
+        }
+      },
+      "required": [
+        "from"
+      ],
+      "description": "A part of a text, in whole lines: from a line matching `from` to its end, else to the end of the text."
+    },
+    "Nearest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "Its name, or its names."
+        },
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Content"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The text of the file holds it."
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
+        },
+        "equals": {
+          "description": "Beside `key`: the value.",
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
+        },
+        "not": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany6"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it must not hold; of a list, none of them."
+        }
+      },
+      "required": [
+        "files"
+      ],
+      "description": "The nearest file of this name, in the file's directory or above it, and what is asked of it. `{dir}` is its directory."
+    },
+    "SettingsPlaces": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "A tool: with `never`, each of its configuration files that changed; with `must`, the one it reads for the unit."
         },
         {
           "type": "array",
           "items": {
             "$ref": "#/$defs/SettingsFile"
           },
-          "description": "Each of these files."
+          "minItems": 1,
+          "description": "Tables of files."
         },
         {
-          "$ref": "#/$defs/FirstExisting",
-          "description": "The first of these files that exists."
+          "$ref": "#/$defs/SettingsFirst",
+          "description": "The first file there is."
         }
       ],
-      "description": "The files a `settings` enforcement checks."
+      "description": "Where settings are."
     },
     "SettingsFile": {
       "anyOf": [
@@ -622,19 +957,18 @@
           "description": "A path or glob relative to the unit."
         },
         {
-          "$ref": "#/$defs/SettingsPart",
-          "description": "A part of such a file."
+          "$ref": "#/$defs/SettingsTable"
         }
       ],
-      "description": "A file whose settings are checked: a path or glob relative to the unit, and the table of it that holds them."
+      "description": "A file, or the table of it that holds the settings."
     },
-    "SettingsPart": {
+    "SettingsTable": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "file": {
-          "type": "string",
-          "description": "The path or glob."
+        "files": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "Paths or globs relative to the unit."
         },
         "key": {
           "type": "string",
@@ -642,25 +976,27 @@
         }
       },
       "required": [
-        "file",
+        "files",
         "key"
-      ]
+      ],
+      "description": "A table of files."
     },
-    "FirstExisting": {
+    "SettingsFirst": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "first_existing": {
+        "first": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/SettingsFile"
           },
-          "description": "The files, the first that exists read."
+          "minItems": 2
         }
       },
       "required": [
-        "first_existing"
-      ]
+        "first"
+      ],
+      "description": "The files, the first there is read."
     },
     "MissingFile": {
       "type": "string",
@@ -669,13 +1005,28 @@
       ],
       "description": "How a file missing before or after the change is compared."
     },
+    "SettingsNewFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "setup": {
+          "type": "string",
+          "description": "An action of a setup: `python/uv/setup#cooldown`.",
+          "pattern": "^[a-z0-9/-]+#[a-z0-9-]+$"
+        }
+      },
+      "required": [
+        "setup"
+      ],
+      "description": "What a file the change created gets."
+    },
     "SettingsCheck": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "key": {
           "$ref": "#/$defs/OneOrMany",
-          "description": "The key path of the setting; `a|b` is the first that exists, a list all of them."
+          "description": "Where the setting is; `a|b` is the first that is there, a list all of them."
         },
         "when": {
           "anyOf": [
@@ -686,7 +1037,7 @@
               "type": "null"
             }
           ],
-          "description": "Checked only where another setting holds one of these entries."
+          "description": "Only where another setting is so."
         },
         "never": {
           "anyOf": [
@@ -696,7 +1047,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The change it may not have."
         },
         "must": {
           "anyOf": [
@@ -706,7 +1058,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "What it must be."
         },
         "missing": {
           "anyOf": [
@@ -717,63 +1070,36 @@
               "type": "null"
             }
           ],
-          "description": "With `must`: whether a setting that is not there is reported."
-        },
-        "says": {
-          "type": "string",
-          "description": "The finding's message.",
-          "minLength": 1
+          "description": "Beside `must`: what a setting that is not there is."
         },
         "entries": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany7"
+              "$ref": "#/$defs/OneOrMany9"
             },
             {
               "type": "null"
             }
           ],
-          "description": "How a text is cut into entries; two cuts are made one after the other."
+          "description": "How its text is cut into entries, one cut after the other."
         },
         "only": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany8"
+              "$ref": "#/$defs/OnlyEntries"
             },
             {
               "type": "null"
             }
           ],
-          "description": "Only the entries that one of these regular expressions matches."
-        },
-        "except": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Not these entries."
-        },
-        "only_if": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OnlyIf"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Only a code that the tool's config selected before (with `add`), or selects no longer (with `remove`)."
+          "description": "Only these entries. `selected`, for a tool's codes: with `add`, one that the configuration selected before the\nchange; with `remove`, one that it selects no longer. `re:…`: those that match, or match one of a list."
         },
         "value_at": {
           "type": [
             "string",
             "null"
           ],
-          "description": "The key that holds the value where the setting is a map (`{level: error}`)."
+          "description": "Where the value is when the setting is a map: `level` in `{level: error}`."
         },
         "levels": {
           "type": [
@@ -783,36 +1109,44 @@
           "items": {
             "$ref": "#/$defs/OneOrMany"
           },
-          "description": "With `never: lower`: the values from the lowest level to the highest, those of one level in a list. `unset`\nstands for a setting that is not there, which without it is not compared."
+          "description": "Beside `lower`: the values from the lowest, equal ones in a list; `unset` is a setting that is not there, which\nwithout it is not compared.",
+          "minItems": 2
         },
-        "unit": {
+        "numbers_are": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany9"
+              "$ref": "#/$defs/DurationUnit"
             },
             {
               "type": "null"
             }
           ],
-          "description": "With a duration: how the setting writes one, the unit of a bare number, `text` (`3d`, `7 days`, `P3D`), or both."
+          "description": "Beside a duration: what a number alone counts."
         },
         "listed_in": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ListedIn"
+              "$ref": "#/$defs/ValueAt"
             },
             {
               "type": "null"
             }
           ],
-          "description": "With `matches`: only the names listed in another file."
+          "description": "Only the names that are listed there; `{listed_at}` is the key that lists one."
+        },
+        "says": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The message for this setting; left out, the entry's.",
+          "minLength": 1
         }
       },
       "required": [
-        "key",
-        "says"
+        "key"
       ],
-      "description": "One check of the settings: a change that is refused (`never`) or what a value must be (`must`)."
+      "description": "One setting, and the change it may not have (`never`) or what it must be (`must`)."
     },
     "KeyTest": {
       "type": "object",
@@ -890,60 +1224,19 @@
           "type": "object",
           "properties": {
             "become": {
-              "$ref": "#/$defs/Become"
+              "$ref": "#/$defs/OneOrMany8"
             }
           },
           "required": [
             "become"
           ],
           "additionalProperties": false,
-          "description": "The value is this one now and was not before. A setting that is not there has no value."
+          "description": "It gets this value, or one of these. A setting that is not there has none."
         }
       ],
       "description": "A change of a setting that is refused."
     },
-    "Become": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/SettingValue",
-          "description": "This value."
-        },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/SettingValue"
-          },
-          "description": "One of these values."
-        },
-        {
-          "$ref": "#/$defs/BecomeNot",
-          "description": "Any other value."
-        }
-      ],
-      "description": "Values a setting may not get."
-    },
-    "SettingValue": {
-      "description": "A text, a number, true or false, compared as text without case; `re:…` is a regular expression.",
-      "type": [
-        "string",
-        "number",
-        "boolean"
-      ]
-    },
-    "BecomeNot": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "not": {
-          "$ref": "#/$defs/OneOrMany6",
-          "description": "Any value but this one, or these."
-        }
-      },
-      "required": [
-        "not"
-      ]
-    },
-    "OneOrMany6": {
+    "OneOrMany8": {
       "anyOf": [
         {
           "$ref": "#/$defs/SettingValue"
@@ -956,6 +1249,14 @@
         }
       ],
       "description": "One value or a list of them."
+    },
+    "SettingValue": {
+      "description": "A text, a number, true or false, compared as text without case; `re:…` is a regular expression.",
+      "type": [
+        "string",
+        "number",
+        "boolean"
+      ]
     },
     "Must": {
       "oneOf": [
@@ -975,7 +1276,7 @@
             "at_least"
           ],
           "additionalProperties": false,
-          "description": "A duration at least this long (`3d`, with `unit`), or a version requirement that allows nothing older than this\nversion (`0.9.17`; `npm@11.10.0`: a value that names another program is passed over)."
+          "description": "A duration at least this long (`3d`), or a version requirement that allows nothing older than this\nversion (`0.9.17`; `npm@11.10.0`: a value that names another program is passed over)."
         },
         {
           "type": "object",
@@ -1007,7 +1308,7 @@
           "type": "object",
           "properties": {
             "be_in_range_of": {
-              "$ref": "#/$defs/OtherKey"
+              "$ref": "#/$defs/ValueAt"
             }
           },
           "required": [
@@ -1032,24 +1333,35 @@
       ],
       "description": "What a setting must be."
     },
-    "OtherKey": {
+    "ValueAt": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "file": {
+        "files": {
           "type": "string",
           "description": "The file."
         },
         "key": {
           "$ref": "#/$defs/OneOrMany",
-          "description": "The key path, or several, all of them read."
+          "description": "Where the value is; of several, each is read."
+        },
+        "in": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany4"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the file is looked for; left out, in the unit and the directories above it, the nearest read."
         }
       },
       "required": [
-        "file",
+        "files",
         "key"
       ],
-      "description": "A setting of another file."
+      "description": "A value in another file."
     },
     "SameMajor": {
       "description": "`each_other`: the key's matches are compared; a list of key paths: the key is compared with each.",
@@ -1074,7 +1386,7 @@
       ],
       "description": "Whether a setting that is not there is reported."
     },
-    "OneOrMany7": {
+    "OneOrMany9": {
       "anyOf": [
         {
           "$ref": "#/$defs/Cut"
@@ -1098,77 +1410,31 @@
       ],
       "description": "How a text is cut into entries."
     },
-    "OneOrMany8": {
+    "OnlyEntries": {
+      "description": "`selected`, or the entries that `re:…` matches, or one of a list of them.",
       "anyOf": [
         {
-          "type": "string"
+          "type": "string",
+          "pattern": "^(selected$|re:.)"
         },
         {
           "type": "array",
           "items": {
-            "type": "string"
-          }
+            "type": "string",
+            "pattern": "^re:."
+          },
+          "minItems": 1
         }
-      ],
-      "description": "One value or a list of them."
-    },
-    "OnlyIf": {
-      "type": "string",
-      "enum": [
-        "was_selected",
-        "no_longer_selected"
-      ],
-      "description": "Which of the codes a tool's config selects (`config.codes.selected_by`) a check is about."
-    },
-    "OneOrMany9": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/DurationUnit"
-        },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/DurationUnit"
-          }
-        }
-      ],
-      "description": "One value or a list of them."
+      ]
     },
     "DurationUnit": {
       "type": "string",
       "enum": [
         "days",
         "minutes",
-        "seconds",
-        "text"
+        "seconds"
       ],
-      "description": "How a setting writes a duration."
-    },
-    "ListedIn": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string",
-          "description": "The file, from the unit's directory or the nearest one above that has it."
-        },
-        "key": {
-          "$ref": "#/$defs/OneOrMany",
-          "description": "The key path, or several; `{listed_at}` is the first that lists the name."
-        },
-        "every_package": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "The file is read in every package of the unit's workspace."
-        }
-      },
-      "required": [
-        "file",
-        "key"
-      ],
-      "description": "The names another file lists: those a wildcard of `key` matches, else the entries of its value."
+      "description": "What a number alone counts."
     },
     "Files": {
       "type": "object",
@@ -1226,7 +1492,7 @@
         "not": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany10"
+              "$ref": "#/$defs/OneOrMany6"
             },
             {
               "type": "null"
@@ -1237,7 +1503,7 @@
         "change": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany11"
+              "$ref": "#/$defs/OneOrMany7"
             },
             {
               "type": "null"
@@ -1377,198 +1643,6 @@
           ]
         }
       ]
-    },
-    "OneOrMany10": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Held"
-        },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Held"
-          }
-        }
-      ],
-      "description": "One value or a list of them."
-    },
-    "Held": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "content": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Content"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The text of the file holds it."
-        },
-        "key": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
-        },
-        "equals": {
-          "description": "Beside `key`: the value.",
-          "type": [
-            "string",
-            "number",
-            "boolean",
-            "null"
-          ]
-        },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
-        }
-      },
-      "description": "What a file holds: a text, or a value at a key."
-    },
-    "OneOrMany11": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Change"
-        },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Change"
-          }
-        }
-      ],
-      "description": "One value or a list of them."
-    },
-    "Change": {
-      "type": "string",
-      "enum": [
-        "created",
-        "modified",
-        "deleted"
-      ],
-      "description": "What the change made of a file."
-    },
-    "Ignored": {
-      "anyOf": [
-        {
-          "type": "string",
-          "pattern": "^(comments$|re:.)"
-        },
-        {
-          "$ref": "#/$defs/Part"
-        }
-      ],
-      "description": "What is no change of a file: its comments (`comments`), as its language writes them; what a regular expression matches\n(`re:…`); or a part of its text."
-    },
-    "Part": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "from": {
-          "type": "string",
-          "description": "The line the part starts with; every such line starts one. Alone: that one line."
-        },
-        "through": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "It ends with this line, which can be the first one; or with the text."
-        },
-        "until": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "It ends before this line, or with the text."
-        },
-        "balance": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "It ends with the line that closes what its first line opens: `()`."
-        }
-      },
-      "required": [
-        "from"
-      ],
-      "description": "A part of a text, in whole lines: from a line matching `from` to its end, else to the end of the text."
-    },
-    "Nearest": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "files": {
-          "$ref": "#/$defs/OneOrMany",
-          "description": "Its name, or its names."
-        },
-        "content": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Content"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The text of the file holds it."
-        },
-        "key": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
-        },
-        "equals": {
-          "description": "Beside `key`: the value.",
-          "type": [
-            "string",
-            "number",
-            "boolean",
-            "null"
-          ]
-        },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Beside `key`: the value matches, or an entry of its list, or a key of its table."
-        },
-        "not": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany10"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What it must not hold; of a list, none of them."
-        }
-      },
-      "required": [
-        "files"
-      ],
-      "description": "The nearest file of this name, in the file's directory or above it, and what is asked of it. `{dir}` is its directory."
     },
     "Forbidden": {
       "anyOf": [
@@ -1764,7 +1838,7 @@
         "not": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany10"
+              "$ref": "#/$defs/OneOrMany6"
             },
             {
               "type": "null"
@@ -1775,7 +1849,7 @@
         "change": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany11"
+              "$ref": "#/$defs/OneOrMany7"
             },
             {
               "type": "null"
@@ -2507,7 +2581,7 @@
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/OneOrMany12"
+              "$ref": "#/$defs/OneOrMany10"
             }
           },
           "required": [
@@ -2520,7 +2594,7 @@
           "type": "object",
           "properties": {
             "declared": {
-              "$ref": "#/$defs/OneOrMany12"
+              "$ref": "#/$defs/OneOrMany10"
             }
           },
           "required": [
@@ -2545,7 +2619,7 @@
       ],
       "description": "A type question an `ast-grep` metavariable must answer (`where`)."
     },
-    "OneOrMany12": {
+    "OneOrMany10": {
       "anyOf": [
         {
           "$ref": "#/$defs/TypeSpec"

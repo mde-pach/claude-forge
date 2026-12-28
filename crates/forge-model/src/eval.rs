@@ -14,12 +14,12 @@ use std::fmt;
 use forge_packs::ids::{FactName, PackId, RuleId};
 use forge_packs::model::condition::{Atom, Condition, EvalTime, Node, Time};
 use forge_packs::model::ecosystem::SignalValue;
-use forge_packs::model::values::{Place, Places};
+use forge_packs::model::values::Places;
 use serde_json::Value;
 
 use crate::facts::{FactOrigin, FactValue, ProjectFacts};
 use crate::ports::Machine;
-use crate::units::{Unit, UnitId, Where};
+use crate::units::{UnitId, Where};
 
 /// A condition's result (spec 03 "Truth"), in Kleene order: `all` is the least of its children, `any` the greatest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -302,21 +302,7 @@ impl<'a, 'c> Judge<'a, 'c> {
 
     /// The units an atom looks in, in order (`in`).
     fn places(&self, places: &Places, unit: UnitId) -> Vec<UnitId> {
-        let units = self.facts.units();
-        let project = |u: UnitId| units.get(u).project_root();
-        let mut out: Vec<UnitId> = Vec::new();
-        let place = |p: Place| match p {
-            Place::Unit => vec![unit],
-            Place::Project => vec![project(unit)],
-            Place::Repository => vec![UnitId::ROOT],
-            Place::Workspace => units.all().iter().map(Unit::id).filter(|u| project(*u) == project(unit)).collect(),
-        };
-        for u in places.iter().flat_map(place) {
-            if !out.contains(&u) {
-                out.push(u);
-            }
-        }
-        out
+        self.facts.units().in_places(places, unit)
     }
 
     /// A fact's value in a unit at this moment (03.30–03.33).

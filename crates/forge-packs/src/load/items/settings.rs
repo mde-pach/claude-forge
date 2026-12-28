@@ -1,9 +1,10 @@
-//! A rule's `settings` enforcement (spec 04.49–04.55, 04.128): its files with their formats, and its checks, each
+//! A rule's `check` of settings (spec 04.49–04.55, 04.128): its files with their formats, and its checks, each
 //! given only the parameters its test takes, its message only what the test says.
 
 use std::collections::BTreeMap;
 
-use forge_core::keypath::KeyPath;
+use forge_core::glob::Glob;
+use forge_core::keypath::Segments;
 use forge_core::template::Template;
 use forge_core::version::Version;
 
@@ -11,39 +12,64 @@ use super::SetupRef;
 use super::compile::Compile;
 use crate::ids::{ActionId, SetupId, ToolId};
 use crate::issues::{FileRef, ptr};
-use crate::load::Ctx;
+use crate::load::cond::At;
+use crate::load::{Ctx, file_test};
 use crate::model::settings::{
-    Check, Cut, Entries, Levels, ListedIn, Must, Never, Place, Places, SettingHole, SettingWord, Settings, Test,
+    Check, Cut, Entries, Levels, Must, Never, Place, Places, SettingHole, SettingWord, Settings, Test,
 };
 use crate::model::support::Tool;
 use crate::model::value_at::ValueAt;
-use crate::model::values::{DataFormat, LiteralPath};
+use crate::model::values::{self, DataFormat};
+use crate::wire::rule as wr;
 use crate::wire::settings as ws;
 use forge_core::duration;
 
-/// A `settings` enforcement written at `p`; `None` when its places are refused, and without the checks that are; its
-/// setup reference is checked once setups are compiled.
+/// The checks of settings written at `p`, in the files the rule's `scope` names where nothing nearer does; `None` when
+/// a part of them is refused. Its setup reference is checked once setups are compiled.
 pub(super) fn settings(
     w: &ws::Settings,
     p: &str,
-    (file, tools): (&FileRef, &BTreeMap<ToolId, Tool>),
+    (file, tools, scope): (&FileRef, &BTreeMap<ToolId, Tool>, Option<&wr::Scope>),
     setups: &mut Vec<SetupRef>,
     ctx: &mut Ctx<'_>,
 ) -> Option<Settings> {
     let mut c = Compile { file, ctx };
-    let new_file_gets = w.new_file_gets.as_deref().and_then(|s| c.setup(s, ptr(p, "new_file_gets"), setups));
-    let places = c.places(&w.settings, &ptr(p, "settings"));
+    let new_file = w.new_file.as_ref().and_then(|new| c.setup(&new.setup, ptr(&ptr(p, "new_file"), "setup"), setups));
+    let of = c.entry_files(&w.entry, &[], p);
+    let places = match &w.settings {
+        Some(places) => {
+            if of.as_ref().is_some_and(|of| !of.is_every_file()) {
+                let why = "settings says where they are: write it, or which files, not both (04.50)";
+                c.refused::<()>(ptr(p, "settings"), why);
+            }
+            c.places(places, &ptr(p, "settings")).map(Some)
+        }
+        None => c.whole_files(w, scope, p).map(|()| None),
+    };
     if w.missing_file.is_some() && w.check.iter().all(|c| c.never.is_none()) {
         c.refused::<()>(ptr(p, "missing_file"), "missing_file goes with never, and no check has it (04.51)");
     }
     // a tool whose own file has issues is reported there
-    let selects = |tool| tools.get(tool).is_none_or(|t| t.selects_codes().is_some());
-    let selects = matches!(&places, None | Some(Places::Tool(_)))
-        && places.iter().all(|places| matches!(places, Places::Tool(tool) if selects(tool)));
+    let selects = match &places {
+        None => true,
+        Some(Some(Places::Tool(tool))) => tools.get(tool).is_none_or(|t| t.selects_codes().is_some()),
+        Some(_) => false,
+    };
+    let says = w.entry.says.as_deref();
+    if says.is_some() && w.check.iter().all(|c| c.says.is_some()) {
+        c.refused::<()>(ptr(p, "says"), "each check says its own message, so nothing says this one (04.55)");
+    }
     let at = ptr(p, "check");
-    let check = |(i, w)| c.check(w, selects, &ptr(&at, i));
-    let checks = w.check.iter().enumerate().filter_map(check).collect();
-    Some(Settings { places: places?, missing_is_empty: w.missing_file.is_some(), new_file_gets, checks })
+    let checks: Vec<_> = (w.check.iter().enumerate())
+        .map(|(i, w)| {
+            let own = ptr(&at, i);
+            let says =
+                w.says.as_deref().map(|text| (text, ptr(&own, "says"))).or(says.map(|text| (text, ptr(p, "says"))));
+            c.check(w, says, selects, &own)
+        })
+        .collect();
+    let checks = checks.into_iter().collect::<Option<_>>()?;
+    Some(Settings { of: of?, places: places?, missing_is_empty: w.missing_file.is_some(), new_file, checks })
 }
 
 impl Compile<'_, '_> {
@@ -62,60 +88,99 @@ impl Compile<'_, '_> {
         self.ctx.format(path, self.file, pointer.into())
     }
 
-    /// The places it reads (04.50): files, the first of them that exists, or a tool's configuration files.
+    /// The files checked whole, the entry's or else the rule's, are named, and each has a format.
+    fn whole_files(&mut self, w: &ws::Settings, scope: Option<&wr::Scope>, p: &str) -> Option<()> {
+        let (list, pointer) = match (&w.entry.set.files, scope.and_then(|s| s.files.as_deref())) {
+            (Some(own), _) => (own.as_slice(), ptr(p, "files")),
+            (None, Some(scope)) => (scope, "/scope/files".to_owned()),
+            (None, None) => {
+                return self.refused(p, "nothing says which files are checked: write files, or settings (04.50)");
+            }
+        };
+        let at = At { file: self.file, pointer, site: () };
+        file_test::with_format(list, &at, &self.ctx.names, &mut self.ctx.issues)
+    }
+
+    /// Where the settings are (04.50): files, the first there is of them, or a tool's configuration files.
     fn places(&mut self, w: &ws::Places, p: &str) -> Option<Places> {
         match w {
             ws::Places::Tool(tool) => self.ctx.resolve::<ToolId>(tool, self.file, p.to_owned()).map(Places::Tool),
-            ws::Places::Files(files) => self.files(files, p).map(Places::Files),
-            ws::Places::FirstExisting(files) => {
-                let p = ptr(p, "first_existing");
-                if let Some(i) = files.iter().position(|f| !f.file.is_literal()) {
-                    let why = format!("{} is a pattern: first_existing takes paths (04.50)", files[i].file);
-                    return self.refused(ptr(&p, i), why);
+            ws::Places::Files(files) => {
+                if !files.iter().any(|f| matches!(f, ws::File::Table(_))) {
+                    return self
+                        .refused(p, "these files are checked whole: name them in files, without settings (04.50)");
                 }
-                self.files(files, &p).map(Places::FirstExisting)
+                self.files(files, p).map(Places::Files)
+            }
+            ws::Places::First(ws::First { first }) => {
+                let p = ptr(p, "first");
+                let places = self.files(first, &p)?;
+                if let Some(i) = places.iter().position(|place| !place.file.is_literal()) {
+                    let why = format!("{} is a pattern: first takes paths (04.50)", places[i].file);
+                    return self.refused(p, why);
+                }
+                Some(Places::First(places))
             }
         }
     }
 
     fn files(&mut self, files: &[ws::File], p: &str) -> Option<Vec<Place>> {
-        if files.is_empty() {
-            return self.refused(p, "no file is given, so nothing is read (04.50)");
+        let mut places = Vec::new();
+        for (i, file) in files.iter().enumerate() {
+            let p = ptr(p, i);
+            match file {
+                ws::File::Whole(file) => places.push(self.place(file, None, &p)),
+                ws::File::Table(ws::Table { files, key }) => {
+                    places.extend(files.as_slice().iter().map(|file| self.place(file, Some(key), &p)));
+                }
+            }
         }
-        let places: Vec<_> = files.iter().enumerate().map(|(i, f)| self.place(f, &ptr(p, i))).collect();
         places.into_iter().collect()
     }
 
-    fn place(&mut self, f: &ws::File, p: &str) -> Option<Place> {
-        let format = self.format(f.file.as_str(), p)?;
+    fn place(&mut self, file: &Glob, key: Option<&Segments>, p: &str) -> Option<Place> {
+        let format = self.format(file.as_str(), p)?;
         // an INI file's section is one name
-        if let Some(key) = f.key.as_ref().filter(|k| format == DataFormat::Ini && k.segments().len() > 1) {
-            let why = format!("{} is an INI file: its key is one section's name, not {key} (04.50)", f.file);
+        if let Some(key) = key.filter(|k| format == DataFormat::Ini && k.segments().len() > 1) {
+            let why = format!("{file} is an INI file: its key is one section's name, not {key} (04.50)");
             return self.refused(ptr(p, "key"), why);
         }
-        Some(Place { file: f.file.clone(), format, key: f.key.clone() })
+        Some(Place { file: file.clone(), format, key: key.cloned() })
     }
 
-    /// What a check reads in another file.
-    fn other(&mut self, file: &LiteralPath, keys: &[KeyPath], pointer: String) -> Option<ValueAt> {
-        Some(ValueAt { file: file.clone(), format: self.format(file.as_str(), pointer)?, keys: keys.to_vec() })
+    /// A value a check reads in another file.
+    fn value_at(&mut self, w: &ws::ValueAt, p: &str) -> Option<ValueAt> {
+        let format = self.format(w.files.as_str(), ptr(p, "files"))?;
+        let places = w.places.as_ref().map(|places| values::Places::new(Some(places)));
+        Some(ValueAt { file: w.files.clone(), format, keys: w.key.clone(), places })
     }
 
-    fn check(&mut self, w: &ws::Check, selects: bool, p: &str) -> Option<Check> {
+    /// The check `w`, with its message or the entry's, and where that is written.
+    fn check(&mut self, w: &ws::Check, says: Option<(&str, String)>, selects: bool, p: &str) -> Option<Check> {
         let test = match (&w.never, &w.must) {
             (Some(never), None) => self.never(never, w, p).map(Test::Never),
             (None, Some(must)) => self.must(must, w, p),
             _ => self.refused(p, "a check says never or must, one of them (04.49)"),
         };
-        let fits = self.parameters(w, p) & self.cuts(w, p);
-        if w.only_if.is_some() && !selects {
-            let why = "only_if asks which codes a tool's config selects: `settings` names no tool whose `config.codes` says `selected_by` (04.52)";
-            return self.refused(ptr(p, "only_if"), why);
+        let mut fits = self.parameters(w, p) & self.cuts(w, p);
+        if matches!(w.only, Some(ws::Only::Selected)) && !selects {
+            let why = "selected asks which codes a tool's config selects: `settings` names no tool whose `config.codes` says `selected_by` (04.52)";
+            self.refused::<()>(ptr(p, "only"), why);
+            fits = false;
         }
-        let says = self.template::<SettingHole>(&w.says, ptr(p, "says"))?;
-        let test = test?;
-        self.said(&says, &test, w, ptr(p, "says"))?;
-        let entries = Entries { cuts: w.entries.clone(), only: w.only.clone(), except: w.except.clone() };
+        let says = match says {
+            Some((text, pointer)) => match (self.template::<SettingHole>(text, pointer.clone()), &test) {
+                (Some(says), Some(test)) => self.said(&says, test, w, pointer).map(|()| Some(says)),
+                _ => None,
+            },
+            None => Some(None),
+        };
+        let only = match &w.only {
+            Some(ws::Only::Matching(patterns)) => patterns.clone(),
+            Some(ws::Only::Selected) | None => Vec::new(),
+        };
+        let entries = Entries { cuts: w.entries.clone(), only };
+        let (test, says) = (test?, says?);
         fits.then(|| Check {
             keys: w.key.clone(),
             when: w.when.clone(),
@@ -126,22 +191,20 @@ impl Compile<'_, '_> {
         })
     }
 
-    /// Whether every parameter given is one its test takes (04 Formats `settings`).
+    /// Whether every parameter given is one its test takes (04 Formats `check`).
     fn parameters(&mut self, w: &ws::Check, p: &str) -> bool {
         let never = w.never.as_ref();
         let counts = matches!(never, Some(ws::Never::Add | ws::Never::Remove));
         let must = w.must.as_ref();
         let given = [
             ("entries", !w.entries.is_empty(), counts || matches!(must, Some(ws::Must::HaveOneOf(_)))),
-            ("only", !w.only.is_empty(), counts),
-            ("except", !w.except.is_empty(), counts),
-            ("only_if", w.only_if.is_some(), counts),
+            ("only", w.only.is_some(), counts),
             ("value_at", w.value_at.is_some(), never.is_some()),
             ("levels", w.levels.is_some(), matches!(never, Some(ws::Never::Lower))),
             ("missing", w.missing.is_some(), must.is_some_and(|m| !matches!(m, ws::Must::BeSet))),
             (
-                "unit",
-                !w.unit.is_empty(),
+                "numbers_are",
+                w.numbers_are.is_some(),
                 matches!(must, Some(ws::Must::AtLeast(least)) if duration::parse(least).is_some()),
             ),
             ("listed_in", w.listed_in.is_some(), matches!(must, Some(ws::Must::Matches(_)))),
@@ -156,7 +219,8 @@ impl Compile<'_, '_> {
 
     /// Whether its cuts say where a text is cut: `matches` alone, with the `only` that finds the pieces.
     fn cuts(&mut self, w: &ws::Check, p: &str) -> bool {
-        let refused = w.entries.contains(&Cut::Matches) && (w.entries.len() > 1 || w.only.is_empty());
+        let refused = w.entries.contains(&Cut::Matches)
+            && (w.entries.len() > 1 || !matches!(w.only, Some(ws::Only::Matching(_))));
         if refused {
             self.refused::<()>(ptr(p, "entries"), "matches stands alone, and only says what it finds (04.51)");
         }
@@ -183,29 +247,17 @@ impl Compile<'_, '_> {
 
     /// The change a check refuses.
     fn never(&mut self, never: &ws::Never, w: &ws::Check, p: &str) -> Option<Never> {
-        let only_if = |this: &mut Self, takes, words| match w.only_if {
-            Some(given) if given != takes => this.refused(ptr(p, "only_if"), words),
-            given => Some(given.is_some()),
-        };
+        let selected = matches!(w.only, Some(ws::Only::Selected));
         Some(match never {
-            ws::Never::Add => Never::Add {
-                selected: only_if(self, ws::OnlyIf::WasSelected, "never: add takes only_if: was_selected (04.52)")?,
-            },
-            ws::Never::Remove => Never::Remove {
-                selected: only_if(
-                    self,
-                    ws::OnlyIf::NoLongerSelected,
-                    "never: remove takes only_if: no_longer_selected (04.52)",
-                )?,
-            },
+            ws::Never::Add => Never::Add { selected },
+            ws::Never::Remove => Never::Remove { selected },
             ws::Never::Change => Never::Change,
             ws::Never::AddOrChange => Never::AddOrChange,
             ws::Never::Lower => Never::Lower(self.levels(w, p)?),
             ws::Never::LowerOrRemove => Never::LowerOrRemove,
             ws::Never::RaiseOrRemoveLimit => Never::RaiseOrRemoveLimit,
             ws::Never::TurnOffOrRemove => Never::TurnOffOrRemove,
-            ws::Never::Become(ws::Become::One(values)) => Never::Become(values.clone()),
-            ws::Never::Become(ws::Become::Not(values)) => Never::BecomeOther(values.clone()),
+            ws::Never::Become(values) => Never::Become(values.as_slice().to_vec()),
         })
     }
 
@@ -252,8 +304,7 @@ impl Compile<'_, '_> {
                 Must::Match { pattern: pattern.clone(), listed_in }
             }
             ws::Must::BeInRangeOf(range) => {
-                let pointer = ptr(&ptr(&ptr(p, "must"), "be_in_range_of"), "file");
-                Must::BeInRangeOf(self.other(&range.file, &range.key, pointer)?)
+                Must::BeInRangeOf(self.value_at(range, &ptr(&ptr(p, "must"), "be_in_range_of"))?)
             }
             ws::Must::SameMajorAs(ws::SameMajor::EachOther) => Must::SameMajorAs(None),
             ws::Must::SameMajorAs(ws::SameMajor::Keys(keys)) => Must::SameMajorAs(Some(keys.clone())),
@@ -261,7 +312,7 @@ impl Compile<'_, '_> {
         Some(Test::Must { must, missing_fails })
     }
 
-    /// `at_least`: a duration, with the `unit` its setting writes it in, or a version, which may name its program.
+    /// `at_least`: a duration, `numbers_are` saying what a number alone counts, or a version, which may name its program.
     fn at_least(&mut self, least: &str, w: &ws::Check, p: &str) -> Option<Must> {
         let pointer = ptr(&ptr(p, "must"), "at_least");
         let Some(lasts) = duration::parse(least) else {
@@ -281,25 +332,19 @@ impl Compile<'_, '_> {
         if seconds == 0 {
             return self.refused(pointer, format!("{least} is under a second, the least a duration asks for"));
         }
-        let mut units = w.unit.iter().filter_map(|unit| match unit {
-            ws::Unit::Days => Some(duration::DAY),
-            ws::Unit::Minutes => Some(60),
-            ws::Unit::Seconds => Some(1),
-            ws::Unit::Text => None,
+        let number = w.numbers_are.map(|unit| match unit {
+            ws::Unit::Days => duration::DAY,
+            ws::Unit::Minutes => 60,
+            ws::Unit::Seconds => 1,
         });
-        let (unit, other) = (units.next(), units.next());
-        if w.unit.is_empty() || other.is_some() {
-            let why = "a duration takes unit: days, minutes or seconds for a number, text, or both (04.53)";
-            return self.refused(ptr(p, "unit"), why);
-        }
-        Some(Must::LastAtLeast { seconds, unit, text: w.unit.contains(&ws::Unit::Text) })
+        Some(Must::LastAtLeast { seconds, number })
     }
 
     /// The names a check is about, which a wildcard of its key matches.
-    fn listed_in(&mut self, l: &ws::ListedIn, w: &ws::Check, p: &str) -> Option<ListedIn> {
+    fn listed_in(&mut self, l: &ws::ValueAt, w: &ws::Check, p: &str) -> Option<ValueAt> {
         if !w.key.iter().all(|k| k.is_wild()) {
             return self.refused(p, "listed_in is about the names a wildcard of key matches, and it has none (04.128)");
         }
-        Some(ListedIn { at: self.other(&l.file, &l.key, ptr(p, "file"))?, every_package: l.every_package })
+        self.value_at(l, p)
     }
 }

@@ -193,38 +193,39 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   options, are refused at load;
   a code's options never go in `settings`.
 
-#### Settings enforcements: `settings`
+#### Settings: `check`
 
-- **04.49** A `settings` enforcement checks the values in the project's configuration files. `settings` says which files
-  (04.50), `check` lists its checks: each names a setting by its `key` (a key path, or a list of them whose matches are
-  checked together), says what the change may never do to it (`never`, 04.51) or what it must be (`must`, 04.53), exactly
-  one of them, and what the agent reads (`says`). A `never` compares the change with its base; a `must` is a requirement.
-  The engine knows formats, key paths and tests; which files, keys and values matter is the rule's. A parameter that the
-  check's test does not take, and a placeholder of `says` that nothing fills (Formats), are refused at load. With
-  `when`, a key test (03.38: `key` with `is`, `equals` or `matches`), a check is asked only where it holds: in the file
-  now for what is added, set or required now, at the base for what is lost and for what the base already failed.
-- **04.50** `settings` is a list of files (each a path or a glob from the unit's directory, or `{file, key}`: only the
-  table at `key` of that file; an INI file's section is its one name), `{first_existing: [files]}`, or a tool's id: its
-  configuration files (chapter 06). The `config-formats` data gives each file's format by its name (03.59); a file it
-  does not know is refused at load. Of a list, each changed file is checked. Of `first_existing`, the first file that
-  exists, before the change and after it on its own; a pattern there is refused at load. Of a tool, a `never` checks each
-  of its configuration files that changed, and a `must` the one it reads for the unit (06.56, 06.57), which may be in a
-  directory above it: a change of that file is the unit's, wherever it is, and so is a finding in it (04.10); where the
+- **04.49** A `check` asks something of the values in the project's configuration files. Each of its items names a setting
+  by its `key` (a key path, or a list of them whose matches are checked together) and says what the change may never do to
+  it (`never`, 04.51) or what it must be (`must`, 04.53), exactly one of them. A `never` compares the change with its
+  base; a `must` is a requirement. The engine knows formats, key paths and tests; which files, keys and values matter is
+  the rule's. A parameter that the item's test does not take, and a placeholder of `says` that nothing fills (Formats),
+  are refused at load. With `when`, a key test (03.38: `key` with `equals` or `matches`), an item is asked only where it
+  holds: in the file now for what is added, set or required now, at the base for what is lost and for what the base
+  already failed.
+- **04.50** The files checked are those of the entry (04.57), else those the rule's scope names: each that changed, and for
+  a `must` each named by its path, there or not. Where the settings are not a whole file of those, `settings` says where
+  they are, instead of files of the entry: a list of files with a table of at least one (each a path or a glob from the
+  unit's directory, or `{files, key}`: only the table at `key`; an INI file's section is its one name), `{first: [files]}`,
+  or a tool's id: its configuration files (chapter 06). The `config-formats` data gives each file's format by its name
+  (03.59); a file it does not know is refused at load. Of a list, each changed file is checked. Of `first`, the first file
+  that exists, before the change and after it on its own; a pattern there is refused at load. Of a tool, a `never` checks
+  each of its configuration files that changed, and a `must` the one it reads for the unit (06.56, 06.57), which may be in
+  a directory above it: a change of that file is the unit's, wherever it is, and so is a finding in it (04.10); where the
   tool reads none, nothing is checked.
 - **04.51** `never` names a change that is refused: `add`, `remove`, `change`, `add_or_change`, `lower`,
   `lower_or_remove`, `raise_or_remove_limit`, `turn_off_or_remove` or `{become: <value>}` (Formats). Each changed file is
   compared with its base copy, a setting being the same one when its key's wildcards match the same names. `add` and
   `remove` compare entries: a list's items, a map's keys, a text cut as `entries` says, any other value as one entry;
-  where the key ends in a wildcard, each match is an entry, named by what the wildcard matched. `only` and `except` say
-  which entries count. Without `only_if`, an entry that moved to another file of the enforcement is not removed. A file
+  where the key ends in a wildcard, each match is an entry, named by what the wildcard matched. `only` says which entries
+  count. Without `only: selected`, an entry that moved to another file of the enforcement is not removed. A file
   that exists only before or only after the change is not compared, or with `missing_file: empty` as a file without
   settings.
 - **04.52** A config **ratchet** is a rule of `never` checks over a tool's configuration: it refuses loosening; a
   stricter value, an added selection, a removed ignore are never findings. Where `settings` is a tool
-  whose file says which codes its config selects (06.167; another is refused at load), `add` with
-  `only_if: was_selected` finds only an added entry that names a code selected before the change, itself or one it
-  starts, those the unit's release selects by default where the config selected none; and `remove` with `only_if:
-  no_longer_selected` only a removed entry that is selected no longer. `lower` compares levels: `levels` lists them from
+  whose file says which codes its config selects (06.167; another is refused at load), `only: selected` finds with `add`
+  only an added entry that names a code selected before the change, itself or one it starts, those the unit's release
+  selects by default where the config selected none; and with `remove` only a removed entry that is selected no longer. `lower` compares levels: `levels` lists them from
   the lowest, those of one level in a list; `unset` among them is the level of a setting that is not there, which is not
   compared without it. A value that is no level is not compared. A setting that is gone has the level its group was given
   (`style: off` holds for `style.x`).
@@ -233,20 +234,21 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   fails in a file the change created, is the change's; what the base lacked already is not. A file named by its path that
   is not there has none of its settings. Every `must` but `be_set` says `missing: reported` or `missing: allowed`:
   whether a setting that is not there is a finding. A test that compares two settings (`be_in_range_of`, `same_major_as`, `listed_in`) takes only `allowed`.
-- **04.54** With `new_file_gets: <setup id>#<action id>` (the `id` of a `set` action, chapter 05; another is refused at
+- **04.54** With `new_file: {setup: <setup id>#<action id>}` (the `id` of a `set` action, chapter 05; another is refused at
   load), in an after-edit or turn-end run a file of that action's edit that the change created gets that edit before it
   is checked, and the agent reads the advice `<file>: added <path> = <value>.`, one `<path> = <value>` per value the edit
   added, joined by `, `, in the action's order (`<path>`: as the action's `set` writes it; `<value>`: a string as it is,
   any other value as JSON).
-- **04.55** A finding reads `<file>:<line> <says>` at the key's or entry's line (a value the change
+- **04.55** An item's message is its `says`, else the entry's, else the rule's description; an entry's that no item needs is
+  refused at load. A finding reads `<file>:<line> <says>` at the key's or entry's line (a value the change
   unset: the line of the nearest table left around it), `<file> <says>` when the file lacks it and for an entry that
-  `remove` finds without `only_if`; a changed file that no longer parses is the finding `<file> cannot be parsed
+  `remove` finds without `only: selected`; a changed file that no longer parses is the finding `<file> cannot be parsed
   (<why>)`.
-- **04.128** With `listed_in: {file, key}`, a `{matches}` is asked only of the settings whose name (what the last
-  wildcard of the check's `key` matched) another file lists: the names that a wildcard at the end of its `key` matches,
-  else the entries of its value. The file is the nearest one, from the unit's directory up; with `every_package: true`,
-  that of each package of the unit's workspace. A
-  check whose `key` has no wildcard is refused.
+- **04.128** With `listed_in: {files, key}`, a `{matches}` is asked only of the settings whose name (what the last
+  wildcard of the item's `key` matched) another file lists: the names that a wildcard at the end of its `key` matches,
+  else the entries of its value. An item whose `key` has no wildcard is refused. Another file that an item reads
+  (`listed_in`, `be_in_range_of`) is one path, looked for in the unit and the directories above it, the nearest read; with
+  `in`, in each of the places it names (chapter 03, "Condition").
 
 #### File enforcements: `files`
 
@@ -678,43 +680,43 @@ service reports as unknown matches no spec.
 | `settings` | map merged into Forge's tool configuration |
 | `options` | `{<code>: <value>}`: options of codes of `codes` (04.127) |
 
-### `settings`
+### `check`
 
 ```yaml
 enforce:
-  - settings: [.npmrc]
+  - files: [.npmrc]
     check:
       - key: min-release-age
         must: {at_least: 3d}
-        unit: days
+        numbers_are: days
         missing: reported
         says: "{key} is {value}; set {key}={want} (days) or more"
 ```
 
 | Field | Meaning |
 |---|---|
-| `settings` | `[<file> \| {file, key}]`, `{first_existing: [<file> \| {file, key}]}` or a tool id (04.50) |
-| `check` | the checks, at least one |
+| `check` | the items, at least one |
+| the files of the entry | which are checked whole (04.50, 04.57) |
+| `settings` | instead of them: `[<file> \| {files, key}]` with at least one table, `{first: [<file> \| {files, key}]}` or a tool id (04.50) |
 | `missing_file` | `empty`: a file that exists only before or after the change is compared as one without settings; with a `never` |
-| `new_file_gets` | `<setup id>#<action id>` (04.54) |
+| `new_file` | `{setup: <setup id>#<action id>}` (04.54) |
+| `says` | the message of the items that have none (04.55) |
 
-A check:
+An item:
 
 | Field | Taken by | Meaning |
 |---|---|---|
 | `key` | all | a key path, or a list of them |
 | `never` \| `must` | | the test, one of them |
 | `says` | all | the message |
-| `when` | all | key test: `key`, + `is`, `equals`, `matches` (03.38), of the same file: asked only where it holds |
+| `when` | all | key test: `key`, + `equals`, `matches` (03.38), of the same file: asked only where it holds |
 | `entries` | `add`, `remove`, `have_one_of` | how a text is cut: `words`, `lines` (a line's spaces do not count), `commas` (`--name=a,b` is `--name=a` and `--name=b`), a list of cuts made one after the other; or `matches`, the pieces that `only` finds. Left out: a text is one entry |
-| `only` | `add`, `remove` | a regular expression, or a list: only the entries one of them matches |
-| `except` | `add`, `remove` | an entry, or a list: not these |
-| `only_if` | `add`, `remove` | `was_selected` with `add`, `no_longer_selected` with `remove` (04.52) |
+| `only` | `add`, `remove` | `re:<regex>`, or a list: only the entries one of them matches; `selected`: the codes a tool's config selected, or selects no longer (04.52) |
 | `value_at` | every `never` | the key that holds the value where the setting is a map (`{level: error}`) |
 | `levels` | `lower` | the levels, lowest first; each a value or a list of them, or `unset` |
 | `missing` | every `must` but `be_set` | `reported` \| `allowed` (04.53) |
-| `unit` | `at_least` with a duration | the unit of a bare number (`days`, `minutes`, `seconds`), `text` where the setting writes a duration as text, or both in a list |
-| `listed_in` | `matches` | `{file, key, every_package?}` (04.128) |
+| `numbers_are` | `at_least` with a duration | what a number alone counts: `days`, `minutes`, `seconds`. Left out, a number is no duration; a text (`3d`) always is one |
+| `listed_in` | `matches` | `{files, key, in?}` (04.128) |
 
 | `never` | Finding for |
 |---|---|
@@ -726,7 +728,7 @@ A check:
 | `lower_or_remove` | a number smaller than the base's, or gone |
 | `raise_or_remove_limit` | a number bigger than the base's, or gone; 0 or less is no limit |
 | `turn_off_or_remove` | a value that was on (`true`, `1`, `yes`, `on`) and is no longer |
-| `{become: <value>}` | a value that is this one, or one of a list, now and was not at the base; `{become: {not: <value>}}`: that is anything else now and was it, or unset, at the base |
+| `{become: <value>}` | a value that is this one, or one of a list, now and was not at the base |
 
 A value of `become` is a text, a number, `true` or `false`, compared as text without case, or `"re:<regex>"`, a text
 the expression matches. A setting that is not there has no value, so removing it never makes it become one.
@@ -738,7 +740,7 @@ the expression matches. A setting that is not there has no value, so removing it
 | `{at_least: <version>}` | is a version requirement that allows nothing older. `npm@11.10.0`: the program's version; a value `<program>@<version>` that names another program is passed over, a build (`+sha512.…`) left out |
 | `{have_one_of: <entry>}` | has this entry, or one of a list |
 | `{matches: <regex>}` | is matched by the expression; each match of the key on its own |
-| `{be_in_range_of: {file, key}}` | is a version in the range at `key` in that file of the unit, or in each of a list's. A partial version names its line as a version manager reads it (`22` is any 22.x, `v` ignored), and is in a range that holds a release of the line |
+| `{be_in_range_of: {files, key, in?}}` | is a version in the range at `key` in that file (04.128), or in each of a list's. A partial version names its line as a version manager reads it (`22` is any 22.x, `v` ignored), and is in a range that holds a release of the line |
 | `{same_major_as: [<key path>]}` | is a version requirement whose lowest version has the same major as the one at each of these keys; `each_other`: the matches of the key have the same |
 
 Where a key has several matches, `matches`, `{at_least: <version>}` and `each_other` read all of them, the other tests
@@ -755,7 +757,7 @@ present; `.` the whole value. A name is quoted (`tool."ruff.lint"`) when it is e
 with `re:`, or holds any of `. | * " [ ] { } , =` or `\`; inside the quotes `\"` is `"`, `\\` is `\` and `\:` is `:`
 (`"re\:x"` is the name `re:x`). A `"re:<regex>"` keeps its own escapes as they are. Forge writes a key
 path this way, so what it writes reads back as the same key. A name met on a list
-reads each item's; `*` on a list is each item. Where one key is meant (the `key` of a file of `settings`, a path of a
+reads each item's; `*` on a list is each item. Where one key is meant (the `key` of a table of `settings`, a path of a
 setup's `set`, 05.110), a key path is names only. A TOML inline table is a table.
 
 `says` placeholders: `{file}`, `{table}` (the place of the settings in the file, before a key: `tool.ruff.`, `[pytest] `),

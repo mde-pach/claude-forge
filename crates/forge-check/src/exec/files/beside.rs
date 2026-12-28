@@ -15,7 +15,7 @@ use forge_packs::model::files::{Beside, Names};
 
 use super::sets::{Asked, Set, without_comments};
 use super::{FileOf, Hit, Tree};
-use crate::exec::UnitData;
+use crate::host::Held;
 
 /// What `hole` is for `file`.
 fn own(file: &str, hole: OwnPath) -> &str {
@@ -37,7 +37,7 @@ fn filled(text: &Template<OwnPath>, file: &str) -> Option<String> {
 /// Where the files beside one are looked for: a unit, and those of its files there may be.
 pub(crate) struct Around<'a> {
     pub(crate) root: &'a Path,
-    pub(crate) unit: &'a UnitData,
+    pub(crate) unit: &'a Held,
     /// Unit-relative.
     pub(crate) files: &'a [String],
 }

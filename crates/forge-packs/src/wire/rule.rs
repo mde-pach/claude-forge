@@ -58,7 +58,7 @@ pub(crate) struct Scope {
     pub(crate) unformatted: Option<True>,
 }
 
-/// One enforcement: what is asked of files (`forbidden`, `needs`, `beside`), checks of `settings`, what a phase runs
+/// One enforcement: what is asked of files (`forbidden`, `needs`, `beside`), a `check` of settings, what a phase runs
 /// (`run`, `shell`), or a map with exactly one kind key.
 #[derive(Debug, Clone)]
 #[allow(clippy::large_enum_variant)]
@@ -89,8 +89,8 @@ impl JsonSchema for Enforcement {
 
     fn json_schema(generator: &mut SchemaGenerator) -> Schema {
         json_schema!({
-            "description": "One enforcement: what is asked of files (`forbidden`, `needs`, `beside`), checks of `settings`, what a phase runs (`run`, `shell`), or a map with exactly one kind key.",
-            "if": {"required": ["settings"]},
+            "description": "One enforcement: what is asked of files (`forbidden`, `needs`, `beside`), a `check` of settings, what a phase runs (`run`, `shell`), or a map with exactly one kind key.",
+            "if": {"required": ["check"]},
             "then": generator.subschema_for::<Settings>(),
             "else": {
                 "if": {"anyOf": [{"required": ["forbidden"]}, {"required": ["needs"]}, {"required": ["beside"]}]},
@@ -109,7 +109,7 @@ impl JsonSchema for Enforcement {
 impl<'de> Deserialize<'de> for Enforcement {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Enforcement, D::Error> {
         let written = Value::deserialize(d)?;
-        let read = if written.get("settings").is_some() {
+        let read = if written.get("check").is_some() {
             part(&written, "").map(Enforcement::Settings)
         } else if ["forbidden", "needs", "beside"].iter().any(|key| written.get(key).is_some()) {
             part(&written, "").map(|files| Enforcement::Files(Box::new(files)))

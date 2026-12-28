@@ -30,9 +30,9 @@ pub(super) fn forbidden(
             Some(beside) => Some(beside.first(&asked.file.path)?),
             None => None,
         };
-        let what = if check.set.change.is_empty() { None } else { set.made(&asked.file) };
+        let what = if check.of.set.change.is_empty() { None } else { set.made(&asked.file) };
         let file = asked.file.path;
-        let dir = || if check.set.is_of_places() && beside.is_none() { directory(tree, check, &file) } else { None };
+        let dir = || if check.of.set.is_of_places() && beside.is_none() { directory(tree, check, &file) } else { None };
         let at = if asked.line.is_some() { None } else { dir() };
         let at = Some(at.unwrap_or_else(|| file.clone()));
         Some(Hit { at, line: asked.line, dir: asked.dir, beside: other, what, file, ..Hit::default() })
@@ -47,7 +47,7 @@ fn directory(tree: &Tree<'_>, check: &FilesCheck, file: &str) -> Option<String> 
         ScopeFiles::All => None,
     };
     let unit = tree.job.unit.dir.as_str();
-    let globs = check.set.files.as_ref().or(scope).into_iter().flat_map(FilePatterns::entries);
+    let globs = check.of.set.files.as_ref().or(scope).into_iter().flat_map(FilePatterns::entries);
     let globs = globs.flat_map(|entry| match entry {
         FilePattern::Glob { polarity: Polarity::Include, anchor: Anchor::Unit, glob }
         | FilePattern::Role { polarity: Polarity::Include, within: Some(glob), .. } => vec![(unit, glob)],

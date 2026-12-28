@@ -1,4 +1,4 @@
-//! A `settings` enforcement (spec 04.49–04.55, 04.128): the configuration files it reads and its checks, each with
+//! A `check` of settings (spec 04.49–04.55, 04.128): the configuration files it reads and its checks, each with
 //! only what it takes, every text compiled.
 
 use std::borrow::Cow;
@@ -12,19 +12,22 @@ use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
 use crate::ids::{ActionId, SetupId, ToolId};
+use crate::model::file_set::EntryFiles;
 use crate::model::file_test::KeyTest;
 use crate::model::value_at::ValueAt;
 use crate::model::values::{DataFormat, Pattern};
 
-/// A `settings` enforcement.
+/// A `check` of settings.
 #[derive(Debug, Clone)]
 pub struct Settings {
-    /// Where it reads.
-    pub places: Places,
+    /// The files it is about, where `places` does not say.
+    pub of: EntryFiles,
+    /// Where the settings are; `None`: in all of the files.
+    pub places: Option<Places>,
     /// A file missing before or after the change is compared as an empty one (`missing_file: empty`).
     pub missing_is_empty: bool,
-    /// The setup action that a file created during a turn gets (`new_file_gets`).
-    pub new_file_gets: Option<(SetupId, ActionId)>,
+    /// The setup action that a file created during a turn gets (`new_file`).
+    pub new_file: Option<(SetupId, ActionId)>,
     /// The checks.
     pub checks: Vec<Check>,
 }
@@ -34,7 +37,7 @@ impl Settings {
     /// wherever it is, a directory above it included.
     pub fn unit_config(&self) -> Option<&ToolId> {
         match &self.places {
-            Places::Tool(tool) if self.checks.iter().any(|c| matches!(c.test, Test::Must { .. })) => Some(tool),
+            Some(Places::Tool(tool)) if self.checks.iter().any(|c| matches!(c.test, Test::Must { .. })) => Some(tool),
             _ => None,
         }
     }
@@ -45,13 +48,13 @@ impl Settings {
     }
 }
 
-/// The places a `settings` enforcement reads (04.50).
+/// Where settings are (04.50).
 #[derive(Debug, Clone)]
 pub enum Places {
     /// Each of these files.
     Files(Vec<Place>),
     /// The first of these files that exists, before the change and after it.
-    FirstExisting(Vec<Place>),
+    First(Vec<Place>),
     /// The configuration files of a tool: each that changed for a `never`, the one it reads for the unit for a `must`.
     Tool(ToolId),
 }
@@ -82,15 +85,13 @@ pub enum Cut {
     Matches,
 }
 
-/// Which entries of a value count (04 Formats `settings`).
+/// Which entries of a value count (04 Formats `check`).
 #[derive(Debug, Clone, Default)]
 pub struct Entries {
     /// The cuts of a text, one after the other.
     pub cuts: Vec<Cut>,
     /// Only entries that one of these matches; empty: all.
     pub only: Vec<Pattern>,
-    /// Not these.
-    pub except: Vec<String>,
 }
 
 /// One value a pack writes for a setting: a text, a number, true or false, compared as text without case; `re:…` is a
@@ -153,12 +154,12 @@ pub struct Levels {
 pub enum Never {
     /// An entry the base did not have; `selected`: only a code the tool's config selected before.
     Add {
-        /// `only_if: was_selected`.
+        /// `only: selected`.
         selected: bool,
     },
     /// An entry the base had; `selected`: only a code the tool's config selects no longer.
     Remove {
-        /// `only_if: no_longer_selected`.
+        /// `only: selected`.
         selected: bool,
     },
     /// Another value, or none.
@@ -175,17 +176,6 @@ pub enum Never {
     TurnOffOrRemove,
     /// One of these values, where it had none of them.
     Become(Vec<SettingValue>),
-    /// A value that is none of these, where it had one of them or no value.
-    BecomeOther(Vec<SettingValue>),
-}
-
-/// The names a check is about: those another file lists (`listed_in`).
-#[derive(Debug, Clone)]
-pub struct ListedIn {
-    /// Where it lists them.
-    pub at: ValueAt,
-    /// The file is read in every package of the unit's workspace.
-    pub every_package: bool,
 }
 
 /// What a value must be (04.53, 04.128).
@@ -197,10 +187,8 @@ pub enum Must {
     LastAtLeast {
         /// The duration, in seconds.
         seconds: u64,
-        /// The seconds of a bare number's unit; `None`: a bare number is no duration.
-        unit: Option<u64>,
-        /// A text like `3d` is a duration.
-        text: bool,
+        /// The seconds a number alone counts; `None`: it is no duration.
+        number: Option<u64>,
     },
     /// A version requirement that allows nothing older.
     AllowNothingBelow {
@@ -217,7 +205,7 @@ pub enum Must {
         /// The regular expression.
         pattern: Pattern,
         /// Only the names listed there.
-        listed_in: Option<ListedIn>,
+        listed_in: Option<ValueAt>,
     },
     /// A version in the ranges another file holds.
     BeInRangeOf(ValueAt),
@@ -239,7 +227,7 @@ pub enum Test {
     },
 }
 
-/// One check of a `settings` enforcement.
+/// One check of settings.
 #[derive(Debug, Clone)]
 pub struct Check {
     /// The key paths of the setting, the first alternative of each that exists read.
@@ -248,8 +236,8 @@ pub struct Check {
     pub when: Option<KeyTest>,
     /// What it tests.
     pub test: Test,
-    /// The finding's message.
-    pub says: Template<SettingHole>,
+    /// The finding's message; `None`: the rule's description.
+    pub says: Option<Template<SettingHole>>,
     /// Which entries of a value count.
     pub entries: Entries,
     /// The key that holds the value where the setting is a map.

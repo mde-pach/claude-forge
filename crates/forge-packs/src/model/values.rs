@@ -169,6 +169,17 @@ impl FilePatterns {
         })
     }
 
+    /// The files it names one by one, `/` before one from the repository's root.
+    pub fn literals(&self) -> impl Iterator<Item = String> {
+        self.entries.iter().filter_map(|e| match e {
+            FilePattern::Glob { polarity: Polarity::Include, anchor, glob } if glob.is_literal() => match anchor {
+                Anchor::Unit => Some(glob.as_str().to_owned()),
+                Anchor::Repository => Some(format!("/{glob}")),
+            },
+            _ => None,
+        })
+    }
+
     /// Whether the list has no entry.
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()

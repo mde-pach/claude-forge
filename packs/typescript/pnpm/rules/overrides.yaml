@@ -1,7 +1,7 @@
 description: "Each overrides entry added or changed in pnpm-workspace.yaml is reported once, so Claude says why (a security fix, an incompatible transitive version): an override can hide a vulnerability or force a version its dependents do not support."
 severity: advice
 enforce:
-  - settings: [pnpm-workspace.yaml]
+  - files: [pnpm-workspace.yaml]
     missing_file: empty
     check:
       - key: overrides.*

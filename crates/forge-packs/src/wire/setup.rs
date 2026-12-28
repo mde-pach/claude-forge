@@ -46,7 +46,7 @@ pub(crate) struct SetupFile {
     "dependentRequired" = {"with": ["run"], "from": ["create"]}
 ))]
 pub(crate) struct Action {
-    /// The name later actions (`after`) and `settings` rules (`new_file_gets`) know it by.
+    /// The name later actions (`after`) and a rule's `check` (`new_file`) know it by.
     #[schemars(regex(pattern = r"^[a-z][a-z0-9-]*$"))]
     pub(crate) id: Option<String>,
     pub(crate) when: Option<Condition>,

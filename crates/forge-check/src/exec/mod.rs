@@ -186,31 +186,6 @@ impl Exec<'_> {
     }
 }
 
-/// What an action needs of its rule's unit, prepared on the planning thread.
-#[derive(Debug, Clone, Default)]
-pub(crate) struct UnitData {
-    /// What pack code holds of it, and every other action reads: its directory, and what the rule reads of it.
-    pub(crate) held: Held,
-    /// The directories of the units of its project: its project root and the root's workspace members,
-    /// repository-relative (a `listed_in` with `every_package`).
-    pub(crate) project: Vec<String>,
-}
-
-impl UnitData {
-    /// The unit at `dir`, of which nothing more is read.
-    pub(crate) fn at(dir: &str) -> UnitData {
-        UnitData { held: Held { dir: dir.to_owned(), ..Held::default() }, ..UnitData::default() }
-    }
-}
-
-impl std::ops::Deref for UnitData {
-    type Target = Held;
-
-    fn deref(&self) -> &Held {
-        &self.held
-    }
-}
-
 /// What a `run` job runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ActionMode {
@@ -270,7 +245,7 @@ pub(crate) enum Work<'c> {
 #[derive(Debug, Clone)]
 pub(crate) struct Job<'c> {
     pub(crate) rule: &'c Rule,
-    pub(crate) unit: UnitData,
+    pub(crate) unit: Held,
     pub(crate) part: Part,
     pub(crate) step: Step,
     pub(crate) work: Work<'c>,
@@ -308,7 +283,7 @@ impl Places {
 /// A project an operation runs in (08.72): the unit holding it, and its directory in it (`""`: the unit's).
 #[derive(Debug, Clone)]
 pub(crate) struct ProjectPlace {
-    pub(crate) unit: UnitData,
+    pub(crate) unit: Held,
     pub(crate) sub: String,
 }
 
@@ -330,7 +305,7 @@ pub(crate) struct SharedRun {
     /// The units under `dir` it does not judge: they run on their own.
     pub(crate) apart: Vec<String>,
     /// The unit it runs as: the one at `dir`, with every judged unit's dependencies (08.45).
-    pub(crate) leader: UnitData,
+    pub(crate) leader: Held,
     /// The files a tool run is given when units under `dir` run apart: the judged units' own (08.67); empty: none.
     pub(crate) files: Vec<String>,
     /// The files of every judged unit: the run's own (an operation reading the rule's files reads them), which an

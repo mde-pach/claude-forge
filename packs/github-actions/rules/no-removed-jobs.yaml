@@ -2,9 +2,7 @@ description: "A job removed from a workflow that runs on push or pull_request (t
 scope: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml"]}
 hint: Restore it, or ask the user to accept this change.
 enforce:
-  - settings: [.github/workflows/*.yml, .github/workflows/*.yaml]
-    # a deleted workflow lost its jobs; a created one gained them (a job moved there is not removed)
-    missing_file: empty
+  - missing_file: empty
     check:
       - key: jobs.*
         when: {key: "on", matches: ^(push|pull_request)$}

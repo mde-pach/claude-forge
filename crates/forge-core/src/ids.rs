@@ -262,7 +262,7 @@ id_types! {
     CodeName, "code name", check_segment;
     /// A tool operation's name (`lint`, `format-check`), declared in its tool's `operations`.
     OpName, "operation name", check_segment;
-    /// A setup action's `id`, named by a later action's `after` and by a `settings` enforcement's `new_file_gets`.
+    /// A setup action's `id`, named by a later action's `after` and by a `check`'s `new_file`.
     ActionId, "setup action id", check_segment;
     /// A dependency source's `name`, which `dep` atoms use (spec 03).
     SourceName, "dependency source name", check_segment;

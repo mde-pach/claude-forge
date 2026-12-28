@@ -25,10 +25,10 @@ use super::{Done, Exec, Job};
 use crate::change;
 use crate::outcome::{Candidate, Ran, RuleRun};
 pub(crate) use beside::{Around, files_via};
-use sets::Set;
+pub(crate) use sets::Set;
 
 /// The change (or the project) as one job reads it: paths relative to the rule's unit, `/` before one outside it.
-pub(super) struct Tree<'a> {
+pub(crate) struct Tree<'a> {
     exec: &'a Exec<'a>,
     job: &'a Job<'a>,
     change: Option<&'a change::Change>,
@@ -37,7 +37,7 @@ pub(super) struct Tree<'a> {
 }
 
 impl<'a> Tree<'a> {
-    fn new(exec: &'a Exec<'a>, job: &'a Job<'a>) -> Tree<'a> {
+    pub(super) fn new(exec: &'a Exec<'a>, job: &'a Job<'a>) -> Tree<'a> {
         let units = exec.plan.rule(&job.rule.id).map(|rule| rule.units.iter());
         let here = |ru: &&RuleInUnit<'a>| exec.engine.facts.units().get(ru.unit).dir() == job.unit.dir;
         let rule = units.into_iter().flatten().find(here);
@@ -50,7 +50,7 @@ impl<'a> Tree<'a> {
     }
 
     /// A repository path as the unit's sets are judged on it: relative to it, or with `/` before it outside it.
-    fn path_of(&self, path: &str) -> String {
+    pub(super) fn path_of(&self, path: &str) -> String {
         self.rel(path).unwrap_or_else(|| format!("/{path}"))
     }
 
@@ -220,7 +220,11 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, check: &FilesCheck) -> Done {
         return Done::of(RuleRun::NotApplicable);
     }
     let tree = Tree::new(exec, job);
-    let set = Set::of_the_scope(&tree, check);
+    let otherwise: &[Change] = match check.asks {
+        Asks::Forbidden(_) => &[],
+        Asks::Needs(_) | Asks::Beside(_) => &[Change::Created, Change::Modified],
+    };
+    let set = Set::of_the_scope(&tree, &check.of, otherwise);
     let (any, hits) = match &check.asks {
         Asks::Forbidden(beside) => forbidden::forbidden(&tree, check, &set, beside.as_deref()),
         Asks::Needs(needs) => needs::needs(&tree, set.asked(None), needs),

@@ -7,7 +7,7 @@ when:
     - files: ["**/build.gradle", "**/build.gradle.kts", "**/libs.versions.toml"]
       content: 'flyway-core|liquibase-core|spring-boot-starter-(flyway|liquibase)'
 enforce:
-  - settings: ["**/src/main/resources/**/application*.properties", "**/src/main/resources/**/application*.yml", "**/src/main/resources/**/application*.yaml"]
+  - files: ["**/src/main/resources/**/application*.properties", "**/src/main/resources/**/application*.yml", "**/src/main/resources/**/application*.yaml"]
     check:
       - key:
           # in kebab, camel or underscore case

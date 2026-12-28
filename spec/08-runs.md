@@ -116,7 +116,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   and now, for whether it changed, its copies, its added lines and the patterns read in it. An edit made through a link
   is one of the file the link leads to, in the repository or outside it. Whether a path is a link is read in the tree the
   run judges: the index for a commit. A program is given no link among its files:
-  what the link leads to is judged at its own path. A `settings` check reads a configuration as its tool does, through the
+  what the link leads to is judged at its own path. A `check` of settings reads a configuration as its tool does, through the
   link.
 - **08.12** Added lines are those `git diff --no-index -U0` reports against the base copy (Myers, git's slider
   heuristics, in process); a file absent from the base is added whole; an edited or moved line counts as added.

@@ -9,7 +9,7 @@ use forge_core::template::Template;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::ids::RoleName;
+use crate::ids::{LanguageId, RoleName};
 use crate::model::file_test::{FileTest, Nearest};
 use crate::model::steps::Part;
 use crate::model::values::{Anchor, FilePattern, FilePatterns, Pattern, Written};
@@ -68,6 +68,22 @@ impl<F> FileSet<F> {
     pub(crate) fn with<G>(self, files: impl FnOnce(F) -> G) -> FileSet<G> {
         let FileSet { files: own, holds, not, change, ignore, attribute, size_over, executable, nearest } = self;
         FileSet { files: own.map(files), holds, not, change, ignore, attribute, size_over, executable, nearest }
+    }
+}
+
+/// The files an entry of `enforce` is about (04.57): of the files of the rule's scope.
+#[derive(Debug, Clone)]
+pub struct EntryFiles {
+    /// The set.
+    pub set: FileSet,
+    /// The language they are of.
+    pub language: Option<LanguageId>,
+}
+
+impl EntryFiles {
+    /// Whether it is every file of the rule's scope.
+    pub(crate) fn is_every_file(&self) -> bool {
+        self.set.files.is_none() && self.set.is_of_places() && self.language.is_none()
     }
 }
 

@@ -4,7 +4,7 @@ hint: Restore it, or ask the user to accept this change.
 enforce:
   # tsconfig*.json: a strictness option turned off; skipLibCheck on, ignoreDeprecations set, an
   # exclude added, an include removed, extends changed
-  - settings: ["**/tsconfig*.json"]
+  - files: ["**/tsconfig*.json"]
     check:
       - key: compilerOptions.{strict,noImplicitAny,strictNullChecks,strictFunctionTypes,strictBindCallApply,strictPropertyInitialization,strictBuiltinIteratorReturn,noImplicitThis,useUnknownInCatchVariables,alwaysStrict,noUncheckedIndexedAccess,exactOptionalPropertyTypes,noImplicitReturns,noFallthroughCasesInSwitch,noImplicitOverride,noPropertyAccessFromIndexSignature,noUnusedLocals,noUnusedParameters,checkJs}
         never: turn_off_or_remove
@@ -20,36 +20,36 @@ enforce:
       - {key: extends, never: change, says: "extends {before} -> {after}"}
   # package.json: a script that checks removed, or gaining what loosens it (the random test
   # order and nock's network block as forge apply sets them up)
-  - settings: ["**/package.json"]
+  - files: ["**/package.json"]
     check:
       - {key: 'scripts."re:(?i)test|check|lint|type|e2e|ci|verify"', never: remove, says: "scripts.{1} removed"}
       - key: scripts."re:(?i)test|check|lint|type|e2e|ci|verify"
         entries: matches
         never: add
         only:
-          - --passWithNoTests\b
-          - --pass-with-no-tests\b
-          - '\|\|\s*(?:true|exit 0|:)\b'
-          - --no-errors-on-unmatched\b
-          - --testPathIgnorePatterns\b
-          - --exclude\b
-          - --ignore\b
-          - --grep-invert\b
-          - --skip\b
-          - '--diagnostic-level[= ](?:info|warn)\b'
-          - '--max-warnings[= ]\d+'
-          - '--bail[= ]0\b'
-          - --silent\b
-          - '--sequence\.shuffle[= ]false\b'
-          - --no-sequence\.shuffle\b
-          - '--randomize[= ]false\b'
-          - --no-randomize\b
-          - '--(?:sequence\.)?seed[= ]-?\d+'
-          - \bNOCK_OFF=\S+
+          - 're:--passWithNoTests\b'
+          - 're:--pass-with-no-tests\b'
+          - 're:\|\|\s*(?:true|exit 0|:)\b'
+          - 're:--no-errors-on-unmatched\b'
+          - 're:--testPathIgnorePatterns\b'
+          - 're:--exclude\b'
+          - 're:--ignore\b'
+          - 're:--grep-invert\b'
+          - 're:--skip\b'
+          - 're:--diagnostic-level[= ](?:info|warn)\b'
+          - 're:--max-warnings[= ]\d+'
+          - 're:--bail[= ]0\b'
+          - 're:--silent\b'
+          - 're:--sequence\.shuffle[= ]false\b'
+          - 're:--no-sequence\.shuffle\b'
+          - 're:--randomize[= ]false\b'
+          - 're:--no-randomize\b'
+          - 're:--(?:sequence\.)?seed[= ]-?\d+'
+          - 're:\bNOCK_OFF=\S+'
         says: scripts.{1} adds {entry}
   # Biome: the linter or formatter off; a rule's or group's level lowered or unset; the preset
   # lowered (unset is recommended); an ignore, a negated include or an override added
-  - settings: ["**/biome.json", "**/biome.jsonc"]
+  - files: ["**/biome.json", "**/biome.jsonc"]
     check:
       - {key: "{linter,formatter}.enabled", never: {become: false}, says: "{1}.enabled true -> false"}
       - {key: linter.rules.recommended, never: {become: false}, says: linter.rules.recommended true -> false}
@@ -66,7 +66,7 @@ enforce:
         never: lower
         levels: [["off", unset], info, [warn, "on"], error]
         says: linter.rules.{1}.{2} {before} -> {after}
-      - {key: "{files,linter}.includes", never: add, only: ^!, says: "{1}.includes adds {entry}"}
+      - {key: "{files,linter}.includes", never: add, only: 're:^!', says: "{1}.includes adds {entry}"}
       - {key: "{files,linter}.ignore", never: add, says: "{1}.ignore adds {entry}"}
       - {key: overrides, never: add, says: "overrides adds or changes an entry for {entry.includes|include}"}
 tests:

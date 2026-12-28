@@ -12,7 +12,7 @@ use crate::ids::LanguageId;
 use crate::issues::{FileRef, ptr};
 use crate::load::cond::At;
 use crate::load::{Ctx, file_test};
-use crate::model::file_set::{BesidePath, Change, FileSet, GroupFiles, GroupPattern, Ignored, OwnPath};
+use crate::model::file_set::{BesidePath, Change, EntryFiles, FileSet, GroupFiles, GroupPattern, Ignored, OwnPath};
 use crate::model::files::{Asks, Beside, FilesCheck, Found, Names, Need, Per, Said};
 use crate::model::items::Phase;
 use crate::model::steps::Step;
@@ -26,11 +26,7 @@ pub(super) fn files(w: &wf::Files, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -
     let entry = &w.entry;
     let grouped = entry.set.nearest.is_some();
     let default: &[Change] = if w.forbidden.is_some() { &[] } else { &MADE };
-    let set = c.of_the_scope(&entry.set, default, p);
-    let language = match &entry.language {
-        Some(name) => c.ctx.resolve::<LanguageId>(name, file, ptr(p, "language")).map(Some),
-        None => Some(None),
-    };
+    let of = c.entry_files(entry, default, p);
     let asks = match (&w.forbidden, &w.needs, &w.beside) {
         (Some(wf::Forbidden::Always(_)), None, None) => Some(Asks::Forbidden(None)),
         (Some(wf::Forbidden::Beside(w)), None, None) => {
@@ -46,11 +42,11 @@ pub(super) fn files(w: &wf::Files, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -
         None => Some(None),
     };
     let (phase, base) = (w.phase.unwrap_or(Phase::Lint), w.base.unwrap_or_default());
-    let (mut set, asks) = (set?, asks?);
-    if matches!(asks, Asks::Needs(_)) && set.change.is_empty() {
-        set.change = MADE.to_vec();
+    let (mut of, asks) = (of?, asks?);
+    if matches!(asks, Asks::Needs(_)) && of.set.change.is_empty() {
+        of.set.change = MADE.to_vec();
     }
-    Some(FilesCheck { phase, base, set, language: language?, says: says?, asks })
+    Some(FilesCheck { phase, base, of, says: says?, asks })
 }
 
 /// What happened to a file, where nothing is written of it.
@@ -159,9 +155,14 @@ impl Compile<'_, '_> {
         entries.map(GroupFiles::from)
     }
 
-    /// The file set of an entry of `enforce`: of the files of the rule's scope.
-    pub(super) fn of_the_scope(&mut self, w: &wf::FileSet, default: &[Change], p: &str) -> Option<FileSet> {
-        self.set(w, default, false, p).map(|set| set.with(|files| files.at("")))
+    /// The files of an entry of `enforce`, asked for `default` where it does not say what happened to them.
+    pub(super) fn entry_files(&mut self, w: &wf::Entry, default: &[Change], p: &str) -> Option<EntryFiles> {
+        let set = self.set(&w.set, default, false, p).map(|set| set.with(|files| files.at("")));
+        let language = match &w.language {
+            Some(name) => self.ctx.resolve::<LanguageId>(name, self.file, ptr(p, "language")).map(Some),
+            None => Some(None),
+        };
+        Some(EntryFiles { set: set?, language: language? })
     }
 
     /// The set written at `p`, whose files are asked for `default` where it does not say what happened to them.

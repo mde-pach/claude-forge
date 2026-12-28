@@ -1,6 +1,6 @@
 description: "@types/express (and @types/express-serve-static-core) has the major version of express in the same package.json: v4 types on Express 5 hide every Express 5 change from the typecheck."
 enforce:
-  - settings: ["**/package.json"]
+  - files: ["**/package.json"]
     check:
       - key: "{dependencies,devDependencies,optionalDependencies}.express"
         must:

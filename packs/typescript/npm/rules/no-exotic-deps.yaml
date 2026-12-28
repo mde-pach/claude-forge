@@ -1,8 +1,7 @@
 description: "No dependency added (or changed) with a git, GitHub, GitLab, Bitbucket or tarball URL spec (git+…, github:…, user/repo, https://…): they bypass the registry, its release-age checks and --ignore-scripts. Publish to a registry or vendor the code."
 scope: {files: ["**/package.json"]}
 enforce:
-  - settings: ["**/package.json"]
-    missing_file: empty
+  - missing_file: empty
     check:
       - key: "{dependencies,devDependencies,optionalDependencies,peerDependencies}.*"
         never:

@@ -1,7 +1,7 @@
 description: "No new build approvals in pnpm-workspace.yaml: no allowBuilds entry set to true (pnpm 11) or onlyBuiltDependencies entry (pnpm 10) is added, dangerouslyAllowAllBuilds is not turned on, and strictDepBuilds and blockExoticSubdeps are not turned off. Install scripts are the main npm malware vector; the user approves them, not Claude."
 hint: Restore it, or ask the user to accept this change.
 enforce:
-  - settings: [pnpm-workspace.yaml]
+  - files: [pnpm-workspace.yaml]
     missing_file: empty
     check:
       - key: allowBuilds.*

@@ -6,9 +6,8 @@ use std::collections::BTreeMap;
 use forge_core::glob::Polarity;
 use forge_core::relpath::{dir_of, name_of, under, upward};
 use forge_packs::model::ecosystem::{EcosystemIndex, Language};
-use forge_packs::model::file_set::{Change, FileSet, Ignored};
+use forge_packs::model::file_set::{Change, EntryFiles, FileSet, Ignored};
 use forge_packs::model::file_test::Nearest;
-use forge_packs::model::files::{Asks, FilesCheck};
 use forge_packs::model::steps::Part;
 use forge_packs::model::values::{FilePattern, FilePatterns, LiteralPath};
 
@@ -39,7 +38,7 @@ pub(super) struct Asked<'t> {
 }
 
 /// A file set in a tree.
-pub(super) struct Set<'t> {
+pub(crate) struct Set<'t> {
     tree: &'t Tree<'t>,
     of: &'t FileSet,
     /// What the change is to have made of a file, where the set does not say; empty: anything.
@@ -56,15 +55,22 @@ impl<'t> Set<'t> {
         Set { tree, of, otherwise: &[], scoped: None, nearest: RefCell::default() }
     }
 
-    /// The set of a check, of the files of the rule's scope.
-    pub(super) fn of_the_scope(tree: &'t Tree<'t>, check: &'t FilesCheck) -> Set<'t> {
+    /// The files of an entry, of the rule's scope: those the change made one of `otherwise` of, where it does not say.
+    pub(crate) fn of_the_scope(tree: &'t Tree<'t>, of: &'t EntryFiles, otherwise: &'static [Change]) -> Set<'t> {
         let languages = &tree.exec.catalog.ecosystems().languages;
-        let language = check.language.as_ref().and_then(|name| languages.get(name));
-        let otherwise: &[Change] = match check.asks {
-            Asks::Forbidden(_) => &[],
-            Asks::Needs(_) | Asks::Beside(_) => &[Change::Created, Change::Modified],
-        };
-        Set { scoped: Some(language), otherwise, ..Set::new(tree, &check.set) }
+        let language = of.language.as_ref().and_then(|name| languages.get(name));
+        Set { scoped: Some(language), otherwise, ..Set::new(tree, &of.set) }
+    }
+
+    /// Of `paths`, there or not, those that are the set's; whatever the change made of them, where it does not say.
+    pub(crate) fn take(&self, mut paths: Vec<String>) -> Vec<String> {
+        paths.retain(|path| self.names(path));
+        if self.of.is_of_places() {
+            return paths;
+        }
+        let again = self.of.change.is_empty();
+        let asked = paths.into_iter().filter_map(|path| self.asks(FileOf::new(self.tree, path), again)).collect();
+        self.with_attribute(asked).into_iter().map(|asked| asked.file.path).collect()
     }
 
     /// Whether `path` is one of the files the set names.

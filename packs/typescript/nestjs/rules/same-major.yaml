@@ -1,8 +1,7 @@
 description: "The NestJS core packages (@nestjs/common, core, testing, microservices, websockets and the platform-* adapters) in one package.json are on the same major version: mixed majors load two copies of the DI container and fail at runtime. Upgrade them together."
 scope: {files: ["**/package.json"]}
 enforce:
-  - settings: ["**/package.json"]
-    check:
+  - check:
       - key: '{dependencies,devDependencies,peerDependencies}."re:^@nestjs/(common|core|testing|microservices|websockets|platform-[a-z.-]+)$"'
         must: {same_major_as: each_other}
         missing: allowed

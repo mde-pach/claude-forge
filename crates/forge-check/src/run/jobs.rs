@@ -15,7 +15,8 @@ use forge_packs::model::support::RoleMarker;
 use super::{Check, Planned};
 use crate::change::Coverage;
 use crate::exec::files::{Around, files_via};
-use crate::exec::{self, ActionMode, Codes, Done, Job, Places, ProjectPlace, UnitData, Voice, Work};
+use crate::exec::{self, ActionMode, Codes, Done, Job, Places, ProjectPlace, Voice, Work};
+use crate::host::{Held, dependencies};
 use crate::outcome::{Part, RuleRun, Skip};
 use crate::policy::{Fixes, PhaseMode, Relative, RunPolicy, Step, traits};
 
@@ -61,7 +62,7 @@ impl<'c> Check<'_, '_, 'c> {
         };
         let r = self.plan.rules().find_map(runs).or_else(lent)?;
         let mut data = unit.data.clone();
-        data.held.dependencies = crate::host::dependencies(self.plan, unit.ru.unit);
+        data.dependencies = dependencies(self.plan, unit.ru.unit);
         let alone = UnitJobs {
             rule: unit.rule,
             ru: unit.ru,
@@ -248,8 +249,8 @@ impl<'c> Check<'_, '_, 'c> {
         };
         let place = |p: &&String| {
             let holds = units.of_path(p);
-            let mut data = UnitData::at(units.get(holds).dir());
-            data.held.dependencies = crate::host::dependencies(self.plan, holds);
+            let mut data = Held::at(units.get(holds).dir());
+            data.dependencies = dependencies(self.plan, holds);
             let sub = within(&data.dir, p).unwrap_or_default().to_owned();
             ProjectPlace { unit: data, sub }
         };
@@ -359,7 +360,7 @@ pub(super) struct UnitJobs<'a, 'c> {
     pub(super) files: Vec<String>,
     /// The change's deleted files in its scope.
     pub(super) deleted: Vec<String>,
-    pub(super) data: UnitData,
+    pub(super) data: Held,
     pub(super) codes: Codes,
     /// Why every job here is skipped, if it is.
     pub(super) gate: Option<Skip>,

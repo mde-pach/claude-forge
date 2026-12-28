@@ -173,7 +173,7 @@ impl<'c> Check<'_, '_, 'c> {
                     taken[b] = true;
                     let job = &planned[jobs[b]].job;
                     for (eco, deps) in &job.unit.dependencies {
-                        let mine = leader.held.dependencies.entry(eco.clone()).or_default();
+                        let mine = leader.dependencies.entry(eco.clone()).or_default();
                         for (n, v) in deps {
                             mine.entry(n.clone()).or_insert_with(|| v.clone());
                         }
@@ -182,9 +182,9 @@ impl<'c> Check<'_, '_, 'c> {
                     let below = forge_core::relpath::within(&top, &job.unit.dir).unwrap_or_default();
                     let rebased = |fs: &[String]| fs.iter().filter_map(|f| join(below, f)).collect::<Vec<_>>();
                     for (role, fs) in &job.unit.roles {
-                        leader.held.roles.entry(role.clone()).or_default().extend(rebased(fs));
+                        leader.roles.entry(role.clone()).or_default().extend(rebased(fs));
                     }
-                    leader.held.listing.extend(rebased(&job.unit.listing));
+                    leader.listing.extend(rebased(&job.unit.listing));
                 }
                 taken[group[0]] = true;
                 for &b in &group {
@@ -194,7 +194,7 @@ impl<'c> Check<'_, '_, 'c> {
                         files.extend(job.files.iter().cloned());
                     }
                 }
-                leader.held.listing.sort();
+                leader.listing.sort();
                 let shared = SharedRun { dir: top, units: dirs, apart, leader, files, judged };
                 for &b in &group {
                     planned[jobs[b]].job.shared = Some(shared.clone());

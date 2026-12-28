@@ -7,9 +7,9 @@ use forge_core::holes;
 use forge_core::lines::Traced;
 use forge_core::template::{Hole, Template};
 
-use crate::ids::{FactName, LanguageId};
+use crate::ids::FactName;
 use crate::model::ecosystem::ManagerCommand;
-use crate::model::file_set::{BesidePath, FileSet, GroupFiles, OwnPath};
+use crate::model::file_set::{BesidePath, EntryFiles, FileSet, GroupFiles, OwnPath};
 use crate::model::file_test::{Content, KeyTest};
 use crate::model::items::{BaseRef, Phase};
 use crate::model::steps::{self, Step};
@@ -21,10 +21,8 @@ pub struct FilesCheck {
     pub(crate) phase: Phase,
     /// What it compares against.
     pub base: BaseRef,
-    /// Of the files of the rule's scope, those it is about.
-    pub set: FileSet,
-    /// The language they are of.
-    pub language: Option<LanguageId>,
+    /// The files it is about.
+    pub of: EntryFiles,
     /// The message; absent: the rule's description.
     pub says: Option<Template<Said>>,
     /// What it asks.
@@ -73,7 +71,7 @@ impl FilesCheck {
     /// Whether it compares the change with its base: with no base it does not apply.
     pub fn compares_with_base(&self) -> bool {
         match &self.asks {
-            Asks::Forbidden(_) => !self.set.change.is_empty(),
+            Asks::Forbidden(_) => !self.of.set.change.is_empty(),
             Asks::Needs(_) => true,
             Asks::Beside(beside) => beside.git_ignored.is_none(),
         }
@@ -81,7 +79,7 @@ impl FilesCheck {
 
     /// Whether another file's change can ask for it again.
     pub fn looks_elsewhere(&self) -> bool {
-        self.set.nearest.is_some() || matches!(self.asks, Asks::Forbidden(Some(_)) | Asks::Beside(_))
+        self.of.set.nearest.is_some() || matches!(self.asks, Asks::Forbidden(Some(_)) | Asks::Beside(_))
     }
 
     /// Whether it judges a file against the change's other files: only the whole turn's change can answer it, never one
