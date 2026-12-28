@@ -19,7 +19,19 @@ use super::{Done, Exec, Job};
 use crate::outcome::{Ran, RuleRun, Skip, not_checked};
 
 /// The grammars this build links (the `tree-sitter-*` features of this crate).
-const LINKED: [SupportLang; 4] = [SupportLang::Python, SupportLang::Tsx, SupportLang::TypeScript, SupportLang::Yaml];
+const LINKED: [SupportLang; 11] = [
+    SupportLang::C,
+    SupportLang::Go,
+    SupportLang::Hcl,
+    SupportLang::Java,
+    SupportLang::Php,
+    SupportLang::Python,
+    SupportLang::Ruby,
+    SupportLang::Rust,
+    SupportLang::Tsx,
+    SupportLang::TypeScript,
+    SupportLang::Yaml,
+];
 
 /// An ast-grep rule compiled for its grammar.
 pub(crate) struct Compiled {

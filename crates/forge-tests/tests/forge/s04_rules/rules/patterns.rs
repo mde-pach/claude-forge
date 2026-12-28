@@ -3,6 +3,7 @@
 use forge_tests::{LoadIssues, Pack, Project, Value, json};
 
 use forge_tests::fixtures::*;
+use rstest::rstest;
 
 // ----- ast-grep -----
 
@@ -378,4 +379,35 @@ fn s04_42_a_stand_in_applies_only_where_the_tool_enforcement_is_not_in_effect() 
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("print", print_rule(json!({"stand_in": true}))));
     p.assert_refused_at("acme/rules/print.yaml", "/enforce/0");
+}
+
+/// Each language this Forge parses is searched by its patterns: one of a pack, or a project's own (04.21).
+#[rstest]
+#[case::c("c", "c", "$X == NULL", "int f(char *p) {\n    return p == NULL;\n}\n")]
+#[case::go("go", "go", "$H := http.FileServer($$$A)", "package a\n\nfunc f() {\n\th := http.FileServer(d)\n}\n")]
+#[case::hcl("hcl", "tf", "ssl = false", "resource \"db\" \"a\" {\n  ssl = false\n}\n")]
+#[case::java("java", "java", "Files.delete($P)", "class A {\n  void f() { Files.delete(p); }\n}\n")]
+#[case::php("php", "php", "setcookie($$$A)", "<?php\nsetcookie('a', 'b');\n")]
+#[case::ruby("ruby", "rb", "eval($A)", "def f\n  eval(x)\nend\n")]
+#[case::rust("rust", "rs", "unsafe { $$$A }", "fn f() {\n    unsafe { g() }\n}\n")]
+fn s04_21_c_a_pattern_reads_each_language_forge_parses(
+    #[case] grammar: &str,
+    #[case] ext: &str,
+    #[case] pattern: &str,
+    #[case] text: &str,
+) {
+    let p = Project::new();
+    p.forge_yaml(bundled_off());
+    let language = json!({"files": [format!("*.{ext}")], "grammar": grammar, "parses": [ext]});
+    let rule = json!({
+        "description": "Not that.",
+        "scope": {"language": "acme"},
+        "enforce": [{"ast-grep": {"rule": {"pattern": pattern}}}],
+        "tests": {"match": [{"files": {format!("a.{ext}"): text}}], "no_match": [{"files": {format!("a.{ext}"): "\n"}}]},
+    });
+    p.pack(&Pack::new("acme").ecosystem(json!({"languages": {"acme": language}})).rule("not-that", rule));
+    p.file(&format!("a.{ext}"), text);
+
+    p.check().has_finding("acme/not-that");
+    p.forge(["pack", "test", "acme/not-that"]).success();
 }

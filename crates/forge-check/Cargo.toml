@@ -18,10 +18,21 @@ forge-model.workspace = true
 forge-sdk.workspace = true
 forge-guard.workspace = true
 forge-tools.workspace = true
-# The grammars this Forge parses sources with: the ones the bundled packs' languages name.
+# The grammars this Forge parses sources with: those of the bundled packs' languages, and those a known rule needs.
 ast-grep-config.workspace = true
 ast-grep-core.workspace = true
-ast-grep-language = { workspace = true, features = ["tree-sitter-python", "tree-sitter-typescript", "tree-sitter-yaml"] }
+ast-grep-language = { workspace = true, features = [
+    "tree-sitter-c",
+    "tree-sitter-go",
+    "tree-sitter-hcl",
+    "tree-sitter-java",
+    "tree-sitter-php",
+    "tree-sitter-python",
+    "tree-sitter-ruby",
+    "tree-sitter-rust",
+    "tree-sitter-typescript",
+    "tree-sitter-yaml",
+] }
 rayon.workspace = true
 serde.workspace = true
 serde_json.workspace = true
