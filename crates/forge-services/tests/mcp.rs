@@ -3,7 +3,7 @@
 
 use forge_services::mcp;
 use forge_test_packs::Load;
-use forge_tests::json;
+use serde_json::json;
 
 #[test]
 fn s10_32_b_an_entry_sets_the_tools_variables_but_not_its_home() {
