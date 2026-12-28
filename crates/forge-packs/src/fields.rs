@@ -216,3 +216,48 @@ pub fn refusal<T: DeserializeOwned>(value: &Value) -> Option<(String, String)> {
         None => Some((at, why)),
     }
 }
+
+/// Every value `T` refuses in `value`, each with its place: what is refused is taken out, and the rest read again.
+pub(crate) fn refusals<T: DeserializeOwned>(value: &Value) -> Vec<(String, String)> {
+    let mut rest = value.clone();
+    let mut out = Vec::new();
+    // the places taken out, as `rest` had them: a list's later items moved up by one
+    let mut taken: Vec<String> = Vec::new();
+    while let Some((at, why)) = refusal::<T>(&rest) {
+        // refused for what is not there any more: it is no other mistake
+        let emptied = taken.iter().any(|t| t.rsplit_once('/').is_some_and(|(holder, _)| holder == at));
+        if !emptied {
+            out.push((taken.iter().rev().fold(at.clone(), |at, gone| before(&at, gone)), why));
+        }
+        if !take(&mut rest, &at) {
+            break;
+        }
+        taken.push(at);
+    }
+    out
+}
+
+/// Where the value at `at` was before the one at `gone` was taken out.
+fn before(at: &str, gone: &str) -> String {
+    let moved = || {
+        let (holder, index) = gone.rsplit_once('/')?;
+        let gone: usize = index.parse().ok()?;
+        let inside = at.strip_prefix(holder)?.strip_prefix('/')?;
+        let (index, below) = inside.split_at(inside.find('/').unwrap_or(inside.len()));
+        let index: usize = index.parse().ok()?;
+        Some(format!("{holder}/{}{below}", if index >= gone { index + 1 } else { index }))
+    };
+    moved().unwrap_or_else(|| at.to_owned())
+}
+
+/// Takes the value at `at` out of `value`; whether there was one.
+fn take(value: &mut Value, at: &str) -> bool {
+    let Some((holder, name)) = at.rsplit_once('/') else { return false };
+    match value.pointer_mut(holder) {
+        Some(Value::Object(fields)) => fields.shift_remove(&name.replace("~1", "/").replace("~0", "~")).is_some(),
+        Some(Value::Array(items)) => {
+            name.parse().ok().filter(|i| *i < items.len()).map(|i: usize| items.remove(i)).is_some()
+        }
+        _ => false,
+    }
+}

@@ -15,7 +15,7 @@ use crate::model::data::{EngineData, LanguageBlocks, TEST_BLOCKS};
 use crate::model::ecosystem::Language;
 use crate::model::file_set::RelatedRule;
 use crate::source::{Kind, TreeFile};
-use crate::wire;
+use crate::wire::shape::Shape;
 
 /// Each data name's files, with their values as read.
 pub(super) type DataFiles = BTreeMap<DataName, Vec<(FileRef, Value)>>;
@@ -116,9 +116,9 @@ fn check_related(list: &[(FileRef, Value)], issues: &mut Issues) {
 /// Each file of `name` matches its consumer's `schema`; what the schema cannot say (a pattern that does not compile),
 /// the consumer's type says.
 fn check_schema(name: &DataName, schema: Option<Value>, list: &[(FileRef, Value)], ctx: &mut Ctx<'_>) {
-    let Some(validator) = schema.and_then(|s| jsonschema::validator_for(&s).ok()) else { return };
+    let Some(shape) = schema.and_then(|s| Shape::new(s).ok()) else { return };
     for (file, value) in list {
-        let mut errors = wire::schema_errors(&validator, value);
+        let mut errors = shape.errors(value);
         if errors.is_empty() {
             let refused = EngineData::refusal(name.as_str(), value).or_else(|| ctx.inventory.data_refusal(name, value));
             errors.extend(refused);

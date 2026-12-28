@@ -316,6 +316,48 @@ fn s02_49_an_undefined_field_is_refused() {
     }
 }
 
+/// Each mistake of a file is said once, at its place, with what may be written there.
+#[rstest]
+#[case::misspelt(json!({"operations": {"lint": {"formts": "check"}}}), &[
+    ("/operations/lint/formts", "formts is not a field here (02.49): did you mean formats?"),
+])]
+#[case::unknown(json!({"releases": {"covers": "1.0.0", "tested": "99.0.0", "colour": 1}}), &[
+    ("/releases/colour", "colour is not a field here (02.49): it takes covers, not_covered, tested, sources"),
+])]
+#[case::no_form(json!({"config": {"files": [3]}}), &[
+    ("/config/files/0", "none of the accepted forms: a text or a mapping with files and key"),
+])]
+#[case::a_word_of_a_list(json!({"operations": {"lint": {"formats": true}}}), &[
+    ("/operations/lint/formats", "true is not one of"),
+])]
+#[case::texts_that_do_not_parse(
+    json!({
+        "operations": {"lint": {"findings": {"json": "a..b", "lines": ["(", "(?P<path>x)", "["]}}},
+        "usage": {"exit": [1], "matches": "("},
+    }),
+    &[
+        ("/operations/lint/findings/json", "an empty segment"),
+        ("/operations/lint/findings/lines/0", ""),
+        ("/operations/lint/findings/lines/2", ""),
+        ("/usage/matches", ""),
+    ],
+)]
+#[case::what_a_project_cannot_say(json!({"on_path": 3}), &[("/on_path", "gg says `on_path`")])]
+fn s02_52_each_mistake_is_said_once_with_what_may_be_written(#[case] with: Value, #[case] said: &[(&str, &str)]) {
+    let p = Load::new();
+    p.pack(&Pack::new("t").tool("gg", merge(gg(), with)));
+
+    let mut errors = p.load_errors();
+    errors.sort_by_key(|e| e["pointer"].to_string());
+    let found: Vec<_> = errors
+        .iter()
+        .map(|e| (e["pointer"].as_str().unwrap_or_default(), e["message"].as_str().unwrap_or_default()))
+        .collect();
+    let as_said = found.len() == said.len()
+        && found.iter().zip(said).all(|((at, message), (place, text))| at == place && message.contains(text));
+    assert!(as_said, "{found:#?}");
+}
+
 // ----- 03: conditions -----
 
 #[test]
@@ -1363,9 +1405,11 @@ fn s06_18_b_a_launcher_that_leads_back_to_the_tool_it_launches_is_refused() {
     })));
 
     p.assert_refused(
-        "tools/hh.yaml",
-        "invalid tool: hh leads back to itself: hh is launched (acmeeco acmepm) by gg, gg takes v from hh",
+        "tools/gg.yaml",
+        "invalid tool: gg leads back to itself: gg takes v from hh, hh is launched (acmeeco acmepm) by gg",
     );
+    // it is one mistake
+    assert_eq!(p.load_errors().len(), 1, "{:#?}", p.load_errors());
 }
 #[test]
 fn s06_148_an_operation_that_formats_its_standard_input_takes_a_file() {
@@ -1754,7 +1798,7 @@ fn s05_67_a_setups_text(#[case] field: &str, #[case] value: Value, #[case] point
 
 /// One action of a setup, its `what` given.
 #[rstest]
-#[case::nothing(json!({}), "", "none of the accepted forms")]
+#[case::nothing(json!({}), "", "none of the accepted forms: a mapping with ")]
 #[case::two_things(json!({"delete": "a.txt", "run": "uv/lock"}), "", "more than one")]
 #[case::two_files(json!({"set": {"a.toml": {"a": 1}, "b.toml": {"a": 1}}}), "/set", "more than 1 property")]
 #[case::no_value(json!({"set": {"a.toml": {}}}), "/set/a.toml", "no value")]

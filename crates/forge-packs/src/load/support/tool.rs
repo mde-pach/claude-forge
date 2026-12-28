@@ -1,6 +1,6 @@
 //! Tools (spec 06): a tool file's sections and its pin.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::version::Version;
 use indexmap::IndexMap;
@@ -126,15 +126,20 @@ fn needs<'r>(t: &'r ReadTool, envs: &'r [EnvEntry]) -> Vec<(&'r str, String)> {
 /// of its environments, followed (resolving it would wait on itself), bundled and project tool files alike.
 fn check_cycles(read: &[ReadTool], envs: &[EnvEntry], ctx: &mut Ctx<'_>) {
     let by_id = |id: &str| read.iter().find(|o| o.id.as_str() == id);
+    // a cycle is one mistake, said at the first of its tools
+    let mut said: BTreeSet<&str> = BTreeSet::new();
     for t in read {
-        // the path from `t`, as `<tool> <how> <tool>` steps, to each tool reached
-        let mut paths: BTreeMap<&str, Vec<String>> = BTreeMap::new();
-        let mut next: Vec<(&ReadTool, Vec<String>)> = vec![(t, Vec::new())];
+        if said.contains(t.id.as_str()) {
+            continue;
+        }
+        // the path from `t`, as a tool and its `<tool> <how> <tool>` step, to each tool reached
+        let mut paths: BTreeMap<&str, Vec<(&str, String)>> = BTreeMap::new();
+        let mut next: Vec<(&ReadTool, Vec<(&str, String)>)> = vec![(t, Vec::new())];
         let mut cycle = None;
         while let Some((at, path)) = next.pop() {
             for (to, how) in needs(at, envs) {
                 let mut step = path.clone();
-                step.push(format!("{} {how} {to}", at.id));
+                step.push((at.id.as_str(), format!("{} {how} {to}", at.id)));
                 if to == t.id.as_str() {
                     cycle = Some(step);
                     break;
@@ -149,6 +154,8 @@ fn check_cycles(read: &[ReadTool], envs: &[EnvEntry], ctx: &mut Ctx<'_>) {
             }
         }
         if let Some(steps) = cycle {
+            let (tools, steps): (Vec<&str>, Vec<String>) = steps.into_iter().unzip();
+            said.extend(tools);
             let why = format!("invalid tool: {} leads back to itself: {}", t.id, steps.join(", "));
             ctx.issues.error(&t.found.file.file, "", why);
         }
@@ -159,9 +166,9 @@ fn check_cycles(read: &[ReadTool], envs: &[EnvEntry], ctx: &mut Ctx<'_>) {
 fn read_tool(f: Found, languages: &BTreeMap<LanguageId, Language>, ctx: &mut Ctx<'_>) -> Option<ReadTool> {
     let id = ToolId::parse(&f.id).ok()?;
     let origin = f.file.file.origin();
-    let written = ctx.reader.yaml_of(&f.file.file, f.file.content.as_bytes(), &mut ctx.issues)?;
+    let mut written = ctx.reader.yaml_of(&f.file.file, f.file.content.as_bytes(), &mut ctx.issues)?;
     if origin == Origin::Project {
-        project_sections(&f, &id, &written, ctx);
+        project_sections(&f, &id, &mut written, ctx);
     }
     let mut wire = ctx.reader.value::<wt::ToolFile>(Kind::Tool, &f.file.file, &written, &mut ctx.issues)?;
     let packages = packages_of(&wire, &f.file.file, ctx);
@@ -187,12 +194,18 @@ fn read_tool(f: Found, languages: &BTreeMap<LanguageId, Language>, ctx: &mut Ctx
     Some(ReadTool { id, found: f, origin, wire, packages, pin, serves })
 }
 
-/// 06.4: a project tool file holds nothing Forge downloads, installs or serves with, whatever the section holds (so before the schema,
-/// which an invalid section fails).
-fn project_sections(f: &Found, id: &ToolId, written: &serde_json::Value, ctx: &mut Ctx<'_>) {
-    for section in
-        ["pin", "on_path", "installer", "language_server", "mcp"].into_iter().filter(|k| written.get(k).is_some())
-    {
+/// 06.4: a project tool file holds nothing Forge downloads, installs or serves with, whatever the section holds: it is
+/// taken out, and nothing else is said of it. A server is still checked, with what the rest of the file says.
+fn project_sections(f: &Found, id: &ToolId, written: &mut serde_json::Value, ctx: &mut Ctx<'_>) {
+    let Some(written) = written.as_object_mut() else { return };
+    for section in ["pin", "on_path", "installer", "language_server", "mcp"] {
+        let said = match section {
+            "language_server" => written.contains_key(section),
+            _ => written.shift_remove(section).is_some(),
+        };
+        if !said {
+            continue;
+        }
         ctx.issues.error(
             &f.file.file,
             ptr("", section),
