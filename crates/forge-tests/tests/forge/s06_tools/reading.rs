@@ -1198,3 +1198,110 @@ fn s06_175_d_a_changed_or_deleted_copy_blocks_without_a_level() {
     found.sort();
     assert_eq!(found, ["a.txt is not done", "b.txt is not done"], "{run:?}");
 }
+
+/// Two codes that say the same of one line are two findings.
+#[test]
+fn s06_173_j_two_codes_of_a_group_with_one_text_are_both_said() {
+    let mut tool = gg_out(
+        "printf 'app.txt:1:Style/P: same\\napp.txt:1:Style/Q: same\\n'",
+        Some(json!({
+            "lines": ["^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<code>[A-Za-z0-9/]+):\\s*(?P<message>.*)$"], "exits": {"ok": [0]}
+        })),
+    );
+    tool["operations"]["out"]["select"] = json!(["--only", "{codes}"]);
+    let p = Project::new();
+    let pack = Pack::new("t").tool("gg", tool).rule("a", switches_on("Style")).rule("b", switches_on("Style"));
+    p.pack(&pack.rule("own", run_rule("gg", "out")));
+    p.file("app.txt", "x\n").commit("init");
+
+    let run = p.check_all();
+
+    let said: Vec<_> = [run.findings_of("t/a"), run.findings_of("t/b")].concat();
+    let mut codes: Vec<_> = said.iter().filter_map(|f| f["code"].as_str()).collect();
+    codes.sort_unstable();
+    assert_eq!(codes, ["Style/P", "Style/Q"], "{run:?}");
+}
+
+/// A code falls under a group at a separator, and under the closest of those named; a group a pack switches off is
+/// off with its codes.
+#[test]
+fn s06_173_k_a_code_is_the_closest_group_s() {
+    let mut tool = gg_out(
+        "printf 'app.txt:1:Style/Q: one\\napp.txt:2:Style/Deep/R: two\\napp.txt:3:Naming/S: three\\n'",
+        Some(json!({
+            "lines": ["^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<code>[A-Za-z0-9/]+):\\s*(?P<message>.*)$"], "exits": {"ok": [0]}
+        })),
+    );
+    tool["operations"]["out"]["select"] = json!(["--only", "{codes}"]);
+    let mut naming = switches_on("Naming");
+    naming["enforce"][0]["codes"] = json!(["A1", "Naming"]);
+    let p = Project::new();
+    p.pack(&Pack::new("off").field("tool_off", json!({"gg": {"Naming": "Not here."}})));
+    p.pack(
+        &Pack::new("t")
+            .tool("gg", tool)
+            .rule("a", switches_on("S"))
+            .rule("b", switches_on("Style"))
+            .rule("c", switches_on("Style/Deep"))
+            .rule("d", naming)
+            .rule("own", run_rule("gg", "out")),
+    );
+    p.file("app.txt", "x\ny\nz\n").commit("init");
+
+    let run = p.check_all();
+
+    let said = ["t/a", "t/b", "t/c", "t/d"].map(|rule| run.finding_messages(rule).join(","));
+    assert_eq!(said, ["", "one", "two", ""], "{run:?}");
+}
+
+/// What `t/a`'s fix was told, its rule being `rule` over a scope of texts; `off`: the codes a pack switches off.
+fn fix_told(rule: Value, off: &[&str]) -> Option<String> {
+    let mut tool = selecting_gg();
+    let notes = "alias.fix=!sh -c 'echo \"$@\" >> .git/told' sh";
+    tool["operations"]["fix"] = json!({"args": ["-c", notes, "fix", "{files}"], "select": ["--only", "{codes}"]});
+    let rule = forge_tests::merge(
+        json!({
+            "description": "Codes of gg.", "scope": {"files": ["**/*.txt"]}, "fix": {"run": "gg/fix"},
+            "tests": {"match": [file_case("app.txt", "x\n")]}
+        }),
+        rule,
+    );
+    let off: serde_json::Map<String, Value> = off.iter().map(|c| ((*c).to_owned(), json!("Not here."))).collect();
+    let pack = Pack::new("t").tool("gg", tool).rule("a", rule).rule("own", run_rule("gg", "out"));
+    let p = ready(&[Pack::new("off").field("tool_off", json!({"gg": off})), pack]);
+    p.session().write_through("app.txt", "x\n");
+    std::fs::read_to_string(p.path(".git/told")).ok()
+}
+
+/// A fix is told the codes of its rule that are in effect, from wherever the rule names them, and does not run without one.
+#[test]
+fn s06_173_l_a_fix_is_told_the_codes_of_its_rule_in_effect() {
+    let tool = |codes: &[&str]| json!({"tool": "gg", "codes": codes});
+    let run = json!({"run": "gg/out", "codes": ["C3"]});
+    let both = json!({"enforce": [tool(&["A1"]), run]});
+    let named = json!({"enforce": [tool(&["A1", "B2"])], "fix": {"run": "gg/fix", "codes": ["A1", "B2"]}});
+    let told = |codes: &str| Some(format!("app.txt --only {codes}\n"));
+    assert_eq!(fix_told(both.clone(), &["Z9"]), told("A1,C3"));
+    assert_eq!(fix_told(json!({"enforce": [run]}), &["Z9"]), told("C3"));
+    assert_eq!(fix_told(both, &["A1"]), told("C3"));
+    assert_eq!(fix_told(named.clone(), &["A1"]), told("B2"));
+    assert_eq!(fix_told(named, &["A1", "B2"]), None);
+}
+
+/// An operation that is told no codes finds them all: a rule takes its group's, and not those that no rule names.
+#[test]
+fn s06_72_g_a_rule_takes_the_codes_that_fall_under_the_one_it_names() {
+    let findings = json!({
+        "lines": ["^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<code>[A-Za-z0-9/]+):\\s*(?P<message>.*)$"], "exits": {"ok": [0]}
+    });
+    let script = "printf 'app.txt:1:Style/Q: one\\napp.txt:2:Styled: two\\napp.txt:3:B2: three\\n'";
+    let mut rule = run_rule("gg", "out");
+    rule["enforce"][0]["codes"] = json!(["Style"]);
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", gg_out(script, Some(findings))).rule("no-todo", rule));
+    p.file("app.txt", "x\ny\nz\n");
+
+    let run = p.check_all();
+
+    assert_eq!(run.finding_messages(RULE), ["one"], "{run:?}");
+}

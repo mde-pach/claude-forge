@@ -170,7 +170,7 @@ packs/<pack>[/<child>…]/              (bundled)    .forge/packs/<pack>[/<child
 | `norms` | list of Norm | no | Text the agent reads while the pack is active (chapter 05, Formats). |
 | `code` | map: Code kind → name → Code entry | no (bundled only) | The pack extensions bound to this pack, by what each does and its kebab-case name, unique per kind across packs: what references name. |
 | `settings` | Shape | no | The shape of the pack's section of `forge.yaml`'s `settings` (chapter 07). |
-| `tool_off` | map: tool id → code → reason | no | Tool diagnostics the pack switches off where it is active (chapter 04): each code as the tool names it, with why its fix is harmful there. |
+| `tool_off` | map: tool id → code → reason | no | Tool diagnostics the pack switches off where it is active (chapter 04): each code as the tool names it, or a group they fall under (06.173), with why its fix is harmful there. |
 | `migrations` | map: name → `{from, to, when, guide, sources}` | no | moves to what Forge prefers that no tool file holds (05.107). |
 
 Code entry:

@@ -11,6 +11,7 @@ use forge_core::output::{Finding, Severity};
 use forge_model::UnitId;
 use forge_packs::model::items::Takes;
 use forge_packs::model::support::Formats;
+use forge_packs::model::tool_release::falls_under;
 use forge_sdk::action::{Attribution, BaseRun};
 use forge_tools::config::says::LayerSays;
 use forge_tools::ops::Copies;
@@ -196,27 +197,26 @@ impl One<'_> {
         let code = self.code(h);
         let taken = |codes: &Vec<String>| code.as_ref().is_some_and(|code| codes.contains(code));
         let ours = self.job.codes.keeps(code.as_deref()) && self.takes.codes.as_ref().is_none_or(taken);
-        h.unread || ours || self.of_a_group(h)
+        h.unread || ours || self.takes_unnamed(h)
     }
 
-    /// Whether a hit whose code no rule of the run names may be the rule's (06.173): told only their codes, the tool
-    /// found it for one that is a group. It is that of the rule whose code its own starts with, else of every rule.
-    fn of_a_group(&self, h: &Hit) -> bool {
+    /// Whether a hit whose code no rule of the run names is the rule's (06.173): it is that of the rules that name the
+    /// closest group its code falls under; without one, a tool told only their codes found it for one of them, so it
+    /// is every rule's.
+    fn takes_unnamed(&self, h: &Hit) -> bool {
         let code = self.code(h).unwrap_or_default();
-        let starts = |told: &String| code.starts_with(told.as_str());
-        self.bound.decl().is_told_codes()
-            && !self.told.is_empty()
-            && !self.told.contains(&code)
-            && (self.own_codes.iter().any(starts) || !self.told.iter().any(starts))
-            && !self.is_off(h, &code)
+        if self.told.is_empty() || self.told.contains(&code) || self.is_off(h, &code) {
+            return false;
+        }
+        let closest = self.told.iter().filter(|told| falls_under(&code, told)).max_by_key(|told| told.len());
+        closest.map_or(self.bound.decl().is_told_codes(), |group| self.own_codes.contains(group))
     }
 
     /// Whether a pack switches `code`, a hit's, off where its file is (04.47).
     fn is_off(&self, h: &Hit, code: &str) -> bool {
         let plan = self.exec.plan;
         let at = h.path.as_ref().or(self.job.files.first()).map_or(UnitId::ROOT, |f| plan.facts().units().of_path(f));
-        let mut off = plan.activation().codes_off(self.exec.catalog, (&self.bound.spec().id, at));
-        off.any(|(_, off)| off.code == code)
+        plan.activation().is_off(self.exec.catalog, (&self.bound.spec().id, at), code)
     }
 
     /// A hit's code as the tool file writes it, whatever its release calls it (06.54).
@@ -233,7 +233,7 @@ impl One<'_> {
             self.job.says().clone_into(&mut f.message);
         }
         f.code = self.code(hit);
-        f.unread |= self.of_a_group(hit);
+        f.unread |= self.takes_unnamed(hit);
         f
     }
 }

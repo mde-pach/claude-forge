@@ -76,7 +76,7 @@ pub(super) fn tool_check(t: &wr::ToolEnforcement, p: &str, here: &Here<'_>, ctx:
         return None;
     }
     let codes = t.codes.clone().unwrap_or_default();
-    are_codes(&codes, file, &ptr(p, "codes"), ctx);
+    are_codes(&codes, &tool, here, |i| ptr(&ptr(p, "codes"), i), ctx);
     let own = spec.and_then(|x| x.config.as_ref()).is_some_and(|c| c.is_written() && c.extends.is_none());
     if (own || selects) && t.settings.is_some() {
         let why = format!("{tool}'s config extends no file, so Forge has none to write settings in (04.46)");

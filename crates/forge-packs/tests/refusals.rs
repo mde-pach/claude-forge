@@ -1018,6 +1018,32 @@ fn s03_28_what_makes_a_unit_is_a_file_or_a_folder(#[case] unit: &str) {
     p.assert_refused_at("t/ecosystem.yaml", "/workspaces/units/1");
 }
 
+/// A code is told on a command line, or it is only compared (06.173).
+#[test]
+fn s06_173_a_code_is_one_word_where_an_operation_is_told_it() {
+    let rule = |codes: Value| {
+        json!({
+            "description": "No.", "scope": {"files": ["*.txt"]}, "enforce": [{"run": "gg/lint", "codes": codes}],
+            "tests": {"match": [{"files": {"a.txt": "x\n"}}]},
+        })
+    };
+    let pack = |told: bool, codes: Value| {
+        let mut tool = gg();
+        tool["operations"]["lint"]["findings"] =
+            json!({"lines": ["^(?P<path>[^:]+): (?P<code>[^:]+): (?P<message>.*)$"]});
+        if told {
+            tool["operations"]["lint"]["select"] = json!(["--only", "{codes}"]);
+        }
+        let pack = Pack::new("t").tool("gg", tool).rule("r", rule(codes.clone()));
+        if codes.is_array() { pack } else { pack.data("words", json!({"codes": ["SQL Injection"]})) }
+    };
+    let listed = || json!({"data": "words.codes"});
+    Load::new().pack(&pack(false, json!(["SQL Injection"]))).assert_loads();
+    Load::new().pack(&pack(false, listed())).assert_loads();
+    in_file("t/rules/r.yaml", "/enforce/0/codes/0").refuses(&pack(true, json!(["SQL Injection"])));
+    in_file("t/rules/r.yaml", "/enforce/0/codes/data").refuses(&pack(true, listed()));
+}
+
 /// In a pattern of PHP `$_POST` stands for any code: written so, the rule is not the one that was meant (04.22).
 #[test]
 fn s04_22_c_a_variable_of_php_in_a_pattern_is_refused() {

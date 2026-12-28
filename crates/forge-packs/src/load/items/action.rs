@@ -131,7 +131,7 @@ fn operation(
     let at = ptr(pointer, "run");
     let tool = ctx.resolve::<ToolId>(tool, here.file, at.clone())?;
     let op = op(&tool, (name, Some(a.args.as_ref().map_or(0, Vec::len))), here, at.clone(), ctx)?;
-    let codes = codes(a, here, pointer, ctx);
+    let codes = codes(a, &tool, here, pointer, ctx);
     if codes.is_some() {
         says_findings((&tool, &op), here, &at, ctx);
     }
@@ -180,21 +180,32 @@ fn shell(a: &wr::Action, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> O
     (unknown == 0).then(|| Action::Shell(script))
 }
 
-/// A code goes on a command line with commas between it and the others (06.173): it is one word.
-pub(super) fn are_codes(codes: &[String], file: &FileRef, at: &str, ctx: &mut Ctx<'_>) {
+/// A code of `tool` goes on a command line with commas between it and the others where an operation is told it
+/// (06.173): it is one word. `at`: where the code of an index is written.
+pub(super) fn are_codes(
+    codes: &[String],
+    tool: &ToolId,
+    here: &Here<'_>,
+    at: impl Fn(usize) -> String,
+    ctx: &mut Ctx<'_>,
+) {
+    if !here.env.tools.get(tool).is_some_and(|tool| tool.operations.values().any(Operation::is_told_codes)) {
+        return;
+    }
     let one_word = |code: &str| !code.is_empty() && !code.starts_with('-') && !code.contains([',', ' ']);
     for (i, code) in codes.iter().enumerate().filter(|(_, code)| !one_word(code)) {
-        let why =
-            format!("{code:?} is no code: a code is one word, without a comma, that does not start with `-` (06.173)");
-        ctx.issues.error(file, ptr(at, i), why);
+        let why = format!(
+            "{code:?} is no code that {tool} can be told: it is one word, without a comma, that does not start with `-` (06.173)"
+        );
+        ctx.issues.error(here.file, at(i), why);
     }
 }
 
-/// The codes of its operation's findings that the rule takes.
-fn codes(a: &wr::Action, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Option<Vec<String>> {
+/// The codes of its operation's findings, one of `tool`'s, that the rule takes.
+fn codes(a: &wr::Action, tool: &ToolId, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Option<Vec<String>> {
     a.codes.as_ref().map(|codes| match codes {
         wr::FindingCodes::These(codes) => {
-            are_codes(codes, here.file, &ptr(pointer, "codes"), ctx);
+            are_codes(codes, tool, here, |i| ptr(&ptr(pointer, "codes"), i), ctx);
             codes.clone()
         }
         wr::FindingCodes::Data { data } => {
@@ -204,9 +215,11 @@ fn codes(a: &wr::Action, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> O
                 value.and_then(|v| Vec::<String>::deserialize(v).ok())
             });
             if listed == Some(None) {
-                ctx.issues.error(here.file, at, format!("{data} is no list of codes"));
+                ctx.issues.error(here.file, at.clone(), format!("{data} is no list of codes"));
             }
-            listed.flatten().unwrap_or_default()
+            let codes = listed.flatten().unwrap_or_default();
+            are_codes(&codes, tool, here, |_| at.clone(), ctx);
+            codes
         }
     })
 }

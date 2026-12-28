@@ -185,7 +185,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   Forge has no file of its own to write them in.
 - **04.47** A `tool` enforcement is in effect only where its tool is configured in the unit (chapter 06; codes on a command line
   need no configuration, 06.173) and its codes
-  are not switched off by an active pack (`tool_off`, chapter 02); whether the configuration really enforces them is
+  are not switched off by an active pack (`tool_off`, chapter 02), by their name or that of a group they fall under (06.173); whether the configuration really enforces them is
   the audit (chapter 06).
 - **04.48** A `tool` enforcement produces no finding of its own in a run that takes a rule that runs the tool
   in the unit; its codes' diagnostics are findings of that rule (chapter 08), and on scratch files only codes of

@@ -14,6 +14,7 @@ use forge_packs::ids::{Decidable, PackId, RoleName, RuleId};
 use forge_packs::model::condition::{Condition, Plan as PlanTime, Run, Time};
 use forge_packs::model::items::{Action, Capability, Catalogue, Enforcement, Level, Norm, Pack, Policy, Rule, Setup};
 use forge_packs::model::support::Tool;
+use forge_packs::model::tool_release::falls_under;
 use forge_packs::model::{Owner, Provenance};
 pub use scope::{SavedScope, ScopePath, UnitScope};
 
@@ -709,11 +710,12 @@ impl<'c> Placer<'_, 'c> {
         }
         if let Some(t) = e.tool_check() {
             let catalog = self.facts.catalog();
-            let off = self.activation.codes_off(catalog, (&t.tool, unit)).filter(|(_, o)| t.codes.contains(&o.code));
+            let off = self.activation.codes_off(catalog, (&t.tool, unit));
+            let off = off.filter(|(_, o)| t.codes.iter().any(|code| falls_under(code, &o.code)));
             let off: Vec<SwitchedOff<'c>> =
                 off.map(|(pack, o)| SwitchedOff { code: &o.code, pack, reason: &o.reason }).collect();
             let on: Vec<&'c str> =
-                t.codes.iter().map(String::as_str).filter(|c| !off.iter().any(|o| o.code == *c)).collect();
+                t.codes.iter().map(String::as_str).filter(|c| !off.iter().any(|o| falls_under(c, o.code))).collect();
             return match (on.is_empty(), off.is_empty()) {
                 (true, false) => Effect::NotInEffect(NotInEffect::CodesOff(off)),
                 // codes on a command line need no configuration (06.173)

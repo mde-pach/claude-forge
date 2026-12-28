@@ -582,17 +582,21 @@ ordered, and the first one there is is used.
   have no code, when the operation's findings have a `code`.
 - **06.173** `select` is the words that switch codes on, on the command line of an operation, `{codes}` standing for the codes
   with commas between: `[--only, "{codes}"]`. The `tool` enforcements that name codes of the tool, and the actions that
+  A code taken takes those that fall under it, as 06.173 says.
   take codes of the operation, share one run of it (06.72), told the codes of all of them, each by its name on the
-  installed release; a fix is told its rule's alone: those its `codes` names, else those that the rule's `tool` enforcements switch on. The words come after the operation's own. No server knows them, so
+  installed release. A fix is told its rule's alone: those its `codes` names, else those that the rule's `tool` enforcements switch on
+  and its actions take of the same tool; never one that a pack switches off (04.47), and with none left it does not run. The words come after the operation's own. No server knows them, so
   the command always runs, and what the project's own configuration selects is another run. Told their codes alone, the tool
   may report one that no rule of the run names: a code may be a group (RuboCop's `Style` is `Style/StringLiterals`, sqlfluff's
-  `layout` is `LT01`). It is never dropped, unless a pack switches its code off (04.47): the rule whose code it starts with has it, else every rule of the run, and it is
+  `layout` is `LT01`). A code falls under a group when it goes on after it with a `/`, a `.` or a `:`. It is never dropped, unless a pack switches
+  it or its group off (04.47): the rules that name the closest group it falls under have it, else every rule of the run, and it is
   reported once, as 06.72 says of a file that could not be read. An operation whose `prepares` names the codes (06.72) is told them too. A `tool` enforcement runs as
   the rule that runs the tool's operations with `select` for every finding: the first in the unit, else the first of the
   catalog; without one it says `skipped: no rule says how <tool> runs with an operation that takes codes`. It needs no
   configuration of the tool, writes none, takes no `settings`, and is not audited. A `select` that does not name
   `{codes}`, that is in a tool that has `config.codes`, or whose operation reads findings without a `code`, is refused when
-  the tool file loads. A code is one word, without a comma, that does not start with `-`: any other is refused where a rule names it.
+  the tool file loads. A code of a tool that has an operation told codes is one word, without a comma, that does not start with `-`: any
+  other is refused where a rule names it, or the data it names (04.70) holds it.
 - **06.73** `findings.exits` says what the exit status means. `ok`: the tool checked, whatever it found: its output is
   read, and it may contain nothing. `found`: the tool found something; when nothing is read in that case, the tool could
   not run. No status is in both. Any other status means the tool could not run, which gives the `forge-failure` note `not checked: <tool>

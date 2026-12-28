@@ -8,6 +8,7 @@ use forge_core::ids::ToolId;
 use forge_packs::ids::PackId;
 use forge_packs::model::condition::{Atom, Condition, Plan};
 use forge_packs::model::items::{Level, Pack, ToolOff};
+use forge_packs::model::tool_release::falls_under;
 use forge_packs::{Catalog, ProjectConfig};
 
 use crate::eval::{Moment, PerUnit, PlanState};
@@ -110,6 +111,11 @@ impl<'c> Activation<'c> {
     ) -> impl Iterator<Item = (&'c PackId, &'c ToolOff)> + 'a {
         let there = catalog.packs().filter(move |p| self.is_active(&p.id, unit));
         there.flat_map(|p| p.tool_off.iter().map(move |off| (&p.id, off))).filter(move |(_, off)| off.tool == *tool)
+    }
+
+    /// Whether a pack of `catalog` active in `unit` switches `code` of `tool` off, by its name or a group's (04.47).
+    pub fn is_off(&self, catalog: &Catalog, (tool, unit): (&ToolId, UnitId), code: &str) -> bool {
+        self.codes_off(catalog, (tool, unit)).any(|(_, off)| falls_under(code, &off.code))
     }
 
     /// The active packs, by id, with their units.
