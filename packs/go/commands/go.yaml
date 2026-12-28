@@ -21,6 +21,7 @@ subcommands:
       <dir>: [-C]
       <value>: [-p, -mod, -modfile, -overlay, -tags, -toolexec, -ldflags, -gcflags, -asmflags, -buildmode, -pkgdir, -exec]
     operands: [<program>]
-  - {names: [mod download], does: sync, options: {<dir>: [-C]}}
+  # the modules it is given go to the module cache only: go.mod is not changed
+  - {names: [mod download], does: sync, options: {<dir>: [-C]}, operands: [<value>]}
   - {names: [mod tidy], does: change, options: {<dir>: [-C], <value>: [-go, -compat], no-op: [-diff]}}
   - {names: [tool], does: run, options: {<dir>: [-C], <value>: [-modfile]}}

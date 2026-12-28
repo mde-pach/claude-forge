@@ -7,8 +7,9 @@ use forge_core::glob::Glob;
 use forge_core::version::Version;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
+use serde_json::Value;
 
-use crate::fields::OneOrMany;
+use crate::fields::{OneOrMany, part};
 use crate::model::reading::PackageRead;
 use crate::model::support::{Asked, variable};
 use crate::model::values::DataFormat;
@@ -132,9 +133,8 @@ holes! {
 
 /// One way of finding an environment (spec 03.67): `$NAME`, the folder a variable names; `default`, in a manager's, the
 /// ecosystem's own ways; or one of these.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(try_from = "WrittenWay")]
-#[schemars(with = "WrittenWay")]
+#[derive(Debug, Clone, PartialEq, Eq, JsonSchema)]
+#[schemars(untagged)]
 pub enum Way {
     /// The folder a variable names.
     Var(String),
@@ -145,38 +145,25 @@ pub enum Way {
     /// The path a command prints, kept across runs (03.68).
     Asked(Asked),
     /// The ecosystem's own ways.
+    #[schemars(skip)]
     Default,
 }
 
-/// A [`Way`] as it is written.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
-enum WrittenWay {
-    #[schemars(description = "")]
-    Word(String),
-    #[schemars(description = "")]
-    Dir(DirWay),
-    #[schemars(description = "")]
-    PathIn(PathInWay),
-    #[schemars(description = "")]
-    Asked(Asked),
-}
-
-impl TryFrom<WrittenWay> for Way {
-    type Error = String;
-
-    fn try_from(written: WrittenWay) -> Result<Way, String> {
-        Ok(match written {
-            WrittenWay::Word(word) if word == "default" => Way::Default,
-            WrittenWay::Word(word) => Way::Var(variable(&word).map_err(|_| {
+// each form is read with its own error, which an untagged one would lose
+impl<'de> Deserialize<'de> for Way {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Way, D::Error> {
+        let read = match Value::deserialize(d)? {
+            Value::String(word) if word == "default" => Ok(Way::Default),
+            Value::String(word) => variable(&word).map(Way::Var).map_err(|_| {
                 format!(
                     "{word} finds no environment: a variable ($VIRTUAL_ENV), default, or a mapping (dir, path_in, run)"
                 )
-            })?),
-            WrittenWay::Dir(dir) => Way::Dir(dir),
-            WrittenWay::PathIn(file) => Way::PathIn(file),
-            WrittenWay::Asked(asked) => Way::Asked(asked),
-        })
+            }),
+            way if way.get("dir").is_some() => part(&way, "").map(Way::Dir),
+            way if way.get("path_in").is_some() => part(&way, "").map(Way::PathIn),
+            way => part(&way, "").map(Way::Asked),
+        };
+        read.map_err(serde::de::Error::custom)
     }
 }
 

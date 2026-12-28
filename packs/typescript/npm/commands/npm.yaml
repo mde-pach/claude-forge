@@ -26,6 +26,8 @@ subcommands:
          --allow-scripts, -w, --workspace, --registry, --cache, --userconfig, --globalconfig, --loglevel]
       <dir>: [-C, --prefix]
       elsewhere: [-g, --global]
+    # it reads none: the lock says what is installed
+    operands: [<value>]
   - names: [exec, x]
     does: exec
     options:

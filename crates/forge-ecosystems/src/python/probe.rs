@@ -5,12 +5,13 @@
 //! interpreter's (`site` makes them the virtual environment's), so the snippet takes the prefix from the
 //! `pyvenv.cfg` beside the interpreter's folder, as `site` would, and the package directories under it.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use forge_core::world::proc::Invocation;
 use forge_sdk::Ports;
-use forge_sdk::ecosystem::Probed;
+use forge_sdk::ecosystem::{EnvironmentValue, Probed};
 
 /// Prints the prefix (a virtual environment's: the folder holding `pyvenv.cfg` above the interpreter's), the
 /// version and the package directories, one per line.
@@ -42,11 +43,11 @@ pub(super) fn python_sysconfig(path: &Path, ports: &Ports<'_>) -> Option<Probed>
         }
     }
     let values = [
-        ("interpreter".to_owned(), vec![exe.to_string_lossy().into_owned()]),
-        ("packages".to_owned(), packages),
-        ("version".to_owned(), vec![version.to_owned()]),
+        (EnvironmentValue::Interpreter, vec![exe.to_string_lossy().into_owned()]),
+        (EnvironmentValue::Packages, packages),
+        (EnvironmentValue::Version, vec![version.to_owned()]),
     ];
-    Some(Probed { root: PathBuf::from(prefix), values: values.into_iter().collect() })
+    Some(Probed { root: PathBuf::from(prefix), values: BTreeMap::from(values) })
 }
 
 /// The interpreter at `path`: the path itself when it is a file, else the one in its `bin` (`Scripts` on Windows).

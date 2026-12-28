@@ -316,6 +316,48 @@ fn s02_49_an_undefined_field_is_refused() {
     }
 }
 
+/// Each mistake of a file is said once, at its place, with what may be written there.
+#[rstest]
+#[case::misspelt(json!({"operations": {"lint": {"formts": "check"}}}), &[
+    ("/operations/lint/formts", "formts is not a field here (02.49): did you mean formats?"),
+])]
+#[case::unknown(json!({"releases": {"covers": "1.0.0", "tested": "99.0.0", "colour": 1}}), &[
+    ("/releases/colour", "colour is not a field here (02.49): it takes covers, not_covered, tested, sources"),
+])]
+#[case::no_form(json!({"config": {"files": [3]}}), &[
+    ("/config/files/0", "none of the accepted forms: a text or a mapping with files and key"),
+])]
+#[case::a_word_of_a_list(json!({"operations": {"lint": {"formats": true}}}), &[
+    ("/operations/lint/formats", "true is not one of"),
+])]
+#[case::texts_that_do_not_parse(
+    json!({
+        "operations": {"lint": {"findings": {"json": "a..b", "lines": ["(", "(?P<path>x)", "["]}}},
+        "usage": {"exit": [1], "matches": "("},
+    }),
+    &[
+        ("/operations/lint/findings/json", "an empty segment"),
+        ("/operations/lint/findings/lines/0", ""),
+        ("/operations/lint/findings/lines/2", ""),
+        ("/usage/matches", ""),
+    ],
+)]
+#[case::what_a_project_cannot_say(json!({"on_path": 3}), &[("/on_path", "gg says `on_path`")])]
+fn s02_52_each_mistake_is_said_once_with_what_may_be_written(#[case] with: Value, #[case] said: &[(&str, &str)]) {
+    let p = Load::new();
+    p.pack(&Pack::new("t").tool("gg", merge(gg(), with)));
+
+    let mut errors = p.load_errors();
+    errors.sort_by_key(|e| e["pointer"].to_string());
+    let found: Vec<_> = errors
+        .iter()
+        .map(|e| (e["pointer"].as_str().unwrap_or_default(), e["message"].as_str().unwrap_or_default()))
+        .collect();
+    let as_said = found.len() == said.len()
+        && found.iter().zip(said).all(|((at, message), (place, text))| at == place && message.contains(text));
+    assert!(as_said, "{found:#?}");
+}
+
 // ----- 03: conditions -----
 
 #[test]
@@ -1248,6 +1290,16 @@ fn s06_123_a_server_whose_pin_is_no_copy_of_its_package_is_refused(#[case] packa
 
     p.assert_refused("tools/gg.yaml", &format!("invalid tool: {pin}'s pin is no copy of {package}"));
 }
+
+#[test]
+fn s06_123_f_a_server_run_from_no_place_is_refused() {
+    let mut tool = gg();
+    tool["language_server"] = json!({"language": "typescript", "servers": {"gg": {"run": []}}});
+
+    in_file(".forge/packs/t/tools/gg.yaml", "/language_server/servers/gg/run")
+        .refuses(&Pack::new("t").tool("gg", tool));
+}
+
 #[rstest]
 #[case::two_files(json!({"a.json": "{file}", "b.json": "{file}"}), "/audit/example_config", "more than 1 property")]
 #[case::no_file(json!({}), "/audit/example_config", "less than 1 property")]
@@ -1294,6 +1346,24 @@ fn s06_166_a_command_model_in_no_notation_is_refused(#[case] model: Value, #[cas
     p.pack(&Pack::new("t").command("mytool", model));
 
     let issue = p.assert_refused_at("commands/mytool.yaml", at);
+
+    assert!(issue["message"].as_str().unwrap_or_default().contains(says), "{issue:#}");
+}
+#[rstest]
+#[case::operation(json!({"test_install": "uv/nope"}), "/test_install", "uv has no operation nope: it has ")]
+#[case::argument(json!({"test_install": "check-jsonschema/schema"}), "/test_install", "takes")]
+#[case::tool(json!({"test_install": "nope/install"}), "/test_install", "nope")]
+#[case::kept_by(json!({"environment": {"folder": "x", "find": [{"run": ["where"], "kept_by": ["{config}/x.toml"]}]}}),
+                "/environment/find/0/kept_by/0", "only {config_dir} can stand here")]
+fn s03_an_ecosystem_that_names_what_is_not_there_is_refused(
+    #[case] ecosystem: Value,
+    #[case] at: &str,
+    #[case] says: &str,
+) {
+    let p = Load::new();
+    p.pack(&Pack::new("t").ecosystem(json!({"ecosystems": {"acmeeco": ecosystem}})));
+
+    let issue = p.assert_refused_at("t/ecosystem.yaml", &format!("/ecosystems/acmeeco{at}"));
 
     assert!(issue["message"].as_str().unwrap_or_default().contains(says), "{issue:#}");
 }
@@ -1345,9 +1415,11 @@ fn s06_18_b_a_launcher_that_leads_back_to_the_tool_it_launches_is_refused() {
     })));
 
     p.assert_refused(
-        "tools/hh.yaml",
-        "invalid tool: hh leads back to itself: hh is launched (acmeeco acmepm) by gg, gg takes v from hh",
+        "tools/gg.yaml",
+        "invalid tool: gg leads back to itself: gg takes v from hh, hh is launched (acmeeco acmepm) by gg",
     );
+    // it is one mistake
+    assert_eq!(p.load_errors().len(), 1, "{:#?}", p.load_errors());
 }
 #[test]
 fn s06_148_an_operation_that_formats_its_standard_input_takes_a_file() {
@@ -1400,7 +1472,22 @@ fn s06_38_a_an_undeclared_placeholder_or_words_that_take_other_things_on_another
 #[case("/operations/lint/findings/says", "{what}", "/operations/lint/findings", "what")]
 #[case("/operations/lint/findings/same_as", json!(["resource"]), "/operations/lint/findings", "resource")]
 #[case("/operations/lint/findings/json", "*", "/operations/lint/findings", "`fields` what they hold")]
-#[case("/values/v", json!({"run": "gg/lint", "kept_by": ["{nope}/*.pth"]}), "/values/v/kept_by/0", "{nope}")]
+#[case("/values/v", json!({"run": ["gg"], "kept_by": ["{nope}/*.pth"]}), "/values/v/kept_by/0", "{nope}")]
+#[case("/values/v", json!({"run": "gitleaks/nope"}), "/values/v/run", "gitleaks has no operation nope: it has ")]
+#[case("/values/v", json!({"run": ["gg"], "kept_by": ["{environment.package}/*.pth"]}), "/values/v/kept_by/0",
+       "only {environment.interpreter}, {environment.packages}, {environment.version}, {v} can stand here")]
+#[case(
+    "/operations/lint/args/1",
+    "{environment.interpeter}",
+    "/operations/lint/args/1",
+    "{environment.interpeter} is no placeholder here: only {1}, {args}, {file}, {files}, {base}, {scratch}, "
+)]
+#[case(
+    "/operations/lint/args/1",
+    "{environment.interpeter:--python}",
+    "/operations/lint/args/1",
+    "environment.interpeter"
+)]
 #[case("/audit", "nope", "/audit", "nope")]
 #[case("/audit", json!({"op": "nope"}), "/audit/op", "nope")]
 #[case("/config", json!({"files": ["gg.toml"], "shown_by": "nope"}), "/config/shown_by", "nope")]
@@ -1715,7 +1802,7 @@ fn s05_67_a_setups_text(#[case] field: &str, #[case] value: Value, #[case] point
 
 /// One action of a setup, its `what` given.
 #[rstest]
-#[case::nothing(json!({}), "", "none of the accepted forms")]
+#[case::nothing(json!({}), "", "none of the accepted forms: a mapping with ")]
 #[case::two_things(json!({"delete": "a.txt", "run": "uv/lock"}), "", "more than one")]
 #[case::two_files(json!({"set": {"a.toml": {"a": 1}, "b.toml": {"a": 1}}}), "/set", "more than 1 property")]
 #[case::no_value(json!({"set": {"a.toml": {}}}), "/set/a.toml", "no value")]

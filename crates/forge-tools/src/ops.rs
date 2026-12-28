@@ -40,7 +40,7 @@ pub enum Refusal {
     #[error(transparent)]
     Unavailable(Unavailable),
     /// The installed release cannot do the operation (06.35).
-    #[error("not enforced: {}", cannot(.tool, .version, .op, .need.as_ref()))]
+    #[error("not enforced: {}", cannot(.tool, .version, .op, .need.as_deref()))]
     Cannot {
         /// The tool that runs.
         tool: ToolId,
@@ -48,8 +48,8 @@ pub enum Refusal {
         version: Version,
         /// The operation.
         op: OpName,
-        /// The first release that can, if any.
-        need: Option<Version>,
+        /// The releases that can, if any: from the first one, up to one that cannot any more.
+        need: Option<Box<(Version, Option<Version>)>>,
     },
     /// An expected code the installed release does not have (06.52).
     #[error("{code} needs {tool} ≥ {since}; this project has {version}")]
@@ -88,7 +88,7 @@ impl Refusal {
     pub fn version_problem(&self) -> Option<String> {
         match self {
             Refusal::Unavailable(u) => u.version_problem(),
-            Refusal::Cannot { tool, version, op, need } => Some(cannot(tool, version, op, need.as_ref())),
+            Refusal::Cannot { tool, version, op, need } => Some(cannot(tool, version, op, need.as_deref())),
             Refusal::CodeTooNew { .. } | Refusal::NoOperation { .. } => None,
         }
     }
@@ -102,10 +102,13 @@ impl Refusal {
     }
 }
 
-/// What a release that cannot do `op` leaves, with the first one that can when there is one.
-fn cannot(tool: &ToolId, version: &Version, op: &OpName, need: Option<&Version>) -> String {
-    let later = need.map_or_else(String::new, |n| format!(" (it needs {tool} {n} or later)"));
-    format!("{tool} {version} cannot {op}{later}")
+/// What a release that cannot do `op` leaves, with those that can (06.35).
+fn cannot(tool: &ToolId, version: &Version, op: &OpName, need: Option<&(Version, Option<Version>)>) -> String {
+    let before = |end: &Version| format!(", before {end}");
+    let need = need.map(|(from, end)| {
+        format!(" (it needs {tool} {from} or later{})", end.as_ref().map(before).unwrap_or_default())
+    });
+    format!("{tool} {version} cannot {op}{}", need.unwrap_or_default())
 }
 
 /// How long a run of a tool outside a rule run may take when its caller gives no time (06.165): pack code's call
@@ -493,8 +496,9 @@ fn bind_spec(spec: Arc<Tool>, resolved: ResolvedTool, call: &OpCall) -> Result<B
     // one only its server answers has no words
     let written = decl.args.at(&version).cloned().or_else(|| decl.args.is_empty().then(Vec::new));
     let Some(template) = written else {
-        let mut later = decl.args.changes().filter(|(_, words)| words.is_some()).filter_map(|(from, _)| from);
-        let need = later.find(|from| **from > version).cloned();
+        let spans = decl.args.spans(spec.oldest().unwrap_or(&version));
+        let need = spans.iter().find(|(from, _)| **from > version).or(spans.last());
+        let need = need.map(|(from, end)| Box::new(((*from).clone(), end.cloned())));
         return Err(Refusal::Cannot { tool: resolved.tool.clone(), version, op: call.op.clone(), need });
     };
     Ok(BoundOp { spec, resolved, op: call.op.clone(), decl, template, args: call.args.clone() })

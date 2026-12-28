@@ -35,9 +35,18 @@ impl Identity {
     }
 }
 
+/// What a tool that ran prints when it is asked its version (06.29).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Printed {
+    /// Its version.
+    Version(Version),
+    /// None: it has no version to say.
+    Nothing,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct Entry {
-    /// What the executable reported for these version words.
+    /// What the executable answered to these version words, empty for one that prints no version.
     version: String,
     /// When it was last used, on the cache's own counter.
     used: u64,
@@ -96,14 +105,21 @@ impl VersionCache {
         format!("{}|{}", identity.0, args.join(" "))
     }
 
-    /// What `identity` reported for `args`, when known.
-    pub fn get(&self, identity: &Identity, args: &[String]) -> Option<Version> {
-        Version::parse(&self.answer(&Self::key(identity, args))?).ok()
+    /// What `identity` answered to `args`, when known: a version, or that it prints none.
+    pub fn get(&self, identity: &Identity, args: &[String]) -> Option<Printed> {
+        match self.answer(&Self::key(identity, args))?.as_str() {
+            "" => Some(Printed::Nothing),
+            version => Version::parse(version).ok().map(Printed::Version),
+        }
     }
 
-    /// Remembers what `identity` reported for `args`.
-    pub fn put(&self, identity: &Identity, args: &[String], version: &Version) {
-        self.keep(&Self::key(identity, args), &version.to_string());
+    /// Remembers what `identity` answered to `args`.
+    pub fn put(&self, identity: &Identity, args: &[String], printed: &Printed) {
+        let version = match printed {
+            Printed::Version(version) => version.to_string(),
+            Printed::Nothing => String::new(),
+        };
+        self.keep(&Self::key(identity, args), &version);
     }
 
     /// The text kept under `key` (an environment's or a provider's answer, 03.68, 06.151), when known; it is now the

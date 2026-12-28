@@ -101,7 +101,7 @@
 ### Validation
 
 - **02.48** YAML anchors, aliases, custom tags and duplicate keys are rejected; scalars follow YAML's core schema.
-- **02.49** A field that a file kind's schema does not define is rejected, `id`, `name` and `tool` included; its load issue points at the field itself (`/<field>`).
+- **02.49** A field that a file kind's schema does not define is rejected, `id`, `name` and `tool` included; its load issue points at the field itself (`/<field>`) and names the field that was meant, or those that can be written there.
 - **02.50** Each file kind has a JSON Schema in the repository's `schemas/<kind>.schema.json`, generated from the type the loader reads.
 - **02.51** Loading collects every load issue of every file before stopping; it never stops at the first.
 - **02.52** Each load issue is printed as `<file>: <JSON pointer>: <message>`, with the file shown as `packs/…` for a bundled file and as its repository path for a project file.

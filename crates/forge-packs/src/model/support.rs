@@ -12,7 +12,7 @@ use forge_core::version::Version;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::fields::part;
+use crate::fields::{TrueOr, part, true_or};
 use crate::hook::Saved;
 use crate::ids::{CommandId, OpName, RoleName, ToolId};
 use crate::model::Provenance;
@@ -80,6 +80,42 @@ pub struct Role {
 
 /// What the name of a value of the unit's environment starts with, in a template (03.69).
 pub(crate) const ENVIRONMENT_VALUE: &str = "environment.";
+
+/// The placeholder of the person's configuration directory, in what the search for an environment is kept by (03.68).
+pub const CONFIG_DIR: &str = "config_dir";
+
+/// What a probe says of an environment (03.69): each a list of items.
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    serde::Serialize,
+    serde::Deserialize,
+    strum::Display,
+    strum::EnumString,
+    strum::VariantArray,
+)]
+#[serde(rename_all = "lowercase")]
+#[strum(serialize_all = "lowercase")]
+pub enum EnvironmentValue {
+    /// Its interpreter.
+    Interpreter,
+    /// The directories its packages are in.
+    Packages,
+    /// Its interpreter's version, `<major>.<minor>`.
+    Version,
+}
+
+impl EnvironmentValue {
+    /// The name a template gives it: `environment.interpreter`.
+    pub fn name(self) -> String {
+        format!("{ENVIRONMENT_VALUE}{self}")
+    }
+}
 
 /// Where a tool's executable comes from (spec 06 `source`), tried in order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
@@ -239,6 +275,8 @@ pub struct Operation {
     #[serde(default)]
     pub prepares: BTreeMap<String, Prepared>,
     /// It runs on Forge's copies of its files (`true`), and what they hide.
+    #[serde(default, deserialize_with = "true_or")]
+    #[schemars(with = "Option<TrueOr<Copies>>")]
     pub copies: Option<Copies>,
     /// Output that says the machine or the project is not ready for it.
     #[serde(default)]
@@ -302,19 +340,6 @@ impl Operation {
         self.in_each.as_ref().or_else(|| self.takes_a_file().then_some(&InEach::File))
     }
 
-    /// Whether it runs in each directory of its files, once.
-    pub fn in_each_directory(&self) -> bool {
-        self.in_each == Some(InEach::Directory)
-    }
-
-    /// The package manifest whose directories it runs in, one project a run (06.168).
-    pub fn in_each_project(&self) -> Option<&str> {
-        match &self.in_each {
-            Some(InEach::Holding(manifest)) => Some(manifest),
-            _ => None,
-        }
-    }
-
     /// What its words name.
     fn names(&self) -> impl Iterator<Item = Cow<'_, str>> {
         self.args.values().flatten().flat_map(Word::names)
@@ -337,7 +362,7 @@ impl Operation {
 
     /// Whether it reads files: those it is given, else the rule's (06.71).
     pub fn reads_files(&self) -> bool {
-        self.takes_files() || self.copies.is_some() || self.in_each_directory()
+        self.takes_files() || self.copies.is_some() || self.in_each == Some(InEach::Directory)
     }
 
     /// Whether a call with `args` is given the rule's files: it reads files and its own arguments name none (06.71).
@@ -407,7 +432,7 @@ pub struct Usage {
 }
 
 /// Why a run failed, as its output says (06.73): the lines `errors` matches, of standard error first, else the last
-/// lines of standard error, or of standard output when that is empty.
+/// lines of standard error, then those of standard output.
 pub fn failure(errors: Option<&Pattern>, stdout: &str, stderr: &str) -> String {
     let declared = errors.map(|errors| move |line: &str| errors.is_match(line));
     forge_core::failure::reason(stderr, stdout, declared.as_ref().map(|f| f as &dyn Fn(&str) -> bool))
@@ -541,6 +566,13 @@ impl Tool {
     /// The newest release the tool file has been proven on.
     pub fn tested(&self) -> Option<&Version> {
         self.releases.as_ref().map(|r| &r.tested)
+    }
+
+    /// Whether something its file says holds on some releases only: words, a config, a code.
+    pub fn changes_by_release(&self) -> bool {
+        self.operations.values().any(|o| o.args.changes().len() > 1)
+            || self.configs.changes().len() > 1
+            || !(self.codes.added.is_empty() && self.codes.renamed.is_empty())
     }
 
     /// Whether its sources take Forge's pin (a `pinned` entry, 06.24): the one answer to "is it pinned".

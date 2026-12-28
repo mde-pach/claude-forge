@@ -115,7 +115,7 @@ fn s06_36_a_call_on_an_uncovered_version_is_refused() {
 #[test]
 fn s06_35_b_an_operation_that_ends_at_a_release_is_refused_from_there() {
     let p = with(released("1.0.0", json!({"1.0.0": LINT_TODO, "2.0.0": null})), run_rule("gg", "lint"));
-    let says = format!("gg {} cannot lint", git_version());
+    let says = format!("gg {} cannot lint (it needs gg 1.0.0 or later, before 2.0.0)", git_version());
 
     let run = p.check_all();
     let status = p.forge(["status"]);

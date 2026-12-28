@@ -211,7 +211,7 @@ impl Places<'_, '_> {
                 }
             }
         }
-        Err(why.expect("a candidate list is not empty (its schema)"))
+        Err(why.expect("a candidate list is not empty (checked at load)"))
     }
 
     fn in_project(&self, c: &PackageFile) -> Result<PackagedFile, NotFound> {

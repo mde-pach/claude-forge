@@ -245,7 +245,7 @@
         "null"
       ],
       "additionalProperties": {
-        "$ref": "#/$defs/OneOrMany8"
+        "$ref": "#/$defs/OneOrMany9"
       },
       "description": "Values its words name, each asked of another tool: `{import_folders}`; of a list, the first that answers.",
       "minProperties": 1
@@ -869,7 +869,7 @@
         "copies": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Copies"
+              "$ref": "#/$defs/TrueOr"
             },
             {
               "type": "null"
@@ -993,18 +993,20 @@
       ],
       "description": "The project's own configuration (`config.files`), with only these keys."
     },
-    "Copies": {
+    "TrueOr": {
       "anyOf": [
         {
-          "const": true
+          "const": true,
+          "description": "Nothing more."
         },
         {
-          "$ref": "#/$defs/Hidden"
+          "$ref": "#/$defs/Copies",
+          "description": "More."
         }
       ],
-      "description": "The run is made from a directory holding only Forge's copies of its files (`copies`), so the project's own files\nthere (an ignore file, a config) are not read."
+      "description": "`true`, or what more there is to say."
     },
-    "Hidden": {
+    "Copies": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -1012,12 +1014,14 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Texts the copies do not show: each is replaced by as many `x`."
         }
       },
       "required": [
         "hide"
-      ]
+      ],
+      "description": "The run is made from a directory holding only Forge's copies of its files (`copies`), so the project's own files\nthere (an ignore file, a config) are not read."
     },
     "NotReady": {
       "type": "object",
@@ -1067,12 +1071,15 @@
           "description": "Only this part of the output is read."
         },
         "lines": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Forms of a finding in a text, the first that fits; its named groups are the fields. A form is tried from the start\nof each line that is not blank, and may go on over the next lines, to the end of the part read; the lines it took\nare not read again. `.` stops at the end of a line; `\\s` and `[^:]` do not, but a `path` or a `name` never holds\nthe end of a line: such a match is none.",
-          "minItems": 1
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Forms of a finding in a text, the first that fits; its named groups are the fields. A form is tried from the start\nof each line that is not blank, and may go on over the next lines, to the end of the part read; the lines it took\nare not read again. `.` stops at the end of a line; `\\s` and `[^:]` do not, but a `path` or a `name` never holds\nthe end of a line: such a match is none."
         },
         "gnu": {
           "enum": [
@@ -1866,7 +1873,7 @@
         "files": {
           "type": "object",
           "additionalProperties": {
-            "$ref": "#/$defs/Candidates"
+            "$ref": "#/$defs/OneOrMany8"
           },
           "description": "Files its `args`, `configuration` and `initialization_options` name (`{<name>}`), each the first candidate there\nis."
         },
@@ -1894,28 +1901,25 @@
           "description": "A tool, as Forge finds it for a rule."
         },
         {
-          "$ref": "#/$defs/Candidates",
-          "description": "A program: the first candidate there is."
+          "$ref": "#/$defs/OneOrMany8",
+          "description": "A program: the first candidate there is (06.123)."
         }
       ],
       "description": "What a server is: a tool, or a program of a package."
     },
-    "Candidates": {
+    "OneOrMany8": {
       "anyOf": [
         {
-          "$ref": "#/$defs/PackageFile",
-          "description": "One."
+          "$ref": "#/$defs/PackageFile"
         },
         {
           "type": "array",
           "items": {
             "$ref": "#/$defs/PackageFile"
-          },
-          "minItems": 1,
-          "description": "Several."
+          }
         }
       ],
-      "description": "One place, or several tried in order (06.123)."
+      "description": "One value or a list of them."
     },
     "PackageFile": {
       "type": "object",
@@ -2229,7 +2233,7 @@
       ],
       "description": "Tools of an MCP server the guard refuses."
     },
-    "OneOrMany8": {
+    "OneOrMany9": {
       "anyOf": [
         {
           "$ref": "#/$defs/Asked"

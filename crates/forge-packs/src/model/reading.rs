@@ -161,11 +161,7 @@ pub fn unix(text: &str) -> Cow<'_, str> {
 
 /// The parts of `text` read: each that `within` names, whole lines; all of it without.
 pub fn blocks(text: &str, within: Option<&Part>) -> Vec<Range<usize>> {
-    let Some(part) = within else { return std::iter::once(0..text.len()).collect() };
-    let starts: Vec<usize> = std::iter::once(0).chain(text.match_indices('\n').map(|(i, _)| i + 1)).collect();
-    let at = |line: usize| starts.get(line).copied().unwrap_or(text.len());
-    let lines: Vec<&str> = text.lines().collect();
-    part.ranges(&lines).into_iter().map(|lines| at(lines.start)..at(lines.end)).collect()
+    within.map_or_else(|| std::iter::once(0..text.len()).collect(), |part| part.bytes(text))
 }
 
 /// What one of `forms` reads of the lines of `text` at `within`, with where the line it was read at starts: at each line
@@ -697,15 +693,15 @@ impl<C> PackageRead<C> {
     fn of_text(&self, item: &Item<'_>, text: &str, file: ReadFile<'_>) -> Vec<ReadPackage> {
         let whole = self.key.is_empty();
         let text = &*unix(text);
-        let starts: Vec<usize> = std::iter::once(0).chain(text.match_indices('\n').map(|(i, _)| i + 1)).collect();
-        let lines: Vec<&str> = text.lines().collect();
+        let several = text.lines().nth(1).is_some();
+        let (mut line, mut counted) = (0, 0);
         let mut out = Vec::new();
         for block in blocks(text, self.within.as_ref()) {
             for (at, found) in read_lines(&self.lines, text, block, |_| None) {
-                let line = starts.partition_point(|start| *start <= at) - 1;
-                let place =
-                    if whole || lines.len() > 1 { item.place.child(&line.to_string()) } else { item.place.clone() };
-                let value = Value::String(lines[line].trim().to_owned());
+                line += text[counted..at].matches('\n').count();
+                counted = at;
+                let place = if whole || several { item.place.child(&line.to_string()) } else { item.place.clone() };
+                let value = Value::String(text[at..].lines().next().unwrap_or_default().trim().to_owned());
                 out.extend(found.iter().filter_map(|f| self.package(item, f, (value.clone(), place.clone()), file)));
             }
         }

@@ -85,7 +85,7 @@ struct ToolsConfigured<'a, 'c> {
 }
 
 /// The repository's files, every question recorded.
-struct Recorded<'a>(&'a RepoFiles);
+pub(crate) struct Recorded<'a>(pub(crate) &'a RepoFiles);
 
 impl ProjectFiles for Recorded<'_> {
     fn is_file(&self, path: &str) -> bool {

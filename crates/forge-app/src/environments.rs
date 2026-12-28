@@ -23,7 +23,7 @@ use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::ecosystem::{Ecosystem, EnvEntry, Listing};
 use forge_project::packs::model::environment::{DirWay, Environment, PathInWay, Way};
 use forge_project::packs::model::support::AskedRun;
-use forge_sdk::ecosystem::{Holding, Installed, Probed};
+use forge_sdk::ecosystem::{EnvironmentValue, Holding, Installed, Probed};
 use forge_sdk::files::FileView;
 use forge_sdk::kind;
 use forge_tools::ToolTable;
@@ -113,7 +113,7 @@ impl<'a> Holdings<'a> {
     /// The package `name` of `eco`, compared as its `names` code says (03.27), in the environment `at`.
     pub(crate) fn package(&self, eco: &Ecosystem, at: &EnvironmentRecord, name: &str) -> Option<Installed> {
         let held = match (&eco.modules, &eco.listed) {
-            (Some(code), _) => self.of(eco, code, at.values.get("packages")?),
+            (Some(code), _) => self.of(eco, code, at.values.get(&EnvironmentValue::Packages)?),
             (None, Some(listing)) => self.listed(eco, listing, at.root.as_ref()?),
             (None, None) => return None,
         };
@@ -265,7 +265,7 @@ impl Finder<'_, '_> {
         let Some(probed) = self.probe(eco, path) else {
             return false;
         };
-        let packages = probed.values.get("packages").map_or(&[][..], Vec::as_slice);
+        let packages = probed.values.get(&EnvironmentValue::Packages).map_or(&[][..], Vec::as_slice);
         self.read.borrow_mut().paths.extend(packages.iter().map(PathBuf::from));
         let held = self.holdings.of(eco, code, packages);
         let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());

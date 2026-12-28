@@ -579,6 +579,31 @@ fn s06_101_e_a_tools_config_file_no_rule_reads_counts_from_the_next_session() {
 }
 
 #[test]
+fn s06_101_g_only_a_configuration_in_a_units_own_directory_counts() {
+    let exposed = |manifest: &[(&str, &str)]| {
+        let p = Project::new();
+        p.file(".gitleaks.toml", "title = \"ours\"\n");
+        // a sample another program is tested with is not the project's
+        p.file("tests/fixtures/scan/trivy.yaml", "exit-code: 1\n");
+        p.file("web/.jscpd.json", "{}\n");
+        for (file, text) in manifest {
+            p.file(file, text);
+        }
+        p.apply();
+        p.session().session_start("startup");
+        ["gitleaks", "trivy", "jscpd"].map(|tool| launched(&p, tool))
+    };
+
+    assert_eq!(exposed(&[]), [true, false, false]);
+    // `web` is a unit of its own
+    let workspace = [
+        ("package.json", "{\"name\": \"app\", \"private\": true, \"workspaces\": [\"web\"]}\n"),
+        ("web/package.json", "{\"name\": \"web\"}\n"),
+    ];
+    assert_eq!(exposed(&workspace), [true, false, true]);
+}
+
+#[test]
 fn s06_101_f_forges_copy_never_hides_the_one_the_project_declares() {
     // the shell's activated environment comes before the launchers; no shell activates `node_modules`
     let on_path = |file: &str, text: &str, tool: &str| {
@@ -594,6 +619,21 @@ fn s06_101_f_forges_copy_never_hides_the_one_the_project_declares() {
     let npm = |package: &str| format!("{{\"name\": \"app\", \"devDependencies\": {{\"{package}\": \"1.0.0\"}}}}\n");
     assert!(!on_path("package.json", &npm("@redocly/cli"), "redocly"));
     assert!(!on_path("package.json", &npm("yarn"), "yarn"));
+}
+
+/// `on_path: declared`: a tool that loads plugins, which Forge's copy of it does not have.
+#[test]
+fn s06_101_h_a_tool_with_plugins_is_on_the_path_only_where_the_project_declares_it() {
+    let exposed = |file: &str, text: &str| {
+        let p = Project::new();
+        p.file(file, text);
+        p.apply();
+        p.session().session_start("startup");
+        launched(&p, "flake8")
+    };
+
+    assert!(!exposed(".flake8", "[flake8]\nmax-line-length = 100\n"));
+    assert!(exposed("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"flake8\"]\n"));
 }
 
 #[test]

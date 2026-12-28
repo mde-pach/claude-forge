@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use indexmap::IndexMap;
 
+use super::versions::refused;
 use crate::ids::{EcosystemId, OpName, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Owner};
@@ -12,13 +13,13 @@ use crate::model::code::kind;
 use crate::model::condition::{Condition, Run as AtRun, Site};
 use crate::model::support::{Operation, ServedAsk};
 use crate::model::tool_ops::ValueHole;
-use crate::model::tool_serve::{Candidates, LanguageServer, Mcp, McpEdit, McpLanguage, Run, Server};
-use crate::wire;
+use crate::model::tool_serve::{LanguageServer, Mcp, McpEdit, McpLanguage, PackageFile, Run, Server};
+use crate::wire::{self, OneOrMany};
 
 /// The section's names, each resolved; `value` says whether a name is one of the tool's values (06.150).
 pub(super) fn check_language_server(
     serves: &LanguageServer,
-    value: &dyn Fn(&str) -> bool,
+    values: &[String],
     (file, owner): (&FileRef, &Owner),
     ctx: &mut Ctx<'_>,
 ) {
@@ -45,8 +46,9 @@ pub(super) fn check_language_server(
         for (at, hole) in values_of(server) {
             let name = hole.as_str();
             // `personal_layer`: Forge's layer of the tool's configuration (06.45)
-            if name != "personal_layer" && !server.files.contains_key(name) && !value(name) {
-                ctx.issues.error(file, format!("{p}{at}"), format!("{{{name}}} is no value of this tool (06.150)"));
+            let takes = || values.iter().chain(server.files.keys()).map(String::as_str).chain(["personal_layer"]);
+            if !takes().any(|n| n == name) {
+                ctx.issues.error(file, format!("{p}{at}"), refused(name, takes()));
             }
         }
     }
@@ -66,9 +68,12 @@ fn values_of(server: &Server) -> impl Iterator<Item = (String, &ValueHole)> {
     args.chain(json)
 }
 
-fn candidates(list: &Candidates, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
+fn candidates(list: &OneOrMany<PackageFile>, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
+    if list.as_slice().is_empty() {
+        ctx.issues.error(file, p, "it names no file of a package");
+    }
     for (i, candidate) in list.as_slice().iter().enumerate() {
-        let p = if matches!(list, Candidates::One(_)) { p.to_owned() } else { ptr(p, i) };
+        let p = if matches!(list, OneOrMany::One(_)) { p.to_owned() } else { ptr(p, i) };
         ctx.resolve::<EcosystemId>(candidate.package.ecosystem.as_str(), file, ptr(&p, "package"));
         // its pin is looked at with every tool read
         for (j, tool) in candidate.runs_on.iter().enumerate() {

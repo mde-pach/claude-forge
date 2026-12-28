@@ -15,7 +15,7 @@ use crate::model::support::CommandModel;
 use crate::wire::Kind;
 
 pub(crate) use role::compile_roles;
-pub(crate) use tool::compile_tools;
+pub(crate) use tool::{check_kept_by, compile_tools};
 
 /// Command models: one pack each, a project pack's or the project layer's replacing a bundled one (06.8, 02.29);
 /// their ecosystems exist, and no two answer to one name (06.9).

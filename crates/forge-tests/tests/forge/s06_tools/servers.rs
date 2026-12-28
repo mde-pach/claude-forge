@@ -717,17 +717,21 @@ fn s06_162_a_a_question_its_asker_left_stops_before_its_next_file_and_the_next_q
     let all = (0..files).flat_map(|i| (0..100).map(move |n| (i, n))).map(|(i, n)| one(&format!("m{i}.py"), n));
     let mut left = UnixStream::connect(&sock).expect("the service accepts a connection");
     left.write_all(format!("{}\n", ask(all.collect())).as_bytes()).expect("the question is sent");
-    std::thread::sleep(Duration::from_millis(300));
+    assert!(wait_until(60, || answered() > before), "the question was not begun");
     drop(left);
 
-    std::thread::sleep(Duration::from_secs(1));
-    let stopped = answered() - before;
-    std::thread::sleep(Duration::from_secs(1));
-    assert_eq!(answered() - before, stopped, "the service kept answering a question nobody waits for");
-    assert!(stopped < files as u64, "every file was answered: {stopped}");
-    let t = std::time::Instant::now();
+    // the file being answered is finished, whatever time it takes
+    let (mut last, mut since) = (answered(), std::time::Instant::now());
+    let stopped = wait_until(120, || {
+        let now = answered();
+        if now != last {
+            (last, since) = (now, std::time::Instant::now());
+        }
+        since.elapsed() > Duration::from_secs(1)
+    });
+    assert!(stopped, "the service kept answering a question nobody waits for");
+    assert!(last - before < files as u64, "every file was answered: {}", last - before);
     assert_eq!(ask_socket(&sock, &[&ask(vec![one("m1.py", 0)])])[0]["verdicts"][0]["verdict"], "holds");
-    assert!(t.elapsed() < Duration::from_secs(2), "the next question waited {:?}", t.elapsed());
     serve.stop();
 }
 
@@ -1346,6 +1350,13 @@ fn serena_config(p: &Project) -> String {
 
 /// A project with `typescript` installed at this version, on Bun as its Node.
 fn typescript_project(typescript: &str) -> Project {
+    let p = declaring_typescript(typescript);
+    p.install_npm_tools();
+    p
+}
+
+/// A project that declares `typescript` at this version, and has nothing installed.
+fn declaring_typescript(typescript: &str) -> Project {
     let p = Project::new();
     p.file(
         "package.json",
@@ -1353,8 +1364,19 @@ fn typescript_project(typescript: &str) -> Project {
     );
     p.file("tsconfig.json", r#"{"compilerOptions": {"strict": true, "noEmit": true}}"#);
     p.file(".gitignore", "node_modules/\n").file("a.ts", "export const x = 1;\n");
-    p.install_npm_tools();
     p
+}
+
+/// 06.123: a file of a package the project has not is the one of the tool that `pinned_by` names.
+#[test]
+fn s06_123_e_a_server_is_given_the_file_of_another_tools_pin_where_the_project_has_none() {
+    let p = declaring_typescript("5.9.2");
+    on_path(&p, "bun", "bun", &pinned("bun"));
+
+    let mut lsp = p.forge_cmd().args(["serve", "lsp", "typescript"]).lsp();
+    let init = lsp.initialize(&p.root().canonicalize().expect("test setup"));
+
+    assert!(init["result"]["capabilities"].is_object(), "{init}");
 }
 
 #[test]

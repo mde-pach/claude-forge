@@ -9,7 +9,7 @@ use crate::load::globs;
 use crate::model::project::{
     Accept, ConfigNote, Decision, PersonalConfig, PersonalDecision, ProjectConfig, RoleChange,
 };
-use crate::wire::{self, Kind, Reader};
+use crate::wire::{self, Kind, Reader, shape::Shape};
 
 /// Reads YAML that may be absent or empty: comments only, or `null`, is no file (07.2).
 fn read_value(file: &FileRef, bytes: &[u8], issues: &mut Issues) -> Option<Value> {
@@ -150,10 +150,10 @@ impl Parsing<'_> {
         let Some(pack) = self.catalog.pack(&id) else {
             return self.note(pointer, format!("no pack {id} is loaded"));
         };
-        let Some(shape) = &pack.settings else {
+        let Some(settings) = &pack.settings else {
             return self.issues.error(self.file, pointer, format!("the pack {id} declares no settings"));
         };
-        let validator = match jsonschema::validator_for(shape.schema()) {
+        let shape = match Shape::new(settings.schema().clone()) {
             Ok(v) => v,
             Err(e) => {
                 return self.issues.error(
@@ -163,7 +163,7 @@ impl Parsing<'_> {
                 );
             }
         };
-        let errors = wire::schema_errors(&validator, &section);
+        let errors = shape.errors(&section);
         if errors.is_empty() {
             self.out.settings.insert(id, section);
         }

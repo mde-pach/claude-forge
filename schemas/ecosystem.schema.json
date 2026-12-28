@@ -319,16 +319,20 @@
     "Way": {
       "anyOf": [
         {
-          "type": "string"
+          "type": "string",
+          "description": "The folder a variable names."
         },
         {
-          "$ref": "#/$defs/DirWay"
+          "$ref": "#/$defs/DirWay",
+          "description": "A folder of the unit, or of the nearest unit above."
         },
         {
-          "$ref": "#/$defs/PathInWay"
+          "$ref": "#/$defs/PathInWay",
+          "description": "The path written on a file's first line."
         },
         {
-          "$ref": "#/$defs/Asked"
+          "$ref": "#/$defs/Asked",
+          "description": "The path a command prints, kept across runs (03.68)."
         }
       ],
       "description": "One way of finding an environment (spec 03.67): `$NAME`, the folder a variable names; `default`, in a manager's, the\necosystem's own ways; or one of these."

@@ -574,6 +574,8 @@ fn s04_112_a_program_is_installed_when_it_can_be_run(#[case] line: &str, #[case]
 #[case::an_option_of_pdm("pdm install -L x.lock", false)]
 #[case::an_option_of_poetry("poetry add --extras socks --platform linux httpx", true)]
 #[case::groups_of_uv("uv sync --no-extra docs", false)]
+#[case::fills_the_cache("go mod download golang.org/x/text@v0.3.0 golang.org/x/net@latest", false)]
+#[case::reads_no_word("npm ci zod", false)]
 fn s04_113_package_add_finds_installs_naming_a_package(#[case] line: &str, #[case] asks: bool) {
     let pack =
         acme("adds", decider_policy("Adding a package needs a yes.", "ask", "package-add", "npm install left-pad"));
@@ -662,6 +664,15 @@ fn s04_114_the_detail_says_how_the_manager_adds_them(#[case] manager: &str, #[ca
     for text in says {
         assert!(reason.contains(text), "{line:?}: {reason}");
     }
+}
+
+#[rstest]
+#[case::bun("npm", "bun install zod", "`npm install zod`")]
+#[case::pnpm("npm", "pnpm install zod", "`npm install zod`")]
+#[case::the_project("npm", "pnpm install", "`npm ci` installs the project's environment")]
+fn s04_114_an_install_that_names_packages_adds_them(#[case] manager: &str, #[case] line: &str, #[case] says: &str) {
+    let reason = managed("js.pm", manager, line, true);
+    assert!(reason.contains(says), "{line:?}: {reason}");
 }
 
 #[rstest]

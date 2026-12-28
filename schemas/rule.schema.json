@@ -1410,12 +1410,15 @@
           "description": "Only this part of the output is read."
         },
         "lines": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Forms of a finding in a text, the first that fits; its named groups are the fields. A form is tried from the start\nof each line that is not blank, and may go on over the next lines, to the end of the part read; the lines it took\nare not read again. `.` stops at the end of a line; `\\s` and `[^:]` do not, but a `path` or a `name` never holds\nthe end of a line: such a match is none.",
-          "minItems": 1
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Forms of a finding in a text, the first that fits; its named groups are the fields. A form is tried from the start\nof each line that is not blank, and may go on over the next lines, to the end of the part read; the lines it took\nare not read again. `.` stops at the end of a line; `\\s` and `[^:]` do not, but a `path` or a `name` never holds\nthe end of a line: such a match is none."
         },
         "gnu": {
           "enum": [

@@ -19,6 +19,7 @@ pub(crate) mod role;
 pub(crate) mod rule;
 pub(crate) mod settings;
 pub(crate) mod setup;
+pub(crate) mod shape;
 pub(crate) mod tool;
 
 use std::collections::HashMap;
@@ -26,16 +27,14 @@ use std::collections::HashMap;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use jsonschema::JsonType;
-use jsonschema::error::{TypeKind, ValidationError, ValidationErrorKind};
 use rayon::prelude::*;
 
-use crate::fields::refusal;
-use crate::fields::schema_of;
 pub(crate) use crate::fields::{OneOrMany, True, marker, marker_unit, one_or_many, words};
+use crate::fields::{refusals, schema_of};
 use crate::issues::{FileRef, Issues};
 pub(crate) use crate::source::Kind;
 use crate::source::TreeFile;
+use shape::Shape;
 
 impl Kind {
     /// The schema of its files; `None`: each data name has its own ([`crate::model::data::EngineData`]).
@@ -58,99 +57,12 @@ impl Kind {
     }
 }
 
-/// Every schema error of `value`, as `(pointer, message)`.
-/// - An undefined field is one error per field, at the field itself (02.49): jsonschema reports it at the object
-///   holding it.
-/// - A failed choice (`anyOf`/`oneOf`: an untagged or tagged enum) says nothing of why each branch failed: it is
-///   replaced by the errors of the branch it was meant for ([`choice`]).
-/// - An optional field's schema allows `null` too: "is not of type null" beside another error at the same place
-///   says nothing, and is dropped.
-pub(crate) fn schema_errors(validator: &jsonschema::Validator, value: &Value) -> Vec<(String, String)> {
-    let mut out = Vec::new();
-    validator.iter_errors(value).for_each(|e| leaves(&e, &mut out));
-    let alone = |at: &str| out.iter().filter(|e| e.at == at).count() == 1;
-    out.iter().filter(|e| !e.null || alone(&e.at)).map(|e| (e.at.clone(), e.message.clone())).collect()
-}
-
-/// One schema error to report.
-struct Leaf {
-    at: String,
-    message: String,
-    /// It only says the value is not `null`.
-    null: bool,
-    /// It is a field the form does not have.
-    undefined: bool,
-}
-
-impl Leaf {
-    fn of(at: &str, message: String) -> Leaf {
-        Leaf { at: at.to_owned(), message, null: false, undefined: false }
-    }
-}
-
-/// The errors to report of a failed choice at `at`: those of the branches the value is nearest to, by its form and then
-/// by its fields; of several such branches, their deepest, which name the field actually wrong.
-fn choice(at: &str, branches: &[Vec<ValidationError<'_>>]) -> Vec<Leaf> {
-    let depth = |p: &str| p.matches('/').count();
-    let other_form = |e: &ValidationError<'_>| {
-        e.instance_path().as_str() == at && matches!(e.kind(), ValidationErrorKind::Type { .. })
-    };
-    // how far a branch is: of another form altogether, then by the fields it lacks or does not have
-    let far = |errors: &[ValidationError<'_>], inside: &[Leaf]| {
-        let fields = inside.iter().filter(|e| e.undefined && depth(&e.at) == depth(at) + 1 || e.at == at);
-        (errors.iter().any(other_form), fields.count())
-    };
-    let read = |errors: &Vec<ValidationError<'_>>| {
-        let mut inside = Vec::new();
-        errors.iter().for_each(|e| leaves(e, &mut inside));
-        (far(errors, &inside), inside)
-    };
-    let mut read: Vec<_> = branches.iter().map(read).filter(|(_, inside)| !inside.iter().all(|e| e.null)).collect();
-    let nearest = read.iter().map(|(far, _)| *far).min();
-    read.retain(|(far, _)| Some(*far) == nearest);
-    if let [(_, only)] = &mut read[..] {
-        return std::mem::take(only);
-    }
-    let mut inside: Vec<Leaf> = read.into_iter().flat_map(|(_, inside)| inside).collect();
-    let deepest = inside.iter().map(|e| depth(&e.at)).max().unwrap_or(0);
-    if deepest <= depth(at) {
-        return vec![Leaf::of(at, "matches none of the accepted forms".into())];
-    }
-    inside.retain(|e| depth(&e.at) == deepest);
-    inside
-}
-
-/// An error as the leaves to report: a choice's by its branches' leaves, an undefined field's per field.
-fn leaves(e: &ValidationError<'_>, out: &mut Vec<Leaf>) {
-    let at = e.instance_path().as_str();
-    match e.kind() {
-        ValidationErrorKind::AdditionalProperties { unexpected }
-        | ValidationErrorKind::UnevaluatedProperties { unexpected } => out.extend(
-            unexpected
-                .iter()
-                .map(|key| Leaf { undefined: true, ..Leaf::of(&crate::issues::ptr(at, key), undefined_field(key)) }),
-        ),
-        ValidationErrorKind::AnyOf { context } | ValidationErrorKind::OneOfNotValid { context } => {
-            out.extend(choice(at, context));
-        }
-        kind => {
-            let null = matches!(kind, ValidationErrorKind::Type { kind: TypeKind::Single(JsonType::Null) });
-            out.push(Leaf { null, ..Leaf::of(at, e.to_string()) });
-        }
-    }
-}
-
-/// The message of an undefined field (02.49).
-pub(crate) fn undefined_field(key: &str) -> String {
-    format!("{key} is not a field of this file kind (02.49)")
-}
-
 /// Reads files of every kind: strict YAML, then the kind's schema (every violation, with its pointer), then serde.
 /// Each kind's validator is compiled once per reader. The files to read can be parsed beforehand, all at once
 /// ([`Reader::prepare`]); a file read then takes its parsed value.
 #[derive(Default)]
 pub(crate) struct Reader {
-    validators: HashMap<Kind, Option<jsonschema::Validator>>,
+    validators: HashMap<Kind, Option<Shape>>,
     /// Files parsed beforehand.
     parsed: HashMap<FileRef, Result<Value, Vec<String>>>,
     /// Whether bundled files skip the checks that only find load issues ([`crate::BundledChecks::Trusted`]).
@@ -250,13 +162,13 @@ impl Reader {
         issues: &mut Issues,
     ) -> Option<T> {
         let trusted = self.trusts(file);
-        let validator = if trusted {
+        let shape = if trusted {
             None
         } else {
-            self.validators.entry(kind).or_insert_with(|| jsonschema::validator_for(&kind.schema()?).ok()).as_ref()
+            self.validators.entry(kind).or_insert_with(|| Shape::new(kind.schema()?).ok()).as_ref()
         };
-        if let Some(validator) = validator {
-            let errors = schema_errors(validator, value);
+        if let Some(shape) = shape {
+            let errors = shape.errors(value);
             if !errors.is_empty() {
                 for (at, message) in errors {
                     issues.error(file, at, message);
@@ -267,7 +179,7 @@ impl Reader {
         match T::deserialize(value) {
             Ok(v) => Some(v),
             Err(_) => {
-                refusal::<T>(value).into_iter().for_each(|(at, message)| issues.error(file, at, message));
+                refusals::<T>(value).into_iter().for_each(|(at, message)| issues.error(file, at, message));
                 None
             }
         }

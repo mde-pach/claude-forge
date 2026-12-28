@@ -108,38 +108,13 @@ fn blocks_of<'de, D: Deserializer<'de>>(d: D) -> Result<Part, D::Error> {
     Ok(Part { from, end: End::Until(pattern(r"^[^ \t#\r\n]")?) })
 }
 
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(rename = "Hidden")]
-struct Hidden {
-    hide: Vec<String>,
-}
-
-#[derive(Deserialize, JsonSchema)]
-#[serde(untagged)]
-#[schemars(rename = "Copies")]
-enum CopiesWord {
-    Plain(True),
-    Hiding(Hidden),
-}
-
 /// The run is made from a directory holding only Forge's copies of its files (`copies`), so the project's own files
 /// there (an ignore file, a config) are not read.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(from = "CopiesWord")]
-#[schemars(with = "CopiesWord")]
+#[serde(deny_unknown_fields)]
 pub struct Copies {
     /// Texts the copies do not show: each is replaced by as many `x`.
     pub hide: Vec<String>,
-}
-
-impl From<CopiesWord> for Copies {
-    fn from(word: CopiesWord) -> Copies {
-        match word {
-            CopiesWord::Plain(_) => Copies::default(),
-            CopiesWord::Hiding(h) => Copies { hide: h.hide },
-        }
-    }
 }
 
 /// Output that says the machine or the project is not ready for the tool (`not_ready[]`): on a status that is not ok, a
@@ -272,7 +247,7 @@ pub struct Findings {
     /// are not read again. `.` stops at the end of a line; `\s` and `[^:]` do not, but a `path` or a `name` never holds
     /// the end of a line: such a match is none.
     #[serde(default, deserialize_with = "many_of_text")]
-    #[schemars(with = "Vec<String>", length(min = 1))]
+    #[schemars(with = "Option<OneOrMany<String>>")]
     pub lines: Vec<Pattern>,
     /// A line `path:line[:column]: message` that no form fits is a finding too.
     #[serde(default, deserialize_with = "marker")]
@@ -407,8 +382,9 @@ impl Findings {
             out.push(((*at).to_owned(), format!("{{{name}}} is no field these findings are read with (06.75)")));
         }
         for (i, line) in self.lines.iter().enumerate() {
+            let at = if self.lines.len() == 1 { "/lines".to_owned() } else { format!("/lines/{i}") };
             for group in line.groups().filter(|g| !FIELDS.contains(g) && !named.iter().any(|(_, n)| n == g)) {
-                out.push((format!("/lines/{i}"), format!("the group {group} is read by nothing here (06.75)")));
+                out.push((at.clone(), format!("the group {group} is read by nothing here (06.75)")));
             }
         }
         if self.uninstalled.as_ref().is_some_and(|p| !p.groups().any(|g| g == "module")) {

@@ -9,11 +9,13 @@ use indexmap::IndexMap;
 use crate::ids::OpName;
 use crate::issues::ptr;
 use crate::load::Ctx;
-use crate::model::support::{Asked, ENVIRONMENT_VALUE, Formats, Operation};
+use crate::model::support::{Asked, EnvironmentValue, Formats, InEach, Operation};
 use crate::model::tool_findings::{Findings, FindingsOf, Prepared};
 use crate::model::tool_ops::Word;
 use crate::wire::{OneOrMany, tool as wt};
 use forge_core::keypath::text;
+use forge_core::template::{TemplateError, only};
+use strum::VariantArray;
 
 /// The operation `name` written at `pointer`, when the tool declares it (06.41).
 pub(super) fn declared_op(
@@ -75,7 +77,7 @@ pub(super) fn operations(
                 ctx.issues.error(file, ptr(&p, "formats"), why);
             }
         }
-        if let Some(manifest) = operation.in_each_project() {
+        if let Some(InEach::Holding(manifest)) = &operation.in_each {
             let p = ptr(&p, "in_each");
             if !ctx.names.package_manifests.contains(manifest) {
                 let why = format!(
@@ -140,18 +142,20 @@ const OF_THE_RUN: &[&str] = &["scratch", "cache", "dir", "state_dir"];
 /// 06.38: every placeholder of an operation's words is a call's, the run's or a value of the tool; and its words name
 /// the same things of a call on every release.
 pub(super) fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>) {
+    let of_the_run: Vec<String> =
+        OF_THE_RUN.iter().map(|&n| n.to_owned()).chain(value_names(w.values.as_ref())).collect();
     for (name, op) in w.operations.iter().flatten() {
         let mut asked: Option<BTreeSet<Cow<'_, str>>> = None;
         for (from, words) in op.args.changes().filter_map(|(from, words)| Some((from, words?))) {
             let p = ptr(&ptr("/operations", name), "args");
             let p = from.map_or(p.clone(), |v| ptr(&p, v));
-            let names: BTreeSet<Cow<'_, str>> = words.iter().flat_map(Word::names).collect();
-            let known = |n: &str| of_a_call(n) || is_value(n, w.values.as_ref()) || OF_THE_RUN.contains(&n);
-            for n in names.iter().filter(|n| !known(n)) {
-                let why = format!("{{{n}}} is not declared by the operation {name} (06.38)");
-                ctx.issues.error(file, p.clone(), why);
+            for (i, word) in words.iter().enumerate() {
+                for n in word.names().iter().filter(|n| !of_a_call(n) && !of_the_run.iter().any(|k| k == *n)) {
+                    let takes = OF_A_CALL.iter().copied().chain(of_the_run.iter().map(String::as_str));
+                    ctx.issues.error(file, ptr(&p, i), refused(n, takes));
+                }
             }
-            let of_call: BTreeSet<_> = names.into_iter().filter(|n| of_a_call(n)).collect();
+            let of_call: BTreeSet<_> = words.iter().flat_map(Word::names).filter(|n| of_a_call(n)).collect();
             if asked.get_or_insert_with(|| of_call.clone()) != &of_call {
                 let why = format!("{name} does not take from a call what it takes on its other releases (06.38)");
                 ctx.issues.error(file, p, why);
@@ -160,12 +164,23 @@ pub(super) fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, c
     }
 }
 
-/// Whether a template of the tool may name `name` as a value of its unit (06.150), given the tool file's `values`.
-pub(super) fn is_value(name: &str, values: Option<&IndexMap<String, OneOrMany<Asked>>>) -> bool {
-    name.starts_with(ENVIRONMENT_VALUE) || values.is_some_and(|v| v.contains_key(name))
+/// The values of its unit a template of the tool may name (06.150), given the tool file's `values`: its environment's,
+/// and those.
+pub(super) fn value_names(values: Option<&IndexMap<String, OneOrMany<Asked>>>) -> Vec<String> {
+    let of_environment = EnvironmentValue::VARIANTS.iter().map(|v| v.name());
+    of_environment.chain(values.into_iter().flat_map(IndexMap::keys).cloned()).collect()
 }
 
-/// Whether the placeholder `n` is what a call gives: its arguments, its files, the base.
+/// What is said of the placeholder `name` where only those of `takes` stand.
+pub(crate) fn refused<'n>(name: &str, takes: impl IntoIterator<Item = &'n str>) -> String {
+    let takes: Vec<&str> = takes.into_iter().collect();
+    TemplateError { name: name.to_owned(), reason: only(&takes) }.to_string()
+}
+
+/// What a call gives: its arguments, those after them, its files, the base.
+const OF_A_CALL: &[&str] = &["1", "args", "file", "files", "base"];
+
+/// Whether the placeholder `n` is what a call gives ([`OF_A_CALL`], `{2}` as `{1}`).
 fn of_a_call(n: &str) -> bool {
-    matches!(n, "args" | "file" | "files" | "base") || n.parse::<u32>().is_ok_and(|k| k >= 1)
+    OF_A_CALL.contains(&n) || n.parse::<u32>().is_ok_and(|k| k >= 1)
 }

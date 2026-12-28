@@ -200,7 +200,7 @@ ordered, and the first one there is is used.
 - **06.11** A tool is resolved at most once per (tool, unit) in a run. Every enforcement, pack code, audit and server in that
   run that uses the tool in that unit gets the same resolution.
 - **06.12** A version is asked at most once per executable identity: the executable's path and its identity as
-  03.65 defines it, and those of the file it resolves to. The answer is kept in `<state>/facts/` (chapter 12) across runs until that
+  03.65 defines it, and those of the file it resolves to. The answer, a version or none, is kept in `<state>/facts/` (chapter 12) across runs until that
   identity changes.
   The cache keeps the 200 most recently used entries.
 - **06.13** A version whose tool file says `version.cached: false` is asked in the unit's directory, once per run for each
@@ -268,7 +268,9 @@ ordered, and the first one there is is used.
   | `install-failed` | the install error's kind (06.93) | the install error's text |
 
   A tool that answers the question of its version (it ends with status 0) and prints none counts as the newest release its file
-  was proven on, `tested`: some tools have no version to say. One that fails is `version-unreadable`.
+  was proven on, `tested`: some tools have no version to say. Where its file says something of some releases only (an
+  operation's words, the `config`, a code), a note says so: `<tool> prints no version; Forge drives it as <tested>, the newest it
+  knows`. One that fails is `version-unreadable`.
 - **06.30** An unavailable tool never produces a finding. The enforcement that needs the tool passes, and the note is
   attached to its rule.
 - **06.31** A tool's `label` is the name used for it in notes when it is missing (`yarn 2 or later`), and for the MCP
@@ -286,7 +288,8 @@ ordered, and the first one there is is used.
   newest of them (05.107). The order the releases are written in has no meaning.
 - **06.34** An operation call takes the operation's template on the resolved version.
 - **06.35** An operation call on a covered version its operation has no template for is refused with `cannot`, which
-  gives the note `not enforced: <tool> <version> cannot <op> (it needs <tool> <first release that can> or later)`. A template that
+  gives the note `not enforced: <tool> <version> cannot <op> (it needs <tool> <release> or later<, before <release>>)`: the
+  first later releases that can, else the last ones that could. A template that
   ends at a release (`8.0.0: null`) says that the tool no longer can, or that Forge does not drive it from there.
 - **06.36** An operation call on a version the tool file does not cover is refused, with the `not-covered` note
   of 06.29.
@@ -328,7 +331,7 @@ ordered, and the first one there is is used.
   (`'{environment.interpreter:--python}'` → `--python /…/bin/python`; no environment: no words).
 - **06.151** Each of a tool's `values` is what a program prints: an operation of a tool (`run: <tool>/<op>`, which takes nothing
   of a call) or the words of a command (`run: [word, …]`, its program looked up on the search path), or a list of these, the
-  first that gives an item. It is run once per unit and run, from the unit's directory: each non-empty line is an item. It is
+  first that answers, even with no item. It is run once per unit and run, from the unit's directory: each non-empty line is an item. It is
   kept across runs in `<state>/facts/` with the identities of what its `kept_by` names, and run again only when one of them
   changed: the files a glob matches (filled as 06.150; a relative glob is the unit directory's or that of a directory above it,
   `~/` the person's home; each segment matches the names on this machine, hidden ones too, in name order), a variable
@@ -382,8 +385,8 @@ ordered, and the first one there is is used.
     (06.36's note text, without `not enforced: `)
   - `<tool> <version> is newer than the releases Forge's tool file was proven on (up to <tested>): driven as <tested>`
     (compared by major and minor version)
-  - `<tool> <version> cannot <op> (it needs <tool> <release> or later): <rule ids> not enforced` (the refusal's note
-    text, without `not enforced: `)
+  - `<tool> <version> cannot <op> (it needs <tool> <release> or later<, before <release>>): <rule ids> not enforced` (the
+    refusal's note text, 06.35, without `not enforced: `)
 
 ### Invocation and usage errors
 
@@ -558,7 +561,7 @@ ordered, and the first one there is is used.
   directory. An `ok` output that cannot be read gives `not checked: <tool>'s report could not be read: <why>`. Without
   `exits`, 06.80 holds.
   Its `<why>` is what the tool's output says: the lines the tool's `errors` matches (on stderr, then on stdout; at most 10),
-  else the last 5 non-empty lines of stderr, or of stdout when it is empty, joined by ` | `. A rule whose tool a project can make fail has a `fails` case (04.83) checking what that failure says.
+  else the last 5 non-empty lines of stderr, then the last 5 of stdout, joined by ` | `. A rule whose tool a project can make fail has a `fails` case (04.83) checking what that failure says.
   Every failure of a tool's run that Forge reports (an operation without `findings`, a setup's command) reads the same
   way.
 - **06.74** Output that a `not_ready` entry of the operation `matches`, on a status that is not `ok`, says that the
@@ -665,8 +668,8 @@ ordered, and the first one there is is used.
   other entry is removed.
 - **06.101** A tool is exposed to a session (chapter 09) only where the project uses it itself. A tool without a pin
   (the project's or the machine's, such as its interpreter) is exposed when an active rule calls one of its
-  operations in the session's repository. A pinned tool is exposed where the project configures it (one of its `config.files` is in
-  the repository, with its key); a tool that has no `config` and has `path` among its sources, where its pack is active (the
+  operations in the session's repository. A pinned tool is exposed where the project configures it: one of its `config.files` is in
+  a unit's own directory, with its key (a file in another folder, a test's sample, does not count); a tool that has no `config` and has `path` among its sources, where its pack is active (the
   project's package manager). With `on_path: declared` (a tool that loads plugins, which the pin does not have) neither counts.
   It is exposed too when a unit declares one of its packages as a dependency and its launcher cannot hide
   the copy the project installs: its sources have a `project` entry, or its ecosystem's environments are activated in the
@@ -1045,7 +1048,7 @@ operations:
 | Field | Default | Meaning |
 |---|---|---|
 | `within` | all of it | The part of the output that is read, in whole lines: `from` is the line it starts with, and every such line starts one. It ends with the line `through` matches, before the line `until` matches (each: else with the output), or with the line that closes what its first line opens (`balance: "()"`); with `from` alone it is that one line. |
-| `lines` | none | Forms of a finding in a text (06.75). |
+| `lines` | none | A form of a finding in a text, or a list of them (06.75). |
 | `gnu` | `false` | `true`: `path:line[:column]: message` is one too (06.75). |
 | `json` | none | The key path, or paths, of each finding in a JSON output, one document or one a line (06.76). |
 | `fields` | none | map field → key path or paths in it, or `{key}` (06.76). |
@@ -1273,12 +1276,13 @@ Every request may name its `unit` (06.124; absent: the root). An answer that fai
 | `downloads` | For `does: exec` and `create`: `always`, or the modules it downloads (`['npm:*']`; it then runs modules, and any other is a local one). Left out, it downloads what is not installed. |
 | `options` | Its options by kind; beside `subcommands`, those before the subcommand. They may start with `+` when one listed does (`+o`). |
 | `options_combine` | `false`: letters after one dash are one option (`node -pe`). Left out, each is an option (`-yp` is `-y -p`). |
-| `operands` | What the words after its options are, in order. Beside `subcommands`, `[<command>]` says that a word that is no subcommand is the project's binary of that name (`yarn eslint`). |
+| `operands` | What the words after its options are, in order. Beside `subcommands`, `[<command>]` says that a word that is no subcommand is the project's binary of that name (`yarn eslint`). The words of an install are its packages; `[<value>]` says that they are none (`go mod download <module>`, `npm ci`). |
 | `stdin` | What it reads on its input when it is given no program: a `program` in its own language, or a `shell` command line. |
 | `subcommands` | `[{names, does?, downloads?, options?, options_anywhere?, operands?, stdin?}]`: `names` of one or more words (`tool run`); `options_anywhere`: its options may stand after its first operand too, up to `--` (`npm exec biome --package=x`); the others as above. |
 
 **`does`.** `install`, `add`, `sync`, `change`, `tool-install`, `venv`, `run`, `exec`, `create`, `read` (it only
-reads the files it names, but for those an `<output>` names, or with a `writes` option or a nested command).
+reads the files it names, but for those an `<output>` names, or with a `writes` option or a nested command). A `sync`
+that names packages adds them (`bun install zod`), but where `operands` says that its words are none.
 
 **Kinds of option.** One in `<>` takes the next word or `=value`; a bare one takes none.
 
