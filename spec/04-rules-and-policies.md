@@ -292,8 +292,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   of the change), `{what}` what the change made of it (`created`, `modified`, `deleted`). With `beside`, only where one
   of its files is there, `{beside}`. It stands at the first line that `content` or `key` matched in the file as it is
   now, else at the file; when the set asks only where files are, those under a directory that one of its globs, or of the globs
-  of a role it names, takes whole (`<dir>/**`) are one finding at the shallowest such directory (`<dir>/`), which `{file}` then says; a file that `accept` holds (07.30)
-  is not one of them. When `change`
+  of a role it names, takes whole (`<dir>/**`) are one finding at the shallowest such directory (`<dir>/`), which `{file}` then says, where the
+  rule's scope holds that directory; a file that `accept` holds (07.30) is not one of them. When `change`
   is left out, a file is asked again when the change touched its `nearest` file or the one beside it.
 - **04.63** `beside` with `names`: the steps (Formats, "Step") that take the names a file declares, or the `first` of several whose
   part is in the file, even if it names nothing there. The names the change adds (those the base copy had by any source

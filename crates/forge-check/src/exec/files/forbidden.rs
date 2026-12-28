@@ -42,9 +42,11 @@ pub(super) fn forbidden(
             ..Hit::default()
         };
         let folds = check.of.set.is_of_places() && hit.beside.is_none() && Per::of(check.says.as_ref()) == Per::File;
-        // an accepted file is none of those its directory stands for
+        // an accepted file is none of those its directory stands for, and it stands for none where the scope holds only
+        // some of its files
         if folds
             && let Some(dir) = directory(tree, check, &hit.file)
+            && tree.in_scope(&dir)
             && tree.exec.accepts.holding(&finding(tree, check, &[], &hit)).is_none()
         {
             hit = Hit { at: Some(dir.clone()), file: dir, ..hit };

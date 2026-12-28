@@ -332,6 +332,20 @@ fn s04_66_a_forbidden_path_is_placed_once_under_its_directory() {
     p.check_changed().no_finding("acme/no-build");
 }
 
+/// 04.62: a directory is named where the rule's scope holds it whole, by its own globs too; else each file is.
+#[rstest::rstest]
+#[case::the_scope_takes_it_whole(json!(["build/**"]), "build/")]
+#[case::the_scope_takes_some(json!(["**/a.txt"]), "build/a.txt")]
+fn s04_62_d_a_directory_stands_for_the_files_of_the_scope(#[case] scope: Value, #[case] at: &str) {
+    let p = Project::new();
+    let mut rule = files_rule("No build output.", json!({"files": "build/**", "forbidden": true}));
+    rule["scope"] = json!({"files": scope});
+    p.pack(&Pack::new("acme").rule("no-build", rule));
+    p.file("build/a.txt", "a\n").file("build/b.md", "b\n");
+
+    assert_eq!(p.check().finding_paths("acme/no-build"), [at]);
+}
+
 /// 04.57: only a file is there; a link is the file it leads to, one to a directory or to nothing is none.
 #[test]
 fn s04_57_c_a_link_that_leads_to_no_file_is_no_file() {
