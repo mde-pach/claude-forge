@@ -449,18 +449,22 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 #### The policy file
 
 - **04.87** A policy's id is its pack's id, `/`, and its file stem; it holds `description` and at least one of `deny`,
-  `ask` and `sandbox`; otherwise refused. `deny` and `ask` hold one entry or a list. An entry is a command, written
-  alone or as `command` with more keys, or gives one of `read`/`edit`/`write`, `tool`, `run`, `repeated`; an entry
-  giving two of them, or a key that goes beside another one, is refused, naming it.
+  `ask` and `sandbox`; otherwise refused. `deny` and `ask` hold one case or a list. A case is a call (04.136): a command,
+  written alone, or the keys that tell it; or `run`, what Forge's own code decides; or `repeated`, a call made too often.
+  A key of another form is refused, naming it.
+- **04.136** A call is told the same way wherever a policy names one (`deny`, `ask`, `of`, `reset_by`): by `command`
+  (one, or a list: any of them), `tool`, `read`, `edit` and `write`, at least one. All that is given holds: `command`
+  beside `read` is a command that reads one of the files, and counts a word of the command that names it. `read`, `edit`
+  and `write` beside each other are any of them.
 - **04.88** A policy is active where its pack is and its `when` holds; `forge.yaml` decides it as a rule (chapter 07).
 - **04.89** A project's policies apply in the project (chapter 09, chapter 10); no policy applies at user level.
 - **04.90** Every active policy that judges a call decides it on its own; the call's answer is deny when any policy
   decides deny, else ask when any decides ask, else nothing (Claude Code's own permissions decide), whatever the order
   the policies are evaluated in, those that count calls included. The reason is that of the first policy, in id order, whose
   decision is the answer. One function computes this precedence everywhere (chapter 09).
-- **04.91** Within a policy, `deny` is judged before `ask`, and each in order; the first entry that holds decides. The
-  reason the agent reads is the policy's description (`package-manager`'s own, 04.114), followed by ` Here: <detail>.`
-  when a decider found a detail; it never names a rule id or Forge. Two reasons are two policies.
+- **04.91** Within a policy, `deny` is judged before `ask`, and each in order; the first case that holds decides. The
+  reason the agent reads is what the case `says`, else the policy's description (`package-manager`'s own, 04.114),
+  followed by ` Here: <detail>.` when a decider found a detail; it never names a rule id or Forge.
 - **04.92** `review` is accepted only on a policy with an `ask`; an ask nobody can answer goes to the reviewer
   (chapter 09) with it.
 - **04.133** `let: {<name>: <text>}` names a text used more than once: `{<name>}` in a command or a regular expression of
@@ -469,8 +473,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 
 #### Files and tools
 
-- **04.94** `via: settings` beside `read`, `edit`, `write` or `tool` makes each of them an entry under
-  `permissions.<decision>` of the settings file of its level (chapter 10): `read: ~/.netrc` is `Read(~/.netrc)`. Claude
+- **04.94** `via: settings` beside `read`, `edit` and `write`, or beside `tool`, makes each of them an entry under
+  `permissions.<decision>` of the settings file of its level (chapter 10): `read: ~/.netrc` is `Read(~/.netrc)`. A `command`,
+  or a `tool` with files, is refused there: no rule of Claude Code's says it. Claude
   Code decides it, where Forge's hooks do not run and in its sandbox too, and gives no reason. Where Forge judges it (its
   tests), `Bash(<prefix>:*)` holds for a command line one of whose simple commands, at one of its command positions
   (04.100), starts with the words of `<prefix>`, as the command models read the line; `Bash(<text>)` without `:*`
@@ -487,11 +492,12 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   edits a file, a file a command is redirected to or that its model says it writes (06 Formats, `<output>` and `writes`:
   `cp x F`, `curl -o F`, `tee F`, `sed -i s/a/b/ F`), not the name a file takes in a directory it is put in. `write` covers a call that writes the whole file, which Claude
   Code's own rules do not tell apart: Write, a redirection by `>`. `NotebookEdit(…)` covers its own tool. Any other file a
-  command names as a word is an entry on that command's to judge. A path matches as written or once its symbolic links are
+  command names as a word is a call with that `command`'s to judge. A path matches as written or once its symbolic links are
   followed. A rule without a path covers every such call (`Grep` and `Glob` alone: their own tool). Paths are
   gitignore-style (`*`, `?` stop at `/`, `**` crosses), `~/…` under home, `//…` absolute, `**/…` at any depth, anything
-  else relative to the project root; `@<role>`, the files of a role, outside the project those its patterns at any depth (`**/…`) hold, one that is loaded and not with
-  `via: settings`, since Claude Code knows no role: both are refused at load. A rule that is neither `Tool` nor `Tool(specifier)`, or whose path pattern does not
+  else relative to the project root; `!` takes out; `@<role>` and `@<role>/<glob>`, the files of a role, outside the project those
+  its patterns at any depth (`**/…`) hold. A role that is not loaded, and a role or a `!` with `via: settings`, which Claude
+  Code does not know, are refused at load. A rule that is neither `Tool` nor `Tool(specifier)`, or whose path pattern does not
   compile, is refused at load.
 - **04.97** A tool server's calls are matched on the paths its `path_inputs` name (a path or a list of them; a
   relative one is from the project's root, where the server runs, wherever the session's shell is), for every server a
@@ -555,13 +561,13 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.108** A line with a syntax error is split by a plain tokenizer and judged the same way; no input makes the
   guard fail.
 - **04.109** `run: forge/<decider>` leaves the decision to a decider of the engine, for every command of the line, or
-  only the simple commands that `commands` tells (one or a list).
+  only the simple commands that `of` tells (calls, each with a `command`).
 - **04.110** A command is written as it is typed (Formats, "Commands") and holds when everything it gives holds at one
   command position: its name, its first words in order, its options wherever they stand, attached to their value or
   not, alone or among other letters. A command after a wrapper (a command that only runs the one after it: `sudo`,
   `env`) is looked for at any later command position, whatever stands between: `sudo pip install` holds for
   `sudo -u bob env A=1 /usr/bin/pip install x`. A regular expression over the whole line is not written: `word`
-  and `word_or_stdin` look at one word, or the input. In them, as in every expression (03.61), `.` does not
+  and `word_or_stdin` look at one word that `command` does not name already, or the input. In them, as in every expression (03.61), `.` does not
   match a newline: one read over the lines of a script argument says `(?s)`.
 - **04.134** Which options take a value is what the command model says (04.104), read as the guard reads every command:
   those of its subcommand after it, and the command's own, which may stand anywhere. An option a policy writes with a
@@ -577,23 +583,24 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.113** `package-add` finds an install naming a package (`does: install | add | sync | tool-install`); local
   paths, requirements files and editable installs name none, unless what is installed in place has an address
   (`pip install -e git+https://…`); `<package>` options do, a `no-op` option installs nothing.
-  A `package-add` entry without `commands` also judges an edit (09.50) of a manifest, a file a dependency source
+  A `package-add` case without `of` also judges an edit (09.50) of a manifest, a file a dependency source
   names, at any depth of its unit (03.24): it finds the packages the file declares once edited that it does not
   declare now, and its detail names
   them (`it adds <names>`). An edit whose text afterwards cannot be told before it runs finds none; a shell command
   that edits a manifest is judged by what it runs, not by the file it writes.
-- **04.114** `package-manager` (needs `with: {fact: <fact>}`) finds packages put into the project around the way the fact names:
+- **04.114** `package-manager` finds packages put into the project around its package manager, the value of the fact an
+  ecosystem's `manager` names (03): that of each ecosystem the policy's pack declares, or of every ecosystem where its pack declares none:
   where a command adds packages, every command of the fact's ecosystem but that manager's `add`, `sync` and `change`,
   and an environment made in the repository; where they are declared by hand (`declare`), an install naming a package.
   An install aimed elsewhere (an `elsewhere` option, an interpreter, environment or directory outside the repository) passes. The
-  reason is what the manager `says` (03.75), with how it adds them. `fact` on another decider, or missing here, is refused.
+  reason is what the manager `says` (03.75), with how it adds them.
 - **04.115** `pre-turn-changes` finds a `git checkout`/`git restore` whose pathspecs reach a path
   with uncommitted changes at the turn's start (the turn snapshot, untracked paths aside), detail naming it; with no
   turn snapshot or unknowable paths it finds the command with no detail; otherwise it finds nothing.
 
 #### Sandbox
 
-- **04.116** A sandbox entry `{key, value}` is written under `sandbox.<key>` of the settings file of its level
+- **04.116** An entry of `sandbox`, a setting's key and its value, is written under `sandbox.<key>` of the settings file of its level
   (chapter 10). Two entries setting one key merge when both values are lists; otherwise the entry of the deeper pack
   wins (the project layer deepest), and two from packs at the same depth setting different values are refused at load.
   No bundled pack sets `enabled`: whether Claude's commands run in Claude Code's sandbox is the person's choice
@@ -604,15 +611,14 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.118** `repeated: [{times, of}]` counts, per session and per agent (the main agent and each subagent apart), the
   calls each list `of` holds; a call counts once, in the first list that holds it. A policy has one `repeated`.
 - **04.119** A counted call that brings its list's count to `times`, or the sum of all counts to `total`, is decided, and
-  every count restarts at 0. No other call is. A list without `times` counts toward `total` only; without `total`
-  either, it is refused at load.
-- **04.120** A `reset_by` call restarts the counts, even while quiet; a counted call more than `forget_after` after the
-  previous counted call restarts them before counting.
+  every count restarts at 0. No other call is.
+- **04.120** A `reset_by` call restarts the counts, even while quiet; a counted call more than 1000 seconds after the
+  previous one restarts them before counting: they are no longer in a row.
 - **04.121** `times: 1` decides every call of the list (outside of its quiet time).
-- **04.122** After deciding a call, the policy is quiet for `quiet_for`, or the rest of the session with
-  `quiet_for: session`: calls go through and nothing is counted.
-- **04.123** A counted call is a command or a `tool` (its name, with `*` wildcards). With `read` or `edit` (globs,
-  `@role`; both: either), only a call that does that to a matching file, or may (09.43):
+- **04.122** After deciding a call, the policy is quiet for 120 seconds: calls go through and nothing is counted, as the
+  agent was told and may need the call.
+- **04.123** The `tool` of a counted call is its name alone, with `*` wildcards. With `read`, `edit` or `write`, only a call
+  that does that to a matching file, or may (09.43):
   a path a file tool or a server's tool names (04.97), a word of the matched command that is not a command name nor an
   option, an option's value (attached or not), or a file it is redirected from or to (one that is no simple command,
   `(…) > f`, too); braces are expanded (`a.{b,c}`), and a command's relative path is from each directory it may run in
@@ -870,21 +876,23 @@ order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `
 | `when` | Condition | |
 | `review` | string, one line | 04.92 |
 | `let` | `{<name>: <text>}` | 04.133 |
-| `deny`, `ask` | an entry, or a list | what is refused, what a person is asked about |
-| `sandbox` | `[{key, value}]` | 04.116 |
+| `deny`, `ask` | a case, or a list | what is refused, what a person is asked about |
+| `sandbox` | `{<key>: <value>}`, a key as `filesystem.denyRead` | 04.116 |
 | `tests` | `{match, no_match}` | |
 | `replaces` | list of rule or policy ids | 02.20 |
 
-| Entry | Decides |
+| Case | Decides |
 |---|---|
-| `<command>`, or `command` with `word`, `word_or_stdin`, `without` | a command that runs |
-| `read`, `edit`, `write`: a path or a list; `via: settings` | reading, changing, writing whole one of the files (04.94–04.97) |
-| `tool`: a name or a list; `via: settings` | calling the tool (04.95) |
-| `run: forge/<decider>`, `with: {fact}`, `commands` | what the decider finds (04.109–04.115) |
-| `repeated: [{times, of}]`, `total`, `reset_by`, `forget_after`, `quiet_for` | a call made too often (04.118–04.124) |
+| `<command>` | the command, as it is typed |
+| a call's keys; `via: settings`; `says` | the call (04.94–04.97, 04.136); its reason (04.91) |
+| `run: forge/<decider>`, `of` (calls) | what the decider finds (04.109–04.115) |
+| `repeated: [{times, of}]`, `total`, `reset_by` | a call made too often (04.118–04.124) |
 
-A call of `of` and `reset_by` is a command, alone or with its keys, or `tool`, each optionally with `read` and `edit`.
-Its times are durations (Formats, `settings`) of whole seconds: `90s`, `10m`, `2h`.
+| Key of a call | Meaning |
+|---|---|
+| `command` with `word`, `word_or_stdin`, `without` | one of these commands runs (below) |
+| `tool` | one of these tools is called (04.95) |
+| `read`, `edit`, `write` | one of these files is read, changed, written whole (04.96, 04.97) |
 
 #### Commands
 
@@ -908,7 +916,7 @@ What a shell has no sign for is a key beside `command`:
 
 | Key | Holds when |
 |---|---|
-| `word` | a word after the command matches this regular expression, options and their values included |
+| `word` | a word after the command, none of those `command` names, matches this regular expression, options and their values included |
 | `word_or_stdin` | the same, or the text fed to the command (a heredoc, a here-string) matches |
 | `without` | none of these options is given |
 
@@ -927,16 +935,15 @@ deny:
         - {command: '{cat,head,tail}', read: '@serena-code'}
   total: 4
   reset_by: {tool: mcp__serena__*}
-  forget_after: 1000s
-  quiet_for: 120s
 
 # packs/python/uv/rules/lock-sync.yaml  →  rule python/uv/lock-sync
 description: uv.lock matches pyproject.toml; a stale lock is updated with uv lock.
+scope: {files: ["**/pyproject.toml", uv.lock]}
 enforce:
   - run: forge/lock-sync
     with: {tool: uv}
     phase: codegen
-    when_changed: ["**/pyproject.toml", uv.lock]
+    when_changed: ["**/pyproject.toml"]  # of the workspace's members, which are units of their own
 tests:
   match:
     - head: {pyproject.toml: "[project]\nname = \"x\"\nversion = \"0\"\n", uv.lock: "<a lock of that project>"}

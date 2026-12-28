@@ -112,8 +112,33 @@
   "$defs": {
     "Scope": {
       "type": "object",
-      "additionalProperties": false,
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/Reads_fields"
+        }
+      ],
+      "properties": {
+        "outside_repository": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Files of no project too: those the agent writes outside the repository."
+        },
+        "unformatted": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Only the files no formatter of the active rules formats."
+        }
+      },
       "description": "The files the rule judges. A `grep` leaves `@prose` out unless `files` names it.",
+      "minProperties": 1
+    },
+    "Reads_fields": {
+      "type": "object",
       "properties": {
         "language": {
           "type": [
@@ -132,7 +157,33 @@
             }
           ],
           "description": "The files that match; beside `language`, of those. A glob is relative to the unit, or to the repository when it\nstarts with `/`; `@role` is the files of a role, `@role/**/*.sql` those of them that match; `!` takes out."
+        }
+      },
+      "description": "The files something reads: all that is written here holds for each.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/Held_fields"
+        }
+      ]
+    },
+    "OneOrMany": {
+      "anyOf": [
+        {
+          "type": "string"
         },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "Held_fields": {
+      "type": "object",
+      "description": "What a file holds: a text, or a value at a key.",
+      "properties": {
         "content": {
           "anyOf": [
             {
@@ -170,37 +221,8 @@
             "null"
           ],
           "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
-        },
-        "outside_repository": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Files of no project too: those the agent writes outside the repository."
-        },
-        "unformatted": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Only the files no formatter of the active rules formats."
         }
-      },
-      "minProperties": 1
-    },
-    "OneOrMany": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      ],
-      "description": "One value or a list of them."
+      }
     },
     "Content": {
       "anyOf": [
@@ -713,7 +735,62 @@
     },
     "Format": {
       "type": "object",
-      "additionalProperties": false,
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/Entry_fields"
+        }
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "description": "The tool: its file says which of its operations check, write and read standard input."
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Phase"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it runs; left out, `format`."
+        }
+      },
+      "required": [
+        "format"
+      ],
+      "description": "The files are as this formatter writes them; a file the agent changes is written with it."
+    },
+    "Entry_fields": {
+      "type": "object",
+      "description": "What every entry can have beside its check.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/FileSet_fields"
+        }
+      ],
+      "properties": {
+        "language": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The language the files are of."
+        },
+        "says": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The message of a finding the check itself has no words for; left out, the rule's description. For files\n(`forbidden`, `needs`, `beside`): with `{files}` or `{groups}` in it, it is said once; with the `{dir}` of\n`nearest`, once for each; else once for each file.",
+          "minLength": 1
+        }
+      }
+    },
+    "FileSet_fields": {
+      "type": "object",
       "properties": {
         "files": {
           "anyOf": [
@@ -725,44 +802,6 @@
             }
           ],
           "description": "Which files. A glob is relative to the unit, or to the repository when it starts with `/`; `@role` is the files of\na role, `@role/**/*.sql` those of them that match; `!` takes out."
-        },
-        "content": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Content"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The text of the file holds it."
-        },
-        "key": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
-        },
-        "equals": {
-          "description": "Beside `key`: the value.",
-          "type": [
-            "string",
-            "number",
-            "boolean",
-            "null"
-          ]
-        },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
         },
         "not": {
           "anyOf": [
@@ -830,41 +869,13 @@
             }
           ],
           "description": "The nearest file of this name, in the file's directory or above it, and what is asked of it."
-        },
-        "language": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The language the files are of."
-        },
-        "says": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The message of a finding the check itself has no words for; left out, the rule's description. For files\n(`forbidden`, `needs`, `beside`): with `{files}` or `{groups}` in it, it is said once; with the `{dir}` of\n`nearest`, once for each; else once for each file.",
-          "minLength": 1
-        },
-        "format": {
-          "type": "string",
-          "description": "The tool: its file says which of its operations check, write and read standard input."
-        },
-        "phase": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Phase"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "When it runs; left out, `format`."
         }
       },
-      "description": "The files are as this formatter writes them; a file the agent changes is written with it.",
-      "required": [
-        "format"
+      "description": "Which of the files of the rule's scope an entry is about, all that is written here holding for each; left out, all of\nthem. `content`, `key` and the tests read the file as it is now; as it was before the change, when `change` asks for a\nfile that was there (`modified`, `deleted`) and not for a created one.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/Held_fields"
+        }
       ]
     },
     "OneOrMany6": {
@@ -882,49 +893,8 @@
       "description": "One value or a list of them."
     },
     "Held": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "content": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Content"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The text of the file holds it."
-        },
-        "key": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
-        },
-        "equals": {
-          "description": "Beside `key`: the value.",
-          "type": [
-            "string",
-            "number",
-            "boolean",
-            "null"
-          ]
-        },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
-        }
-      },
-      "description": "What a file holds: a text, or a value at a key."
+      "$ref": "#/$defs/Held_fields",
+      "unevaluatedProperties": false
     },
     "OneOrMany7": {
       "anyOf": [
@@ -998,49 +968,13 @@
     },
     "Nearest": {
       "type": "object",
-      "additionalProperties": false,
+      "required": [
+        "files"
+      ],
       "properties": {
         "files": {
           "$ref": "#/$defs/OneOrMany",
           "description": "Its name, or its names."
-        },
-        "content": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Content"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The text of the file holds it."
-        },
-        "key": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
-        },
-        "equals": {
-          "description": "Beside `key`: the value.",
-          "type": [
-            "string",
-            "number",
-            "boolean",
-            "null"
-          ]
-        },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
         },
         "not": {
           "anyOf": [
@@ -1054,8 +988,11 @@
           "description": "What it must not hold; of a list, none of them."
         }
       },
-      "required": [
-        "files"
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/Held_fields"
+        }
       ],
       "description": "The nearest file of this name, in the file's directory or above it, and what is asked of it. `{dir}` is its directory."
     },
@@ -1073,9 +1010,50 @@
     },
     "Run": {
       "type": "object",
-      "description": "A tool's operation, Forge's own code or a shell command, on the whole project.",
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/Entry_fields"
+        },
+        {
+          "$ref": "#/$defs/Judging_fields"
+        }
+      ],
       "properties": {
-        "files": {
+        "phase": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Phase"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When in a check it runs; left out, `lint`."
+        },
+        "on_files": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Judging"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What runs instead when only some files changed; their paths are added to it, or stand at `{files}`."
+        },
+        "files_via": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DataRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Beside `on_files`: which files a changed file stands for, by the `related` entry of a data file, as `pytest` runs\nthe tests that import it."
+        },
+        "when_changed": {
           "anyOf": [
             {
               "$ref": "#/$defs/OneOrMany"
@@ -1084,128 +1062,74 @@
               "type": "null"
             }
           ],
-          "description": "Which files. A glob is relative to the unit, or to the repository when it starts with `/`; `@role` is the files of\na role, `@role/**/*.sql` those of them that match; `!` takes out."
-        },
-        "content": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Content"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The text of the file holds it."
-        },
-        "key": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
-        },
-        "equals": {
-          "description": "Beside `key`: the value.",
-          "type": [
-            "string",
-            "number",
-            "boolean",
-            "null"
+          "description": "It also runs, whole and at the end of a turn, when one of these files outside the scope changed: a file of the\nunit, or the configuration its tool reads for it, wherever that is. Of a file several tools share\n(`pyproject.toml`), only a change at the key of this one counts (its `config.files`)."
+        }
+      },
+      "description": "A tool's operation, Forge's own code or a shell command, on the whole project.",
+      "dependentRequired": {
+        "files_via": [
+          "on_files"
+        ]
+      }
+    },
+    "Judging_fields": {
+      "type": "object",
+      "dependentSchemas": {
+        "only_new": {
+          "required": [
+            "run"
           ]
         },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
-        },
-        "not": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany6"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What the file must not hold; of a list, none of them."
-        },
-        "change": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany7"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What happened to the file. Left out: nothing is asked in `forbidden`; created or modified elsewhere."
-        },
-        "ignore": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/Ignored"
-          },
-          "description": "What is no change: taken out of both texts before they are compared.",
-          "minItems": 1
-        },
-        "attribute": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A git attribute the file has: `name`, `name=value`; `!` before it: does not have."
-        },
-        "size_over": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint64",
-          "minimum": 0,
-          "description": "The file is bigger than this, in bytes."
-        },
-        "executable": {
+        "new_file": {
+          "required": [
+            "only_new"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "#/$defs/Action_fields"
+        }
+      ],
+      "properties": {
+        "only_new": {
           "enum": [
             true,
             null
           ],
-          "description": "Git marks the file executable."
+          "description": "Only what the project did not have before the change, wherever it is."
         },
-        "nearest": {
+        "new_file": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Nearest"
+              "$ref": "#/$defs/NewFile"
             },
             {
               "type": "null"
             }
           ],
-          "description": "The nearest file of this name, in the file's directory or above it, and what is asked of it."
-        },
-        "language": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The language the files are of."
-        },
-        "says": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The message of a finding the check itself has no words for; left out, the rule's description. For files\n(`forbidden`, `needs`, `beside`): with `{files}` or `{groups}` in it, it is said once; with the `{dir}` of\n`nearest`, once for each; else once for each file.",
-          "minLength": 1
-        },
+          "description": "Beside `only_new`: a finding in a file the change created is only advice."
+        }
+      },
+      "description": "An action whose findings are judged."
+    },
+    "Action_fields": {
+      "type": "object",
+      "dependentRequired": {
+        "args": [
+          "run"
+        ],
+        "codes": [
+          "run"
+        ],
+        "with": [
+          "run"
+        ],
+        "findings": [
+          "shell"
+        ]
+      },
+      "properties": {
         "run": {
           "type": [
             "string",
@@ -1276,88 +1200,9 @@
           ],
           "description": "How long it can take, from `1s` to `10m`; left out, `5m`.",
           "pattern": "^[0-9]+(s|m|h)$"
-        },
-        "only_new": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Only what the project did not have before the change, wherever it is."
-        },
-        "new_file": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/NewFile"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Beside `only_new`: a finding in a file the change created is only advice."
-        },
-        "phase": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Phase"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "When in a check it runs; left out, `lint`."
-        },
-        "on_files": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Judging"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What runs instead when only some files changed; their paths are added to it, or stand at `{files}`."
-        },
-        "files_via": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/DataRef"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Beside `on_files`: which files a changed file stands for, by the `related` entry of a data file, as `pytest` runs\nthe tests that import it."
-        },
-        "when_changed": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "It also runs, whole and at the end of a turn, when one of these files outside the scope changed: a file of the\nunit, or the configuration its tool reads for it, wherever that is. Of a file several tools share\n(`pyproject.toml`), only a change at the key of this one counts (its `config.files`)."
         }
       },
-      "unevaluatedProperties": false,
-      "dependentSchemas": {
-        "only_new": {
-          "required": [
-            "run"
-          ]
-        },
-        "new_file": {
-          "required": [
-            "only_new"
-          ]
-        }
-      },
-      "dependentRequired": {
-        "files_via": [
-          "on_files"
-        ]
-      },
+      "description": "Something Forge runs: `run` or `shell`, and what goes with it.",
       "oneOf": [
         {
           "required": [
@@ -1697,274 +1542,18 @@
       ]
     },
     "Judging": {
-      "type": "object",
-      "unevaluatedProperties": false,
-      "dependentRequired": {
-        "args": [
-          "run"
-        ],
-        "codes": [
-          "run"
-        ],
-        "with": [
-          "run"
-        ],
-        "findings": [
-          "shell"
-        ]
-      },
-      "properties": {
-        "run": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$",
-          "description": "A tool's operation (`ruff/lint`), or Forge's own code (`forge/lock-sync`)."
-        },
-        "shell": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A shell command. `{op:tool/operation}` in it is that operation's command, `{scratch}` the folder of this run, empty\nat first and removed after it.",
-          "minLength": 1
-        },
-        "args": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Beside a tool's operation: more words of its command."
-        },
-        "with": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": true,
-          "description": "Beside `run: forge/<name>`: what the code is given."
-        },
-        "codes": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/FindingCodes"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Beside a tool's operation: only the findings of these codes. The rules that take codes of one operation share its\nrun; one that says `select` is told their codes."
-        },
-        "findings": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Findings"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Beside `shell`: how what it prints is read. A tool's operation says it in the tool file."
-        },
-        "in_each": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "It runs once in each of these: `file` (`{file}`: each one of the scope, or each that changed), `directory` (those of\nits files), or the directory that holds this file or folder (`go.mod`, `app/`). A finding that names no path is about\nthe file, or the directory, of its run."
-        },
-        "timeout": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "How long it can take, from `1s` to `10m`; left out, `5m`.",
-          "pattern": "^[0-9]+(s|m|h)$"
-        },
-        "only_new": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Only what the project did not have before the change, wherever it is."
-        },
-        "new_file": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/NewFile"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Beside `only_new`: a finding in a file the change created is only advice."
-        }
-      },
-      "description": "An action whose findings are judged.",
-      "oneOf": [
-        {
-          "required": [
-            "run"
-          ]
-        },
-        {
-          "required": [
-            "shell"
-          ]
-        }
-      ],
-      "dependentSchemas": {
-        "only_new": {
-          "required": [
-            "run"
-          ]
-        },
-        "new_file": {
-          "required": [
-            "only_new"
-          ]
-        }
-      }
+      "$ref": "#/$defs/Judging_fields",
+      "unevaluatedProperties": false
     },
     "Files": {
       "type": "object",
-      "additionalProperties": false,
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/Entry_fields"
+        }
+      ],
       "properties": {
-        "files": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Which files. A glob is relative to the unit, or to the repository when it starts with `/`; `@role` is the files of\na role, `@role/**/*.sql` those of them that match; `!` takes out."
-        },
-        "content": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Content"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The text of the file holds it."
-        },
-        "key": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
-        },
-        "equals": {
-          "description": "Beside `key`: the value.",
-          "type": [
-            "string",
-            "number",
-            "boolean",
-            "null"
-          ]
-        },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
-        },
-        "not": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany6"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What the file must not hold; of a list, none of them."
-        },
-        "change": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany7"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What happened to the file. Left out: nothing is asked in `forbidden`; created or modified elsewhere."
-        },
-        "ignore": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/Ignored"
-          },
-          "description": "What is no change: taken out of both texts before they are compared.",
-          "minItems": 1
-        },
-        "attribute": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A git attribute the file has: `name`, `name=value`; `!` before it: does not have."
-        },
-        "size_over": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint64",
-          "minimum": 0,
-          "description": "The file is bigger than this, in bytes."
-        },
-        "executable": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Git marks the file executable."
-        },
-        "nearest": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Nearest"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The nearest file of this name, in the file's directory or above it, and what is asked of it."
-        },
-        "language": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The language the files are of."
-        },
-        "says": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The message of a finding the check itself has no words for; left out, the rule's description. For files\n(`forbidden`, `needs`, `beside`): with `{files}` or `{groups}` in it, it is said once; with the `{dir}` of\n`nearest`, once for each; else once for each file.",
-          "minLength": 1
-        },
         "forbidden": {
           "anyOf": [
             {
@@ -2085,10 +1674,34 @@
           "type": "string"
         },
         {
-          "$ref": "#/$defs/Step"
+          "$ref": "#/$defs/Renamed"
         }
       ],
-      "description": "A path where `{file}` is the file, `{dir}` its folder, `{stem}` its name without extension; or a `replace` step that\nmakes the name from its own."
+      "description": "A path where `{file}` is the file, `{dir}` its folder, `{stem}` its name without extension; or its name made from the\nfile's."
+    },
+    "Renamed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "replace": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "What matches the first is replaced by the second, where `${1}` is a group."
+        }
+      },
+      "required": [
+        "replace"
+      ],
+      "description": "A name made from another."
     },
     "Need": {
       "anyOf": [
@@ -2119,127 +1732,8 @@
       "description": "One of these."
     },
     "FileSet": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "files": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Which files. A glob is relative to the unit, or to the repository when it starts with `/`; `@role` is the files of\na role, `@role/**/*.sql` those of them that match; `!` takes out."
-        },
-        "content": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Content"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The text of the file holds it."
-        },
-        "key": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
-        },
-        "equals": {
-          "description": "Beside `key`: the value.",
-          "type": [
-            "string",
-            "number",
-            "boolean",
-            "null"
-          ]
-        },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
-        },
-        "not": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany6"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What the file must not hold; of a list, none of them."
-        },
-        "change": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany7"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What happened to the file. Left out: nothing is asked in `forbidden`; created or modified elsewhere."
-        },
-        "ignore": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/Ignored"
-          },
-          "description": "What is no change: taken out of both texts before they are compared.",
-          "minItems": 1
-        },
-        "attribute": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A git attribute the file has: `name`, `name=value`; `!` before it: does not have."
-        },
-        "size_over": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint64",
-          "minimum": 0,
-          "description": "The file is bigger than this, in bytes."
-        },
-        "executable": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Git marks the file executable."
-        },
-        "nearest": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Nearest"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The nearest file of this name, in the file's directory or above it, and what is asked of it."
-        }
-      },
-      "description": "Which of the files of the rule's scope an entry is about, all that is written here holding for each; left out, all of\nthem. `content`, `key` and the tests read the file as it is now; as it was before the change, when `change` asks for a\nfile that was there (`modified`, `deleted`) and not for a created one."
+      "$ref": "#/$defs/FileSet_fields",
+      "unevaluatedProperties": false
     },
     "Beside": {
       "type": "object",
@@ -2369,139 +1863,13 @@
     },
     "Settings": {
       "type": "object",
-      "additionalProperties": false,
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/Entry_fields"
+        }
+      ],
       "properties": {
-        "files": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Which files. A glob is relative to the unit, or to the repository when it starts with `/`; `@role` is the files of\na role, `@role/**/*.sql` those of them that match; `!` takes out."
-        },
-        "content": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Content"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The text of the file holds it."
-        },
-        "key": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
-        },
-        "equals": {
-          "description": "Beside `key`: the value.",
-          "type": [
-            "string",
-            "number",
-            "boolean",
-            "null"
-          ]
-        },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
-        },
-        "not": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany6"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What the file must not hold; of a list, none of them."
-        },
-        "change": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany7"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What happened to the file. Left out: nothing is asked in `forbidden`; created or modified elsewhere."
-        },
-        "ignore": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/Ignored"
-          },
-          "description": "What is no change: taken out of both texts before they are compared.",
-          "minItems": 1
-        },
-        "attribute": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A git attribute the file has: `name`, `name=value`; `!` before it: does not have."
-        },
-        "size_over": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint64",
-          "minimum": 0,
-          "description": "The file is bigger than this, in bytes."
-        },
-        "executable": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Git marks the file executable."
-        },
-        "nearest": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Nearest"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The nearest file of this name, in the file's directory or above it, and what is asked of it."
-        },
-        "language": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The language the files are of."
-        },
-        "says": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The message of a finding the check itself has no words for; left out, the rule's description. For files\n(`forbidden`, `needs`, `beside`): with `{files}` or `{groups}` in it, it is said once; with the `{dir}` of\n`nearest`, once for each; else once for each file.",
-          "minLength": 1
-        },
         "settings": {
           "anyOf": [
             {
@@ -2544,10 +1912,10 @@
           "minItems": 1
         }
       },
-      "description": "Values in configuration files.",
       "required": [
         "check"
-      ]
+      ],
+      "description": "Values in configuration files."
     },
     "SettingsPlaces": {
       "anyOf": [
@@ -2770,12 +2138,27 @@
     },
     "KeyTest": {
       "type": "object",
-      "additionalProperties": false,
+      "required": [
+        "key"
+      ],
       "properties": {
         "key": {
           "$ref": "#/$defs/OneOrMany",
           "description": "The key paths; `.`: the whole file."
-        },
+        }
+      },
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/ValueTest_fields"
+        }
+      ],
+      "description": "A test of a value: one of the keys reaches one that passes each test given (03.38)."
+    },
+    "ValueTest_fields": {
+      "type": "object",
+      "description": "What a value must be: each test given (03.38); without one, only there.",
+      "properties": {
         "equals": {
           "description": "Its value.",
           "type": [
@@ -2792,11 +2175,7 @@
           ],
           "description": "Its text, that of an entry of its list or a key of its table matches; a number and a boolean have one."
         }
-      },
-      "required": [
-        "key"
-      ],
-      "description": "A test of a value: one of the keys reaches one that passes each test given (03.38)."
+      }
     },
     "Never": {
       "oneOf": [
@@ -3112,139 +2491,13 @@
     },
     "Grep": {
       "type": "object",
-      "additionalProperties": false,
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/Entry_fields"
+        }
+      ],
       "properties": {
-        "files": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Which files. A glob is relative to the unit, or to the repository when it starts with `/`; `@role` is the files of\na role, `@role/**/*.sql` those of them that match; `!` takes out."
-        },
-        "content": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Content"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The text of the file holds it."
-        },
-        "key": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
-        },
-        "equals": {
-          "description": "Beside `key`: the value.",
-          "type": [
-            "string",
-            "number",
-            "boolean",
-            "null"
-          ]
-        },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
-        },
-        "not": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany6"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What the file must not hold; of a list, none of them."
-        },
-        "change": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany7"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What happened to the file. Left out: nothing is asked in `forbidden`; created or modified elsewhere."
-        },
-        "ignore": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/Ignored"
-          },
-          "description": "What is no change: taken out of both texts before they are compared.",
-          "minItems": 1
-        },
-        "attribute": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A git attribute the file has: `name`, `name=value`; `!` before it: does not have."
-        },
-        "size_over": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint64",
-          "minimum": 0,
-          "description": "The file is bigger than this, in bytes."
-        },
-        "executable": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Git marks the file executable."
-        },
-        "nearest": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Nearest"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The nearest file of this name, in the file's directory or above it, and what is asked of it."
-        },
-        "language": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The language the files are of."
-        },
-        "says": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The message of a finding the check itself has no words for; left out, the rule's description. For files\n(`forbidden`, `needs`, `beside`): with `{files}` or `{groups}` in it, it is said once; with the `{dir}` of\n`nearest`, once for each; else once for each file.",
-          "minLength": 1
-        },
         "grep": {
           "type": [
             "string",
@@ -3375,139 +2628,13 @@
     },
     "AstGrep": {
       "type": "object",
-      "additionalProperties": false,
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/Entry_fields"
+        }
+      ],
       "properties": {
-        "files": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Which files. A glob is relative to the unit, or to the repository when it starts with `/`; `@role` is the files of\na role, `@role/**/*.sql` those of them that match; `!` takes out."
-        },
-        "content": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Content"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The text of the file holds it."
-        },
-        "key": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The file, read as its name says, has a value at one of these keys (`.`: the whole file)."
-        },
-        "equals": {
-          "description": "Beside `key`: the value.",
-          "type": [
-            "string",
-            "number",
-            "boolean",
-            "null"
-          ]
-        },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Beside `key`: the text of the value matches, or of an entry of its list, or a key of its table. A number and a\nboolean have one: `2`, `true`."
-        },
-        "not": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany6"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What the file must not hold; of a list, none of them."
-        },
-        "change": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany7"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What happened to the file. Left out: nothing is asked in `forbidden`; created or modified elsewhere."
-        },
-        "ignore": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/Ignored"
-          },
-          "description": "What is no change: taken out of both texts before they are compared.",
-          "minItems": 1
-        },
-        "attribute": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A git attribute the file has: `name`, `name=value`; `!` before it: does not have."
-        },
-        "size_over": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint64",
-          "minimum": 0,
-          "description": "The file is bigger than this, in bytes."
-        },
-        "executable": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Git marks the file executable."
-        },
-        "nearest": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Nearest"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The nearest file of this name, in the file's directory or above it, and what is asked of it."
-        },
-        "language": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The language the files are of."
-        },
-        "says": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The message of a finding the check itself has no words for; left out, the rule's description. For files\n(`forbidden`, `needs`, `beside`): with `{files}` or `{groups}` in it, it is said once; with the `{dir}` of\n`nearest`, once for each; else once for each file.",
-          "minLength": 1
-        },
         "ast-grep": {
           "$ref": "#/$defs/AstSearch",
           "description": "An ast-grep rule, as ast-grep writes them."
@@ -3538,10 +2665,10 @@
           "description": "What replaces the match, where `$NAME` is a part of it, or one that `transform` makes."
         }
       },
-      "description": "A form of code.",
       "required": [
         "ast-grep"
-      ]
+      ],
+      "description": "A form of code."
     },
     "AstSearch": {
       "type": "object",
@@ -3706,108 +2833,8 @@
       "description": "A type or declaration a `where` test names: `{package, module, name}`, each any of its values; an empty part\nmatches any."
     },
     "Action": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "run": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$",
-          "description": "A tool's operation (`ruff/lint`), or Forge's own code (`forge/lock-sync`)."
-        },
-        "shell": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A shell command. `{op:tool/operation}` in it is that operation's command, `{scratch}` the folder of this run, empty\nat first and removed after it.",
-          "minLength": 1
-        },
-        "args": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Beside a tool's operation: more words of its command."
-        },
-        "with": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": true,
-          "description": "Beside `run: forge/<name>`: what the code is given."
-        },
-        "codes": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/FindingCodes"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Beside a tool's operation: only the findings of these codes. The rules that take codes of one operation share its\nrun; one that says `select` is told their codes."
-        },
-        "findings": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Findings"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Beside `shell`: how what it prints is read. A tool's operation says it in the tool file."
-        },
-        "in_each": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "It runs once in each of these: `file` (`{file}`: each one of the scope, or each that changed), `directory` (those of\nits files), or the directory that holds this file or folder (`go.mod`, `app/`). A finding that names no path is about\nthe file, or the directory, of its run."
-        },
-        "timeout": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "How long it can take, from `1s` to `10m`; left out, `5m`.",
-          "pattern": "^[0-9]+(s|m|h)$"
-        }
-      },
-      "description": "Something Forge runs: `run` or `shell`, and what goes with it.",
-      "oneOf": [
-        {
-          "required": [
-            "run"
-          ]
-        },
-        {
-          "required": [
-            "shell"
-          ]
-        }
-      ],
-      "dependentRequired": {
-        "args": [
-          "run"
-        ],
-        "codes": [
-          "run"
-        ],
-        "with": [
-          "run"
-        ],
-        "findings": [
-          "shell"
-        ]
-      }
+      "$ref": "#/$defs/Action_fields",
+      "unevaluatedProperties": false
     },
     "RuleTests": {
       "type": "object",

@@ -73,6 +73,7 @@ pub struct KeyTest {
     pub keys: Vec<KeyPath>,
     /// What the value must be.
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<ValueTest>")]
     pub value: ValueTest,
 }
 

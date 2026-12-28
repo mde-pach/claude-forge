@@ -1,13 +1,13 @@
 //! The active policies, compiled, and the decision on a tool call (spec 04.87–04.124, 09.41).
 //!
-//! Every active policy that judges a call decides it on its own: within a policy its deny entries before its ask
-//! entries, the first that holds giving the reason; across policies, [`precedence`](crate::precedence).
+//! Every active policy that judges a call decides it on its own: within a policy its deny cases before its ask
+//! cases, the first that holds giving the reason; across policies, [`precedence`](crate::precedence).
 
 use std::collections::BTreeMap;
 
 use forge_core::ids::RuleId;
 use forge_packs::Saved;
-use forge_packs::model::guard::{Entry, Judges, Repeated, Run};
+use forge_packs::model::guard::{Call, Case, Holder, Judges, Repeated, Run};
 use forge_packs::model::permission::{Decision, PermissionRule, RuleTool};
 
 use crate::answer::{Origin, Reason, Verdict};
@@ -16,9 +16,9 @@ use crate::decider::{self, Inputs};
 use crate::line::{Line, SimpleCommand};
 use crate::matcher;
 use crate::model::CommandModels;
-use crate::permission::covers;
+use crate::permission::{AskedFor, covers, touches_one};
 use crate::repeated::{self, CallCounts, Class, Moment, ToolCall};
-use crate::touch::Deed;
+use crate::touch::{Deed, File, Named};
 
 /// Which permissions the guard decides.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -109,11 +109,12 @@ impl Guard {
     /// `call` as every active policy judges it (04.90): the policies that count calls decide once they counted it.
     pub fn judge(&self, call: &ToolCall<'_>, ctx: &Context<'_>) -> Judged<'_> {
         let mut judged = Judged { verdicts: Vec::new(), steps: Vec::new() };
+        let made = Made { call, ctx, models: &self.models };
         for (policy, judges) in &self.policies {
-            let found = self.controls(judges, call, ctx);
+            let found = self.controls(policy, judges, &made);
             judged.verdicts.extend(found.map(|found| verdict(policy, judges, found)));
             if let Some(repeated) = &judges.repeated
-                && let Some(class) = repeated::classify(repeated, call, ctx, &self.models)
+                && let Some(class) = repeated::classify(repeated, |told| made.is(told, AskedFor::Count))
             {
                 judged.steps.push(Step { policy, judges, repeated, class });
             }
@@ -121,54 +122,90 @@ impl Guard {
         judged
     }
 
-    /// The decision of a policy's entries on `call`: its deny entries, then its ask entries; the first that holds.
-    fn controls(&self, p: &Judges, call: &ToolCall<'_>, ctx: &Context<'_>) -> Option<(Decision, Reason)> {
+    /// The decision of the cases of the policy `id` on `call`: its deny cases, then its ask cases; the first that holds.
+    fn controls(&self, id: &RuleId, p: &Judges, made: &Made<'_>) -> Option<(Decision, Reason)> {
         [Decision::Deny, Decision::Ask].into_iter().find_map(|decision| {
-            let found = p.entries(decision).iter().find_map(|entry| self.holds(entry, decision, call, ctx))?;
+            let found = p.cases(decision).iter().find_map(|case| self.holds(id, case, decision, made))?;
             let text = found.reason.unwrap_or_else(|| p.description.clone());
             Some((decision, Reason { text, detail: found.detail }))
         })
     }
 
-    /// Whether an entry that decides `decision` holds for `call`: what its decider found (nothing more without one).
-    fn holds(
-        &self,
-        entry: &Entry,
-        decision: Decision,
-        call: &ToolCall<'_>,
-        ctx: &Context<'_>,
-    ) -> Option<decider::Found> {
-        let held = match (entry, &call.act.deed) {
-            (Entry::Calls(calls), _) => {
-                calls.rules.iter().any(|r| self.decides(r, calls.settings, call) && covers(r, decision, call, ctx))
+    /// Whether a case of the policy `id` that decides `decision` holds for the call `made`: what Forge's own code found, or
+    /// the reason the case says.
+    fn holds(&self, id: &RuleId, case: &Case, decision: Decision, made: &Made<'_>) -> Option<decider::Found> {
+        let asked = AskedFor::Decision(decision);
+        let (held, says) = match case {
+            Case::Call { holder, says } => (
+                match &**holder {
+                    Holder::Forge(call) => made.is(call, asked),
+                    Holder::ClaudeCode(rules) => {
+                        rules.iter().any(|r| self.decides(r, made.call) && covers(r, asked, made.call, made.ctx))
+                    }
+                },
+                says,
+            ),
+            Case::Run(run) => {
+                return match made.call.act.deed {
+                    Deed::Command(line) => self.run(id, run, (line, asked), made),
+                    _ => decider::edited(run, made.call.adds),
+                };
             }
-            (Entry::Command(command), Deed::Command(line)) => {
-                line.commands.iter().any(|c| matcher::holds(command, c, line, &self.models))
-            }
-            (Entry::Run(run), Deed::Command(line)) => return self.run(run, line, ctx),
-            (Entry::Run(run), _) => return decider::edited(run, call.adds),
-            (Entry::Command(_), _) => false,
         };
-        held.then_some(decider::Found { reason: None, detail: None })
+        held.then(|| decider::Found { reason: says.clone(), detail: None })
     }
 
-    /// Whether `rule` is the guard's to decide on `call`: Claude Code decides those in its `settings`, but matches none on
-    /// a file against a server's tool (04.97).
-    fn decides(&self, rule: &PermissionRule, settings: bool, call: &ToolCall<'_>) -> bool {
+    /// Whether `rule`, which Claude Code holds in its settings, is the guard's to decide on `call`: Claude Code matches none
+    /// on a file against a server's tool (04.97).
+    fn decides(&self, rule: &PermissionRule, call: &ToolCall<'_>) -> bool {
         self.permissions == Permissions::All
-            || !settings
             || (matches!(call.act.deed, Deed::Served(_)) && matches!(rule.tool(), RuleTool::File(_)))
     }
 
-    /// What a decider finds in the commands of `line` it judges (04.109).
-    fn run(&self, run: &Run, line: &Line, ctx: &Context<'_>) -> Option<decider::Found> {
-        let judged = |c: &&SimpleCommand| {
-            run.commands.is_empty() || run.commands.iter().any(|m| matcher::holds(m, c, line, &self.models))
-        };
-        let commands: Vec<&SimpleCommand> = line.commands.iter().filter(judged).collect();
-        if commands.is_empty() && !run.commands.is_empty() {
+    /// What Forge's own code finds in the commands of `line` it judges (04.109).
+    fn run(&self, id: &RuleId, run: &Run, (line, asked): (&Line, AskedFor), made: &Made<'_>) -> Option<decider::Found> {
+        let judged = |i: usize| run.of.is_empty() || run.of.iter().any(|call| made.runs(call, line, i, asked));
+        let commands: Vec<&SimpleCommand> =
+            line.commands.iter().enumerate().filter(|(i, _)| judged(*i)).map(|(_, c)| c).collect();
+        if commands.is_empty() && !run.of.is_empty() {
             return None;
         }
-        decider::run(run, &Inputs { line, commands: &commands, models: &self.models, ctx })
+        let pack = id.pack();
+        decider::run(
+            run,
+            &Inputs { line, commands: &commands, models: &self.models, ctx: made.ctx, pack: pack.as_ref() },
+        )
+    }
+}
+
+/// A call the agent makes, as every way a policy tells one is asked of it.
+struct Made<'a> {
+    call: &'a ToolCall<'a>,
+    ctx: &'a Context<'a>,
+    models: &'a CommandModels,
+}
+
+impl Made<'_> {
+    /// Whether it is the `told` call (04.123): all that is given holds, on one command of the line when one is given.
+    fn is(&self, told: &Call, asked: AskedFor) -> bool {
+        if !(told.tools.is_empty() || told.tools.iter().any(|t| covers(t, asked, self.call, self.ctx))) {
+            return false;
+        }
+        match self.call.act.deed {
+            _ if told.commands.is_empty() => {
+                // a file a command only names as a word is judged with that command; a counted tool names no word
+                let named = |file: &File| file.named == Named::File;
+                told.files.is_empty() || touches_one(&told.files, self.call.act, asked, self.ctx, named)
+            }
+            Deed::Command(line) => (0..line.commands.len()).any(|i| self.runs(told, line, i, asked)),
+            _ => false,
+        }
+    }
+
+    /// Whether the command `i` of `line` is one `told` gives, on its files.
+    fn runs(&self, told: &Call, line: &Line, i: usize, asked: AskedFor) -> bool {
+        told.commands.iter().any(|c| matcher::holds(c, &line.commands[i], line, self.models))
+            && (told.files.is_empty()
+                || touches_one(&told.files, self.call.act, asked, self.ctx, |file| file.command == i))
     }
 }

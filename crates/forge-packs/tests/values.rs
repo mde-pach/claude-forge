@@ -6,6 +6,7 @@ use forge_core::lines::Traced;
 use forge_core::version::Version;
 use forge_packs::FileTree;
 use forge_packs::model::environment::{ManifestSays, PackageManifest};
+use forge_packs::model::guard::Wild;
 use forge_packs::model::permission::{FileTool, PathStart, PermissionRule, RuleTool, Spec};
 use forge_packs::model::steps::{self, End, Part, Step};
 use forge_packs::model::values::DataFormat;
@@ -19,7 +20,7 @@ fn read(text: &str) -> PermissionRule {
 #[test]
 fn s04_96_a_permission_rule_is_read_once() {
     assert_eq!((read("Read").tool(), read("Edit()").spec()), (&RuleTool::File(FileTool::Read), &Spec::Any));
-    assert_eq!(read("mcp__db__query").tool(), &RuleTool::Named("mcp__db__query".into()));
+    assert_eq!(read("mcp__db__query").tool(), &RuleTool::Named(Wild::new("mcp__db__query")));
     assert_eq!(read("Bash(git push:*)").spec(), &Spec::Prefix(vec!["git".into(), "push".into()]));
     assert_eq!(read("WebFetch(domain:a.org)").spec(), &Spec::Exact("domain:a.org".into()));
     let anchor = |text| match read(text).spec() {

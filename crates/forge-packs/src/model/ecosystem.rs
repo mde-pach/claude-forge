@@ -9,7 +9,7 @@ use forge_core::template::Template;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::ids::{EcosystemId, FactName, LanguageId, SourceName, ToolId};
+use crate::ids::{EcosystemId, FactName, LanguageId, PackId, SourceName, ToolId};
 use crate::model::code::{CodeRef, kind};
 use crate::model::condition::{Condition, EvalTime, Run};
 use crate::model::environment::{Environment, LaunchHole, PackageManifest, Way};
@@ -25,6 +25,8 @@ use forge_core::keypath::KeyPath;
 pub struct Ecosystem {
     /// Its id.
     pub id: EcosystemId,
+    /// The pack whose file declares it.
+    pub pack: PackId,
     /// How it writes names and versions.
     pub notation: Notation,
     /// Its code saying what an environment holds; its own lookup takes only one holding the unit's project (03.67).

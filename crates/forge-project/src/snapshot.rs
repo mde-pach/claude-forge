@@ -12,11 +12,10 @@ use forge_model::{Answers, FactValue, PathRules, Places, Plan, RepoFiles, SavedS
 use forge_packs::hook::KnownServer;
 use forge_packs::ids::RoleName;
 use forge_packs::model::code::Builtin;
-use forge_packs::model::guard::Judges;
+use forge_packs::model::guard::{Judges, Repeated};
 use forge_packs::model::items::{Action, Enforcement};
 use forge_packs::model::package::PackageOf;
 use forge_packs::model::support::{RoleMarker, Source, Tool};
-use forge_packs::model::values::FilePatterns;
 use forge_packs::{Catalog, HookPacks, Saved};
 use serde::{Deserialize, Serialize};
 
@@ -307,11 +306,8 @@ impl Stages<'_, '_> {
             in_effect.iter().filter_map(|p| Some((p.item.id.clone(), dirs(p.placement.at()?)))).collect();
         let capabilities: Vec<_> = plan.capabilities_in_effect().map(|c| &c.offer.id).collect();
         // the roles the counted calls' file patterns name (04.123)
-        let named: BTreeSet<&RoleName> = in_effect
-            .iter()
-            .filter_map(|p| p.item.judges.repeated.as_ref())
-            .flat_map(|r| r.files().flat_map(FilePatterns::roles))
-            .collect();
+        let named: BTreeSet<&RoleName> =
+            in_effect.iter().filter_map(|p| p.item.judges.repeated.as_ref()).flat_map(Repeated::roles).collect();
         // a rule's units are where it is in effect for someone (`PlannedRule::units`)
         let test_edits = plan
             .rules()

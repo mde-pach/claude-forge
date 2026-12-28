@@ -11,6 +11,10 @@ use crate::issues::ptr;
 /// The most names or forms a message lists.
 const LISTED: usize = 8;
 
+/// Where a form names those it is made of: all of them, and those every value of it has.
+const ANY: [&str; 3] = ["allOf", "anyOf", "oneOf"];
+const ALWAYS: [&str; 1] = ["allOf"];
+
 /// A schema, compiled.
 pub(crate) struct Shape {
     schema: Value,
@@ -156,9 +160,13 @@ impl Shape {
             | ValidationErrorKind::UnevaluatedProperties { unexpected } => {
                 let mut takes = Vec::new();
                 let form = e.schema_path().as_str().rsplit_once('/').and_then(|(form, _)| self.schema.pointer(form));
-                form.into_iter().for_each(|form| self.fields(form, &mut takes));
+                form.into_iter().for_each(|form| self.fields(form, &ANY, &mut takes));
+                // a field of a part that is refused itself: jsonschema then knows none of the part's
+                let mut always = Vec::new();
+                form.into_iter().for_each(|form| self.fields(form, &ALWAYS, &mut always));
                 let undefined = |key: &String| Says::Undefined(key.clone(), takes.clone());
-                return out.extend(unexpected.iter().map(|key| Leaf { at: ptr(at, key), says: undefined(key) }));
+                let unknown = unexpected.iter().filter(|key| !always.contains(key));
+                return out.extend(unknown.map(|key| Leaf { at: ptr(at, key), says: undefined(key) }));
             }
             ValidationErrorKind::AnyOf { context } | ValidationErrorKind::OneOfNotValid { context } => {
                 return out.extend(self.choice(e, context));
@@ -175,12 +183,12 @@ impl Shape {
         self.schema.pointer(form.get("$ref")?.as_str()?.strip_prefix('#')?)
     }
 
-    /// The fields `form` has, those of the forms it is made of among them.
-    fn fields(&self, form: &Value, out: &mut Vec<String>) {
+    /// The fields `form` has, those of the forms it is made of among them, which it names under `parts`.
+    fn fields(&self, form: &Value, parts: &[&str], out: &mut Vec<String>) {
         let own = form.get("properties").and_then(Value::as_object);
         own.into_iter().flat_map(|own| own.keys()).for_each(|name| add(out, name.clone()));
-        let parts = ["allOf", "anyOf", "oneOf"].into_iter().filter_map(|of| form.get(of)?.as_array());
-        parts.flatten().chain(self.referred(form)).for_each(|part| self.fields(part, out));
+        let made_of = parts.iter().filter_map(|of| form.get(of)?.as_array()).flatten();
+        made_of.chain(self.referred(form)).for_each(|part| self.fields(part, parts, out));
     }
 
     /// The message of a value that has none of the forms of the choice `e` is about.
@@ -200,7 +208,9 @@ impl Shape {
 
     /// The forms a value of `form` is written in: texts, lists and the like, and, of a mapping, the fields it needs.
     fn forms(&self, form: &Value, out: (&mut Vec<String>, &mut Vec<String>)) {
-        let form = self.referred(form).unwrap_or(form);
+        if let Some(form) = self.referred(form) {
+            return self.forms(form, out);
+        }
         let (plain, mappings) = out;
         if let Some(choice) = ["anyOf", "oneOf"].into_iter().find_map(|of| form.get(of)?.as_array()) {
             return choice.iter().for_each(|form| self.forms(form, (&mut *plain, &mut *mappings)));
@@ -228,7 +238,7 @@ impl Shape {
                     let needs = form.get("required").and_then(Value::as_array).into_iter().flatten();
                     let needs: Vec<String> = needs.filter_map(|name| Some(name.as_str()?.to_owned())).collect();
                     let mut has = Vec::new();
-                    self.fields(form, &mut has);
+                    self.fields(form, &ANY, &mut has);
                     add(
                         mappings,
                         match (needs.is_empty(), has.is_empty()) {

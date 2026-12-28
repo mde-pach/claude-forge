@@ -1,7 +1,6 @@
 description: Packages go into the project's environment as the project declares them (its package manager, its pyproject.toml or its requirements files), not with pip, another package manager, conda or a hand-made virtualenv.
 deny:
   run: forge/package-manager
-  with: {fact: python.pm}
 tests:
   match:
     - {command: "pip install requests", files: {pyproject.toml: "[project]\nname = \"x\"\n", uv.lock: ""}}

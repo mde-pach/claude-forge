@@ -347,6 +347,29 @@ fn s02_52_each_mistake_is_said_once_with_what_may_be_written(#[case] with: Value
     let p = Load::new();
     p.pack(&Pack::new("t").tool("gg", merge(gg(), with)));
 
+    says_only(&p, said);
+}
+
+/// Of a form that shares its fields with others too: a wrong value makes no other field unknown.
+#[rstest]
+#[case::a_shared_field(json!({"files": 3}), &[("/enforce/0/files", "none of the accepted forms: a text or a list")])]
+#[case::and_an_unknown_one(json!({"files": 3, "colour": 1}), &[
+    ("/enforce/0/colour", "colour is not a field here (02.49): it takes"),
+    ("/enforce/0/files", "none of the accepted forms: a text or a list"),
+])]
+#[case::misspelt(json!({"contnt": "a"}), &[("/enforce/0/contnt", "did you mean content?")])]
+#[case::inside(json!({"not": {"key": "a", "matchs": "b"}}), &[("/enforce/0/not/matchs", "did you mean matches?")])]
+fn s02_52_a_mistake_in_a_shared_field_is_said_once(#[case] with: Value, #[case] said: &[(&str, &str)]) {
+    let p = Load::new();
+    let mut rule = marker_rule();
+    rule["enforce"] = json!([merge(json!({"grep": "MARK", "content": "x", "says": "No."}), with)]);
+    p.pack(&Pack::new("acme").rule("marker", rule));
+    says_only(&p, said);
+}
+
+/// Asserts that the packs are refused at these places alone, each message holding its text.
+#[track_caller]
+fn says_only(p: &Load, said: &[(&str, &str)]) {
     let mut errors = p.load_errors();
     errors.sort_by_key(|e| e["pointer"].to_string());
     let found: Vec<_> = errors
@@ -752,7 +775,7 @@ fn s04_111_a_decider_has_its_own_decision() {
                 "ask-manager",
                 json!({
                     "description": "Packages go through the manager.",
-                    "ask": {"run": "forge/package-manager", "with": {"fact": "python.pm"}},
+                    "ask": {"run": "forge/package-manager"},
                     "tests": {"match": ["pip install requests"], "no_match": ["true"]},
                 }),
             ),
@@ -779,27 +802,30 @@ fn refused_policy(fields: Value, pointer: &str, says: &str) {
 }
 
 #[rstest]
-#[case::nothing(json!({}), "/deny", "an entry gives one of")]
-#[case::two_things(json!({"command": "make", "read": "a"}), "/deny", "an entry gives one of")]
-#[case::a_key_of_another(json!({"command": "make", "via": "settings"}), "/deny/via", "goes with `read`")]
-#[case::a_fact_without_a_decider(json!({"command": "pip", "with": {"fact": "python.pm"}}), "/deny/with", "`run`")]
+#[case::nothing(json!({}), "/deny", "a call is told by")]
+#[case::a_command_of_the_settings(json!({"command": "make", "via": "settings"}), "/deny/command", "Bash(<first words>:*)")]
+#[case::a_tool_on_files_of_the_settings(json!({"tool": "Read", "read": "a", "via": "settings"}), "/deny/tool", "not both at once")]
+#[case::a_role_of_the_settings(json!({"read": ["a", "@prose"], "via": "settings"}), "/deny/read/1", "know no role")]
+#[case::another_key(json!({"command": "pip", "with": {"fact": "python.pm"}}), "/deny/with", "is not a field")]
 #[case::a_word_without_a_command(json!({"tool": "Grep", "word": "x"}), "/deny/word", "says more of a `command`")]
-#[case::a_word_beside_a_count(json!({"repeated": {"times": 2, "of": "make"}, "word": "x"}), "/deny/word", "says more of a `command`")]
+#[case::a_word_beside_a_count(json!({"repeated": {"times": 2, "of": "make"}, "word": "x"}), "/deny/word", "is not a field")]
 #[case::two_counts(json!([{"repeated": {"times": 2, "of": "make"}}, {"repeated": {"times": 2, "of": "x"}}]), "/deny/1", "one `repeated`")]
 #[case::a_word_is_no_option(json!({"command": "x", "without": "force"}), "/deny/without", "starting with a dash")]
 #[case::no_regex(json!({"command": "x", "word": "("}), "/deny/word", "(")]
-#[case::no_entry(json!([]), "/deny", "no entry is given")]
-#[case::no_command_to_judge(json!({"run": "forge/package-add", "commands": []}), "/deny/commands", "no command is given")]
-#[case::no_call(json!({"repeated": {"times": 2, "of": []}}), "/deny/repeated/of", "no call is given")]
-#[case::a_count_that_never_decides(json!({"repeated": {"of": "make"}}), "/deny/repeated", "no number of calls decides")]
-#[case::no_time(json!({"repeated": {"times": 2, "of": "make"}, "quiet_for": "soon"}), "/deny/quiet_for", "90s, 10m, 2h")]
-#[case::a_tools_path(json!({"repeated": {"times": 2, "of": {"tool": "Read(a)"}}}), "/deny/repeated/of/tool", "`read` and `edit`")]
+#[case::one_of_the_commands(json!({"command": ["x", "git 'a'"]}), "/deny/command/1", "no quotes here")]
+#[case::an_empty_command(json!(""), "/deny", "shorter than 1 character")]
+#[case::an_empty_command_with_keys(json!({"command": ""}), "/deny/command", "no command is given")]
+#[case::no_entry(json!([]), "/deny", "the list is empty")]
+#[case::no_call_to_judge(json!({"run": "forge/package-manager", "of": []}), "/deny/of", "the list is empty")]
+#[case::code_that_judges_no_tool(json!({"run": "forge/package-manager", "of": {"tool": "Read"}}), "/deny/of", "judges commands")]
+#[case::no_call(json!({"repeated": {"times": 2, "of": []}}), "/deny/repeated/of", "the list is empty")]
+#[case::a_count_that_never_decides(json!({"repeated": {"of": "make"}}), "/deny/repeated", "times")]
+#[case::a_tools_path(json!({"repeated": {"times": 2, "of": {"tool": "Read(a)"}}}), "/deny/repeated/of/tool", "a tool's name alone")]
 fn s04_87_an_entry_that_tells_no_one_thing(#[case] entry: Value, #[case] pointer: &str, #[case] says: &str) {
     refused_policy(json!({"deny": entry}), pointer, says);
 }
 
 #[rstest]
-#[case::empty("", "no command is given")]
 #[case::a_quote("git commit -m 'a b'", "no quotes here")]
 #[case::two_dashes("git checkout -- x", "options end at `--`")]
 #[case::open_braces("git {push,pull", "a choice of words")]
@@ -831,7 +857,7 @@ fn s04_133_a_name_is_lowercase() {
 #[case::unclosed(json!({"tool": "Grep(docs/**"}), "/deny/tool", "is no permission rule: write Tool or Tool(specifier) (04.96)")]
 #[case::a_glob_that_does_not_compile(json!({"read": ["a", "docs/[a"]}), "/deny/read/1", "docs/[a")]
 #[case::no_role(json!({"edit": ["a", "@no-such-role"]}), "/deny/edit/1", "no role no-such-role")]
-#[case::a_role_of_forge_in_the_settings(json!({"edit": "@lockfiles", "via": "settings"}), "/deny/edit", "Claude Code knows no role")]
+#[case::a_role_of_forge_in_the_settings(json!({"edit": "@lockfiles", "via": "settings"}), "/deny/edit", "know no role")]
 fn s04_96_a_malformed_tool_or_path_is_refused(#[case] entry: Value, #[case] pointer: &str, #[case] says: &str) {
     let p = Load::new();
     p.pack(&Pack::new("acme").policy(

@@ -2,7 +2,7 @@ description: Discarding working-tree changes (git checkout -- / git checkout . /
 review: "Are the changes this command discards only ones made while working on this request (none of the user's own uncommitted work), and does the request call for discarding them?"
 deny:
   run: forge/pre-turn-changes
-  commands:
+  of:
     - git checkout ** .
     - {command: git checkout, word: ^--$}
     - {command: git restore, without: [--staged, -S]}

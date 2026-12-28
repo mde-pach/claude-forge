@@ -188,7 +188,7 @@ impl<'de> Deserialize<'de> for Step {
 #[derive(Deserialize)]
 struct Text(#[serde(deserialize_with = "of_text")] Pattern);
 
-fn replacement<'de, D: Deserializer<'de>>(d: D) -> Result<Replacement, D::Error> {
+pub(crate) fn replacement<'de, D: Deserializer<'de>>(d: D) -> Result<Replacement, D::Error> {
     let (Text(pattern), with) = <(Text, String)>::deserialize(d)?;
     Replacement::new(pattern, with).map_err(|e| serde::de::Error::custom(refused_at("/1", e)))
 }

@@ -248,8 +248,9 @@ impl Builder<'_, '_, '_, '_> {
                 continue;
             };
             for decision in [Decision::Deny, Decision::Ask] {
-                for entry in p.item.judges.entries(decision) {
-                    let guard::Entry::Calls(guard::Calls { rules, settings: true, .. }) = entry else { continue };
+                for case in p.item.judges.cases(decision) {
+                    let guard::Case::Call { holder, .. } = case else { continue };
+                    let guard::Holder::ClaudeCode(rules) = &**holder else { continue };
                     for rule in rules {
                         let list = Segments::new(["permissions", <&str>::from(decision)]);
                         self.entry(target.clone(), list, one(rule));

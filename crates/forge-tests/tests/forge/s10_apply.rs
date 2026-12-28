@@ -76,7 +76,7 @@ pub(crate) fn key_path(entry: &forge_tests::record::Table) -> Option<String> {
 
 /// The project-pack sandbox policy of the tests.
 pub(crate) const SANDBOX_ON: &str =
-    "description: Sandboxed commands run without asking.\nsandbox:\n  - {key: autoAllowBashIfSandboxed, value: true}\n";
+    "description: Sandboxed commands run without asking.\nsandbox: {autoAllowBashIfSandboxed: true}\n";
 /// The settings key `SANDBOX_ON` sets.
 pub(crate) const SANDBOX_KEY: &str = "autoAllowBashIfSandboxed";
 

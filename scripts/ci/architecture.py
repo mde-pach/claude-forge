@@ -148,7 +148,7 @@ def criteria(product, unused_deps, literals, schema_measures):
         declared, unused, once, unexplained = schema_measures
         rows.append((f"schema fields used by no bundled pack nor kept (of {declared})", len(unused), 0))
         rows.append(("schema fields used by exactly one bundled pack", len(once), None))
-        rows.append(("those schema-once.md does not explain, or explains for nothing", len(unexplained), 0))
+        rows.append(("those schema-once.md does not explain, or that a list explains for nothing", len(unexplained), 0))
     rows.append(("product lines", product_lines(), None))
     return rows
 

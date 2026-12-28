@@ -12,7 +12,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
 use crate::catalog::Catalog;
-use crate::ids::{CapabilityId, CommandId, EcosystemId, FactName, LanguageId, RuleId, ToolId};
+use crate::ids::{CapabilityId, CommandId, EcosystemId, FactName, LanguageId, PackId, RuleId, ToolId};
 use crate::load::globs;
 use crate::model::ast::AstRule;
 use crate::model::command::{Command, VERSION};
@@ -76,6 +76,8 @@ impl<'de, T: DeserializeOwned> Deserialize<'de> for Saved<T> {
 /// What the guard reads of an ecosystem (spec 03 Formats).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct Ecosystem {
+    /// The pack whose file declares it.
+    pack: PackId,
     /// The fact naming its package manager.
     manager: Option<FactName>,
     /// The package a project initializer is.
@@ -154,6 +156,16 @@ impl CommandModels {
         }
         let base = name.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.');
         (!base.is_empty() && base != name && self.names.contains_key(&versions_of(base))).then_some(base)
+    }
+
+    /// The facts naming the managers a policy of `pack` holds a project to (04.114): of the ecosystems its pack declares,
+    /// of every one where it declares none.
+    pub fn manager_facts(&self, pack: Option<&PackId>) -> Vec<&FactName> {
+        let of = |own: bool| {
+            let declared = self.read.ecosystems.values().filter(move |e| !own || Some(&e.pack) == pack);
+            declared.filter_map(|e| e.manager.as_ref()).collect::<Vec<_>>()
+        };
+        Some(of(true)).filter(|own| !own.is_empty()).unwrap_or_else(|| of(false))
     }
 
     /// The fact naming the manager of the ecosystem `model` installs from.
@@ -306,6 +318,7 @@ impl Catalog {
     /// Every command model, by command name, with what the guard reads of the ecosystems.
     pub fn command_models(&self) -> CommandModels {
         let ecosystem = |e: &crate::model::ecosystem::Ecosystem| Ecosystem {
+            pack: e.pack.clone(),
             manager: e.manager.clone(),
             create: e.create.clone(),
             programs: e.environment.as_ref().and_then(|env| {

@@ -449,7 +449,7 @@ fn s04_109_a_decider_given_commands_decides_those_only(#[case] line: &str, #[cas
         "npm-only",
         json!({
             "description": "npm's fetched packages need a yes.",
-            "ask": {"run": "forge/ephemeral-exec", "commands": "npm"},
+            "ask": {"run": "forge/ephemeral-exec", "of": "npm"},
             "tests": {"match": ["npm exec cowsay"], "no_match": ["npx cowsay"]},
         }),
     );
@@ -595,7 +595,7 @@ fn s04_114_package_manager_finds_packages_put_in_around_the_manager(#[case] line
         "manager",
         json!({
             "description": "Packages go in through the project's package manager.",
-            "deny": {"run": "forge/package-manager", "with": {"fact": "python.pm"}},
+            "deny": {"run": "forge/package-manager"},
             "tests": {"match": ["pip install requests"], "no_match": ["true"]},
         }),
     );
@@ -606,18 +606,34 @@ fn s04_114_package_manager_finds_packages_put_in_around_the_manager(#[case] line
     }
 }
 
-/// The answer of a `package-manager` entry on `fact` at `line`, where the fact is `value`.
+/// The answer of a `package-manager` policy at `line`, where the manager `fact` is `value`.
 fn managed(fact: &str, value: &str, line: &str, denied: bool) -> String {
     let pack = acme(
         "manager",
         json!({
             "description": "Packages go in through the project's package manager.",
-            "deny": {"run": "forge/package-manager", "with": {"fact": fact}},
+            "deny": {"run": "forge/package-manager"},
             "tests": {"match": ["pip install requests"], "no_match": ["true"]},
         }),
     );
     let world = World { facts: BTreeMap::from([(fact.to_owned(), value.to_owned())]), ..World::default() };
     on_line(&load(&pack), &world, line, denied.then_some(Decision::Deny)).unwrap_or_default()
+}
+
+/// A policy holds a project to the managers its own pack declares, whatever other packs know.
+#[rstest]
+#[case("python/pip-install", "pip install requests", true)]
+#[case("python/pip-install", "yarn add zod", false)]
+#[case("typescript/no-other-pm", "yarn add zod", true)]
+#[case("typescript/no-other-pm", "pip install requests", false)]
+fn s04_114_a_policy_judges_the_managers_of_its_own_pack(#[case] id: &str, #[case] line: &str, #[case] denied: bool) {
+    let catalog = Load::new().catalog().unwrap_or_else(|e| panic!("the bundled packs load: {e}"));
+    let models = catalog.command_models();
+    let one = catalog.policies().filter(|p| p.id.as_str() == id).map(|p| (&p.id, &p.judges));
+    let loaded = Loaded { guard: Guard::new(models.clone(), one, Permissions::All), models };
+    let facts = [("python.pm", "uv"), ("js.pm", "npm")].map(|(k, v)| (k.to_owned(), v.to_owned()));
+    let world = World { facts: BTreeMap::from(facts), ..World::default() };
+    on_line(&loaded, &world, line, denied.then_some(Decision::Deny));
 }
 
 #[rstest]
@@ -681,7 +697,7 @@ fn s04_115_pre_turn_changes_finds_discards_of_the_persons_work(#[case] line: &st
         "discard",
         json!({
             "description": "Uncommitted work from before the task is never discarded.",
-            "deny": {"run": "forge/pre-turn-changes", "commands": "git {checkout,restore}"},
+            "deny": {"run": "forge/pre-turn-changes", "of": "git {checkout,restore}"},
             "tests": {"match": ["git restore a.txt"], "no_match": ["git status"]},
         }),
     );
@@ -766,6 +782,18 @@ fn holds(entry: &Value, lines: &[(&str, bool)]) {
 ])]
 #[case::the_input(json!({"command": "psql", "word_or_stdin": "(?i)drop table"}), &[
     ("psql -c 'DROP TABLE x'", true), ("psql <<< 'drop table x'", true), ("psql -c 'select 1'", false),
+])]
+#[case::not_a_word_the_command_names(json!({"command": "psql {drop,run}", "word": "drop"}), &[
+    ("psql drop x", false), ("psql run drop", true), ("psql drop drop", true),
+])]
+#[case::one_of_several(json!({"command": ["psql", "mysql -e"], "word": "drop"}), &[
+    ("psql drop", true), ("mysql -e drop", true), ("mysql drop", false),
+])]
+#[case::on_a_file(json!({"command": "cat", "read": "**/*.pem"}), &[
+    ("cat a.pem", true), ("cat a.txt", false), ("less a.pem", false), ("cat a.txt; less a.pem", false),
+])]
+#[case::either_of_what_it_does(json!({"read": "a.txt", "write": "b.txt"}), &[
+    ("cat < a.txt", true), ("echo > b.txt", true), ("echo >> b.txt", false),
 ])]
 #[case::the_input_is_not_a_word(json!({"command": "psql", "word": "drop"}), &[("psql <<< 'drop table x'", false)])]
 #[case::without(json!({"command": "git clean", "without": ["-n", "--dry-run"]}), &[("git clean -fd", true), ("git clean -fdn", false)])]

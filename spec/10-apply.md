@@ -117,7 +117,7 @@ chapter 06.
 - **10.21** Project-level entries always written: `permissions.ask` `Edit(forge.yaml)`, `Edit(forge.lock)`,
   `Edit(.forge/**)`, `Edit(.claude/rules/forge-*.md)`; user level: `permissions.ask` `Edit(~/.claude/forge-user.lock)`
   (`//<path>` when the base is outside the home directory).
-- **10.22** Each policy entry `via: settings` (chapter 04) adds its `permissions.deny` or
+- **10.22** Each policy case with `via: settings` (chapter 04) adds its `permissions.deny` or
   `permissions.ask` entry; one decided by the hook adds none.
 - **10.23** Sandbox policies add their entries to `.claude/settings.local.json` as machine entries, whatever
   `--settings-local` says.

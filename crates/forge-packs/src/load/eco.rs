@@ -385,6 +385,7 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
     }
     let read = Ecosystem {
         id,
+        pack: f.pack.clone(),
         notation: Notation {
             names: part::<kind::Names>(e, f, &p, ctx),
             versions: part::<kind::Versions>(e, f, &p, ctx),

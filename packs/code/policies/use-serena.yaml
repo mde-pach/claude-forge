@@ -1,5 +1,5 @@
 description: "Several searches and reads of code in a row: use Serena's code tools to find and read code by symbol (get_symbols_overview, find_symbol with include_body, find_referencing_symbols). You may make this call again if you still need it."
-# Per agent: a run of searches and reads of code with no Serena call is refused once, then left alone for two minutes.
+# Per agent: a run of searches and reads of code with no Serena call is refused once, then left alone for a while.
 # Code is the files of the languages Serena serves here (the role serena-code, empty where forge apply did not set Serena
 # up: the policy then counts nothing).
 deny:
@@ -21,8 +21,6 @@ deny:
   # or this many of both together
   total: 4
   reset_by: {tool: mcp__serena__*}
-  forget_after: 1000s
-  quiet_for: 120s
 tests:
   match:
     - calls:

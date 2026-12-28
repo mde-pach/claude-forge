@@ -33,10 +33,11 @@ class Schema:
         self.defs = root.get("$defs", root.get("definitions", {}))
 
     def resolve(self, s, owner):
-        """The schema `s` stands for, and the name of the definition it is (or `owner` when inline)."""
+        """The schema `s` stands for, and the name of the definition it is (or `owner` when inline): `Held_fields` are
+        the fields of `Held`."""
         while isinstance(s, dict) and "$ref" in s:
-            owner = s["$ref"].split("/")[-1]
-            s = self.defs.get(owner, {})
+            name = s["$ref"].split("/")[-1]
+            s, owner = self.defs.get(name, {}), name.removesuffix("_fields")
         return s, owner
 
     def declared(self, s, owner, seen=()):
@@ -81,18 +82,25 @@ class Schema:
             return set()
         return set().union(*(self.used(x, listed[0]["items"], listed[1]) for x in v))
 
+    def fields(self, s, owner):
+        """The fields of form `s`, those of the parts it refers to (`allOf`) among them: each with its owner."""
+        own = {k: (x, owner) for k, x in s.get("properties", {}).items()}
+        for part in s.get("allOf", []):
+            own = {**self.fields(*self.resolve(part, owner)), **own}
+        return own
+
     def used_by_mapping(self, v, alts):
         """The fields mapping `v` sets. An untagged enum takes the first alternative whose fields hold every key and
         that has its required ones."""
-        fits = first(alts, lambda a: a.get("properties") and set(v) <= set(a["properties"])
-                     and set(a.get("required", ())) <= set(v))
-        alts = [fits, *alts] if fits else alts
+        forms = [(self.fields(a, o), set(a.get("required", ()))) for a, o in alts]
+        fits = [fields for fields, required in forms if fields and required <= set(v) <= set(fields)]
+        forms = fits[:1] + [fields for fields, _ in forms]
         out = set()
         for k, x in v.items():
-            named = first(alts, lambda a, k=k: k in a.get("properties", {}))
+            named = next((fields[k] for fields in forms if k in fields), None)
             if named:
                 out.add(f"{named[1]}.{k}")
-                out |= self.used(x, named[0]["properties"][k], f"{named[1]}.{k}")
+                out |= self.used(x, named[0], f"{named[1]}.{k}")
                 continue
             extra = first(alts, lambda a: isinstance(a.get("additionalProperties"), dict))
             if extra:
@@ -171,4 +179,6 @@ def schema_fields(schemas_dir):
     reasons = fields_listed("schema-once.md")
     differences = [f"{p}: used by one file, without a reason" for p in once if p not in reasons]
     differences += [f"{p}: has a reason, but is not used by exactly one file" for p in sorted(reasons - set(once))]
+    needless = sorted(p for p in kept if p not in declared or used.get(p))
+    differences += [f"{p}: kept by schema-kept.md, but a pack uses it, or it is no field" for p in needless]
     return len(declared), unused, once, differences
