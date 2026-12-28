@@ -15,7 +15,7 @@ export interface DumpPack {
   capabilities: Record<string, Entry<CapabilityFile>>;
   catalogues: Record<string, Entry<CatalogueFile>>;
   setups: Record<string, Entry<SetupFile>>;
-  roles: Record<string, Entry<Record<string, unknown>>>;
+  roles: Record<string, Entry<{ description: string }>>;
   tools: Record<string, Entry<ToolFile>>;
   commands: Record<string, Entry<Record<string, unknown>>>;
 }
@@ -26,30 +26,45 @@ export type Condition = unknown;
 export interface Norm {
   text: string;
   when?: Condition;
+  tools?: string[];
+}
+
+/** A move to what Forge prefers (05.107). */
+export interface Migration {
+  from: string;
+  to: string;
+  when: Condition;
+  guide: string;
+  sources: string[];
 }
 
 export interface Manifest {
   description: string;
   when?: Condition;
   norms?: Norm[];
-  code?: { kind: string; name: string; description?: string }[];
+  /** By kind, then name. */
+  code?: Record<string, Record<string, { description: string }>>;
+  settings?: unknown;
+  /** By tool, then code: the reason. */
+  tool_off?: Record<string, Record<string, string>>;
+  migrations?: Record<string, Migration>;
 }
 
-/** An enforcement entry: a map with exactly one kind key; `settings` has its other fields beside it (04.4). */
+/** An enforcement entry: a map holding exactly one check (04.4). */
 export type Enforcement = Record<string, unknown>;
 
-/** A rule test case: a fixture, or a string where the scope is one literal path (04.83). */
-export type RuleCase = string | { files?: Record<string, string>; head?: Record<string, string>; code?: string; text?: string };
+/** A file of a test case: its text, or the text of one git marks executable. */
+export type CaseFile = string | { text: string; executable: true };
+
+/** A rule test case: a fixture, or a string where the scope is one literal path (04.83); `says` on a `fails` case. */
+export type RuleCase = string | { files: Record<string, CaseFile>; head?: Record<string, CaseFile>; says?: string };
 
 export interface RuleFile {
   description: string;
-  scope?: { language?: string; files?: string[]; scratch?: boolean };
   when?: Condition;
   severity?: "error" | "advice" | "advice-in-turn";
   enforce: Enforcement[];
-  fix?: unknown;
-  replaces?: string[];
-  tests?: { match?: RuleCase[]; no_match?: RuleCase[] };
+  tests?: { match?: RuleCase[]; no_match?: RuleCase[]; fails?: RuleCase[]; deps?: string[] };
 }
 
 /** A policy test case: a call as a text, `{command, files}` or `{calls}` (04.126). */
@@ -61,13 +76,9 @@ export type PolicyEntry = string | Record<string, unknown>;
 export interface PolicyFile {
   description: string;
   when?: Condition;
-  review?: string;
-  let?: Record<string, string>;
   deny?: PolicyEntry | PolicyEntry[];
   ask?: PolicyEntry | PolicyEntry[];
-  sandbox?: { key: string; value: unknown }[];
-  note?: { macos?: string; linux?: string };
-  replaces?: string[];
+  sandbox?: Record<string, unknown>;
   tests?: { match?: PolicyCase[]; no_match?: PolicyCase[] };
 }
 
@@ -78,27 +89,24 @@ export interface CapabilityFile {
   text: string;
   when?: Condition;
   threshold?: number;
+  yields_to?: string[];
 }
 
 export interface CatalogueFile {
   description: string;
-  scope: { language: string; files?: string[] };
-  entry: { rule: unknown; name: string; constraints?: unknown };
+  scope: Record<string, unknown>;
   reach: "project" | "inherited";
-  when?: Condition;
   tests: { files: Record<string, string>; at: string; lists: string[] }[];
 }
 
 export interface SetupFile {
-  title: string;
-  why?: string;
+  label: string;
   when?: Condition;
-  actions: unknown[];
+  actions: { what: string }[];
 }
 
 export interface ToolFile {
   description: string;
-  source: unknown;
 }
 
 /** An item of a pack, with its id, its pack and its file. */
@@ -109,11 +117,11 @@ export type Capability = Item<CapabilityFile>;
 export type Catalogue = Item<CatalogueFile>;
 export type Setup = Item<SetupFile>;
 export type Tool = Item<ToolFile>;
+export type Role = Item<{ description: string }>;
+export type Command = Item<object>;
 
-export interface Pack {
+export interface Pack extends Manifest {
   id: string;
-  description: string;
-  when?: Condition;
   norms: Norm[];
   /** The pack's directory, from the repository root (`packs/python/django`). */
   dir: string;
@@ -125,8 +133,8 @@ export interface Pack {
   catalogues: Catalogue[];
   setups: Setup[];
   tools: Tool[];
-  roles: string[];
-  commands: string[];
+  roles: Role[];
+  commands: Command[];
 }
 
 export interface CliHelp {

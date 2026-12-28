@@ -1,8 +1,8 @@
 ---
-// One page per capability: when the selector picks it, how it is delivered, its test prompts, its text and file.
+// One page per capability: when the selector picks it, how it is delivered, its text and file.
 import { Code } from "@astrojs/starlight/components";
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { blobUrl, inlineYaml, leaf, markdown, packs, packUrl, REPO_URL, source, url } from "../../../lib/data";
+import { blobUrl, capabilityUrl, inlineYaml, leaf, markdown, packs, packUrl, REPO_URL, source, url } from "../../../lib/data";
 
 export function getStaticPaths() {
   return [...packs().values()].flatMap((pack) => pack.capabilities.map((c) => ({ params: { id: c.id }, props: { c } })));
@@ -23,6 +23,7 @@ const headings = [
     <div><dt>Active when</dt><dd>the <a href={packUrl(c.pack)}>{c.pack}</a> pack is active{c.when !== undefined && <>, and <code>{inlineYaml(c.when)}</code></>}</dd></div>
     <div><dt>Delivered</dt><dd>{c.deliver === "inject" ? <>inject: its text is added to the agent's context</> : <>on demand: one line names it; the agent runs <code>claude-forge use {leaf(c.id)}</code> for the text (the whole id when another active capability has that name)</>}</dd></div>
     {c.threshold !== undefined && <div><dt>Threshold</dt><dd>{c.threshold}</dd></div>}
+    {c.yields_to && <div><dt>Yields to</dt><dd>{c.yields_to.map((id) => <a href={capabilityUrl(id)}><code>{id}</code></a>)}</dd></div>}
   </dl>
 
   <h2 id="relevant">When it is selected</h2>

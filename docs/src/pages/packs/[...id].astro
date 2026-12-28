@@ -1,9 +1,11 @@
 ---
 // A pack's page: when it is active, then an index of what it holds (rules, policies, capabilities, catalogues, setups,
-// tools, child packs) and its norms. Each rule, policy, capability and catalogue has its own page.
+// tools, roles, command models, child packs), its norms and what else its pack.yaml says. Each rule, policy, capability and catalogue has its own page.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { Code } from "@astrojs/starlight/components";
 import {
   blobUrl,
+  blockYaml,
   capabilityUrl,
   catalogueUrl,
   enforcementKinds,
@@ -35,12 +37,19 @@ const sections = [
   ["catalogues", "Catalogues", pack.catalogues.length],
   ["setups", "Setups", pack.setups.length],
   ["tools", "Tools", pack.tools.length],
+  ["roles", "File roles", pack.roles.length],
+  ["commands", "Command models", pack.commands.length],
   ["child-packs", "Child packs", pack.children.length],
   ["norms", "Norms", pack.norms.length],
+  ["migrations", "Migrations", Object.keys(pack.migrations ?? {}).length],
+  ["tool-off", "Codes switched off", Object.keys(pack.tool_off ?? {}).length],
+  ["settings", "Settings", pack.settings ? 1 : 0],
+  ["code", "Code", Object.keys(pack.code ?? {}).length],
 ] as const;
 const headings = sections.filter(([, , n]) => n > 0).map(([slug, text]) => ({ depth: 2, slug, text }));
 const contents = sections
-  .filter(([s, , n]) => n > 0 && s !== "norms")
+  .slice(0, 9)
+  .filter(([, , n]) => n > 0)
   .map(([, t, n]) => `${n} ${t.toLowerCase()}`)
   .join(" · ");
 const normsFile = `.claude/rules/forge-${pack.id.replaceAll("/", "-")}.md`;
@@ -133,7 +142,7 @@ const normsFile = `.claude/rules/forge-${pack.id.replaceAll("/", "-")}.md`;
         <p>Changes <code>forge apply</code> proposes to the project's own files; once accepted, the files are the project's.</p>
         <ul>
           {pack.setups.map((s) => (
-            <li><a href={blobUrl(s.file)}><code>{s.id}</code></a>: {s.title}{s.when !== undefined && <> (when <code>{inlineYaml(s.when)}</code>)</>}</li>
+            <li><a href={blobUrl(s.file)}><code>{s.id}</code></a>: {s.actions.map((a) => a.what).join("; ")}{s.when !== undefined && <> (when <code>{inlineYaml(s.when)}</code>)</>}</li>
           ))}
         </ul>
       </>
@@ -148,6 +157,26 @@ const normsFile = `.claude/rules/forge-${pack.id.replaceAll("/", "-")}.md`;
             <li><a href={blobUrl(t.file)}><code>{t.id}</code></a>: {firstSentence(t.description)}</li>
           ))}
         </ul>
+      </>
+    )
+  }
+  {
+    pack.roles.length > 0 && (
+      <>
+        <h2 id="roles">File roles</h2>
+        <ul>
+          {pack.roles.map((r) => (
+            <li><a href={blobUrl(r.file)}><code>@{r.id}</code></a>: {r.description}</li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+  {
+    pack.commands.length > 0 && (
+      <>
+        <h2 id="commands">Command models</h2>
+        <p>What the guard knows of these commands: {pack.commands.map((c, i) => <>{i > 0 && ", "}<a href={blobUrl(c.file)}><code>{c.id}</code></a></>)}.</p>
       </>
     )
   }
@@ -172,9 +201,57 @@ const normsFile = `.claude/rules/forge-${pack.id.replaceAll("/", "-")}.md`;
         {pack.norms.map((n) => (
           <div class="forge-context">
             {n.when !== undefined && <p><small>Only when <code>{inlineYaml(n.when)}</code></small></p>}
+            {n.tools && <p><small>Only where Forge covers the project's release of {n.tools.join(", ")}</small></p>}
             <Fragment set:html={markdown(n.text)} />
           </div>
         ))}
+      </>
+    )
+  }
+  {
+    pack.migrations && (
+      <>
+        <h2 id="migrations">Migrations</h2>
+        <p>Moves to what Forge prefers, each proposed only where its condition holds.</p>
+        {Object.entries(pack.migrations).map(([name, m]) => (
+          <details>
+            <summary>{m.from} → {m.to}</summary>
+            <p><small>When <code>{inlineYaml(m.when)}</code>; read with <code>claude-forge use {pack.id}/migrate-{name}</code></small></p>
+            <Fragment set:html={markdown(m.guide)} />
+            <ul>{m.sources.map((s) => <li><a href={s}>{s}</a></li>)}</ul>
+          </details>
+        ))}
+      </>
+    )
+  }
+  {
+    pack.tool_off && (
+      <>
+        <h2 id="tool-off">Codes switched off</h2>
+        <p>Diagnostics that are wrong where this pack is active.</p>
+        <ul>
+          {Object.entries(pack.tool_off).flatMap(([tool, codes]) => Object.entries(codes).map(([code, why]) => <li>{tool} <code>{code}</code>: {why}</li>))}
+        </ul>
+      </>
+    )
+  }
+  {
+    pack.settings && (
+      <>
+        <h2 id="settings">Settings</h2>
+        <p>What <code>forge.yaml</code> can say under <code>settings</code>, <code>{pack.id}</code>.</p>
+        <Code code={blockYaml(pack.settings)} lang="yaml" />
+      </>
+    )
+  }
+  {
+    pack.code && (
+      <>
+        <h2 id="code">Code</h2>
+        <p>What this pack has as code in Forge, by <a href={url("contributing/setups-and-extensions/#pack-extensions")}>kind</a>.</p>
+        <ul>
+          {Object.entries(pack.code).flatMap(([kind, entries]) => Object.entries(entries).map(([name, c]) => <li>{kind} <code>{name}</code>: {c.description}</li>))}
+        </ul>
       </>
     )
   }

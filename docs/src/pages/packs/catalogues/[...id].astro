@@ -20,8 +20,8 @@ const headings = [
   <p><code>{c.id}</code> · a catalogue of the <a href={packUrl(c.pack)}>{c.pack}</a> pack</p>
   <p>{c.description}</p>
   <dl class="forge-props">
-    <div><dt>Active when</dt><dd>the <a href={packUrl(c.pack)}>{c.pack}</a> pack is active{c.when !== undefined && <>, and <code>{inlineYaml(c.when)}</code></>}</dd></div>
-    <div><dt>Files</dt><dd>{c.scope.language} files{c.scope.files && <> matching <code>{inlineYaml(c.scope.files)}</code></>}</dd></div>
+    <div><dt>Active when</dt><dd>the <a href={packUrl(c.pack)}>{c.pack}</a> pack is active</dd></div>
+    <div><dt>Files</dt><dd><code>{inlineYaml(c.scope)}</code></dd></div>
     <div><dt>Reach</dt><dd>{c.reach === "inherited" ? <>inherited: a file reaches the entries of its own directory and of the directories above it</> : <>project: a file reaches every entry of its unit</>}</dd></div>
   </dl>
 
