@@ -230,7 +230,7 @@ chapter that restates a term uses this definition.
   against the actual state and the record (10).
 - **Child pack**: a pack directory directly inside another pack's directory, active only where its parent is (02).
 - **Code**: a diagnostic identifier a tool reports (`S307`) (06).
-- **Code entry**: one element of `pack.yaml`'s `code:` list: a code kind and a name, binding a pack extension (02).
+- **Code entry**: one entry of `pack.yaml`'s `code`: a code kind and a name, binding a pack extension (02).
 - **Code kind**: the role a pack extension plays, from a closed list (`check`, `form`, `setup-action`, …) (02).
 - **Code options**: the options a `tool` enforcement gives a code it switches on (`options`), written beside the
   code's level (04).
@@ -377,7 +377,7 @@ chapter that restates a term uses this definition.
 - **Ownership**: what Forge may do to an artifact: owned, entry, block, included, runtime; or a path it never
   records: setup-written, input, audited, untouched (10).
 - **Pack**: a directory holding a `pack.yaml`, a named bundle of knowledge about one technology (02).
-- **Pack extension**: a function compiled into Forge that a bundled pack binds in its `code:` list (02).
+- **Pack extension**: a function compiled into Forge that a bundled pack binds in its `code` (02).
 - **Pack id**: a pack's path below `packs/` or `.forge/packs/` (`python/django`) (02).
 - **Pack selection**: `forge.yaml`'s `packs.add` and `packs.remove` (07).
 - **Pack settings**: a pack's section of `forge.yaml`'s `settings`, keyed by pack id, in the pack's Shape (07).

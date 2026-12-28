@@ -319,7 +319,6 @@ A list of one may be written without its brackets.
 | setup action `when` (05) | run (apply, 05.67) | — |
 | audit `also_when` (06.105) | plan | run atoms |
 | rule `when` | run | — |
-| enforcement `when` (04.76) | run | — |
 | substitute `when` (06.26) | run | — |
 | MCP language `when` (06.141) | run | — |
 | signal `when` | run | `packs`, `configured` |

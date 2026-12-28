@@ -14,18 +14,18 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   Rule and policy ids share one namespace.
 - **Scope**: the files a rule judges: its language (optional), its file globs and roles, whether it judges scratch
   files.
-- **Enforcement**: one way a rule is checked. Kinds: `ast-grep`, `grep` (the two **pattern** kinds), `tool`, `settings`,
-  `files`, `run`.
+- **Enforcement**: one way a rule is checked, by exactly one of the checks 04.4 lists; `ast-grep` and `grep` are the two
+  **pattern** kinds.
 - **Mode** (pattern kinds): left out (each match is a finding), `no-increase`, `no-decrease` (the change's count of
   matches against its base's; the two **ratchet** modes).
-- **Base-relative enforcement**: one whose findings exist only against a base: a ratchet mode, a `never` of `settings`,
+- **Base-relative enforcement**: one whose findings exist only against a base: a ratchet mode, a `never` of `check`,
   a `forbidden` with `change`, `needs`, and `beside` but for `git_ignored`.
 - **Severity** (of a rule): `error` (its findings block), `advice` (its findings never block), `advice-in-turn`
   (advice in the agent's turn, an error in commit, pull-request and full-report runs).
 - **Action**: what a `run` enforcement or a fix does: a **tool operation** (chapter 06), Forge's own code, or a **shell
   command**. A run's **whole action** is the one written beside its `phase`; its **files action** is its `on_files`.
 - **Forge's own code**: `forge/<name>`, an **engine function** (generic over pack data, named in this chapter) or a
-  **pack extension** (chapter 02) bound in a pack's `code:` list with kind `check`. Both follow one contract (chapter 08).
+  **pack extension** (chapter 02) bound in a pack's `code` under `check`. Both follow one contract (chapter 08).
 - **Fix**: an action that repairs what a rule reports; runs apply it as their policy allows (chapter 08).
 - **Stand-in**: an `ast-grep` enforcement marked `stand_in`, used only where the rule's `tool` enforcement is not in
   effect.
@@ -252,7 +252,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   (`listed_in`, `be_in_range_of`) is one path, looked for in the unit and the directories above it, the nearest read; with
   `in`, in each of the places it names (chapter 03, "Condition").
 
-#### File enforcements: `files`
+#### File enforcements: `forbidden`, `needs`, `beside`
 
 - **04.56** An enforcement asks one thing of files: `forbidden` (they are not there, or not so), `needs` (another change
   comes with theirs) or `beside` (a file beside each is there, and what it holds). Its file set (04.57) says which files
@@ -330,8 +330,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   carrying its location, code and severity. The action may take only the findings of some `codes` (06.72), a list or
   the data entry that lists them, and `only_new` ones (06.83), what is then new about a file the base did not have being an error or, with
   `new_file: advice`, advice.
-- **04.71** `forge/<name>` is an engine function (04.72), else a pack extension, bound with kind `check` in the
-  `code:` list of the rule's pack or of a pack the rule's pack composes (its parent chain, the pack its condition
+- **04.71** `forge/<name>` is an engine function (04.72), else a pack extension, bound under `check` in the
+  `code` of the rule's pack or of a pack the rule's pack composes (its parent chain, the pack its condition
   names); otherwise refused at load. A project pack binds no code (chapter 02).
 - **04.72** Engine functions: `lock-sync` (a unit's lock matches its manifest, from its manager's `locks`, 03.55,
   03.57; `with: {tool}`, whose operations `lock-check` and `lock` it runs; a lock the project never had is missing in

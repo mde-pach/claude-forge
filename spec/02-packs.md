@@ -18,7 +18,7 @@
 - **Composes**: pack `b` composes pack `a` when `a` is in `b`'s parent chain or `b`'s own `when` names `a` in a `packs` atom.
 - **Replacement**: a rule, policy, capability or setup declaring `replaces:` another item's id, so the replaced one is not active where the replacing one's pack is.
 - **Override**: a project item with the id of a bundled or project-pack item, which takes its place whole.
-- **Pack extension**: a function compiled into Forge that a bundled pack declares in its `code:` list.
+- **Pack extension**: a function compiled into Forge that a bundled pack declares in its `code`.
 - **Code entry**: one element of `code:`: a code kind and a name, binding a pack extension to the pack.
 - **Code kind**: the closed list of roles pack extensions play (Formats, "Code kinds").
 - **Code reference**: a field of an item that names a code entry by kind and name.

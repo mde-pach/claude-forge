@@ -1,6 +1,6 @@
 //! Layer 3 of Forge, pack code: the bundled packs' extensions, written against forge-sdk only.
 //!
-//! Every `check` and `setup-action` a bundled pack's `code:` list binds has its module here, named after the code
+//! Every `check` and `setup-action` a bundled pack's `code` binds has its module here, named after the code
 //! entry, under the directory of its pack. [`register`] is their one table: each line names a code entry, its
 //! function and the schema of each data name it reads.
 //!
