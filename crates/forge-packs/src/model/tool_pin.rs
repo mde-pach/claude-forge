@@ -21,6 +21,8 @@ holes! {
     }
     /// What the launcher of an installed package names (`installer.launch`).
     pub LauncherHole {
+        /// The pin's install directory.
+        Dir,
         /// The installer's executable.
         Installer,
         /// Where the package's executable was installed.
@@ -149,22 +151,25 @@ pub struct Pin {
     pub version: ReleaseVersion,
     /// Where it comes from.
     pub source: PinSource,
-    /// The name of its executable.
-    pub program: String,
+    /// The names of its executables: its own first, then the others its operations may run (06.172).
+    pub programs: Vec<String>,
     /// The executables linked into `<cache>/path/<tool>/`.
     pub linked: Vec<String>,
-    /// How it installs packages, when it does.
-    pub installer: Option<Installer>,
     /// Whether the pinned tool is on the agent's PATH only where the project declares its package (`on_path: declared`,
     /// 06.101).
     pub only_declared: bool,
 }
 
 impl Pin {
+    /// The name of its own executable.
+    pub fn program(&self) -> &str {
+        self.programs.first().map_or(self.tool.as_str(), String::as_str)
+    }
+
     /// The names of the executables an install of it holds: its own, and those it links.
     pub fn executables(&self) -> Vec<&str> {
-        let linked = self.linked.iter().filter(|l| **l != self.program);
-        std::iter::once(&self.program).chain(linked).map(String::as_str).collect()
+        let linked = self.linked.iter().map(String::as_str).filter(|l| *l != self.program());
+        std::iter::once(self.program()).chain(linked).collect()
     }
 }
 

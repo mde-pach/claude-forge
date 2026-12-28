@@ -23,7 +23,7 @@ use crate::model::tool_audit::Audit;
 use crate::model::tool_config::{CodeAt, Config, Location};
 use crate::model::tool_findings::{Copies, Findings, FindingsOf, NotReady, Prepared};
 use crate::model::tool_ops::{SelectHole, ValueHole, Word};
-use crate::model::tool_pin::Pin;
+use crate::model::tool_pin::{Installer, Pin};
 use crate::model::tool_release::{ByRelease, Codes, Guide, Releases};
 use crate::model::tool_serve::{LanguageServer, Mcp};
 use crate::model::tool_version::VersionRead;
@@ -493,6 +493,8 @@ pub struct Tool {
     pub audit: Option<Audit>,
     /// Forge's pin, if any (bundled tools only).
     pub pin: Option<Pin>,
+    /// How it installs packages, when it does (bundled tools only).
+    pub installer: Option<Installer>,
     /// Its language server, which the type service runs (bundled tools only).
     pub language_server: Option<LanguageServer>,
     /// The MCP server it is (bundled tools only).

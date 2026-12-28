@@ -657,7 +657,10 @@ ordered, and the first one there is is used.
 - **06.88** Only the tool's executables (its first of `programs`, and those its pin's `linked` names) are extracted (from
   `.tar.gz`, `.tar.xz`, `.tar.zst` or `.zip`; a binary alone, bare or in `.gz`, is taken under the tool's executable name). The
   directory is renamed into place, so `<cache>/tools/<tool>/<version>/` exists only when it is complete.
-- **06.89** A package pin is installed by the installer for its ecosystem after that installer is itself provisioned. The
+- **06.89** A package pin is installed by the installer for its ecosystem: Forge's own copy, itself provisioned first, or, for a
+  tool without a pin (`go`, `gem`), the machine's, found on the search path; without one there,
+  `<installer> could not install <tool> <version> (<installer> is not installed on this machine)`. An `installer` in a file
+  with neither a `pin` nor the source `path` is refused at load. With `launch`, each of the tool's `programs` that the package has gets a launcher, in `{dir}/bin`. The
   installer runs from the tool directory, with the installer's `args` and `env` (a variable that is `null` is taken away), once its `files` are written there. No project's or person's config for the installer applies.
 - **06.91** A package install counts as installed only once its marker is written, and the marker is written last. A
   directory without the marker is `incomplete`. It is removed and installed again when downloads are `allowed`.
@@ -1265,6 +1268,7 @@ is refused at load (06.38).
 | | `{tools}` | the installer's shared cache and runtimes (`<cache>/tools/.shared/<installer>/`) |
 | | `{package}`, `{version}`, `{program}` | the package, the pin, the name of the package's executable |
 | `installer.launch` | `{installer}` | the installer's executable |
+| | `{dir}` | the pin's install directory |
 | | `{path}` | where the package's executable was installed |
 | `config.codes[].on_at`, `options_at` | `{code}`, the named groups of the entry's `matches` | the code and its parts (06.145, 06.146) |
 | `audit.example_config` | `{unique}` (in the file's name), `{file}` (in its text) | a name no other file has, the test's file (06.109) |

@@ -128,9 +128,9 @@ pub fn entry(tool: &Tool, catalog: &Catalog) -> Value {
     // it has a pin, and a package's installer has `run_once` (checked at load)
     let once = tool.pin.as_ref().and_then(|pin| {
         // a download is run where it is installed, by its name
-        let PinSource::Package(package) = &pin.source else { return Some(vec![pin.program.clone()]) };
-        let installer = catalog.installer(&package.ecosystem)?.pin.as_ref()?.installer.as_ref()?;
-        let word = |h: &PackageHole| h.value(&package.name, &pin.version, &pin.program).into();
+        let PinSource::Package(package) = &pin.source else { return Some(vec![pin.program().to_owned()]) };
+        let (_, installer) = catalog.installer(&package.ecosystem)?;
+        let word = |h: &PackageHole| h.value(&package.name, &pin.version, pin.program()).into();
         Some(installer.run_once.as_ref()?.iter().map(|w| w.fill(word)).collect::<Vec<String>>())
     });
     let args = tool.mcp.iter().flat_map(|mcp| &mcp.args);

@@ -16,7 +16,7 @@ use crate::model::package::{Package, PackageOf};
 use crate::model::support::{Asked, AskedKeep, AskedRun, Operation, Source, Substitute, Tool};
 use crate::model::tool_audit::Audit;
 use crate::model::tool_config::Config;
-use crate::model::tool_pin::{Pin, PinSource};
+use crate::model::tool_pin::{Installer, Pin, PinSource};
 use crate::model::tool_release::Codes;
 use crate::model::tool_serve::{EVERY, LanguageServer, Reads};
 use crate::wire::{Kind, OneOrMany, tool as wt};
@@ -33,6 +33,8 @@ struct ReadTool {
     packages: Vec<PackageOf>,
     /// Its pin: that of the bundled file an override replaced (06.5).
     pin: Option<Pin>,
+    /// How it installs packages, from the same file.
+    installer: Option<Installer>,
     /// Whether it is a server's tool, of Forge's packs: it has a `language_server`, or the bundled file it replaced had
     /// one (06.4).
     serves: bool,
@@ -76,7 +78,7 @@ fn packaged(t: &ReadTool) -> Option<&PackageOf> {
 fn check_servers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
     let by_id = |id: &ToolId| read.iter().find(|o| o.id == *id);
     let runs_once = |ecosystem: &EcosystemId| {
-        let mut installers = read.iter().filter_map(|t| t.pin.as_ref()?.installer.as_ref());
+        let mut installers = read.iter().filter_map(|t| t.installer.as_ref());
         installers.any(|i| i.ecosystem == *ecosystem && i.run_once.is_some())
     };
     for t in read {
@@ -176,16 +178,18 @@ fn read_tool(f: Found, languages: &BTreeMap<LanguageId, Language>, ctx: &mut Ctx
     let mut wire = ctx.reader.value::<wt::ToolFile>(Kind::Tool, &f.file.file, &written, &mut ctx.issues)?;
     let packages = packages_of(&wire, &f.file.file, ctx);
     let mut serves = wire.language_server.is_some();
-    let pin = match &f.replaced {
-        None if origin == Origin::Bundled => compile_pin(&wire, &packages, &id, &f.file.file, ctx),
-        None => None,
+    let (pin, installer) = match &f.replaced {
+        None if origin == Origin::Bundled => {
+            (compile_pin(&wire, &packages, &id, &f.file.file, ctx), wire.installer.take())
+        }
+        None => (None, None),
         // what only a bundled file says stays the replaced one's
         Some(b) => {
             let bundled =
                 ctx.reader.read::<wt::ToolFile>(Kind::Tool, &b.file, b.content.as_bytes(), &mut ctx.issues)?;
             serves |= bundled.language_server.is_some();
             let packages = packages_of(&bundled, &b.file, ctx);
-            compile_pin(&bundled, &packages, &id, &b.file, ctx)
+            (compile_pin(&bundled, &packages, &id, &b.file, ctx), bundled.installer)
         }
     };
     if let Some(server) = &mut wire.language_server {
@@ -194,7 +198,7 @@ fn read_tool(f: Found, languages: &BTreeMap<LanguageId, Language>, ctx: &mut Ctx
             server.pinned_by(&id, package);
         }
     }
-    Some(ReadTool { id, found: f, origin, wire, packages, pin, serves })
+    Some(ReadTool { id, found: f, origin, wire, packages, pin, installer, serves })
 }
 
 /// 06.4: a project tool file holds nothing Forge downloads, installs or serves with, whatever the section holds: it is
@@ -221,7 +225,7 @@ fn project_sections(f: &Found, id: &ToolId, written: &mut serde_json::Value, ctx
 
 /// One tool's sections, compiled.
 fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
-    let ReadTool { id, found: f, origin, wire: mut w, packages, pin, serves: _ } = t;
+    let ReadTool { id, found: f, origin, wire: mut w, packages, pin, installer, serves: _ } = t;
     let file = f.file.file.clone();
     if let Some(i) = w.source.iter().position(|s| *s == Source::Pinned) {
         let why = match origin {
@@ -303,6 +307,7 @@ fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
         configs,
         audit,
         pin,
+        installer,
         language_server: w.language_server.take(),
         mcp,
         values: w.values.take().into_iter().flatten().map(|(name, asked)| (name, asked.into_vec())).collect(),
@@ -424,10 +429,12 @@ fn compile_pin(
     ctx: &mut Ctx<'_>,
 ) -> Option<Pin> {
     let Some(pin) = w.pin.as_ref() else {
-        for (key, given) in [("on_path", w.on_path.is_some()), ("installer", w.installer.is_some())] {
-            if given {
-                ctx.issues.error(file, ptr("", key), format!("`{key}` is about Forge's own copy: the tool has no pin"));
-            }
+        if w.on_path.is_some() {
+            ctx.issues.error(file, "/on_path", "`on_path` is about Forge's own copy: the tool has no pin");
+        }
+        if w.installer.is_some() && !w.source.contains(&Source::Path) {
+            let why = "Forge installs with its own copy (`pin`) or the machine's (`source: [path]`): the tool has neither (06.89)";
+            ctx.issues.error(file, "/installer", why);
         }
         return None;
     };
@@ -443,15 +450,11 @@ fn compile_pin(
         tool: tool.clone(),
         version: pin.version.clone(),
         source,
-        program: w
-            .programs
-            .iter()
-            .flatten()
-            .find(|p| !p.starts_with(IN_REPOSITORY))
-            .cloned()
-            .unwrap_or_else(|| tool.to_string()),
+        programs: match &w.programs {
+            Some(programs) => programs.iter().filter(|p| !p.starts_with(IN_REPOSITORY)).cloned().collect(),
+            None => vec![tool.to_string()],
+        },
         linked: pin.linked.clone(),
-        installer: w.installer.clone(),
         only_declared: w.on_path.is_some(),
     })
 }

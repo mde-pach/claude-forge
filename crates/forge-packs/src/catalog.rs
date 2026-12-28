@@ -15,6 +15,7 @@ use crate::model::code::{CodeEntry, CodeKind};
 use crate::model::ecosystem::EcosystemIndex;
 use crate::model::items::{Capability, Catalogue, Pack, Policy, Rule, Setup};
 use crate::model::support::{CommandModel, Role, Tool};
+use crate::model::tool_pin::Installer;
 use crate::model::values::DataEntry;
 
 /// Everything the loaded packs and the project layer define, checked (spec 02).
@@ -111,10 +112,10 @@ impl Catalog {
             .or_else(|| self.tools().find(|t| t.include_setup().as_ref() == Some(id)).map(|t| &t.provenance))
     }
 
-    /// The pinned tool that installs packages of `ecosystem` (`installer.ecosystem`, 06.89).
-    pub fn installer(&self, ecosystem: &EcosystemId) -> Option<&Tool> {
-        self.tools()
-            .find(|t| t.pin.as_ref().and_then(|p| p.installer.as_ref()).is_some_and(|i| i.ecosystem == *ecosystem))
+    /// The tool that installs packages of `ecosystem`, and how (`installer.ecosystem`, 06.89).
+    pub fn installer(&self, ecosystem: &EcosystemId) -> Option<(&Tool, &Installer)> {
+        let mut installers = self.tools().filter_map(|t| Some((t, t.installer.as_ref()?)));
+        installers.find(|(_, i)| i.ecosystem == *ecosystem)
     }
 
     /// The warnings of the load (02.60): they never stop a command.
