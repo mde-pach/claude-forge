@@ -1,10 +1,12 @@
 // After `astro build`:
 //  1. every rule, policy, capability and catalogue of the dump has its own page and a row on its pack's page and its index;
 //  2. every internal link of every page resolves to a built page, and its #fragment to an id on that page;
-//  3. every pack, item, packs/ file and command-line flag the prose pages name in code exists.
+//  3. every pack, item, packs/ file and command-line flag the prose pages name in code exists;
+//  4. every example that begins with `# packs/<file>` says only what that file says.
 // Any of them failing fails the build.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix, relative } from "node:path";
+import { parse } from "yaml";
 import { DATA, ROOT } from "../src/lib/data";
 import type { CliHelp, DumpPack } from "../src/lib/types";
 
@@ -121,13 +123,35 @@ const nameProblems = (text: string): string[] => {
   return [...ids.filter((id) => !known.has(id)).map((id) => `no pack or item ${id}`), ...paths.filter((path) => !existsSync(join(ROOT, path))).map((path) => `no file ${path}`)];
 };
 
+const isMap = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+/** Whether an example leaves things out of what a file says, and changes nothing: a text may stop at `…`. */
+const within = (example: unknown, file: unknown): boolean => {
+  if (typeof example === "string" && typeof file === "string") {
+    const text = example.trimEnd();
+    return example === file || (text.endsWith("…") && file.startsWith(text.slice(0, -1).trimEnd()));
+  }
+  if (Array.isArray(example) && Array.isArray(file)) return example.every((e) => file.some((f) => within(e, f)));
+  if (!isMap(example) || !isMap(file)) return example === file;
+  return Object.entries(example).every(([k, v]) => k in file && within(v, file[k]));
+};
+/** What is wrong with a page's example of a packs/ file, named on its first line. */
+const exampleProblems = (code: string): string[] => {
+  const file = code.match(/^# (packs\/\S+\.yaml)/)?.[1];
+  if (!file || !existsSync(join(ROOT, file))) return [];
+  examples++;
+  return within(parse(code), parse(readFileSync(join(ROOT, file), "utf8"))) ? [] : [`the example of ${file} says what the file does not`];
+};
+
 const prose = join(ROOT, "docs", "src", "content", "docs");
 let codes = 0;
+let examples = 0;
 for (const name of readdirSync(prose, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".mdx"))) {
   const text = readFileSync(join(prose, name), "utf8");
   const fence = /^```.*\n([\s\S]*?)^```/gm;
-  const code = [...[...text.matchAll(fence)].flatMap((m) => m[1]!.split("\n")), ...[...text.replace(fence, "").matchAll(/`([^`]+)`/g)].map((m) => m[1]!)];
+  const fences = [...text.matchAll(fence)].map((m) => m[1]!);
+  const code = [...fences.flatMap((c) => c.split("\n")), ...[...text.replace(fence, "").matchAll(/`([^`]+)`/g)].map((m) => m[1]!)];
   codes += code.length;
+  problems.push(...fences.flatMap(exampleProblems).map((problem) => `${name}: ${problem}`));
   problems.push(...code.flatMap((c) => [...nameProblems(c), ...flagProblems(c)]).map((problem) => `${name}: ${problem}`));
 }
 
@@ -136,5 +160,5 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(
-  `docs pages: ${Object.keys(dump.packs).length} packs and ${items} rules, policies, capabilities and catalogues on their pages; ${links} internal links resolve; ${codes} pieces of code name what exists`,
+  `docs pages: ${Object.keys(dump.packs).length} packs and ${items} rules, policies, capabilities and catalogues on their pages; ${links} internal links resolve; ${codes} pieces of code name what exists; ${examples} examples say what their packs/ file says`,
 );

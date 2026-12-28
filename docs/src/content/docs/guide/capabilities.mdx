@@ -74,7 +74,7 @@ of its id, or the whole id when another active capability or catalogue has that 
 ## A capability file
 
 ```yaml
-# packs/python/capabilities/profile.yaml  →  capability python/profile
+# packs/python/capabilities/profile.yaml (excerpt)
 description: Measuring where Python code spends time or memory with cProfile, py-spy and tracemalloc, before optimising it.
 relevant:
   - The task is to make Python code faster or use less memory.
@@ -94,7 +94,7 @@ is the selector's judgement. The format is in [chapter 05](../../reference/spec/
 
 A catalogue lists what a project already has of one kind (its helpers, its pytest fixtures, its React hooks), so that
 Claude reuses one before writing a near-duplicate. Like a capability it enforces nothing; unlike one, nobody selects
-it: it is active where its pack is active, its `when` holds and its decision is not `off`, and it is read from the code
+it: it is active where its pack is active and its decision is not `off`, and it is read from the code
 itself.
 
 After an edit adds an entry to one of a catalogue's files, Claude is shown the entries already in reach of that file,
@@ -111,7 +111,7 @@ A catalogue's reach is `inherited` (the file's directory and those above it, nev
 entry of the unit). `forge status` shows each active catalogue with its number of entries.
 
 ```yaml
-# packs/python/catalogues/helpers.yaml (simplified)  →  catalogue python/helpers
+# packs/python/catalogues/helpers.yaml (excerpt)
 description: "Helper functions, each in the helper module of the directory it serves; reuse one before writing another."
 scope: {language: python, files: ["@python-helpers"]}
 entry:
@@ -119,15 +119,16 @@ entry:
     kind: function_definition
     has: {field: name, pattern: $NAME}
   constraints: {NAME: {regex: "^[^_]"}}
-  name: NAME
 reach: inherited
 tests:
-  - files: {helpers.py: "def slugify(text):\n    return text\n", billing/invoices/create.py: ""}
+  - files:
+      helpers.py: "def slugify(text: str) -> str:…"
+      billing/helpers.py: "def to_cents(amount: float) -> int:…"
     at: billing/invoices/create.py
-    lists: [slugify]
+    lists: [to_cents, slugify]
 ```
 
-`entry.rule` is an ast-grep rule; `entry.name` is the metavariable that names an entry. Each case of `tests` writes
+`entry.rule` is an ast-grep rule, where `$NAME` is the entry's name. Each case of `tests` writes
 its files and checks the names listed at `at`, in order. The format is in
 [chapter 05](../../reference/spec/05-norms-capabilities-setups/) and the
 [`catalogue` schema](../../reference/schemas/#catalogue).

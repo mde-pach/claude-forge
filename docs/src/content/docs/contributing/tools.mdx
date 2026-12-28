@@ -1,338 +1,299 @@
 ---
 title: Tools
-description: Tool files — where a tool comes from, its versions and operations, codes, config and audit, findings, provisioning and servers.
+description: Tool files — where a tool comes from, its operations by release, how its output is read, its config and audit, and the servers it runs.
 ---
 
-A tool is an external program Forge finds or supplies, drives through versioned operations, reads output from, audits
-the configuration of, and may run as a server. Each tool is one file, `tools/<tool>.yaml`; its id is the file stem.
-Rules never run a tool by name in a shell string: they call its operations (`run: ruff/lint`), so the tool
-file decides how each release is driven.
+A tool is an external program Forge finds or supplies, drives, reads, and may run as a server. Each tool is one file,
+`tools/<tool>.yaml`; its id is the file stem. Rules call its **operations** (`run: ruff/lint`), so the tool file alone
+decides how each release is driven.
 
 The full format is in [chapter 06](../../reference/spec/06-tools/) and the [`tool` schema](../../reference/schemas/#tool).
-The examples below are from `packs/python/tools/ruff.yaml`.
 
-## Sections
+## A tool file
+
+```yaml
+# packs/python/tools/ruff.yaml (excerpt)
+description: ruff, the project's own
+source: [project, pinned]
+package: pypi:ruff
+releases:
+  covers: 0.1.4
+  sources:
+    0.2.0: changelogs/0.2.x.md 0.2.0 (concise output format; settings moved under lint)
+operations:
+  lint:
+    args:
+      0.1.4: [check, --no-fix, --output-format, text, "{files}", "{args}"]
+      0.2.0: [check, --no-fix, --output-format, concise, "{files}", "{args}"]
+    findings:
+      lines:
+        - '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+|invalid-syntax):? (?:\[\*\] )?(?P<message>.*)$'
+      gnu: true
+      unreadable: {code: [invalid-syntax, E999, ""]}
+  format:
+    args: [format, --stdin-filename, "{file}", "-"]
+    formats: stdin
+usage: {exit: [2], matches: "^For more information, try .--help."}
+```
 
 | Section | Says |
 |---|---|
+| `description` | What it is. Required. `label` is how notes name it; by default, its id. |
 | `source` | Where the executable comes from, in order. Required. |
-| `programs` | The names its executable can have, tried in order. By default, the tool's id. |
-| `package` | The tool's package (`pypi:ruff`). |
-| `version` | How its version is read (`--version` output, or the installed package's manifest). |
-| `releases`, `operations` | The releases it covers, and the words each operation is run with and how its output becomes findings (`findings`). Without them, Forge finds and reports the tool but does not drive it. |
-| `requires` | The language release it works from: `["pypi:python >=3.0.0"]`. A project whose language is older has everything about the tool set aside. |
-| `usage` | How the tool says its command line is wrong. |
-| `errors` | Required with `operations`. `{stream: stdout \| stderr, lines?: <regex>}`: the stream the tool writes its errors to, and the lines that say why a run failed. Without `lines`, a failure shows the last lines of that stream. |
-| `codes`, `renamed` | The diagnostic codes each release added, and the ones it renamed. |
-| `config` | Where the project configures it, and how Forge's layer is included. |
-| `audit` | How Forge checks that the config reports a rule's codes as errors. |
-| `values` | Values its templates name that another tool's operation prints. |
-| `pin` | The one release Forge installs itself (bundled packs only). |
-| `on_path_when` | Where Claude's shell gets the pinned tool, besides where the project declares it (bundled packs only). |
-| `installer` | For uv and Bun: how they install a package Forge pins (bundled packs only). |
-| `language_server` | The language server Forge keeps running for it (bundled packs only). |
-| `mcp` | The MCP server it is, for Claude Code (bundled packs only). |
+| `package` | The package that provides it (`pypi:ruff`). |
+| `programs` | The names its executable can have. By default, its id. |
+| `version` | How its version is read. |
+| `releases`, `operations` | The releases it covers, and what each operation runs. Without them, Forge finds the tool but does not drive it. |
+| `requires` | What the project must be on for the tool to work: `[pypi:python >=3.0.0]`. |
+| `usage` | How the tool says its command line is wrong: a note, never a finding. |
+| `errors` | A regular expression for the lines that say why a run failed. Without it, the last lines of its output. |
+| `codes`, `renamed` | The codes each release added, and those it renamed. |
+| `config`, `audit` | Where the project configures it, and how Forge checks that the config reports a rule's codes. |
+| `values` | Values its operations name that another program prints. |
+| `preferred` | The tool Forge prefers for the same job. |
+| `pin`, `installer`, `on_path`, `language_server`, `mcp` | What Forge installs and serves (bundled packs only). |
 
-## Source and resolution
+## Where it comes from
+
+The first `source` that gives an executable wins:
+
+- `project`: the project's own install, in the unit's [environment](../ecosystems-and-languages/#environments) or run
+  through its package manager;
+- `pinned`: the release Forge installs, its `pin`;
+- `path`: an executable of the tool's name on the search path.
+
+A tool that none gives is **unavailable**, with one note that says why. `substitutes` lets another tool stand in
+(OpenTofu for Terraform).
+
+## Operations
+
+`args` are the words the tool is run with. They can name `{file}` or `{files}`, the files of the run; `{1}`, `{2}`, the
+first arguments of the call, and `{args}`, the others; `{state_dir}`, a folder the calling rule keeps; and values of the
+unit's environment (`{environment.interpreter}`). `"{environment.interpreter:--python}"` writes the flag before each
+value, and nothing when there is none.
+
+| Beside `args` | Says |
+|---|---|
+| `findings` | How its output is read, as below. |
+| `stdin: true` | It is given the file's text on its input. |
+| `formats` | It is what `format: <tool>` runs to `check` the project, to `write` files, or to format its input (`stdin`). |
+| `reads` | Of the files given, only those whose name matches. |
+| `in_each` | It runs once in each `directory` of its files, or in each project of a manifest (`go.mod`). |
+| `prepares`, `copies` | Files Forge writes for the run; that it runs on copies of its files, and what they hide. |
+| `not_ready` | Output that says the machine lacks something: a note, not a finding. |
+| `fixed` | For one that fixes: how its output names the codes it fixed. |
+| `served` | The tool's language server [answers it](#served-operations). |
+
+### Releases
+
+What changed between releases is written `{<release>: value}`: each value holds from its release to the next one
+written, and `null` ends it. `sources` says where each change was read: give it for every release that changes something,
+or leave it out. `tested` is the newest release the file was proven on.
+
+Forge covers the releases from `covers` on. Where the project's release is older, or it is not on what `requires` says,
+every rule and norm about the tool is inactive, and `forge status` says why.
+
+### Findings
+
+- `lines`: the forms of a finding in a text. Their named groups are its fields: `path`, `line`, `column`, `code`,
+  `level`, `message`. `gnu: true` also takes `path:line[:column]: message`.
+- `json`: where the findings are in a JSON output, and `fields`, where each field is in a finding. `^` starts at what
+  holds the finding.
+- `says`: the message, made of the fields (`"TS{code}: {message}"`), or chosen `by` a field among `cases`.
+- `levels`: which of the tool's levels `blocks` and which `advises`; one it does not name is no finding. Without it, every
+  finding blocks.
+- `exits`: the statuses of a run that worked, `ok` and `found`; any other is a note. Without it, any status but 0 fails
+  the check.
+- `unreadable`: the findings that say the tool could not read the file.
+
+An operation with the same output as another names it: `findings: lint`. Cargo prints one JSON document a line, and a
+diagnostic can have several places:
 
 ```yaml
-source: [project, pinned]
-package: pypi:ruff
+# packs/rust/tools/cargo.yaml (excerpt)
+operations:
+  clippy:
+    findings:
+      json: "*[reason=compiler-message].message.spans.*[is_primary=true]"
+      fields:
+        path: file_name
+        line: line_start
+        code: ^code.code
+        message: ^message
+      exits: {ok: [0], found: [101]}
 ```
 
-Each source entry yields an executable or nothing; the first that yields wins:
+## Codes
 
-- `project`: the project's own install — an executable in the unit's environment (`.venv/bin/ruff`,
-  `node_modules/.bin/eslint`), or run through the manager's `launch` where its environment has none (see
-  [Ecosystems](../ecosystems-and-languages/#environments)). Where the unit declares the tool's
-  package and the environment lacks it, the next entry runs, with a note.
-- `pinned`: Forge's pinned release, from its tool cache.
-- `path`: an executable of the tool's name (or one of its `programs`) on the search path.
+A rule's `tool` entry names codes under their name of today. `codes` lists them under the release that added each, and
+`renamed` gives the name an older release knows:
 
-A tool is resolved once per unit per run, with its **provenance** (`repo`, `environment`, `launcher`, `machine`,
-`pin`, `pin-on-path`), or an **unavailable** reason (`not-installed`, `pin-missing`, `not-covered`, …) that becomes one note.
-`substitutes` lets another tool stand in where a condition holds (OpenTofu for Terraform).
+```yaml
+# packs/python/tools/ruff.yaml (excerpt)
+codes:
+  0.6.0: [ASYNC110]
+  0.16.0: [AIR303, RUF063]
+renamed:
+  0.8.0: {TCH004: TC004}
+```
 
-A tool's templates may name its environment's values (`{environment.interpreter}`) and **values** another
-tool prints, one item per line: ty gets the folders editable installs' import hooks serve from pinned pep660-static, kept until a
-`.pth` file or editable finder changes. `{name:--flag}` repeats the flag before each item and disappears when there
-is none.
+## Config, layers and the audit
+
+```yaml
+# packs/python/tools/ruff.yaml (excerpt)
+config:
+  files: [.ruff.toml, ruff.toml, {files: pyproject.toml, key: tool.ruff}]
+  create: ruff.toml
+  extends: extend
+  starts_with: {lint: {select: [E4, E7, E9, F]}}
+  codes:
+    on_at: lint.extend-select+
+    selected_by: [lint.select|select, lint.extend-select|extend-select]
+    all: ALL
+    by_default: defaults
+  shown_by: settings
+  flag: --config
+```
+
+| Field | Says |
+|---|---|
+| `files` | Where the project configures the tool: its own files, or a `key` of a shared one. With `always: true`, the shared file counts without the key. |
+| `create` | The file Forge creates for a project that uses the tool and has none. |
+| `extends` | The key by which a config includes another file (`true` for a module, which imports it). |
+| `starts_with` | What Forge's layer starts with. |
+| `codes` | Where a code is switched on (`on_at`: a list with `+` at its end, or a place that holds `{code}`), where its options go (`options_at`), and which codes a config selects (`selected_by`, `all`, `by_default`). |
+| `on_when` | The levels at which a code counts as on; Forge writes the first. |
+| `shown_by` | The operation that prints the config the tool really uses. |
+| `flag`, `variable` | How the tool is given a config file. |
+
+With `extends`, Forge writes what the rules need in its **layer**, `.forge/tools/<tool>.settings.<extension>`, and
+proposes the line that includes it as a [setup](../setups-and-extensions/#the-include-setup). Without it, the codes are
+switched on in the project's own config.
+
+A config that changed with a release is written `{<release>: …}` too. Give the config files of the releases before
+`covers` as well: Forge then sees that the project is configured, and writes nothing.
+
+The **audit** checks that the config the tool runs with reports each rule's codes as errors. It runs an operation on the
+rule's own tests:
+
+```yaml
+# packs/python/tools/ruff.yaml (excerpt)
+audit:
+  op: lint-stdin
+  also_when: {files: "**/*.py", not: {files: [setup.py, setup.cfg, Pipfile]}}
+```
+
+A rule is audited where the project configures the tool or has its package, and where `also_when` holds.
+`forge status` lists each audit.
+
+## Values of other programs
 
 ```yaml
 # packs/python/tools/ty.yaml (excerpt)
 values:
   import_folders:
     run: pep660-static/folders
-    with: ['{environment.interpreter}']
-    kept_by: ['{environment.packages}/*.pth', '{environment.packages}/__editable__*']
+    kept_by: ["{environment.packages}/*.pth", "{environment.packages}/__editable__*"]
 ```
 
-## Releases and operations
-
-```yaml
-releases:
-  covers: 0.1.4
-  tested: 0.17.3
-  sources:
-    0.1.4: "changelogs/0.1.x.md 0.1.4 (#8203)"
-    0.2.0: "changelogs/0.2.x.md 0.2.0 (concise output format; settings moved under lint)"
-operations:
-  lint:
-    args:
-      0.1.4: [check, --no-fix, --output-format, text, "{files}", "{args}"]
-      0.2.0: [check, --no-fix, --output-format, concise, "{files}", "{args}"]
-  format: {args: [format, --stdin-filename, "{file}", "-"], stdin: true, formats: true}
-usage: {exit: [2], pattern: "^For more information, try .--help."}
-```
-
-What changes between releases is written `{<release>: value}`: each value holds from its release to the next one
-written, `null` ends it, and a value alone holds for every release. An operation is refused on a release it has no words
-for, with the first release that can. `sources` says where each change was read (a changelog entry): a release that
-changes something and is not there is refused. `tested` is the newest release the file has been proven on. Releases
-older than `covers` are not covered.
-
-The words say what a call gives: `{1}`, `{2}` its first arguments, `{args}` the others, `{file}` or `{files}` its files,
-`{base}` the change's base copy.
-
-The covered releases are the tool's **span**. In a unit whose dependency
-on the tool's package resolves to a release outside it (its lock, else the lowest its declaration allows), every rule
-that runs or names the tool, its fix, and every pack norm that names it (`tools:`) is inactive, with the reason
-`the project's <tool> is <version>; Forge covers <from> and later`. A rule or norm that talks about a tool without
-running it (a `grep` for its config file) names it in `tools:` for that reason. The same goes for `requires`: below the
-language release it names, the tool is set aside the same way. An operation declared with `formats: true` (it reads stdin and names `{file}`) makes the tool a **formatter**, which Forge also uses to
-format the files it writes in the project.
-
-Output that matches `usage` means the tool file does not fit the installed release; it is a note, never a finding.
-
-`config` is written by release too when it changed with one (TypeScript before 5.0 takes one path in `extends`); apply
-uses the one of the release the project's tool resolves to. An entry older than `covers` gives the config files of the
-releases Forge does not drive:
-
-```yaml
-releases:
-  covers: 9.0.0
-  sources: {0.0.0: "eslint.org/docs/v8.x/use/configure/configuration-files", ...}
-config:
-  0.0.0: {files: [.eslintrc.js, .eslintrc.json, {file: package.json, key: eslintConfig}]}
-  9.0.0: {files: [eslint.config.js, ...], ...}
-```
-
-Found, they are the project's config: Forge creates no config next to them and writes nothing into them, and
-`forge apply` says so. List every config file the tool has had, so an older project's config is never mistaken for
-none.
+`run` is an operation of a tool, or the words of a command. Each line it prints is one item of `{import_folders}`, kept
+until something `kept_by` names changes.
 
 ## Preferred tools and migrations
 
-Forge prefers one tool per job (ruff over black, ty over mypy) and the latest release of each tool, but it keeps
-working with what a project already uses. The move is declared where the old thing is described:
+Forge prefers one tool per job and its latest release, but keeps working with what a project uses. The move is written
+in the file of the old tool:
 
 ```yaml
-# black.yaml: the tool Forge prefers for black's job
+# packs/python/black/tools/black.yaml (excerpt)
 preferred:
-  tool: ruff
-  guide: |
-    ruff format is designed as a drop-in replacement for black. Carry the settings over:
-    [tool.black] line-length → [tool.ruff] line-length; skip-string-normalization → [tool.ruff.format] quote-style = "preserve".
-  sources: [https://docs.astral.sh/ruff/formatter/#black-compatibility]
-
-releases:
-  covers: 4.0.2
-  migration:
-    0.0.0: {guide: ..., sources: [...]}   # from the releases before `covers`
-    4.0.2: {guide: ..., sources: [...]}   # from there up to the next one written
-    5.0.0: null                           # nothing to move from there
+  ruff:
+    guide: |
+      ruff format is designed as a drop-in replacement for black…
 ```
 
-Where the project depends on the old tool (or an older release) and not on the preferred one, the pack gets a norm
-naming both, and the guide becomes the on-demand capability `migrate-<tool>-to-<preferred>` (or
-`migrate-<tool>-before-<major>`, `migrate-<tool>-<from>`), printed by `claude-forge use <pack>/migrate-…`: a pack's
-text names it by that whole id. Write the guide from the
-official migration documentation and list it in `sources`. Moves that no tool file holds (a library's major
-release, a package manager) go in the pack's `migrations` with an explicit `when` (spec 05.107).
+A move from an old release of the same tool goes in `releases`, as `migration: {<release>: {guide, sources}}`. Where the
+project is still on the old thing, a norm says so, and `claude-forge use <pack>/migrate-<name>` prints the guide. Write it from the
+official migration documentation, listed in `sources`. Forge never makes the move itself. Moves that no tool file holds
+go in the pack's [`migrations`](../writing-packs/#packyaml).
 
-## Codes
-
-```yaml
-codes:
-  0.1.4: [S307, TC004]
-  0.16.0: [RUF063]
-renamed:
-  0.8.0: {TCH004: TC004}
-```
-
-A rule's `tool` enforcement names codes under their name of today; `codes` lists them under the first release that has
-each. `renamed` gives what a release renamed, so Forge writes the name the installed release knows.
-
-## Config, layers and the audit
-
-```yaml
-config:
-  files: [.ruff.toml, ruff.toml, {file: pyproject.toml, key: tool.ruff}]
-  create: ruff.toml
-  extends: {key: extend}
-  starts_with: {lint: {select: [E4, E7, E9, F]}}
-  codes:
-    on_at: lint.extend-select+
-    hidden_by: lint.select
-    selected_by: [lint.select|select, lint.extend-select|extend-select]
-    all: ALL
-    by_default:
-      0.1.4: [E4, E7, E9, F]
-      0.17.0: [A004, AIR101, …]
-  flag: --config
-```
-
-- `files` are where the project configures the tool, searched from a directory up to the repository root: a file of the
-  tool's own, or a `key` of a shared one. With `always: true`, the shared file counts even without its key.
-- `create` is the file Forge creates in a project that uses the tool and has none. Without it, Forge creates none.
-- The files' extension says their **dialect** (TOML, JSON, YAML, or an ESLint flat config for a module): Forge reads
-  and edits the config structurally with it, never by searching text.
-- `extends` says that a config of the tool can extend another file, and the key that names it (`true` for a module, which
-  imports it). Forge then writes the settings the project's rules need in its **layer**,
-  `.forge/tools/<tool>.settings.<extension>`, which starts with `starts_with`, and the project's config extends it. That
-  include line is proposed as a [setup](../setups-and-extensions/#the-include-setup). Without `extends`, the codes are
-  switched on in the project's config itself (ty).
-- `codes` says where a code is switched on: a key path that holds `{code}` or a named group of the entry's `code` pattern
-  (`rules.{code}`), written with the first level of `on_when`; or a list, with `+` at its end, that the code is added to.
-  `options_at` is the place of a code's options, `hidden_by` a key that replaces the list when the project sets it.
-  `selected_by`, `all` and `by_default` say which codes a config selects, itself or, by release, when it names none: a
-  rule that keeps a config from being loosened asks it (`only_if`).
-- `flag` and `variable` are how the tool is given a config file: Forge's layer, or a person's own
-  (`.forge/personal/tools/`).
-
-```yaml
-audit: lint-files
-```
-
-The **audit** first reads whether each rule's codes are on, at a level of `on_when`, in the config the tool runs with: the
-operation `shown_by` prints it for the rule's own test, or Forge reads the project's config and what it includes.
-`as_the_tool_does` are the levels that say nothing, `all_off` the settings that switch every code off. It then runs the
-operation `audit` names on the rule's tests and checks that the codes are reported as errors. A rule is audited in a unit
-that has one of the tool's config files or its package; `audit: {op, also_when}` adds the units where a condition holds,
-and `example_config` writes a config that names the test, for a tool that takes its files from one (tsc).
-`forge status` lists each audit as `satisfied`, `unsatisfied`, `skipped` or `unavailable`.
-
-## Reading output
-
-An operation's `findings` says how its output becomes findings. A rule's run, pack code, the audit and a server's answer
-are all read by it:
+## Pins
 
 ```yaml
 # packs/python/tools/ruff.yaml (excerpt)
-operations:
-  # ruff server answers it file by file (a whole run: the files `list-files` names)
-  lint:
-    args:
-      0.1.4: [check, --no-fix, --output-format, text, "{files}", "{args}"]
-      0.2.0: [check, --no-fix, --output-format, concise, "{files}", "{args}"]
-    served: {by: ruff server, ask: textDocument/diagnostic, files: list-files}
-    findings:
-      lines:
-        - '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+|invalid-syntax):? (?:\[\*\] )?(?P<message>.*)$'
-      gnu: true
-      unreadable: {code: [invalid-syntax, E999, ""]}
+pin: {linked: [ruff]}
 ```
 
-- `lines` are the forms of a line that is a finding; the named groups are its fields (`path`, `line`, `column`,
-  `code`, `message`, `level`). `gnu: true` also takes `path:line[:column]: message`. A tool that prints JSON has `json`
-  (where each finding is) and `fields` (where each field is in it) instead; `lines` are then the lines it prints beside
-  the document. A path of `fields` starts at the finding, `^` at what holds it, and `{key}` is the key it was found under.
-- A tool that prints one JSON document per line has `json_lines`: a path in the list of those documents. `needs` names the
-  fields a finding cannot do without. Clippy, whose diagnostics are among other messages and may have several places (the
-  first is taken) or none (a summary):
+A `pin` is the one `version` Forge installs itself: a download (`url`, and `assets` with a sha256 for each platform), or
+the tool's `package`, installed by Forge's own uv or Bun. Pins go once into the person's tool cache, shared by every
+repository. Hooks that run at each edit or command never download.
 
-  ```yaml
-  # packs/rust/tools/cargo.yaml (excerpt)
-  findings:
-    json_lines: "*[reason=compiler-message].message"
-    fields:
-      path: "spans.*[is_primary=true].file_name"
-      line: "spans.*[is_primary=true].line_start"
-      code: code.code
-      message: message
-    needs: [path]
-  ```
-- `message` writes the finding's text from its fields when the tool's own is not enough.
-- `unreadable` says which findings mean that the tool could not read the file, by the values of their fields (a glob, a
-  list, `""` for a field that was not read). Without it, those without a code.
-- `levels` says which of the tool's levels block and which only advise. Without it every finding blocks.
-- `exits` names the statuses of a run that worked; any other is a note that the tool could not run, never a finding.
-  Without it, any status but 0 fails the check with what was read, or with the output when nothing was.
-- Another operation with the same output names it: `findings: lint`.
+`linked` names the executables that others find by name. Where the project declares the package or configures the tool,
+Claude's shell has Forge's launcher of them on its `PATH`, so `ruff check` runs the copy Forge's rules run. With
+`on_path: declared`, only where the project declares it.
 
-What surrounds the run is said beside `findings`: the files it `reads`, `in_each_directory` for a tool that checks one
-directory, `in_each_project: go.mod` for one that checks one project and never enters another below it, the files Forge `prepares` for it, `copies` to keep the project's ignore files out, and the outputs that
-mean the machine is `not_ready`.
+A release mirror takes every download: `~/.config/forge/downloads.yaml` with `mirror: https://mirror.example/releases`
+makes Forge fetch `https://<host>/<path>` as `<mirror>/<host>/<path>`, still checked against its sha256. Packages follow
+the installer's own index settings (`UV_DEFAULT_INDEX`, Bun's registry).
 
-A finding that says the tool could not read the file is taken by every rule of the run, and is reported once. A rule takes a part of an operation's findings with `codes`, and only those the base did not have
-with `only_new` (see [Rules](../rules/)).
+## Language servers
 
-## Provisioning
-
-```yaml
-pin: {version: "0.17.3", linked: [ruff]}
-```
-
-A pin is either a download (`url`, and `assets` with a sha256 per platform) or, without them, the tool's `package`,
-installed by Forge's pinned installer for that ecosystem (uv, Bun; their `installer` section). Pins are installed once into
-the per-user tool cache, shared by every repository, and nothing is extracted or run before its sha256 matches. Only
-bundled packs can declare a `pin`; a project pack's tool cannot add a download.
-
-Behind a proxy or on a machine without internet access, a release mirror in Forge's config takes every release
-download, Forge's own included: `~/.config/forge/downloads.yaml` with `mirror: https://mirror.example/releases` makes
-Forge fetch `https://<host>/<path>` as `<mirror>/<host>/<path>` (the layout `wget -x` writes), still checked against
-its sha256. Package pins come from the installer's own index settings (`UV_DEFAULT_INDEX`, Bun's registry).
-
-`linked` names the executables that the tools Forge starts find by name. Where the project uses a pinned tool itself (a unit declares its package, or
-`on_path_when` holds: the project's package manager, the tool's config file), a session puts Forge's launcher of
-each executable on Claude's PATH; a tool only Forge's rules run (Forge's ruff in a project formatted with black) is
-never there, so Claude does not take it for the project's. With a launcher, Claude's own `ty check` runs the copy Forge's rules run in
-that unit (the project's declared one, else the pin), with the words its operation's template fills from the
-environment and `values` (`--python`, `--extra-search-path`), unless Claude passed that flag itself. Nothing
-in the tool file is written for this: it follows from `source`, the templates and `values`. Hooks on the per-edit and per-command path never download: a
-missing pin is downloaded at `forge apply`, `forge check`, Stop, or in the background at session start.
-
-## Servers
-
-A tool file declares two kinds of long-lived processes, started by Forge:
-
-- `language_server`: the server the **type service** runs for the tool. The service runs once per repository and shares
-  each server between the units that run it alike. It answers the code questions of `ast-grep` `where` tests, the type
-  check after an edit (`forge types <op>` asks it one question by hand) and the operations it serves (below).
-- `mcp`: an MCP server each session gets (Serena), written to `.mcp.json` by apply.
+Forge keeps one language server running for each unit and tool. It answers type questions (`where` in an `ast-grep`
+rule), the type check after an edit, and the operations it serves.
 
 ```yaml
 # packs/python/tools/ty.yaml (excerpt)
 language_server:
   language: python
-  label: Python                               # how notes name it
   servers:
-    - name: ty server
-      code: ty                                # the pack code asking it code questions
-      args: [server]                          # of the tool itself: no `run`
-      language_ids: {py: python, pyi: python} # the files it reads
+    ty server:
+      code: ty
+      args: [server]
+      configuration:
+        ty:
+          diagnosticMode: workspace
+          configuration:
+            environment:
+              python: "{environment.interpreter}"
+              extra-paths: ["{import_folders}"]
 ```
 
-A server runs the tool itself, another tool (`run: eslint-server`), or a program found in a package. A program is
-looked for in the package the project has installed, at the versions named, else in Forge's own copy, the `pin` of a tool.
-Of several places, each is tried in the project before Forge's copy of any; of several `servers`, the first whose program
-is of a version the project has runs.
+| Field | Says |
+|---|---|
+| `code` | The [pack extension](../setups-and-extensions/#pack-extensions) that asks it code questions. Without it, the server needs no Rust and answers only the operations it serves. |
+| `run` | The program, when it is not the tool itself: a `file` of a `package`, and what it `runs_on`. It is looked for in the project, else in Forge's pin of it (`pinned_by` names the tool that has the pin). |
+| `args` | The words it is started with. |
+| `files` | Files its settings name, found as a `run` is. |
+| `opens: repository` | One server for all units, for one that finds each file's config itself. |
+| `configuration`, `initialization_options` | Its settings, with the same values as `args`. `{personal_layer}` is the person's own config. |
+
+Of several servers, the first whose program is of a version the project has runs. `FORGE_SERVERS=off` starts none.
+
+### Served operations
+
+The server already holds the project in memory, so a check costs a question instead of a cold run:
 
 ```yaml
-# packs/typescript/tools/typescript-language-server.yaml (excerpt)
-run: {package: npm:typescript-language-server, file: lib/cli.mjs, runs_on: [node, bun], pin: typescript-language-server}
-files:                                        # files the texts below name
-  tsserver: {package: npm:typescript <7.0.0-0, file: lib/tsserver.js, pin: typescript}
-initialization_options: {tsserver: {path: "{tsserver}"}}
+# packs/python/tools/ruff.yaml (excerpt)
+operations:
+  lint:
+    served: {method: textDocument/diagnostic, listed_by: list-files}
 ```
 
-A server opens the folder of its unit; one that finds each file's configuration itself says `opens: repository`, and
-every unit shares it.
+| `method` | Answers |
+|---|---|
+| `workspace/diagnostic` | the findings of every file |
+| `textDocument/diagnostic` | those of each file asked |
+| `textDocument/formatting` | each file's text as the tool formats it |
 
-An `mcp` section says what the server is started with, the files it needs in the repository, and what its tools do, so
-that the rules that protect files hold for them too. Each of its `languages` has a `when`, the same condition as
-anywhere else, and may name the tool whose language server it is given: `forge serve lsp <language>` relays it to the
-very process Forge's own checks ask, with the same settings.
+For a run on the whole project, `listed_by` names the operation that prints the files to ask about. The operation's
+`findings` read the answer: its fields are `path`, `line`, `column`, `level` (`error`, `warning`, `information`, `hint`),
+`code` and `message`. Where the server does not answer, the command line runs. `forge pack test` runs such a rule's
+passing cases both ways, and both must find the same.
+
+## MCP servers
+
+`mcp` describes a server each Claude session gets, which `forge apply` writes to `.mcp.json`:
 
 ```yaml
 # packs/code/tools/serena.yaml (excerpt)
@@ -340,84 +301,23 @@ label: Serena
 mcp:
   languages:
     python_ty: {when: {packs: python}, server: ty}
-    rust: {when: {files: [Cargo.toml], in: repository}}   # no server: Serena's own
+    rust: {when: {files: [Cargo.toml], in: repository}}
   tools:
-    path_inputs: [relative_path, file_path]   # the inputs naming files
+    path_inputs: [relative_path, file_path]
     read: [find_symbol, read_file]
-    edit:                                     # the inputs that tell the file's text after the edit
+    edit:
       replace_content: {old: needle, new: repl, all: allow_multiple_occurrences, if_input: {mode: literal}}
       create_text_file: {content: content}
-      replace_symbol_body: {}                 # none: judged once made
+      replace_symbol_body: {}
 ```
 
-Every server follows one supervised lifecycle (`starting`, `ready`, `failed`, …) shown in `forge status`.
-`FORGE_SERVERS=off` starts none.
-
-### Served operations
-
-An operation can say that the tool's language server answers it instead of its command line. The server already holds
-the project in memory, so a check over the whole project costs a question, not a cold run:
-
-```yaml
-# packs/python/tools/ty.yaml (excerpt)
-operations:
-  typecheck:
-    args: [check, "{args}"]
-    served:
-      by: ty server                    # one of language_server.servers, by name
-      ask: workspace/diagnostic        # the LSP method: every file's diagnostics
-```
-
-The server's settings are data too: a server entry's `configuration` answers its `workspace/configuration`, and its
-strings name the same values as operation templates, so the server sees what the command line gets:
-
-```yaml
-configuration:
-  ty:
-    diagnosticMode: workspace
-    configuration:
-      environment:
-        python: "{environment.interpreter}"      # left out when the project has no environment
-        extra-paths: ["{import_folders}"]        # one item per provided folder
-```
-
-A server that takes its settings at start reads them from `initialization_options`, templated
-the same way; `{personal_layer}` names the personal layer the command line gets (`--config` for ruff):
-
-```yaml
-# packs/python/tools/ruff.yaml (excerpt)
-initialization_options:
-  settings:
-    configuration: "{personal_layer}"
-```
-
-A server without `code` needs no Rust at all: Forge drives it over LSP and it answers only the
-operations it serves, in a slot of its own, so a linter's server runs beside the language's type checker. `code` is
-for a language whose rules ask code questions (`ast-grep` `where`).
-
-`ask` is the LSP method the server answers with:
-
-| `ask` | Serves | Example |
-|---|---|---|
-| `workspace/diagnostic` | a run given no files: every file's diagnostics | ty |
-| `textDocument/diagnostic` | a run given files, each asked in turn | ruff's `lint` |
-
-A file-by-file ask serves a run given no files when `files` names an operation of the tool that lists them, one per
-line: `tsc`'s check asks `tsc --lsp` about exactly the files `tsc --listFilesOnly` names. The files asked stay open in
-the server, as in an editor, and later asks re-send only the ones that changed.
-
-Each diagnostic the server gives is read by the operation's `findings`, as one of the command line's: its fields are
-`path`, `line`, `column`, `level` (`error`, `warning`, `information`, `hint`), `code` and `message`. A level that `levels`
-does not name is no finding (`tsc` never prints the server's suggestions). The server is asked only when the operation runs from the unit's directory with no arguments, and the
-unit's type service is running; otherwise the command line runs. An operation that keeps state between runs names
-`{state_dir}`, the calling rule's own directory, in its template rather than taking it as an argument. At the base of a change, the server is shown
-the changed files' base texts in memory instead of Forge building a copy of the base tree. When the change adds or
-deletes a file of the server's language, the copy is built after all.
-
-`forge pack test` runs every passing case of a rule that calls a served operation a second time with the command line,
-and the case passes only when both runs find the same.
+- `languages`: those it serves here, each with its `when`. `server` names the tool whose language server Forge already
+  runs, which it then shares.
+- `tools`: what its tools do, so the rules and policies on files hold for them: the inputs that name files, the tools that
+  read, those that edit with the inputs that tell the new text (`{}`: judged once made), and those `refused`.
+- `files`: what it needs in the repository; `state`, what it writes there itself.
 
 ## Command models
 
-A command model, `commands/<cmd>.yaml`, is what the guard knows about a command line: options, subcommands and what
-each does. It is not a tool; see [Policies](../policies/#command-models).
+What the guard knows about a command line is not in a tool file but in a
+[command model](../policies/#command-models), `commands/<cmd>.yaml`.

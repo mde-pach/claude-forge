@@ -16,9 +16,9 @@ A policy holds `description`, and at least one of `deny`, `ask` and `sandbox`:
 | `when` | A plan-time condition. |
 | `deny`, `ask` | What is refused, and what you are asked about: one entry or a list. |
 | `let` | Texts named once, used as `{name}` in commands and regular expressions. |
-| `sandbox` | Entries under Claude Code's `sandbox` settings. |
+| `sandbox` | Settings of Claude Code's `sandbox`, by key. |
 | `review` | The question the reviewer answers for an ask nobody is there to answer. |
-| `tests` | `match` and `no_match` cases (required unless the policy is only sandbox entries). |
+| `tests` | `match` and `no_match` cases (required unless the policy has only `sandbox`). |
 | `replaces` | Rule or policy ids this one replaces where its pack is active. |
 
 **Precedence.** Every active policy that judges a call decides it on its own. The call is denied when any policy
@@ -39,7 +39,7 @@ deny:
   - git push {--force,-f}
   - git push ** +*
 tests:
-  match: ["git push --force", "git push -uf origin main", "git push origin +main"]
+  match: ["git push --force origin main", "git push -uf origin feat", "git push origin +main"]
   no_match: ["git push", "git push --force-with-lease"]
 ```
 
@@ -67,11 +67,13 @@ For what the shell has no sign for, write `command` with more keys:
 deny:
   # any word after the command, options included
   - {command: '{source,.}', word: '(^|/)bin/activate$'}
-  # a word, or the text a heredoc feeds it
+  # a word, or what the command is given on its input
   - {command: psql, word_or_stdin: '(?i)\bdrop\s+table\b'}
   # none of these options is given
   - {command: git clean, without: [-n, --dry-run]}
 ```
+
+`{command, says}` gives a case its own reason, instead of the description.
 
 Which options take a value is not said here: it is a fact of the command, in its [command model](#command-models).
 
@@ -83,7 +85,7 @@ deny:
   edit: ['**/meta/_journal.json', '**/meta/*_snapshot.json']
 ```
 
-`read`, `edit` and `write` hold for what a call does to a file, with any tool: `edit` covers Edit, Write, a server's
+`read`, `edit` and `write` hold for what a call does to a file, with any tool; beside `command`, both must hold: `edit` covers Edit, Write, a server's
 editing tool, `echo x > file` and what a command's model says it writes (`sed -i`, `tee`); `write` only a call that writes the whole file. Paths are Claude Code's: `**/…` at any
 depth, `~/…` under home, `//…` absolute, anything else from the project root; `@role` holds for the project's files of that role.
 
@@ -96,27 +98,25 @@ sandboxed commands, but gives no reason. Other tools than the file tools need it
 ```yaml
 # packs/safety/policies/secret-files.yaml (excerpt)
 deny:
-  read: ['**/*.pem', ~/.ssh/id_*, ~/.netrc]
-  via: settings
+  - read: ['**/*.pem', ~/.ssh/id_*, ~/.netrc]
+    via: settings
 ```
 
 ## Deciders
 
-A **decider** is an engine predicate over the parsed line, the command models and the project's facts. Each has its
-decision:
+A **decider** is code of Forge that decides from the command line, the command models and the project's facts:
 
 | Decider | Decision | Finds |
 |---|---|---|
 | `ephemeral-exec` | ask | a launcher that would fetch what it runs (`npx some-cli`, `uvx tool`) |
-| `package-add` | ask | an install naming a package |
-| `package-manager` | deny | packages put into the project around the manager the fact it is given names (`pip install` in a uv project) |
+| `package-add` | ask | an install naming a package, or an edit that adds one to a manifest |
+| `package-manager` | deny | packages put into the project around its package manager (`pip install` in a uv project), for the ecosystems the policy's pack declares |
 | `pre-turn-changes` | deny | a `git checkout`/`git restore` that would discard changes from before the turn |
 
 ```yaml
 # packs/python/policies/pip-install.yaml (excerpt)
 deny:
   run: forge/package-manager
-  with: {fact: python.pm}
 tests:
   match:
     - {command: "pip install requests", files: {pyproject.toml: "[project]\nname = \"x\"\n", uv.lock: ""}}
@@ -124,12 +124,13 @@ tests:
     - {command: "pip install -r requirements.txt", files: {requirements.txt: "requests==2.32.5\n"}}
 ```
 
-With `commands`, the decider judges those only, instead of every command of the line.
+With `of`, a list of commands, the decider judges those only.
 
 ## Tests
 
 A case is a call as Claude would make it: a command, or `Tool(argument)` (`Read(.env)`, `Grep({"pattern": "x"})`).
-`{command, files}` runs the command in a repository holding `files`.
+`{command, files}` runs the command in a repository holding `files`; `{calls: […]}` makes calls in order and judges the
+last.
 
 ## Command models
 
@@ -155,17 +156,14 @@ tells the agent, is in the pack's `ecosystem.yaml` (`managers`,
 
 ```yaml
 # packs/safety/policies/secret-files.yaml (excerpt)
-sandbox:
-  - key: filesystem.denyRead
-    value: ["~/.ssh"]
+sandbox: {filesystem.denyRead: ["~/.ssh"]}
 ```
 
-No bundled pack turns the sandbox on: that is the person's choice (Claude Code's `/sandbox`). A pack's entries say what
-its stack needs to work inside one.
+No bundled pack turns the sandbox on: that is the person's choice (Claude Code's `/sandbox`). A pack says what its stack
+needs to work inside one.
 
-Each entry is written under `sandbox.<key>` of the level's settings (at project level in
-`.claude/settings.local.json`, since the sandbox is this machine's). Two lists for one key merge; otherwise the deeper
-pack wins.
+Each key is written under `sandbox` in the level's settings (at project level in `.claude/settings.local.json`, since
+the sandbox is this machine's). Two lists for one key merge; otherwise the deeper pack wins.
 
 ## Repeated calls
 
@@ -177,15 +175,13 @@ call when a count is reached. A policy has one `repeated`.
 deny:
   repeated:
     - times: 3
-      of: [{tool: Grep}, '{rg,ag}', git grep]
+      of: [tool: Grep, '{rg,ag}', git grep]
     - times: 3
       of:
         - {tool: Read, read: '@serena-code'}
-        - {command: '{cat,head,tail}', read: '@serena-code'}
+        - {command: '{cat,head,tail,sed,less,more,nl,bat}', read: '@serena-code'}
   total: 4
   reset_by: {tool: mcp__serena__*}
-  forget_after: 1000s
-  quiet_for: 120s
 ```
 
 | Field | Meaning |
@@ -193,9 +189,10 @@ deny:
 | `repeated` | lists of calls: `of` them, the call that makes `times` is decided |
 | `total` | the same for all the lists together |
 | `reset_by` | calls after which the counts start again |
-| `forget_after` | the time without a counted call after which the counts start again |
-| `quiet_for` | how long nothing is decided after a decision: a time, or `session` |
 
-A call is a command or a `tool` (its name), narrowed with `read` and `edit` to the files it touches: globs and `@role`s.
-The counts are facts of the session, not a model's judgement. Its cases are calls in order, a time between two letting it
-pass: `{calls: ["rg x", "31s", "rg y"]}`; `match` means that the last call is decided.
+After a decision, nothing is counted or decided for 120 seconds. The counts also start again after 1000 seconds without
+a counted call.
+
+A call is a command or a `tool` (its name), narrowed with `read`, `edit` and `write` to the files it touches. A case is
+`{calls: ["rg x", "31s", "rg y"]}`, where a time between two calls lets it pass; `match` means that the last call is
+decided.

@@ -10,9 +10,9 @@ the project's own files, under one question, at `forge apply`. Its id is `<pack 
 are the project's: Forge does not record them, `forge diff` does not show them, and `forge remove` does not revert them.
 
 ```yaml
-# packs/python/uv/setups/setup/setup.yaml (excerpt)  →  setup python/uv/setup
-title: uv
-order: 10
+# packs/python/uv/setups/setup/setup.yaml (excerpt)
+label: uv
+rank: 10
 when:
   files: [pyproject.toml]
   not:
@@ -31,6 +31,7 @@ actions:
       rules: [python/uv/lock-sync]
       not:
         files: [uv.lock]
+        on_disk: true
     run: uv/lock
     what: create uv.lock with `uv lock`
     failed: run it yourself once pyproject.toml resolves
@@ -38,9 +39,9 @@ actions:
 
 | Field | Meaning |
 |---|---|
-| `title` | Whose setup, for the person. Required. |
-| `order` | Proposal order (default 100); each setup is made from the repository as earlier ones left it. |
-| `when` | A plan-time condition. A setup's `when` may use the `rules` atom: a rule active and bound to everyone. |
+| `label` | Whose setup, for the person. Required. |
+| `rank` | Proposal order, the lowest first (default 100); each setup is made from the repository as earlier ones left it. |
+| `when` | A [condition](../writing-packs/#conditions), judged when `forge apply` proposes the setup. `rules` holds where a rule is active and bound to everyone. |
 | `why` | Said in the question; `{why}` joins the actions' `why`. |
 | `actions` | Run in order. Required. |
 | `replaces` | Setups of packs this one composes. |
@@ -54,9 +55,9 @@ action key:
 | Key | Does |
 |---|---|
 | `set` | One file and the values it lacks, each by its path: `{pyproject.toml: {tool.uv.exclude-newer: 7 days}}`. |
-| `lines` | The lines a text file lacks (`.gitattributes`, `.dockerignore`), under a header. |
+| `lines` | The lines a text file lacks (`.gitattributes`, `.dockerignore`). |
 | `add` | A package the project adds to its dependencies: a tool's (`ruff`, at the oldest release its file drives) or a named one (`pypi:django-stubs >=5`). |
-| `create` | A file, with the text at the same path beside `setup.yaml`, or at the path `from` gives (a `.gitignore` there would act on the pack); only where none exists. |
+| `create` | A file, with the text at the same path beside `setup.yaml`; only where none exists. |
 | `run` | A tool's operation (`uv/lock`); one that makes a file says where it is not there in the action's `when` (`not: {files: [uv.lock], on_disk: true}`). Or a pack extension of kind `setup-action` (`forge/<name>`), given `with`. |
 | `delete` | Deletes a file, after what the actions before it do. |
 
@@ -71,14 +72,17 @@ added inside it. One action sets values in one file.
 each file of the role, and `file` may then use `{path}` (that file) and `{dir}` (its directory, with a `/` after it):
 
 ```yaml
-- lines:
-    each: "@dockerfile"
-    file: ["{path}.dockerignore", "{dir}.dockerignore", .dockerignore]
-    header: "# Secrets stay out of the build context"
-    add: ["**/.env", "!**/.env.example"]
-    unless: '(?m)^[ \t]*(?:[^#\s][^\n]*)?\.env' # a file that names .env already is left alone
-  what: exclude in {files} .env files
+# packs/docker/setups/dockerignore/setup.yaml (excerpt)
+actions:
+  - lines:
+      each: "@dockerfile"
+      file: ["{path}.dockerignore", "{dir}.dockerignore", .dockerignore]
+      add: ["# Secrets stay out of the build context", "**/.env", "!**/.env.example"]
+      not: [{content: '(?m)^[ \t]*(?:[^#\s][^\n]*)?\.env'}]
+    what: exclude in {files} .env files (not the templates)
 ```
+
+A comment in `add` goes in only with a line after it. A file that holds what `not` says is left alone.
 
 Forge installs nothing. A setup whose packages (`add`'s, or an extension's) the project does not declare **waits**:
 it writes nothing, and `forge status` and `forge apply` say `<setup>: waiting for test dependencies: pytest-socket>=0.7,
@@ -102,23 +106,20 @@ the tool's audit is unsatisfied for the rules that need the include, and `forge 
 
 Some checks cannot be data: reading a lock whose versions are written three ways, finding unused code, normalising package names. They are **pack
 extensions**: Rust functions compiled into Forge, each bound to exactly one bundled pack through its `pack.yaml`'s
-`code:` list.
+`code:`, by kind and name.
 
 ```yaml
 # packs/python/pack.yaml (excerpt)
 code:
-  - kind: check
-    name: condor
-    description: "Forge's pinned condor now and at the base: the Python code the change leaves unused, by kind and privacy."
-    data: [condor]
-    roles: [installed-dependencies, python-environments]
-    tools: [condor]
-  - kind: form
-    name: python-classifiers
-    description: "trove classifiers: the dependency `python`, from the lowest version they name to the highest"
+  check:
+    condor:
+      description: "Forge's pinned condor, compared with the base: the Python code the change leaves unused, by kind and privacy."
+      data: [condor]
+      roles: [installed-dependencies, python-environments]
+      tools: [condor]
 ```
 
-A code entry names a **kind** and a name, and declares the data, roles and tools the code reads; at run time it reads
+An entry declares the data, roles and tools the code reads; at run time it reads
 nothing else. A `check` entry may name the triggers it runs at (`runs: [turn-end]`); at another its action finds
 nothing and the code is not called. Items reference code structurally, by kind and name, never through text in a shell string:
 

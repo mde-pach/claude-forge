@@ -14,7 +14,7 @@ packs/<pack>[/<child>…]/
   pack.yaml                 description, when, norms, code, settings, tool_off, migrations
   ecosystem.yaml            ecosystems, package managers, facts, signals, dependency sources, workspaces, languages
   rules/<name>.yaml         one rule
-  policies/<name>.yaml      one policy: what is refused or asked about, sandbox
+  policies/<name>.yaml      one policy: what is refused or asked about, sandbox settings
   capabilities/<name>.yaml  one capability
   catalogues/<name>.yaml    one catalogue
   roles/<name>.yaml         one file role
@@ -67,10 +67,7 @@ when:
     - dep: pypi:django
 norms:
   - text: |
-      Django. A model change comes with its migration: `python manage.py makemigrations`, then review and commit
-      the file; `makemigrations --check --dry-run` finds nothing left to generate. Committed migrations are not edited.
-  - text: |
-      SQL in `.raw()`, `cursor.execute()` and `RawSQL()` takes `%s` placeholders and a params list.
+      Django. A model change comes with its migration: `python manage.py makemigrations`, then review and commit the file;…
 ```
 
 | Field | Meaning |
@@ -78,10 +75,10 @@ norms:
 | `description` | One line: what the pack knows. Required. |
 | `when` | The pack's own condition; absent, it always holds (where its parent is active). |
 | `norms` | Text every session reads while the pack is active, each with an optional `when`, and `tools` when it is about a tool (it does not hold where the project's release of one is outside its span). |
-| `code` | The pack extensions bound to this pack (bundled packs only); see [Setups and extensions](../setups-and-extensions/). |
+| `code` | The [pack extensions](../setups-and-extensions/#pack-extensions) of this pack, by kind and name (bundled packs only). |
 | `settings` | The shape of the pack's section of `forge.yaml`'s `settings`. |
-| `tool_off` | Tool diagnostics the pack switches off where it is active, each with a reason. |
-| `migrations` | Moves to what Forge prefers that no tool's file describes, such as a library's new major release: each has a `name`, `from`, `to`, the `when` that says the project is still on the old thing, a `guide` and its `sources`. |
+| `tool_off` | Codes the pack switches off where it is active, by tool, each with its reason. |
+| `migrations` | Moves to what Forge prefers that no tool's file describes, such as a library's new major release: by name, each with `from`, `to`, the `when` that says the project is still on the old thing, a `guide` and its `sources`. |
 
 The full format is in [chapter 02](../../reference/spec/02-packs/).
 
@@ -93,18 +90,21 @@ Every `when:` in Forge is one condition language: `all`, `any`, `not` over **ato
 | Atom | Holds in a unit when |
 |---|---|
 | `files: ["**/*.py", "!@non-sources"]` | a file of the unit matches: globs and `@role`s, `!` taking out |
-| … and `content: <regex>` | a line of one of these files matches |
+| … and `content: <regex>` | the text of one of these files matches (`^` and `$` are the ends of a line) |
+| … and `key: tool.ruff` | one of these files, read as configuration, has a value there; `equals` or `matches` say which |
 | … and `on_disk: true` | (run time only) the file is on this machine, git-ignored or not |
-| `key: tool.ruff` and `file: pyproject.toml` | the config file holds the key; beside them `is` (its kind), `equals` (its value) or `matches` |
-| `dep: npm:next >=15` | the unit depends on the package, in the range; a list is any of them, each with its own (a dependency source's name, such as `package-manager`, stands for the ecosystem where only what it declares counts) |
+| `dep: npm:next >=15` | the unit depends on the package, in the range; of a list, on any |
+| `installed: npm:typescript >=7` | (run time only) the package is installed in the unit's environment, whatever is declared |
 | `facts: {python.pm: uv}` | each fact has one of the values |
 | `packs: [id]` | one of the packs is active in the unit |
+| `rules: [id]` | (norms and setups only) one of the rules is active in the unit |
+| `configured: ruff` | the project configures the tool |
+| `unit: member` | the unit is a `root`, a `project` or a `member` of a workspace |
 | `env: {NAME: <regex>}` | (run time only) the variable is set on this machine and matches |
 | `environment: pypi` | (run time only) the unit's environment is found on this machine |
-| `installed: npm:typescript >=7` | (run time only) the package is installed in the unit's environment, in the range, whatever is declared |
 
-`in: [unit, project]` beside `files`, `key`, `dep`, `installed` or `facts` says where they are looked for: the unit (the default), its
-project root, or the whole `repository`.
+`in: [unit, project]` beside `files`, `dep`, `installed` or `facts` says where they are looked for: the `unit` (the
+default), its `project` root, its `workspace`, or the whole `repository`.
 
 A pack's, norm's, policy's, capability's and catalogue's `when` is judged at plan time, on the repository's files only.
 A rule's `when` is judged at run time, and a setup's when `forge apply` proposes it: both may read the machine.

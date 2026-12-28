@@ -1,12 +1,11 @@
 ---
 title: Rules
-description: Rule files — scope, conditions, severity, the six enforcement kinds, fixes, tests and replacements.
+description: Rule files — the files a rule judges, its severity, the checks it can hold, fixes and tests.
 ---
 
 A rule is a file `rules/<name>.yaml` of a pack: a convention the project holds, with the **enforcements** that check
 it, the **tests** that prove it, and optionally a **fix**. Its id is `<pack id>/<name>`. A rule is decided only by
-deterministic facts: the repository, the change, the decisions and the tool releases. Enforcements match structure —
-code, parsed configuration, files — never prose: a word in a comment or a commit message never triggers one.
+deterministic facts: the repository, the change, the decisions and the tool releases.
 
 The full format is in [chapter 04](../../reference/spec/04-rules-and-policies/) and the
 [`rule` schema](../../reference/schemas/#rule). Every bundled rule has its own page under
@@ -15,7 +14,7 @@ The full format is in [chapter 04](../../reference/spec/04-rules-and-policies/) 
 ## A rule file
 
 ```yaml
-# packs/python/rules/hmac-compare.yaml  →  rule python/hmac-compare
+# packs/python/rules/hmac-compare.yaml (excerpt)
 description: "An HMAC digest is compared with hmac.compare_digest(), never == or !=: …"
 scope: {language: python}
 enforce:
@@ -42,66 +41,97 @@ tests:
 | Field | Meaning |
 |---|---|
 | `description` | One line. Claude reads it with each finding that has no message of its own. Required. |
-| `scope` | `language` (the files a language declares), `files` (globs, `@role`, `!` excludes), `scratch: true` (also judge the session's scratch files). Absent: every file of the unit. |
-| `when` | A condition judged at run time; the rule is active where its pack is and this holds. With a machine atom, `unmet` is the note when it does not hold. |
+| `scope` | The files the rule judges, as below. Absent: every file of the unit. |
+| `when` | A [condition](../writing-packs/#conditions) judged when the rule runs; the rule is active where its pack is and this holds. |
 | `severity` | `error` (default), `advice` (never blocks), `advice-in-turn` (advice in Claude's turn, an error at commit, in CI and in the full report). |
 | `enforce` | One or more enforcements. Required. |
 | `fix` | An action that repairs what the rule reports. |
 | `hint` | One line Claude reads once after the rule's findings. |
-| `tests` | `match` and `no_match` cases; `fails` cases (`{head?, files, says}`) where the rule's tool fails, with what its failure must say; `deps` the packages the cases' projects declare. |
+| `review` | The question the reviewer answers for an ask nobody is there to answer; only for a rule that runs `forge/test-edits`. |
+| `tests` | The cases that prove the rule. |
 | `replaces` | Rule or policy ids of packs this one composes; they are inactive where this rule's pack is. |
-| `tools` | Tools the rule is about without running them (a `grep` for a tool's config file). Like the tools it runs, they set it aside where the project's release is outside their span. |
+| `tools` | Tools the rule is about without running them (a `grep` for a tool's config file). The rule is inactive where the project's release of one is outside those Forge covers. |
+
+`scope` takes `files` (globs, `@role` for the files of a role, `!` to take out), `language`, and what a file holds:
+`content` (a regular expression) or `key` with `equals` or `matches`. A glob is relative to the unit; one that starts
+with `/`, to the repository. `outside_repository: true` adds the files Claude writes outside the repository;
+`unformatted: true` keeps only the files no active rule formats.
 
 ## Enforcements
 
-Each entry of `enforce` has exactly one kind key. Prefer them in this order: the project's own tool, then a pattern,
-then a key or file check, then a command.
+Each entry of `enforce` holds **one check**, what goes with it, and `says`, the message (left out, the rule's
+description). It judges the files of the scope, or those of them it names itself with `files`, `language`, `content`,
+`key` and the other fields of [a file set](#files-that-change-together).
 
-### `tool`: the project's own tool
+| Check | Asks |
+|---|---|
+| `tool` | codes switched on in the project's own tool |
+| `ast-grep` | a pattern in the code's structure |
+| `grep`, `installs` | a pattern in a line, a command that installs |
+| `check` | values in configuration files |
+| `forbidden`, `needs`, `beside` | which files are there, and which change together |
+| `format` | files as a formatter writes them |
+| `run`, `shell` | a command |
 
-The rule names codes of a tool the project already runs. Forge writes them, switched on at a blocking level, into its
-layer of the tool's config (`.forge/tools/<tool>.settings.<extension>`), which the project's config includes; the tool-config audit checks
-that the config the tool runs with reports them as errors.
+Prefer the project's own tool, then a pattern, then a check of values or files, then a command.
+
+### Codes of a tool: `tool`
 
 ```yaml
 # packs/python/rules/ruff.yaml (excerpt)
 enforce:
-  - tool:
-      tool: ruff
-      codes: [S307, S102, B006, E722, BLE001, T201]
-      settings:
-        lint:
-          per-file-ignores:
-            scripts/**: [T201]
+  - tool: ruff
+    codes: [S307, S102, B006, E722, BLE001, T201]
+    settings:
+      lint:
+        per-file-ignores:
+          scripts/**: [T201]
 ```
 
-A `tool` enforcement finds nothing by itself: the codes' diagnostics are findings of the rule that runs the tool
-(`python/lint` runs ruff). Run alone (`forge check --rules`, its tests), the rule runs the tool as that rule runs it,
-and the diagnostics of its own codes are its findings. It is in effect only where the tool is configured in the unit. One rule holds one tool
-configuration: codes go in one rule only when they are switched on together. `options` gives a code its options
-(ESLint, oxlint, Biome).
+`forge apply` switches the codes on in Forge's layer of the tool's config
+(`.forge/tools/<tool>.settings.<extension>`), which the project's config includes, and checks that the tool then reports
+them as errors. `options` gives a code its options (ESLint, oxlint, Biome).
 
-### `ast-grep` and `grep`: patterns
+The entry finds nothing by itself: the codes' diagnostics are findings of the rule that runs the tool (`python/lint`
+runs ruff). It is in effect only where the project configures the tool. Codes go in one rule only when they are
+switched on together.
 
-`ast-grep` matches code structure in the rule's language; `rule`, `constraints` and `utils` are ast-grep's own objects.
-`where` tests a metavariable's type or declaration through the unit's type service (`{type: {module, name}}`,
-`{declared: …}`, `{deprecated: true}`), so `$H.hexdigest()` matches only an `hmac.HMAC`. `grep` matches one regular
-expression per line, or a table of `patterns` read from `data/`.
+### Patterns in code: `ast-grep`
 
-Both take a `mode`:
+`rule`, `constraints`, `utils` and `transform` are [ast-grep](https://ast-grep.github.io/)'s own objects. `where` asks
+the unit's type service about a metavariable (`{type: {module, name}}`, `{declared: …}`, `{deprecated: true}`), so
+`$H.hexdigest()` above matches only an `hmac.HMAC`. `typed_by` names the packages that give those types: the entry
+applies only where they are installed.
 
-| Mode | A finding for |
+| Beside it | Meaning |
 |---|---|
-| `forbid` (default) | each match in a judged file |
-| `no-increase` | a changed file with more matches than at the base (a ratchet: existing matches are tolerated) |
-| `no-decrease` | a changed file with fewer matches than at the base |
+| `mode: no-increase` | Existing matches are accepted: a finding when the change leaves more of them than there were. `no-decrease` is the opposite. Without `mode`, no match may be there. |
+| `fix` | What replaces a match: `$NAME` is a part of it. |
+| `stand_in: true` | Used only where the rule's `tool` entry is not in effect. |
 
-On `ast-grep`, `stand_in: true` marks a pattern used only where the rule's `tool` enforcement is not in effect.
+### Patterns in text: `grep`, `installs`
 
-### `settings`: configuration values
+`grep` looks for a regular expression in each line; `mode` counts as above. `{1}` in `says` is the match's first group.
 
-`settings` checks the values in the project's configuration files. A check names a setting by its key path and says what
-a change may `never` do to it, so a config is not loosened:
+```yaml
+# packs/docker/rules/no-secret-arg-env.yaml (excerpt)
+enforce:
+  - grep: '(?i)^(ARG|ENV)[ \t]+([^ \t=]*(PASSWORD|SECRET|TOKEN|API_?KEY|PRIVATE_KEY|CREDENTIALS)[^ \t=]*)(?<!_FILE)(=|[ \t]|$)'
+    records: dockerfile
+    says: "{1} {2} puts a secret in the image or its history; use RUN --mount=type=secret,id=..."
+```
+
+| Beside it | Meaning |
+|---|---|
+| `records` | Read whole instructions, continued lines joined, as `data/<name>.yaml` describes them; `after` keeps those that follow one it matches. |
+| `table` | Look for the pattern once for each row of `data/<name>.yaml`: `{key}` and `{<field>}` are the row's. `rows` keeps some rows; `unless_key` drops a match whose group is a key of the table. |
+
+With `records`, `installs` stands in place of `grep` and finds the commands that install packages: `any`, `unlocked`
+(those that do not keep to the lock file) or `packages` (those that name packages).
+
+### Configuration values: `check`
+
+Each item names a setting by its `key` and says what a change may `never` do to it, so a config is not loosened:
 
 ```yaml
 # packs/python/rules/config-ratchet.yaml (excerpt)
@@ -117,110 +147,155 @@ or what it `must` be:
 ```yaml
 # packs/typescript/npm/rules/release-age.yaml (excerpt)
 enforce:
-  - settings: [.npmrc]
+  - files: [.npmrc]
     check:
       - key: min-release-age
         must: {at_least: 3d}
-        unit: days
+        numbers_are: days
         missing: reported
-        says: "{key} is {value}; set {key}={want} (days) or more"
+        says: "{key} is {value}; set {key}={want} (days) or more…"
 ```
 
-`settings` is a list of files, `{first_existing: [files]}`, or a tool's id for that tool's configuration files. A
-`never` is `add`, `remove`, `change`, `add_or_change`, `lower`, `lower_or_remove`, `raise_or_remove_limit`,
-`turn_off_or_remove` or `{become: <value>}`. A `must` is `be_set`, `{at_least: …}`, `{have_one_of: …}`, `{matches: …}`,
-`{be_in_range_of: …}` or `{same_major_as: …}`, and says whether a `missing` setting is `reported` or `allowed`. Only what
-the change made wrong is reported: a setting that already failed at the base is not. The
-[specification](../../reference/spec/04-rules-and-policies/) lists every parameter.
+The files are the entry's `files`, or `settings`: a tool's id (its configuration files), `{first: [files]}` (the first
+that is there), or a list with `{files, key}` where the settings are one table of a file.
 
-### `files`: which files change together
+- `never`: `add`, `remove`, `change`, `add_or_change`, `lower`, `lower_or_remove`, `raise_or_remove_limit`,
+  `turn_off_or_remove` or `{become: <value>}`.
+- `must`: `be_set`, `{at_least: …}`, `{have_one_of: …}`, `{matches: …}`, `{be_in_range_of: …}` or
+  `{same_major_as: …}`. `missing` says whether a setting that is not there is `reported` or `allowed`.
 
-`files` judges the change's files, in one of four forms: `pair` (a file changes with another), `immutable` (files that
-are never modified or deleted), `forbidden` (files that must not exist or be added), `related` (a file and the files
-named after it).
+Only what the change made wrong is reported, not a setting that already failed before it. The other fields of an item are
+in the [`rule` schema](../../reference/schemas/#rule).
+
+### Files that change together
+
+The entry says which files it is about, then asks one thing of them:
+
+- `forbidden: true`: they are not there;
+- `needs`: when they change, one file of each of these sets changes too (`{any: […]}`: of one of several sets);
+- `beside`: a file beside each is there (`first` of a list, or `every` one), with `content` holds this, with
+  `git_ignored` is ignored by git or not.
+
+```yaml
+# packs/python/django/rules/applied-migrations.yaml (excerpt)
+enforce:
+  - files: ["@django-migrations"]
+    change: [modified, deleted]
+    forbidden: true
+    phase: migration
+    base: branch
+    says: "an existing migration was {what}; it may already be applied somewhere, so write a new migration instead"
+```
 
 ```yaml
 # packs/docker/rules/dockerignore.yaml (excerpt)
 scope: {files: ["@dockerfile"]}
 enforce:
-  - files:
-      pair:
-        changed: {files: ["@dockerfile"]}
-        companion:
-          first: ["{file}.dockerignore", "{dir}/.dockerignore", ".dockerignore"]
-          line: '^\s*((\*\*/)?\.env(\*|\.\*)?|\*\.env|\*|\*\*)\s*$'
-          unmatched: "{companion} does not exclude .env files; add .env* to it"
-      says: "has no .dockerignore (next to it or at the root); add one that excludes .env files"
+  - beside:
+      first: ["{file}.dockerignore", "{dir}/.dockerignore", ".dockerignore"]
+      content: '^\s*((\*\*/)?\.env(\*|\.\*)?|\*\.env|\*|\*\*)\s*$'
+    says: "has no .dockerignore, next to it or at the root, that excludes .env files; add .env* to one"
 ```
 
-### `run`, `shell`: a command
+Besides `files`, `language`, `content` and `key`, a file set can say:
 
-`run` (or `shell`) says what runs on the project, in a **phase**: `format`, `lint`, `codegen`, `typecheck`, `migration`
-or `test`. `on_files` says what runs instead on the changed files. An action is one of these, what it takes beside it:
+| Field | Keeps the files |
+|---|---|
+| `change` | that the change `created`, `modified` or `deleted` |
+| `not` | that do not hold this `content` or `key` |
+| `nearest` | whose nearest file of this name, in their directory or above, holds this |
+| `attribute` | with this git attribute |
+| `size_over` | bigger than this, in bytes |
+| `executable: true` | that git marks executable |
+
+`base: branch` compares with the default branch instead of the start of the change.
+
+### Formatters: `format`
+
+```yaml
+# packs/terraform/rules/fmt.yaml (excerpt)
+enforce:
+  - format: terraform
+```
+
+The tool's file says how it checks and how it writes. Files Claude edits are written formatted; the whole project is
+checked.
+
+### Commands: `run`, `shell`
 
 | Action | Runs |
 |---|---|
-| `run: <tool>/<operation>` | a tool operation, resolved and read through the tool's file (see [Tools](../tools/)); `args` are its arguments, `codes` takes only the findings of these codes, `only_new: true` only those the base did not have, `new_file: advice` makes the ones about a new file advice |
-| `run: forge/<name>` | Forge's own code: an engine function (`lock-sync`, `lock-updated`, `test-edits`) or a pack extension bound in the pack's `code:`; `with` is what it is given |
-| `shell: <command>` | a shell command, the tools it runs in `tools`, with placeholders such as `{files}`, `{tmp}`, `{role:<name>}`, `{fact:<name>}`, `{op:<tool>/<op>}` |
+| `run: <tool>/<operation>` | an operation of a [tool](../tools/). `args` adds words, `codes` takes only the findings of these codes, `only_new: true` only those the base did not have; `new_file: advice` then makes the ones in a new file advice. |
+| `run: forge/<name>` | Forge's own code: `lock-sync`, `lock-updated`, `test-edits`, or a [pack extension](../setups-and-extensions/#pack-extensions). `with` is what it is given. |
+| `shell: <command>` | a shell command. `findings` says how its output is read, as [a tool's](../tools/#findings); without it, lines `path:line[:column] message`. |
 
 ```yaml
 # packs/python/django/rules/makemigrations.yaml (excerpt)
 enforce:
   - shell: |
-      …
-      python "$m" makemigrations --check --dry-run --no-input > {tmp}/makemigrations 2>&1 && exit 0
-      …
-    tools: [python]
+      m=$(git ls-files -co --exclude-standard manage.py…
     phase: migration
-    when_changed: ["**/models.py", "**/models/**", "@django-migrations", "@django-settings"]
     timeout: 2m
 ```
 
-A shell command's exit status 0 passes, 1 reports findings (lines `path:line[:col] message`), 77 skips the enforcement
-with a note. A tool the command runs gets on its PATH only through `tools`.
-`when_changed` makes the run due only when a matching file changed.
+| Beside it | Meaning |
+|---|---|
+| `phase` | `format`, `lint` (default), `codegen`, `typecheck`, `migration` or `test`. |
+| `on_files` | What runs instead when only some files changed. |
+| `when_changed` | Files whose change makes the whole run due. |
+| `in_each` | Run once in each `file`, each `directory`, or each directory that holds the file named (`go.mod`). |
+| `timeout` | From `1s` to `10m`; `5m` when left out. |
+
+A shell command can use:
+
+| Placeholder | Is |
+|---|---|
+| `{files}`, `{file}` | the files of the run; the one file, with `in_each: file` |
+| `{op:<tool>/<operation>}` | the command of a tool's operation, the one way to reach a tool |
+| `{base}` | a folder with each changed file as it was before the change |
+| `{scratch}`, `{state_dir}` | a folder for this run; one the rule keeps between runs |
+| `{role:<name>}`, `{fact:<name>}`, `{setting.<key>}` | the files of a role, a fact of the unit, a setting of the pack |
+
+It exits 0 to pass, 1 to report findings, 77 to skip the check with a note.
 
 ## Fixes
 
-A `fix` repairs what the rule reports. Runs in Claude's turn apply it before the rule's enforcements and tell Claude
-what changed; the commit, pull-request and full-report runs do not apply it, so the enforcements report what is left.
+A `fix` repairs what the rule reports. Runs in Claude's turn apply it first and tell Claude what changed; commit,
+pull-request and full-report runs do not.
 
 ```yaml
-# packs/python/rules/lint.yaml
+# packs/python/rules/lint.yaml (excerpt)
 description: Python files pass ruff check.
-scope: {language: python}
+scope: {files: ["**/*.py", "**/*.pyi", "**/pyproject.toml"]}
 enforce:
   - run: ruff/lint
     args: [.]
-    phase: lint
     on_files: {run: ruff/lint}
-    config_files: ["**/pyproject.toml"]
+    when_changed: ["**/pyproject.toml"]
 fix: {run: ruff/fix}
 ```
 
-Where the fix's operation has `findings` (`ruff/fix` does) and the rule's lint `on_files` is the same tool's, the fix's
-result is the rule's lint result after an edit, so the lint action does not run twice.
-
 ## Tests
 
-Every rule has `tests` with at least one `match` case (except a rule made only of `tool` enforcements without
-`settings`, and a rule whose `when` reads the machine). A case is a fixture: `head` is committed first, `files` is
-written over it as the change, and the rule alone judges it as Claude's turn would, with the real tools. A `match` case
-passes when the rule reports a finding, a `no_match` case when it reports no error. A `fails` case breaks the rule's
-tool (a broken config, say) and passes when what the run says holds its `says`: give one whenever a project can make
-the tool fail, so its failure is known to read well. `tests.deps` declares the packages
-the case's project depends on, each at one version (`pypi:django 6.1.2`), so conditions and the type service see them.
+Every rule has at least one `match` case, except a rule made only of `tool` entries without `settings`, and one whose
+`when` reads the machine. A case is a small project: `head` is committed first, `files` is written over it as the
+change, and the rule alone judges it as Claude's turn would, with the real tools.
+
+| Field | Passes when |
+|---|---|
+| `match` | the rule reports a finding |
+| `no_match` | the rule reports no error (for an `advice` rule, nothing), or its `when` does not hold |
+| `fails` | the rule's tool fails (a broken config, say) and what the run says holds the case's `says` |
+
+`deps` declares the packages the cases' project depends on, each at one version (`pypi:django 6.1.2`). A file's value is its
+text, or `{text, executable: true}`. Where the scope is one literal path, a case may be that file's text alone.
 
 ```sh
 forge pack test python/hmac-compare
 ```
 
-Where a rule's scope is one literal path, a case may be that file's text alone.
+## Where a rule is not in effect
 
-## In effect here
-
-An active rule's enforcement is not in effect in a unit when its role holds no files there, its tool is not configured
-there, its codes are switched off by an active pack (`tool_off`), it is a stand-in and the tool enforcement is in
-effect, or the type service lacks what it `needs`. `forge status` and `forge explain <rule>` list each with its
-reason.
+An active rule's entry may still not apply in a unit: its role holds no files there, the project does not configure its
+tool, a pack switches its codes off (`tool_off`), or a package it is `typed_by` is not installed. `forge status` and
+`forge explain <rule>` say which, and why.
