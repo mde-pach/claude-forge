@@ -2030,13 +2030,6 @@
             "read": [],
             "edit": {}
           }
-        },
-        "conflicting_plugins": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The Claude Code plugins that would give the agent a second one."
         }
       },
       "description": "An MCP server for Claude Code sessions, named by the tool's id. It starts in the repository's folder."

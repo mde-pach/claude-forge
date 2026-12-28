@@ -1,8 +1,8 @@
 //! The `.mcp.json` entry of an MCP server (10.32). A project cannot declare one, and the bundled one sets its home only, so
 //! this is of a bundled tool given more.
 
-use forge_core::template::Template;
-use forge_packs::model::support::EnvHole;
+use std::collections::BTreeMap;
+
 use forge_services::mcp;
 use forge_test_packs::Load;
 use serde_json::json;
@@ -15,10 +15,8 @@ fn s10_32_b_an_entry_sets_the_tools_variables_but_none_naming_its_home() {
     assert!(serena.env.contains_key("SERENA_HOME"), "{:?}", serena.env);
     assert_eq!(without.get("env"), None, "{without}");
 
-    let value = |text: &str| Some(Template::<EnvHole>::parse(text).expect("a value"));
-    let more =
-        [("READ_ONLY", value("1")), ("TOKEN", value("${GG_TOKEN}")), ("LOGS", value("{home}/logs")), ("GONE", None)];
-    serena.env.extend(more.map(|(name, value)| (name.to_owned(), value)));
+    let more = json!({"READ_ONLY": "1", "TOKEN": "${GG_TOKEN}", "LOGS": "{home}/logs", "GONE": null});
+    serena.env.extend(serde_json::from_value::<BTreeMap<_, _>>(more).expect("a tool's variables"));
     let entry = mcp::entry(&serena, &catalog);
 
     // a secret is written as the variable of each machine

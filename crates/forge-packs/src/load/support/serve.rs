@@ -96,12 +96,13 @@ pub(super) fn mcp(w: Mcp<wire::condition::Condition>, file: &FileRef, ctx: &mut 
         }
     }
     for (path, text) in w.home_files() {
+        let at = || ptr("/mcp/files", format!("{{home}}/{path}"));
         if forge_core::relpath::join("", path).is_none_or(|clean| clean != path) {
-            ctx.issues.error(file, ptr("/mcp/files", &format!("{{home}}/{path}")), "it is no file in `{home}`");
+            ctx.issues.error(file, at(), "it is no file in `{home}`");
         }
         if text.holes().any(|hole| *hole == McpFileHole::Name) {
             let why = "`{name}` is the repository's: the server's folder is shared by them all (06.139)";
-            ctx.issues.error(file, ptr("/mcp/files", &format!("{{home}}/{path}")), why);
+            ctx.issues.error(file, at(), why);
         }
     }
     for (tool, edit) in &w.tools.edit {
@@ -115,14 +116,7 @@ pub(super) fn mcp(w: Mcp<wire::condition::Condition>, file: &FileRef, ctx: &mut 
         (id, McpLanguage { when, server: l.server })
     };
     let languages: IndexMap<_, _> = w.languages.into_iter().map(language).collect();
-    Mcp {
-        args: w.args,
-        files: w.files,
-        state: w.state,
-        languages,
-        tools: w.tools,
-        conflicting_plugins: w.conflicting_plugins,
-    }
+    Mcp { args: w.args, files: w.files, state: w.state, languages, tools: w.tools }
 }
 
 /// Why an edit tool's inputs do not tell a text.

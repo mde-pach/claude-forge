@@ -215,9 +215,6 @@ pub struct Mcp<W = Condition<AtRun>> {
     /// Its tools, as the agent sees them.
     #[serde(default)]
     pub tools: McpTools,
-    /// The Claude Code plugins that would give the agent a second one.
-    #[serde(default)]
-    pub conflicting_plugins: Vec<String>,
 }
 
 /// What the path of a file in the server's own folder starts with.

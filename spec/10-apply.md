@@ -168,10 +168,9 @@ chapter 06.
   as runtime.
   Each file is below a dot directory of the repository (10.56): a tool file naming another place is rejected at load.
 - **10.34** With `--settings-local`, no `.mcp.json` entry is written, and apply says the server is not set up.
-- **10.35** For each Claude Code plugin a server conflicts with that the person's user settings enable,
-  apply adds `enabledPlugins.<plugin>` `false` to `.claude/settings.local.json` as a machine entry. A plugin id is
-  written as Claude Code writes it, `<plugin>@<marketplace>`; `conflicting_plugins` names plugins without
-  the marketplace, and conflicts with every enabled id whose part before the first `@` equals the name. Enabled
+- **10.35** A Claude Code plugin of a server's name would give the agent a second one: for each that the person's user
+  settings enable, apply adds `enabledPlugins.<plugin>` `false` to `.claude/settings.local.json` as a machine entry. A plugin id is
+  written as Claude Code writes it, `<plugin>@<marketplace>`: its name is the part before the first `@`. Enabled
   means the key `enabledPlugins.<plugin>@<marketplace>` of the user's `settings.json` (in `CLAUDE_CONFIG_DIR`, else
   `~/.claude`) holds `true`; the entry added has that same full id as its key.
 - **10.36** A plugin entry is removed when the person's user settings no longer enable the plugin or the server is

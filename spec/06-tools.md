@@ -948,7 +948,7 @@ ordered, and the first one there is is used.
 - **06.141** The project has an MCP server where the pack of its tool is active and, when it says its `languages`, one of them
   holds. A language of an MCP server holds when its `when` holds in one of the project's units, judged on this
   machine (`installed` is the version the project has, whatever its manifest declares).
-- **06.142** What apply writes for an MCP server (its `.mcp.json` entry, `files`, plugin conflicts) and how hooks treat
+- **06.142** What apply writes for an MCP server (its `.mcp.json` entry, `files`) and how hooks treat
   its tools (`tools`) are in 10, 04 (04.97) and 09. `path_inputs` are the inputs naming the files a tool reads or
   changes. `read` lists the tools that read; `edit` maps each tool that edits the file it names to the inputs that
   tell the file's text after the edit: `content`, the whole text; or `old`, the text replaced, `new`, what replaces it,
@@ -1216,7 +1216,6 @@ language_server:
 | `files` | `{<path>: <text>}`: its files, in the repository (10.33) or in its own folder on this machine (`{home}/<path>`, 06.139). |
 | `state` | The folders it writes in the repository while it runs (10.33). |
 | `tools` | Its tools as the agent sees them (06.142): `path_inputs`, `read`, `edit`. |
-| `conflicting_plugins` | The Claude Code plugins that would give the agent a second one (10.35). |
 
 ### Placeholders
 

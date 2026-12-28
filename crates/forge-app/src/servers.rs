@@ -169,7 +169,7 @@ impl<'c> Checker<'_, 'c> {
         self.stages.servers(self.machine)
     }
 
-    /// `servers` as apply sets them up (10.32): their `.mcp.json` entry, files and plugin conflicts.
+    /// `servers` as apply sets them up (10.32): their `.mcp.json` entry and files.
     pub(crate) fn desired_servers(&self, servers: &[ProjectServer<'_>]) -> Vec<Server> {
         // 10.33: a shared file holds nothing of this clone's: not the name of its directory
         let name = std::cell::LazyCell::new(|| {
@@ -182,7 +182,6 @@ impl<'c> Checker<'_, 'c> {
             files: project_files(s.serves, self.root, &|| name.clone(), &s.languages),
             // 10.33 (176): the folders it writes while it runs (`state`).
             runtime: s.serves.state.clone(),
-            conflicts: s.serves.conflicting_plugins.clone(),
         };
         servers.iter().map(server).collect()
     }
