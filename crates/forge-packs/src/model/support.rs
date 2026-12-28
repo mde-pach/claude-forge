@@ -14,7 +14,7 @@ use forge_core::version::Version;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::fields::{TrueOr, part, true_or};
+use crate::fields::{TrueOr, told_apart, true_or};
 use crate::hook::Saved;
 use crate::ids::{CommandId, OpName, RoleName, ToolId};
 use crate::model::Provenance;
@@ -154,16 +154,7 @@ pub enum AskedRun {
     Command(#[schemars(length(min = 1))] Vec<String>),
 }
 
-// a name is the one, a list the other, each read with its own error
-impl<'de> Deserialize<'de> for AskedRun {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<AskedRun, D::Error> {
-        let read = match serde_json::Value::deserialize(d)? {
-            words @ serde_json::Value::Array(_) => part(&words, "").map(AskedRun::Command),
-            name => part(&name, "").map(AskedRun::Operation),
-        };
-        read.map_err(serde::de::Error::custom)
-    }
-}
+told_apart!(AskedRun { serde_json::Value::is_array => AskedRun::Command; AskedRun::Operation });
 
 /// One thing an answer depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -309,7 +300,7 @@ pub enum Formats {
 
 /// Where an operation runs, once in each.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(from = "String")]
+#[serde(try_from = "String")]
 #[schemars(with = "String", inline)]
 pub enum InEach {
     /// Each file it is given.
@@ -321,12 +312,18 @@ pub enum InEach {
     Holding(String),
 }
 
-impl From<String> for InEach {
-    fn from(text: String) -> InEach {
+impl TryFrom<String> for InEach {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<InEach, String> {
+        let meant = |word: &str| word.starts_with(text.trim_end_matches("ies").trim_end_matches('s'));
         match text.as_str() {
-            "file" => InEach::File,
-            "directory" => InEach::Directory,
-            _ => InEach::Holding(text),
+            "file" => Ok(InEach::File),
+            "directory" => Ok(InEach::Directory),
+            _ => match ["file", "directory"].into_iter().find(|word| meant(word)) {
+                Some(word) => Err(format!("{text} names no file or folder: write `{word}` to run once in each")),
+                None => Ok(InEach::Holding(text)),
+            },
         }
     }
 }

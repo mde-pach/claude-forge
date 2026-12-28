@@ -1,5 +1,6 @@
 //! A `run` enforcement (08.41–08.47): its action performed, what it gave judged into candidates.
 
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use forge_core::glob::Glob;
@@ -47,8 +48,11 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
         // of what it says of files, what is about the entry's
         let tree = Tree::new(exec, job.rule, &job.unit);
         let of = Set::of_the_scope(&tree, &check.of, &[]);
-        let ours = |f: &Finding| f.location.as_ref().is_none_or(|l| !of.take(vec![tree.path_of(&l.path)]).is_empty());
-        r.retain(ours);
+        let named: BTreeSet<&str> =
+            r.findings.iter().filter_map(|f| Some(f.location.as_ref()?.path.as_str())).collect();
+        let ours = of.take(named.into_iter().map(|path| tree.path_of(path)).collect());
+        let ours: BTreeSet<String> = ours.iter().map(|path| tree.repo(path)).collect();
+        r.retain(|f| f.location.as_ref().is_none_or(|l| ours.contains(&l.path)));
     }
     let judge = Judge { exec, job, check, mode, traits: traits(check.phase) };
     let restored = if restores { restore(exec.root, &before) } else { Vec::new() };

@@ -347,6 +347,49 @@ fn s02_52_each_mistake_is_said_once_with_what_may_be_written(#[case] with: Value
     let p = Load::new();
     p.pack(&Pack::new("t").tool("gg", merge(gg(), with)));
 
+    says_only(&p, said);
+}
+
+/// An entry is told by its check: what is wrong with one is said of that check, or which there are.
+#[rstest]
+#[case::misspelt(json!({"grpe": "MARK"}), &[("/enforce/0/grpe", "did you mean grep?")])]
+#[case::none(json!({"says": "No."}), &[("/enforce/0", "one of these is written here: ast-grep, grep, installs, tool")])]
+#[case::of_two_forms(json!({"grep": "MARK", "tool": "ruff"}), &[("/enforce/0", "grep and tool are written here: only one of")])]
+#[case::of_one_form(json!({"forbidden": true, "needs": [{"files": "a"}]}), &[("/enforce/0", "forbidden and needs are written here")])]
+#[case::two_of_a_field(json!({"beside": {"first": ["a"], "every": ["b"]}}), &[("/enforce/0/beside", "first and every are written here: only one of first, every can be")])]
+#[case::none_of_a_field(json!({"beside": {"content": "x"}}), &[("/enforce/0/beside", "one of these is written here: first, every")])]
+#[case::a_mapping_for_a_text(json!({"grep": {"pattern": "MARK"}}), &[("/enforce/0/grep", r#"{"pattern":"MARK"} is not a text"#)])]
+#[case::a_list_for_a_content(json!({"grep": "MARK", "content": ["x"]}), &[("/enforce/0/content", "none of the accepted forms: a text, a mapping with data")])]
+#[case::a_mapping_of_no_content(json!({"grep": "MARK", "content": {"pattern": "x"}}), &[("/enforce/0/content", "none of the accepted forms: a text, a mapping with data")])]
+#[case::a_text_for_a_test(json!({"grep": "MARK", "not": "x"}), &[("/enforce/0/not", "a list or a mapping of content, key, equals, matches")])]
+fn s04_4_b_what_is_wrong_with_an_entry(#[case] entry: Value, #[case] said: &[(&str, &str)]) {
+    let p = Load::new();
+    let mut rule = marker_rule();
+    rule["enforce"] = json!([entry]);
+    p.pack(&Pack::new("acme").rule("marker", rule));
+    says_only(&p, said);
+}
+
+/// Of a form that shares its fields with others too: a wrong value makes no other field unknown.
+#[rstest]
+#[case::a_shared_field(json!({"files": 3}), &[("/enforce/0/files", "none of the accepted forms: a text or a list")])]
+#[case::and_an_unknown_one(json!({"files": 3, "colour": 1}), &[
+    ("/enforce/0/colour", "colour is not a field here (02.49): it takes"),
+    ("/enforce/0/files", "none of the accepted forms: a text or a list"),
+])]
+#[case::misspelt(json!({"contnt": "a"}), &[("/enforce/0/contnt", "did you mean content?")])]
+#[case::inside(json!({"not": {"key": "a", "matchs": "b"}}), &[("/enforce/0/not/matchs", "did you mean matches?")])]
+fn s02_52_a_mistake_in_a_shared_field_is_said_once(#[case] with: Value, #[case] said: &[(&str, &str)]) {
+    let p = Load::new();
+    let mut rule = marker_rule();
+    rule["enforce"] = json!([merge(json!({"grep": "MARK", "content": "x", "says": "No."}), with)]);
+    p.pack(&Pack::new("acme").rule("marker", rule));
+    says_only(&p, said);
+}
+
+/// Asserts that the packs are refused at these places alone, each message holding its text.
+#[track_caller]
+fn says_only(p: &Load, said: &[(&str, &str)]) {
     let mut errors = p.load_errors();
     errors.sort_by_key(|e| e["pointer"].to_string());
     let found: Vec<_> = errors
@@ -922,10 +965,14 @@ fn s04_68_an_action_is_exactly_one_kind() {
 #[case::with_of_an_operation(json!({"run": "ruff/lint", "args": ["."], "with": {"a": 1}}), "with", "forge/<name>")]
 #[case::args_of_code(json!({"run": "forge/lock-sync", "args": ["."]}), "args", "a tool's operation")]
 #[case::codes_of_code(json!({"run": "forge/lock-sync", "codes": ["E1"]}), "codes", "a tool's operation")]
-#[case::findings_of_an_operation(json!({"shell": "true", "on_files": {"run": "ruff/lint", "findings": {"gnu": true}}}), "on_files", "shell")]
+#[case::findings_of_an_operation(json!({"shell": "true", "on_files": {"run": "ruff/lint", "findings": {"gnu": true}}}), "on_files/findings", "shell")]
+#[case::findings_of_a_whole_operation(json!({"run": "ruff/lint", "args": ["."], "findings": {"gnu": true}}), "findings", "goes beside shell")]
+#[case::args_of_a_shell_command(json!({"shell": "true", "args": ["a"]}), "args", "goes beside run")]
+#[case::codes_of_a_shell_command(json!({"shell": "true", "codes": ["E1"]}), "codes", "goes beside run")]
+#[case::with_of_a_shell_command(json!({"shell": "true", "with": {"a": 1}}), "with", "goes beside run")]
 #[case::a_field_of_none(json!({"run": "ruff/lint", "args": ["."], "colour": "red"}), "colour", "not a field")]
 #[case::no_name(json!({"run": "ruff"}), "run", "does not match")]
-#[case::the_fields_under_the_key(json!({"run": {"phase": "lint", "whole": {"shell": "true"}}}), "run", "string")]
+#[case::the_fields_under_the_key(json!({"run": {"phase": "lint", "whole": {"shell": "true"}}}), "run", "is not a text")]
 fn s04_68_b_an_action(#[case] mut action: Value, #[case] at: &str, #[case] says: &str) {
     action["phase"] = json!("lint");
     refused(action, at, says);
@@ -936,8 +983,8 @@ fn s04_68_b_an_action(#[case] mut action: Value, #[case] at: &str, #[case] says:
 #[case::new_ones_of_a_fix(json!({"fix": {"run": "ruff/fix", "only_new": true}}), "/fix/only_new", "not a field")]
 #[case::new_files_of_a_fix(json!({"fix": {"run": "ruff/fix", "new_file": "advice"}}), "/fix/new_file", "not a field")]
 #[case::codes_of_a_fix(json!({"fix": {"run": "ruff/fix", "codes": ["E1"]}}), "/fix/codes", "not told the codes")]
-#[case::new_ones_of_a_shell_command(json!({"on_files": {"shell": "true {files}", "only_new": true}}), "/enforce/0/on_files", "run")]
-#[case::new_files_alone(json!({"on_files": {"run": "ruff/lint", "new_file": "advice"}}), "/enforce/0/on_files", "only_new")]
+#[case::new_ones_of_a_shell_command(json!({"on_files": {"shell": "true {files}", "only_new": true}}), "/enforce/0/on_files/only_new", "goes beside run")]
+#[case::new_files_alone(json!({"on_files": {"run": "ruff/lint", "new_file": "advice"}}), "/enforce/0/on_files/new_file", "goes beside only_new")]
 fn s04_68_c_what_does_nothing_in_a_place(#[case] given: Value, #[case] at: &str, #[case] says: &str) {
     let p = Load::new();
     let mut rule = rule_with("Lints.", json!({"shell": "true", "phase": "lint"}), "x\n");
@@ -950,8 +997,15 @@ fn s04_68_c_what_does_nothing_in_a_place(#[case] given: Value, #[case] at: &str,
     assert!(issue.to_string().contains(says), "{says:?} is not said: {issue}");
 }
 
+#[test]
+fn s04_69_a_files_action_must_receive_files() {
+    refused(json!({"shell": "true", "on_files": {"shell": "true"}}), "on_files/shell", "{files}");
+}
+
 #[rstest]
-#[case::no_file_named(json!({"shell": "true", "on_files": {"shell": "true"}}), "on_files/shell", "{files}")]
+#[case::each_dir(json!({"shell": "true", "in_each": "dir"}), "in_each", "write `directory`")]
+#[case::each_files(json!({"shell": "true", "in_each": "files"}), "in_each", "write `file`")]
+#[case::the_folder_of_a_run(json!({"shell": "x > {tmp}/a"}), "shell", "{scratch}")]
 #[case::the_one_file_of_a_run(json!({"shell": "cat {file}"}), "shell", "in_each: file")]
 #[case::code_given_all_its_files(json!({"run": "forge/lock-sync", "in_each": "file"}), "in_each", "Forge's own code")]
 #[case::each_file_of_none(json!({"run": "ruff/list-files", "in_each": "file"}), "in_each", "given no files")]
@@ -1837,8 +1891,8 @@ fn s05_67_a_setups_text(#[case] field: &str, #[case] value: Value, #[case] point
 
 /// One action of a setup, its `what` given.
 #[rstest]
-#[case::nothing(json!({}), "", "none of the accepted forms: a mapping with ")]
-#[case::two_things(json!({"delete": "a.txt", "run": "uv/lock"}), "", "more than one")]
+#[case::nothing(json!({}), "", "one of these is written here: set, lines")]
+#[case::two_things(json!({"delete": "a.txt", "run": "uv/lock"}), "", "run and delete are written here: only one of")]
 #[case::two_files(json!({"set": {"a.toml": {"a": 1}, "b.toml": {"a": 1}}}), "/set", "more than 1 property")]
 #[case::no_value(json!({"set": {"a.toml": {}}}), "/set/a.toml", "no value")]
 #[case::no_format(json!({"set": {"a.acme": {"a": 1}}}), "/set/a.acme", "a.acme has no format")]

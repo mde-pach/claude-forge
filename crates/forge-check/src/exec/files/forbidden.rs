@@ -4,13 +4,13 @@ use forge_core::glob::{Dialect, Glob, Polarity};
 use forge_core::relpath::{ancestors, dir_of, join, within};
 use forge_model::By;
 use forge_packs::model::file_set::BesidePath;
-use forge_packs::model::files::FilesCheck;
+use forge_packs::model::files::{FilesCheck, Per};
 use forge_packs::model::items::ScopeFiles;
 use forge_packs::model::values::{Anchor, FilePattern, FilePatterns};
 
 use super::beside::Paths;
 use super::sets::{Asked, Set};
-use super::{Hit, Tree};
+use super::{Hit, Tree, finding};
 
 /// The files of `set` that are not to be so; with `beside`, where one of its files is there. Whether any was asked.
 pub(super) fn forbidden(
@@ -32,10 +32,24 @@ pub(super) fn forbidden(
         };
         let what = if check.of.set.change.is_empty() { None } else { set.made(&asked.file) };
         let file = asked.file.path;
-        let dir = || if check.of.set.is_of_places() && beside.is_none() { directory(tree, check, &file) } else { None };
-        let at = if asked.line.is_some() { None } else { dir() };
-        let at = Some(at.unwrap_or_else(|| file.clone()));
-        Some(Hit { at, line: asked.line, dir: asked.dir, beside: other, what, file, ..Hit::default() })
+        let mut hit = Hit {
+            at: Some(file.clone()),
+            line: asked.line,
+            dir: asked.dir,
+            beside: other,
+            what,
+            file,
+            ..Hit::default()
+        };
+        let folds = check.of.set.is_of_places() && hit.beside.is_none() && Per::of(check.says.as_ref()) == Per::File;
+        // an accepted file is none of those its directory stands for
+        if folds
+            && let Some(dir) = directory(tree, check, &hit.file)
+            && tree.exec.accepts.holding(&finding(tree, check, &[], &hit)).is_none()
+        {
+            hit = Hit { at: Some(dir.clone()), file: dir, ..hit };
+        }
+        Some(hit)
     };
     (any, asked.into_iter().filter_map(hit).collect())
 }

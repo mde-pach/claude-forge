@@ -193,6 +193,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             env: &[],
             coverage,
             policy: seat.policy,
+            accepts: self.decisions.accepts(),
             trigger: seat.trigger,
             tools: self.tools,
             world: self.world,

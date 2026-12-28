@@ -195,9 +195,12 @@
       "description": "A call: a command as it is typed, or the keys that tell it."
     },
     "CallFields": {
+      "$ref": "#/$defs/CallFields_fields",
+      "unevaluatedProperties": false
+    },
+    "CommandFields_fields": {
       "type": "object",
-      "additionalProperties": false,
-      "description": "What tells a call: all that is given holds.",
+      "description": "The keys that tell a command: the command as it is typed, and what a shell has no notation for.",
       "properties": {
         "command": {
           "anyOf": [
@@ -234,50 +237,6 @@
             }
           ],
           "description": "The options that are not given: with one of them, the command is left alone."
-        },
-        "tool": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany3"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "A tool, as Claude Code's permission rules name it: `WebFetch(domain:example.com)`, `mcp__serena__*`."
-        },
-        "read": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany3"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "It reads one of these files (`**/.env`, `~/.netrc`, `@role`), with a tool or by a redirection; in `deny`, a change\nof one too. Beside `command`, also when one of the command's words names it."
-        },
-        "edit": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany3"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "It changes one of these files. Beside `read`, either."
-        },
-        "write": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany3"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "It writes one of these files whole."
         }
       }
     },
@@ -366,44 +325,44 @@
     },
     "CaseCall": {
       "type": "object",
-      "additionalProperties": false,
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/CallFields_fields"
+        }
+      ],
       "properties": {
-        "command": {
+        "via": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany3"
+              "$ref": "#/$defs/Settings"
             },
             {
               "type": "null"
             }
           ],
-          "description": "A command as it is typed: `git push {-f,--force}`; a list, any of them."
+          "description": "Claude Code's own settings hold it, and decide for its sandboxed commands too. Left out, Forge decides, and says\nwhy."
         },
-        "word": {
+        "says": {
           "type": [
             "string",
             "null"
           ],
-          "description": "A regular expression one of the words after those `command` names matches, options and their values included."
-        },
-        "word_or_stdin": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The same, or what the command is given on its input matches (a heredoc, a here-string)."
-        },
-        "without": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany3"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The options that are not given: with one of them, the command is left alone."
-        },
+          "description": "The reason of this case; left out, the description.",
+          "pattern": "^[^\\n\\t]+$"
+        }
+      },
+      "description": "A call that is refused or asked about."
+    },
+    "CallFields_fields": {
+      "type": "object",
+      "description": "What tells a call: all that is given holds.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/CommandFields_fields"
+        }
+      ],
+      "properties": {
         "tool": {
           "anyOf": [
             {
@@ -424,7 +383,7 @@
               "type": "null"
             }
           ],
-          "description": "It reads one of these files (`**/.env`, `~/.netrc`, `@role`), with a tool or by a redirection; in `deny`, a change\nof one too. Beside `command`, also when one of the command's words names it."
+          "description": "It reads one of these files (`**/.env`, `~/.netrc`, `@role`), with a tool or by a redirection; in `deny`, a change\nof one too. Beside `command`, both hold: that command, reading one of these; a word of it that names one counts."
         },
         "edit": {
           "anyOf": [
@@ -447,28 +406,8 @@
             }
           ],
           "description": "It writes one of these files whole."
-        },
-        "via": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Settings"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Claude Code's own settings hold it, and decide for its sandboxed commands too. Left out, Forge decides, and says\nwhy."
-        },
-        "says": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The reason of this case; left out, the description.",
-          "pattern": "^[^\\n\\t]+$"
         }
-      },
-      "description": "A call that is refused or asked about."
+      }
     },
     "Settings": {
       "type": "string",

@@ -7,12 +7,12 @@ use std::collections::BTreeMap;
 use forge_core::glob::Polarity;
 use forge_core::template::{Braces, Hole, Template};
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
 use serde_json::Value;
 
 use super::command_pattern::{CommandFields, CommandMatcher};
 use super::permission::{Decision, FilePlace, FileRule, FileTool, PermissionRule, RuleTool};
-use crate::fields::{OneOrMany, part, refused_at};
+use crate::fields::{OneOrMany, refused_at, told_apart};
 use crate::ids::RoleName;
 use crate::issues::ptr;
 
@@ -299,24 +299,14 @@ impl JsonSchema for CaseFile {
     }
 }
 
-// each form read with its own error
-impl<'de> Deserialize<'de> for CaseFile {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<CaseFile, D::Error> {
-        let read = match Value::deserialize(d)? {
-            Value::String(command) => Ok(CaseFile::Command(command)),
-            keys if keys.get("run").is_some() => part(&keys, "").map(CaseFile::Run),
-            keys if keys.get("repeated").is_some() => part(&keys, "").map(CaseFile::Repeated),
-            keys => part(&keys, "").map(CaseFile::Call),
-        };
-        read.map_err(serde::de::Error::custom)
-    }
-}
+told_apart!(CaseFile { Value::is_string => CaseFile::Command, |w| w.get("run").is_some() => CaseFile::Run, |w| w.get("repeated").is_some() => CaseFile::Repeated; CaseFile::Call });
 
 /// A call that is refused or asked about.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[schemars(deny_unknown_fields)]
 struct CaseCall {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<CallFields>")]
     call: CallFields,
     /// Claude Code's own settings hold it, and decide for its sandboxed commands too. Left out, Forge decides, and says
     /// why.
@@ -378,26 +368,19 @@ enum CallFile {
     Keys(Box<CallFields>),
 }
 
-// a text is the command, anything else the keys, read with their own error (an untagged enum would lose it)
-impl<'de> Deserialize<'de> for CallFile {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<CallFile, D::Error> {
-        match Value::deserialize(d)? {
-            Value::String(command) => Ok(CallFile::Command(command)),
-            keys => part(&keys, "").map(CallFile::Keys).map_err(serde::de::Error::custom),
-        }
-    }
-}
+told_apart!(CallFile { Value::is_string => CallFile::Command; CallFile::Keys });
 
 /// What tells a call: all that is given holds.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[schemars(deny_unknown_fields)]
 struct CallFields {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<CommandFields>")]
     command: CommandFields,
     /// A tool, as Claude Code's permission rules name it: `WebFetch(domain:example.com)`, `mcp__serena__*`.
     tool: Option<OneOrMany<String>>,
     /// It reads one of these files (`**/.env`, `~/.netrc`, `@role`), with a tool or by a redirection; in `deny`, a change
-    /// of one too. Beside `command`, also when one of the command's words names it.
+    /// of one too. Beside `command`, both hold: that command, reading one of these; a word of it that names one counts.
     read: Option<OneOrMany<String>>,
     /// It changes one of these files. Beside `read`, either.
     edit: Option<OneOrMany<String>>,

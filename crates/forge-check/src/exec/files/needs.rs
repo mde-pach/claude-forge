@@ -44,15 +44,15 @@ fn changed(tree: &Tree<'_>, need: &Need, dir: &str) -> bool {
     let Some(key) = &need.value else {
         return !set.can_hold() || set.first_changed();
     };
-    let mut had_any = false;
+    let (mut had_any, mut moved) = (false, Vec::new());
     for file in set.all() {
         let (was, now) = (values(tree, key, &file, file.was()), values(tree, key, &file, file.now()));
         had_any |= !was.is_empty() || !now.is_empty();
         if was != now {
-            return true;
+            moved.push(file.path);
         }
     }
-    !had_any
+    !had_any || !set.take(moved).is_empty()
 }
 
 /// The first value now that passes the test of a need on one.

@@ -320,7 +320,16 @@ fn s04_66_a_forbidden_path_is_placed_once_under_its_directory() {
     p.commit("base");
     p.file("build/a.txt", "a\n").file("build/b.txt", "b\n").stage_all();
 
+    let run = p.check_changed();
+    assert_eq!(run.finding_paths("acme/no-build"), ["build/"]);
+    assert_eq!(run.finding_messages("acme/no-build"), ["build/ is build output"]);
+
+    // an accepted file is not of what the directory says
+    let accept = |file: &str| json!({"rule": "acme/no-build", "files": file, "reason": "kept on purpose"});
+    p.forge_yaml(json!({"accept": [accept("build/a.txt")]})).stage_all();
     assert_eq!(p.check_changed().finding_paths("acme/no-build"), ["build/"]);
+    p.forge_yaml(json!({"accept": [accept("build/a.txt"), accept("build/b.txt")]})).stage_all();
+    p.check_changed().no_finding("acme/no-build");
 }
 
 /// 04.57: only a file is there; a link is the file it leads to, one to a directory or to nothing is none.
@@ -468,6 +477,44 @@ fn s04_58_b_a_need_of_a_value() {
     p.file("b/unit.json", r#"{"version": "2.0.1"}"#).stage_all();
 
     assert_eq!(p.check_changed().finding_messages("acme/bump"), ["a is still 1.0.0"]);
+}
+
+/// 04.58: beside `key`, a need asks all that its set says of the file whose value changed.
+#[rstest::rstest]
+#[case::nothing_more(json!({}), true)]
+#[case::content(json!({"content": "\"kind\": \"app\""}), true)]
+#[case::other_content(json!({"content": "NOPE"}), false)]
+#[case::not(json!({"not": {"content": "app"}}), false)]
+#[case::created(json!({"change": "created"}), false)]
+#[case::modified(json!({"change": "modified"}), true)]
+#[case::ignored(json!({"ignore": ["re:.*"]}), false)]
+#[case::small(json!({"size_over": 1000}), false)]
+#[case::attribute(json!({"attribute": "generated"}), false)]
+#[case::nearest(json!({"nearest": {"files": "none.toml"}}), false)]
+fn s04_58_c_a_need_of_a_value_asks_all_its_set_says(#[case] with: Value, #[case] met: bool) {
+    let p = Project::new();
+    let need = merge(json!({"files": "unit.json", "key": "version"}), with);
+    let entry = json!({"files": "**/*.txt", "needs": [need], "says": "{file} asks for a version"});
+    p.pack(&Pack::new("acme").rule("bump", files_rule("A change bumps its unit.", entry)));
+    p.file("unit.json", r#"{"version": "1.0.0", "kind": "app"}"#).file("x.txt", "1\n").commit("base");
+    p.file("x.txt", "2\n").file("unit.json", r#"{"version": "1.0.1", "kind": "app"}"#).stage_all();
+
+    let found = p.check_changed().finding_messages("acme/bump");
+
+    assert_eq!(found.is_empty(), met, "{found:?}");
+}
+
+/// 04.59: of `every` file beside one, each that lacks what it is to hold is a finding.
+#[test]
+fn s04_59_e_each_file_beside_one_is_said() {
+    let p = Project::new();
+    let entry =
+        json!({"files": "a.txt", "beside": {"every": ["*.md"], "content": "MARK"}, "says": "{beside} lacks it"});
+    p.pack(&Pack::new("acme").rule("mirrored", files_rule("Each mirror has the line.", entry)));
+    p.file("one.md", "x\n").file("two.md", "x\n").file("three.md", "MARK\n").commit("base");
+    p.file("a.txt", "x\n").stage_all();
+
+    assert_eq!(p.check_changed().sorted_messages("acme/mirrored"), ["one.md lacks it", "two.md lacks it"]);
 }
 
 // ----- run -----
@@ -789,6 +836,109 @@ fn s04_74_c_a_shell_command_says_how_its_findings_are_read() {
     );
     run.no_finding("acme/breaks").has_note_with("forge-failure", "the shell command could not run");
     run.no_finding("acme/skips").has_note_with("not-enforced", "skipped: no licence");
+}
+
+/// 04.76: an entry of `when_changed` with `!` takes files out, as in every list of files.
+#[test]
+fn s04_76_e_when_changed_leaves_out_what_it_excludes() {
+    let p = Project::new();
+    let mut watched = shell_lint("echo due; exit 1");
+    watched["scope"] = json!({"files": ["*.txt"]});
+    watched["enforce"][0]["when_changed"] = json!(["*.lock", "!b.lock"]);
+    p.pack(&Pack::new("acme").rule("lint", watched));
+    p.file("a.txt", "x\n").file("a.lock", "1\n").file("b.lock", "1\n").commit("base");
+
+    p.file("b.lock", "2\n").stage_all();
+    p.check_changed().no_finding("acme/lint");
+    p.file("a.lock", "2\n").stage_all();
+    assert_eq!(p.check_changed().finding_messages("acme/lint").len(), 1);
+}
+
+/// 04.76: a rule of a workspace's root that watches its members' manifests speaks after an edit of one.
+#[test]
+fn s04_76_f_a_members_manifest_is_judged_after_its_edit() {
+    let p = Project::new();
+    let mut lock = shell_lint("grep -q new m/unit.toml && { echo 'the lock is stale'; exit 1; }; true");
+    lock["when"] = json!({"not": {"unit": "member"}});
+    lock["scope"] = json!({"files": ["unit.lock"]});
+    lock["enforce"][0]["when_changed"] = json!(["**/unit.toml"]);
+    p.pack(&Pack::new("acme").ecosystem(json!({"workspaces": {"units": ["unit.toml"]}})).rule("lock", lock));
+    p.file("unit.toml", "a = 1\n").file("m/unit.toml", "a = 1\n").file("unit.lock", "1\n").commit("base");
+    p.apply();
+
+    let s = p.session().started().prompted("add a dependency");
+    s.write_through("m/unit.toml", "new = 1\n").batch.has_context("the lock is stale");
+}
+
+/// 04.76: where a files action judges the edited file, what the rule watches has all of them read at the end of the turn.
+#[test]
+fn s04_76_g_a_configuration_edit_starts_no_whole_run_in_its_batch() {
+    let p = Project::new();
+    let mut lint = shell_lint("echo 'whole run'; exit 1");
+    lint["scope"] = json!({"files": ["*.txt"]});
+    lint["enforce"][0]["on_files"] = json!({"shell": "true {files}"});
+    lint["enforce"][0]["when_changed"] = json!(["lint.cfg"]);
+    p.pack(&Pack::new("acme").rule("lint", lint));
+    p.file("a.txt", "x\n").file("lint.cfg", "1\n").commit("base");
+    p.apply();
+
+    let s = p.session().started().prompted("raise the level");
+    s.write_through("lint.cfg", "2\n").batch.context_lacks("whole run");
+    s.stop().blocks("whole run");
+}
+
+/// 04.63: names are asked of a file that holds one of them already, so of none that is not there.
+#[test]
+fn s04_63_d_a_file_that_is_not_there_lacks_no_name() {
+    let p = Project::new();
+    let beside = json!({"first": ["index.cfg"], "names": [{"capture": "^def ([a-z]+)"}]});
+    let entry = json!({"files": "*.txt", "beside": beside, "says": "{beside} lacks {missing}"});
+    p.pack(&Pack::new("acme").rule("listed", one_entry(entry)));
+    p.file("notes.md", "x\n").commit("base");
+
+    p.file("a.txt", "def one\n").stage_all();
+
+    p.check_changed().no_finding("acme/listed");
+}
+
+/// 04.79: a formatter that checks nothing itself: a file is badly formatted when what the tool prints for it differs.
+#[test]
+fn s04_79_b_what_the_tool_prints_says_whether_a_file_is_formatted() {
+    let run = |filter: &str| {
+        let mut tool = forge_tests::gg::gg();
+        let words = ["-c", &format!("alias.fmt=!{filter}; :"), "fmt", "{file}"];
+        tool["operations"]["fmt"] = json!({"formats": "stdin", "args": words});
+        let mut rule = rule_with("The texts are formatted.", json!({"format": "gg"}), "x \n");
+        rule["scope"] = json!({"files": ["*.txt"]});
+        let p = Project::new();
+        p.pack(&Pack::new("acme").tool("gg", tool).rule("format", rule));
+        p.file("good.txt", "x\n").file("bad.txt", "x  \n").file("bad.md", "x  \n");
+        p.check()
+    };
+
+    let judged = run("sed 's/ *$//'");
+    assert_eq!(judged.finding_paths("acme/format"), ["bad.txt"]);
+    assert_eq!(judged.finding_messages("acme/format"), ["The texts are formatted."]);
+
+    // one that fails says why, and judges no file; one that prints nothing leaves the file as it is (06.148)
+    let failed = run("echo 'cannot parse' >&2; exit 3").finding_messages("acme/format");
+    assert!(failed.len() == 1 && failed[0].contains("cannot parse"), "{failed:?}");
+    run("true").no_finding("acme/format");
+}
+
+/// 04.130: exit 1 says that something is wrong, whether or not the output reads as findings.
+#[rstest::rstest]
+#[case::lines(json!({"lines": "^(?P<path>\\S+):(?P<line>[0-9]+) (?P<message>.*)$"}))]
+#[case::a_document(json!({"json": "items.*", "fields": {"message": "text"}}))]
+fn s04_130_b_an_unread_failure_is_its_output(#[case] findings: Value) {
+    let p = Project::new();
+    let entry = json!({"shell": "echo 'cannot start: broken' >&2; exit 1", "findings": findings});
+    p.pack(&Pack::new("acme").rule("starts", one_entry(entry)));
+    p.file("a.txt", "x\n");
+
+    let messages = p.check().finding_messages("acme/starts");
+
+    assert!(messages.len() == 1 && messages[0].contains("cannot start: broken"), "{messages:?}");
 }
 
 /// Each finding of `rule`: its line, its severity, its message; by line.

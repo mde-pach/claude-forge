@@ -11,6 +11,10 @@ use crate::issues::ptr;
 /// The most names or forms a message lists.
 const LISTED: usize = 8;
 
+/// Where a form names those it is made of: all of them, and those every value of it has.
+const ANY: [&str; 3] = ["allOf", "anyOf", "oneOf"];
+const ALWAYS: [&str; 1] = ["allOf"];
+
 /// A schema, compiled.
 pub(crate) struct Shape {
     schema: Value,
@@ -18,11 +22,13 @@ pub(crate) struct Shape {
 }
 
 /// One schema error to report.
+#[derive(PartialEq)]
 struct Leaf {
     at: String,
     says: Says,
 }
 
+#[derive(PartialEq)]
 enum Says {
     /// The value is not `null`.
     NotNull(String),
@@ -72,6 +78,28 @@ fn listed(mut names: Vec<String>, last: &str) -> String {
     }
 }
 
+/// What is wrong with a mapping in which one of `names` is written: none of them, or several.
+fn chosen(e: &ValidationError<'_>, names: &[String]) -> Vec<Leaf> {
+    let at = e.instance_path().as_str();
+    let written = e.instance().as_object();
+    let has = |name: &&String| written.is_some_and(|written| written.contains_key(*name));
+    let both: Vec<String> = names.iter().filter(has).cloned().collect();
+    let all = names.join(", ");
+    let says = if both.is_empty() {
+        let keys = written.into_iter().flat_map(|written| written.keys());
+        let misspelt = keys.filter(|key| means(key, names.iter().map(String::as_str)));
+        let undefined = |key: &String| Says::Undefined(key.clone(), names.to_vec());
+        let misspelt: Vec<Leaf> = misspelt.map(|key| Leaf { at: ptr(at, key), says: undefined(key) }).collect();
+        if !misspelt.is_empty() {
+            return misspelt;
+        }
+        format!("one of these is written here: {all}")
+    } else {
+        format!("{} are written here: only one of {all} can be", listed(both, " and "))
+    };
+    vec![Leaf { at: at.to_owned(), says: Says::Other(says) }]
+}
+
 fn add(names: &mut Vec<String>, name: String) {
     if !names.contains(&name) {
         names.push(name);
@@ -97,6 +125,10 @@ impl Shape {
         let mut found = Vec::new();
         self.validator.iter_errors(value).for_each(|e| self.leaves(&e, &mut found));
         for leaf in found {
+            // several forms can refuse one thing
+            if out.contains(&leaf) {
+                continue;
+            }
             // each branch of a choice has its own fields
             let same = out.iter_mut().filter(|o| o.at == leaf.at).find_map(|o| match &mut o.says {
                 Says::Undefined(_, takes) => Some(takes),
@@ -135,6 +167,19 @@ impl Shape {
         if read.len() > 1 && nearest.is_some_and(|(other_form, _)| other_form) {
             return vec![Leaf { at: at.to_owned(), says: Says::Other(self.none_of(e)) }];
         }
+        // a mapping none of whose fields is one of a form, well or badly written, is of no form
+        let strange = |inside: &[Leaf]| {
+            let unknown = |key: &String| {
+                inside.iter().any(|leaf| {
+                    leaf.at == ptr(at, key)
+                        && matches!(&leaf.says, Says::Undefined(_, takes) if !means(key, takes.iter().map(String::as_str)))
+                })
+            };
+            e.instance().as_object().is_some_and(|written| !written.is_empty() && written.keys().all(unknown))
+        };
+        if read.len() > 1 && read.iter().all(|((other_form, _), inside)| *other_form || strange(inside)) {
+            return vec![Leaf { at: at.to_owned(), says: Says::Other(self.none_of(e)) }];
+        }
         read.retain(|(far, _)| Some(*far) == nearest);
         if let [(_, only)] = &mut read[..] {
             return std::mem::take(only);
@@ -151,20 +196,33 @@ impl Shape {
     /// An error as the leaves to report: a choice's by its branches' leaves, an undefined field's per field.
     fn leaves(&self, e: &ValidationError<'_>, out: &mut Vec<Leaf>) {
         let at = e.instance_path().as_str();
+        if let Some(names) = self.fields_to_choose(e) {
+            return out.extend(chosen(e, &names));
+        }
+        if let ValidationErrorKind::Required { property: Value::String(needed) } = e.kind()
+            && let Some(holders) = self.needing(e, needed)
+        {
+            let why = |key: &str| Says::Other(format!("{key} goes beside {needed}, which is not written here"));
+            return out.extend(holders.iter().map(|key| Leaf { at: ptr(at, key), says: why(key) }));
+        }
         let says = match e.kind() {
             ValidationErrorKind::AdditionalProperties { unexpected }
             | ValidationErrorKind::UnevaluatedProperties { unexpected } => {
                 let mut takes = Vec::new();
                 let form = e.schema_path().as_str().rsplit_once('/').and_then(|(form, _)| self.schema.pointer(form));
-                form.into_iter().for_each(|form| self.fields(form, &mut takes));
+                form.into_iter().for_each(|form| self.fields(form, &ANY, &mut takes));
+                // a field of a part that is refused itself: jsonschema then knows none of the part's
+                let mut always = Vec::new();
+                form.into_iter().for_each(|form| self.fields(form, &ALWAYS, &mut always));
                 let undefined = |key: &String| Says::Undefined(key.clone(), takes.clone());
-                return out.extend(unexpected.iter().map(|key| Leaf { at: ptr(at, key), says: undefined(key) }));
+                let unknown = unexpected.iter().filter(|key| !always.contains(key));
+                return out.extend(unknown.map(|key| Leaf { at: ptr(at, key), says: undefined(key) }));
             }
             ValidationErrorKind::AnyOf { context } | ValidationErrorKind::OneOfNotValid { context } => {
                 return out.extend(self.choice(e, context));
             }
             ValidationErrorKind::Type { kind: TypeKind::Single(JsonType::Null) } => Says::NotNull(e.to_string()),
-            ValidationErrorKind::Type { .. } => Says::Type(e.to_string()),
+            ValidationErrorKind::Type { .. } => Says::Type(self.of_no_type(e)),
             _ => Says::Other(e.to_string()),
         };
         out.push(Leaf { at: at.to_owned(), says });
@@ -175,12 +233,43 @@ impl Shape {
         self.schema.pointer(form.get("$ref")?.as_str()?.strip_prefix('#')?)
     }
 
-    /// The fields `form` has, those of the forms it is made of among them.
-    fn fields(&self, form: &Value, out: &mut Vec<String>) {
+    /// The fields `form` has, those of the forms it is made of among them, which it names under `parts`.
+    fn fields(&self, form: &Value, parts: &[&str], out: &mut Vec<String>) {
         let own = form.get("properties").and_then(Value::as_object);
         own.into_iter().flat_map(|own| own.keys()).for_each(|name| add(out, name.clone()));
-        let parts = ["allOf", "anyOf", "oneOf"].into_iter().filter_map(|of| form.get(of)?.as_array());
-        parts.flatten().chain(self.referred(form)).for_each(|part| self.fields(part, out));
+        let made_of = parts.iter().filter_map(|of| form.get(of)?.as_array()).flatten();
+        made_of.chain(self.referred(form)).for_each(|part| self.fields(part, parts, out));
+    }
+
+    /// The fields of a choice that only says which is written: one of them (`oneOf` of `required`), or any.
+    fn fields_to_choose(&self, e: &ValidationError<'_>) -> Option<Vec<String>> {
+        let name = |form: &Value| {
+            let only = form.as_object().filter(|form| form.len() == 1)?;
+            Some(only.get("required")?.get(0)?.as_str()?.to_owned())
+        };
+        self.schema.pointer(e.schema_path().as_str())?.as_array()?.iter().map(name).collect()
+    }
+
+    /// The fields written that go beside `needed`, when that is why it is missed.
+    fn needing(&self, e: &ValidationError<'_>, needed: &str) -> Option<Vec<String>> {
+        let (path, written) = (e.schema_path().as_str(), e.instance().as_object()?);
+        if let Some((_, key)) = path.strip_suffix("/required").and_then(|path| path.rsplit_once("/dependentSchemas/")) {
+            return Some(vec![key.to_owned()]);
+        }
+        let needs = self.schema.pointer(path).filter(|_| path.ends_with("/dependentRequired"))?.as_object()?;
+        let of = needs.iter().filter(|(key, needs)| {
+            written.contains_key(*key) && needs.as_array().is_some_and(|needs| needs.iter().any(|n| n == needed))
+        });
+        Some(of.map(|(key, _)| key.clone()).collect())
+    }
+
+    /// The message of a value of another type than its form's.
+    fn of_no_type(&self, e: &ValidationError<'_>) -> String {
+        let form = e.schema_path().as_str().rsplit_once('/').and_then(|(form, _)| self.schema.pointer(form));
+        let (mut forms, mut mappings) = (Vec::new(), Vec::new());
+        form.into_iter().for_each(|form| self.forms(form, (&mut forms, &mut mappings)));
+        forms.extend(mappings.into_iter().map(|of| format!("a mapping {of}")));
+        if forms.is_empty() { e.to_string() } else { format!("{} is not {}", e.instance(), listed(forms, " or ")) }
     }
 
     /// The message of a value that has none of the forms of the choice `e` is about.
@@ -200,7 +289,9 @@ impl Shape {
 
     /// The forms a value of `form` is written in: texts, lists and the like, and, of a mapping, the fields it needs.
     fn forms(&self, form: &Value, out: (&mut Vec<String>, &mut Vec<String>)) {
-        let form = self.referred(form).unwrap_or(form);
+        if let Some(form) = self.referred(form) {
+            return self.forms(form, out);
+        }
         let (plain, mappings) = out;
         if let Some(choice) = ["anyOf", "oneOf"].into_iter().find_map(|of| form.get(of)?.as_array()) {
             return choice.iter().for_each(|form| self.forms(form, (&mut *plain, &mut *mappings)));
@@ -228,7 +319,7 @@ impl Shape {
                     let needs = form.get("required").and_then(Value::as_array).into_iter().flatten();
                     let needs: Vec<String> = needs.filter_map(|name| Some(name.as_str()?.to_owned())).collect();
                     let mut has = Vec::new();
-                    self.fields(form, &mut has);
+                    self.fields(form, &ANY, &mut has);
                     add(
                         mappings,
                         match (needs.is_empty(), has.is_empty()) {

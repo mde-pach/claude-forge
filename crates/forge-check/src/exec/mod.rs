@@ -46,6 +46,8 @@ pub(crate) struct Exec<'a> {
     pub(crate) env: &'a [(String, std::ffi::OsString)],
     pub(crate) coverage: &'a Coverage,
     pub(crate) policy: &'a RunPolicy,
+    /// `forge.yaml`'s accept entries.
+    pub(crate) accepts: forge_model::Accepts<'a>,
     pub(crate) trigger: Trigger,
     pub(crate) tools: &'a ToolBench<'a>,
     pub(crate) world: &'a World,

@@ -101,6 +101,9 @@ fn once(exec: &Exec<'_>, job: &Job<'_>, script: &Script, one: &One<'_>, budget: 
             notes: Vec::new(),
         })
     };
+    // a failure nothing is read of is its output (04.130)
+    let unread =
+        || one.about(Finding::new(job.rule.id.clone(), Severity::Error, super::action::excerpt(&both, usize::MAX)));
     let ended = match (out.status, &script.findings) {
         (ExitStatus::TimedOut, _) if timeout < own => Ended::Skipped(Skip::BudgetSpent(exec.policy.budget)),
         (ExitStatus::TimedOut, _) => Ended::TimedOut { after: own, output: both },
@@ -131,19 +134,25 @@ fn once(exec: &Exec<'_>, job: &Job<'_>, script: &Script, one: &One<'_>, budget: 
                     });
                     read(found.collect(), out.code().unwrap_or(-1), Reading::Decided)
                 }
-                // its `exits` are always said (04.74): what is not one of them is not checked
+                // its `exits` are always said (04.74)
+                _ if findings
+                    .exits
+                    .as_ref()
+                    .is_some_and(|e| out.code().is_some_and(|code| e.found.contains(&code))) =>
+                {
+                    read(vec![unread()], FOUND_STATUS, Reading::Plain)
+                }
                 ReadOutcome::Unread => read(Vec::new(), FOUND_STATUS, Reading::Plain),
                 ReadOutcome::Skipped(note) => Ended::Skipped(Skip::Unavailable(note)),
             }
         }
         (ExitStatus::Exited(0), None) => read(Vec::new(), 0, Reading::Decided),
         (ExitStatus::Exited(FOUND_STATUS), None) => {
-            let mut findings = lines(exec, job, one, &both);
+            let mut findings: Vec<Finding> = lines(exec, job, one, &both).into_iter().map(|f| one.about(f)).collect();
             if findings.is_empty() {
-                let message = super::action::excerpt(&both, usize::MAX);
-                findings.push(Finding::new(job.rule.id.clone(), Severity::Error, message));
+                findings.push(unread());
             }
-            read(findings.into_iter().map(|f| one.about(f)).collect(), FOUND_STATUS, Reading::Plain)
+            read(findings, FOUND_STATUS, Reading::Plain)
         }
         (ExitStatus::Exited(status) | ExitStatus::Signalled(status), None) => {
             // what its output says, never a line picked by position (06.73)

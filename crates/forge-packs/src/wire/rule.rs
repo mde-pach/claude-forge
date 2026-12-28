@@ -13,7 +13,7 @@ use super::file_test::{DataRef, Held};
 use super::files::Entry;
 use super::settings::Settings;
 use super::{OneOrMany, True};
-use crate::fields::part;
+use crate::fields::{part, told_apart};
 use crate::model::file_test::Scalar;
 use crate::model::grep::InstallKind;
 use crate::model::items::{Phase, Ratchet, Severity, TypeTest};
@@ -54,6 +54,7 @@ pub(crate) struct RuleFile {
 #[schemars(deny_unknown_fields, extend("minProperties" = 1))]
 pub(crate) struct Scope {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Reads>")]
     pub(crate) reads: Reads,
     /// Files of no project too: those the agent writes outside the repository.
     pub(crate) outside_repository: Option<True>,
@@ -71,6 +72,7 @@ pub(crate) struct Reads {
     /// starts with `/`; `@role` is the files of a role, `@role/**/*.sql` those of them that match; `!` takes out.
     pub(crate) files: Option<OneOrMany<String>>,
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Held>")]
     pub(crate) held: Held,
 }
 
@@ -112,9 +114,13 @@ impl JsonSchema for Enforcement {
     fn json_schema(generator: &mut SchemaGenerator) -> Schema {
         let written = |keys: &[&str]| keys.iter().map(|key| json!({"required": [key]})).collect::<Vec<_>>();
         let checks: Vec<&str> = FORMS.iter().flat_map(|(keys, ..)| keys.iter().copied()).collect();
-        let forms = FORMS.iter().rev().fold(json!({"oneOf": written(&checks)}), |other, (keys, schema, _)| {
+        let last = FORMS.last().map(|(_, schema, _)| schema(generator).to_value()).unwrap_or_default();
+        let forms = FORMS.iter().rev().skip(1).fold(last, |other, (keys, schema, _)| {
             json!({"if": {"anyOf": written(keys)}, "then": schema(generator), "else": other})
         });
+        // of an entry with one check, its form is judged; of any other, how many it has
+        let one = json!({"oneOf": written(&checks)});
+        let forms = json!({"if": one, "then": forms, "else": one});
         let mut forms = Schema::try_from(forms).unwrap_or_default();
         let checks = checks.iter().map(|check| format!("`{check}`")).collect::<Vec<_>>().join(", ");
         let what = "One way to check. Every entry has the files it is about, what it `says`, and one of these";
@@ -138,6 +144,7 @@ impl<'de> Deserialize<'de> for Enforcement {
 #[schemars(deny_unknown_fields)]
 pub(crate) struct AstGrep {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Entry>")]
     pub(crate) entry: Entry,
     /// An ast-grep rule, as ast-grep writes them.
     #[serde(rename = "ast-grep")]
@@ -181,6 +188,7 @@ pub(crate) struct AstSearch {
 ))]
 pub(crate) struct Grep {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Entry>")]
     pub(crate) entry: Entry,
     /// What a line matches; with `records`, a record; with `table`, `{key}` and `{<field>}` are those of the row. The
     /// files of `@prose` are left out unless `files` names it, here or in the scope.
@@ -206,8 +214,8 @@ pub(crate) struct Grep {
     pub(crate) unless_key: Option<u32>,
 }
 
-/// A tool Forge runs, with these codes and settings switched on for this rule: in its configuration, for the files of the
-/// rule's scope; or on its command line where an operation says `select`, in one run for all such rules.
+/// A tool Forge runs, with these codes and settings switched on for this rule in its configuration, for the files of the
+/// rule's scope.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(extend("anyOf" = [{"required": ["codes"]}, {"required": ["settings"]}]))]
@@ -229,8 +237,10 @@ pub(crate) struct ToolEnforcement {
 #[schemars(deny_unknown_fields, extend("dependentRequired" = {"files_via": ["on_files"]}))]
 pub(crate) struct Run {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Entry>")]
     pub(crate) entry: Entry,
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Judging>")]
     pub(crate) whole: Judging,
     /// When in a check it runs; left out, `lint`.
     pub(crate) phase: Option<Phase>,
@@ -239,8 +249,9 @@ pub(crate) struct Run {
     /// Beside `on_files`: which files a changed file stands for, by the `related` entry of a data file, as `pytest` runs
     /// the tests that import it.
     pub(crate) files_via: Option<DataRef>,
-    /// It also runs, whole and at the end of a turn, when one of these files outside the scope changed: a file of the
-    /// unit, or the configuration its tool reads for it, wherever that is. Of a file several tools share
+    /// It also runs, whole, when one of these files changed: a file of the unit, or the configuration its tool reads for
+    /// it, wherever that is. What is given files (`on_files`, or an operation that reads
+    /// the rule's) waits for the end of a turn, and so does a change of a configuration outside the unit. Of a file several tools share
     /// (`pyproject.toml`), only a change at the key of this one counts (its `config.files`).
     pub(crate) when_changed: Option<OneOrMany<String>>,
 }
@@ -250,6 +261,7 @@ pub(crate) struct Run {
 #[schemars(deny_unknown_fields)]
 pub(crate) struct Format {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Entry>")]
     pub(crate) entry: Entry,
     /// The tool: its file says which of its operations check, write and read standard input.
     pub(crate) format: String,
@@ -264,6 +276,7 @@ pub(crate) struct Format {
 ))]
 pub(crate) struct Judging {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Action>")]
     pub(crate) action: Action,
     /// Only what the project did not have before the change, wherever it is.
     pub(crate) only_new: Option<True>,
@@ -289,7 +302,7 @@ pub(crate) struct Action {
     /// Beside `run: forge/<name>`: what the code is given.
     pub(crate) with: Option<Map<String, Value>>,
     /// Beside a tool's operation: only the findings of these codes. The rules that take codes of one operation share its
-    /// run; one that says `select` is told their codes.
+    /// run.
     pub(crate) codes: Option<FindingCodes>,
     /// Beside `shell`: how what it prints is read. A tool's operation says it in the tool file.
     pub(crate) findings: Option<Box<Findings>>,
@@ -348,16 +361,7 @@ pub(crate) struct ExecutableFile {
     pub(crate) _executable: True,
 }
 
-// a text is the one, a mapping the other, each read with its own error
-impl<'de> Deserialize<'de> for CaseFile {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<CaseFile, D::Error> {
-        let read = match Value::deserialize(d)? {
-            Value::String(text) => Ok(CaseFile::Text(text)),
-            file => part(&file, "").map(CaseFile::Executable),
-        };
-        read.map_err(serde::de::Error::custom)
-    }
-}
+told_apart!(CaseFile { Value::is_string => CaseFile::Text; CaseFile::Executable });
 
 /// An example where the rule's tool cannot run.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -390,13 +394,4 @@ pub(crate) struct Fixture {
     pub(crate) files: CaseFiles,
 }
 
-// a text is the one, a mapping the other, each read with its own error
-impl<'de> Deserialize<'de> for Case {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Case, D::Error> {
-        let read = match Value::deserialize(d)? {
-            Value::String(text) => Ok(Case::Text(text)),
-            files => part(&files, "").map(Case::Files),
-        };
-        read.map_err(serde::de::Error::custom)
-    }
-}
+told_apart!(Case { Value::is_string => Case::Text; Case::Files });

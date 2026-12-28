@@ -211,8 +211,9 @@ impl<'c> Check<'_, '_, 'c> {
         let mut files = self.without_links(&self.of_entry(unit, exec, &r.of, unit.files.clone()));
         let deleted = self.of_entry(unit, exec, &r.of, unit.deleted.clone());
         let mut touched: Vec<String> = files.iter().chain(&deleted).cloned().collect();
-        // what it watches says something of every file, at the end of a turn (04.76)
-        let watched = if in_edit { Vec::new() } else { self.watched(unit, exec, r, &touched) };
+        // what it watches says something of every file: what reads files reads them all at the end of the turn (04.76)
+        let waits = in_edit && (r.on_files.is_some() || r.whole.takes_the_rules_files(self.catalog()));
+        let watched = if waits { Vec::new() } else { self.watched(unit, exec, r, in_edit) };
         let by_watch = !watched.is_empty();
         let mode =
             if change.is_some() && r.on_files.is_some() && !by_watch { ActionMode::Files } else { ActionMode::Whole };
@@ -243,9 +244,10 @@ impl<'c> Check<'_, '_, 'c> {
         KindJob { places, wanted, ..KindJob::of(Work::Run { check: r, mode, voice }, files, done) }
     }
 
-    /// The changed files outside its own whose change makes a run due, whole (`when_changed`, 04.76): below its
-    /// unit, or the configuration its tool reads for it, wherever that is; of a file the tool shares, only a change that is of it.
-    fn watched(&self, unit: &UnitJobs<'_, 'c>, exec: &Exec<'_>, r: &RunCheck, own: &[String]) -> Vec<String> {
+    /// The changed files whose change makes a run due, whole (`when_changed`, 04.76): below its
+    /// unit, or but after an edit the configuration its tool reads for it, wherever that is; of a file the tool shares,
+    /// only a change that is of it.
+    fn watched(&self, unit: &UnitJobs<'_, 'c>, exec: &Exec<'_>, r: &RunCheck, in_edit: bool) -> Vec<String> {
         let Some(change) = exec.coverage.change().filter(|_| !r.when_changed.is_empty()) else { return Vec::new() };
         let (facts, dir) = (self.facts(), unit.data.dir.as_str());
         let tool = match &r.whole.action {
@@ -254,10 +256,10 @@ impl<'c> Check<'_, '_, 'c> {
         };
         let at = (self.git.root(), exec.coverage);
         let configs: Vec<FoundConfig> =
-            tool.into_iter().flat_map(|tool| exec::settings::configs(tool, at, dir)).collect();
+            tool.filter(|_| !in_edit).into_iter().flat_map(|tool| exec::settings::configs(tool, at, dir)).collect();
         let watches = |dir: &str, p: &String| facts.holds(&r.when_changed, dir, ScopePath::of(p));
         let meant = |p: &&String| watches(dir, p) || configs.iter().any(|c| c.file == **p && watches(&c.dir, p));
-        let changed = change.changed.iter().filter(|p| !own.contains(p)).filter(meant);
+        let changed = change.changed.iter().filter(meant);
         changed.filter(|p| tool.is_none_or(|tool| exec::settings::is_of(tool, at, p))).cloned().collect()
     }
 

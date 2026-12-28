@@ -42,6 +42,7 @@ says what one file needs is not listed: it is said with another field, or the id
 - Grep.after: a record only after another of its stage; next: RUN apt-get after COPY . .
 - Grep.unless_key: a table says what replaces a name, and a name it does not hold is left alone; next: renamed Docker images or GitHub Actions
 - Copies.hide: a comment that would hide findings, not shown to the tool; next: yamllint: `# yamllint disable`
+- Held.matches: files told by the text of a value they hold; next: a package.json whose `packageManager` starts with `pnpm@`
 - HookManager.file: the commit check goes in another file than the one that shows the manager; without it Husky, seen by its folder, gets no block
 - HookManager.not: a key beside which Forge's entry would not be read; without it Forge writes a command Lefthook ignores beside `jobs`
 - Installer.files: files the installer needs beside it; next: Composer: composer.json
@@ -49,7 +50,6 @@ says what one file needs is not listed: it is said with another field, or the id
 - Installer.run_once: how a machine without Forge runs a package once; next: Bun: bunx, for an MCP server from npm
 - Judging.new_file: what is new about a new file is advice; next: a licence scan of a new lock file
 - KeyTest.key: a check asked where another key of the file holds; next: a workflow rule on pull_request_target only
-- KeyTest.matches: a test of a key; next: a pyproject classifier, a workflow trigger
 - Language.ids: the name the language server protocol gives a file, by its extension; next: C and C++, one grammar whose headers and sources have two names
 - LanguageServer.tests: what the project of a test needs for a server to answer; next: vue-language-server: vue and typescript
 - Listed.files: one file lists what is installed; next: haxelib: a file in each package's folder
@@ -97,6 +97,7 @@ says what one file needs is not listed: it is said with another field, or the id
 - Refused.says: why, and what to do instead; next: a database's MCP server whose tool runs any statement
 - Refused.tools: the tools refused for one reason; next: a database's MCP server whose tool runs any statement
 - Releases.not_covered: an older release is another program, not the tool at an old version; next: docker-compose 1 beside Compose 2
+- Renamed.replace: the name of a file beside one, made from its own; next: `x_test.go` beside `x.go`
 - RepeatedFile.repeated: calls refused once repeated; next: refuse polling a CI run in a loop: three `gh run view`, use `gh run watch`
 - RepeatedFile.reset_by: the call that makes the count start again; next: polling, reset by a push
 - RepeatedFile.total: calls of several kinds counted together; next: reads and searches of one generated folder, whichever tool makes them
@@ -121,3 +122,4 @@ says what one file needs is not listed: it is said with another field, or the id
 - tool.values: values a tool takes from another tool; next: mypy, which needs the same folders of editable installs
 - TypeTest.deprecated: a deprecated symbol; next: the same rule in Python (PEP 702)
 - ValueAt.in: the other file a value is in; next: .python-version within requires-python
+- ValueTest.matches: a test of a key; next: a pyproject classifier, a workflow trigger

@@ -29,6 +29,26 @@ fn s04_94_an_entry_via_settings_is_a_settings_entry_judged_by_command_position()
     run.assert_cases_pass("acme/no-deploy");
 }
 
+/// 04.136: what stands beside `command` is of that command; two entries say either.
+#[test]
+fn s04_136_b_a_command_beside_files_is_that_command_on_them() {
+    let policy =
+        |deny: Value| json!({"description": "No.", "deny": deny, "tests": {"match": ["cat .env"], "no_match": ["ls"]}});
+    let p = ready(&[
+        Pack::new("acme").policy("both", policy(json!({"command": "cat", "read": "**/.env", "says": "Both."})))
+    ]);
+    let s = p.session();
+    s.pre_tool(&s.bash("cat .env")).denies("Both.");
+    s.pre_tool(&s.bash("cat a.txt")).no_opinion();
+    s.pre_tool(&s.read(".env")).no_opinion();
+
+    let either = json!([{"command": "cat", "says": "The command."}, {"read": "**/.env", "says": "The file."}]);
+    let p = ready(&[Pack::new("acme").policy("either", policy(either))]);
+    let s = p.session();
+    s.pre_tool(&s.bash("cat a.txt")).denies("The command.");
+    s.pre_tool(&s.read(".env")).denies("The file.");
+}
+
 #[test]
 fn s04_95_the_hook_gives_the_reason_on_file_tools_only() {
     let p = ready(&[Pack::new("acme").policy(

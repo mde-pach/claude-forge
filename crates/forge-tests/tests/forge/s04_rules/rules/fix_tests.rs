@@ -47,6 +47,7 @@ fn fixer(runs: &std::path::Path, findings: bool) -> Pack {
     tool["operations"]["out"]["args"].as_array_mut().expect("the words of out").push(json!("{files}"));
     let mut marks = fixable(json!({"run": "gg/fix"}));
     marks["enforce"][0]["on_files"] = json!({"run": "gg/out"});
+    marks["scope"]["files"] = json!(["**/*.txt", "lint.cfg"]);
     marks["tests"]["match"] = json!([{"files": {"a.txt": "BAD\n"}}]);
     Pack::new("acme").tool("gg", tool).rule("marks", marks)
 }
@@ -89,6 +90,9 @@ fn s04_81_b_the_lint_runs_where_the_fix_did_not_have_the_last_word() {
     // the file was rewritten after the fix read it: its lines moved
     p.session().write_through("titled/a.txt", "MARK\nBAD\n").batch.has_context("a.txt:3").context_lacks("a.txt:2");
     assert_eq!(ran(), "titled/a.txt\n");
+
+    // the configuration a tool lints itself is a file of its rule: read after an edit as the others are
+    p.session().write_through("lint.cfg", "BAD\n").batch.has_context("lint.cfg:1");
 }
 
 #[test]

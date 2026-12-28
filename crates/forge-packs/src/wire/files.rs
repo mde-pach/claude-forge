@@ -1,16 +1,17 @@
 //! What an enforcement asks of files, as written (spec 04.56–04.66), compiled by `load/items/files.rs`; and the file set
 //! (04.57) every enforcement names its files with.
 
+use forge_core::pattern::Replacement;
 use schemars::JsonSchema;
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
 use serde_json::Value;
 
 use super::file_test::{Content, Held, Nearest};
 use super::{OneOrMany, True, marker};
-use crate::fields::part;
+use crate::fields::told_apart;
 use crate::model::file_set::{Attribute, Change};
 use crate::model::items::{BaseRef, Phase};
-use crate::model::steps::{Part, Step};
+use crate::model::steps::{Part, Step, replacement};
 
 /// Which of the files of the rule's scope an entry is about, all that is written here holding for each; left out, all of
 /// them. `content`, `key` and the tests read the file as it is now; as it was before the change, when `change` asks for a
@@ -22,6 +23,7 @@ pub(crate) struct FileSet {
     /// a role, `@role/**/*.sql` those of them that match; `!` takes out.
     pub(crate) files: Option<OneOrMany<String>>,
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Held>")]
     pub(crate) held: Held,
     /// What the file must not hold; of a list, none of them.
     pub(crate) not: Option<OneOrMany<Held>>,
@@ -51,21 +53,14 @@ pub(crate) enum Ignored {
     Part(Part),
 }
 
-// each form is told by how it is written, and read with its own error
-impl<'de> Deserialize<'de> for Ignored {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Ignored, D::Error> {
-        match Value::deserialize(d)? {
-            Value::String(text) => Ok(Ignored::Text(text)),
-            written => part(&written, "").map(Ignored::Part).map_err(serde::de::Error::custom),
-        }
-    }
-}
+told_apart!(Ignored { Value::is_string => Ignored::Text; Ignored::Part });
 
 /// What every entry can have beside its check.
 #[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[schemars(deny_unknown_fields)]
 pub(crate) struct Entry {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<FileSet>")]
     pub(crate) set: FileSet,
     /// The language the files are of.
     pub(crate) language: Option<String>,
@@ -84,6 +79,7 @@ pub(crate) struct Entry {
 ))]
 pub(crate) struct Files {
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    #[schemars(with = "crate::fields::Flat<Entry>")]
     pub(crate) entry: Entry,
     /// The files may not be there. The finding stands at the first place that `content` or `key` matched, else at the
     /// file; for files named by a glob that ends in `/**` and nothing more, it is said once, at the directory. With
@@ -122,35 +118,28 @@ pub(crate) struct FirstOf {
     pub(crate) first: Vec<BesidePath>,
 }
 
-impl<'de> Deserialize<'de> for Forbidden {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Forbidden, D::Error> {
-        let written = Value::deserialize(d)?;
-        let read = if written.is_object() {
-            part(&written, "").map(Forbidden::Beside)
-        } else {
-            part(&written, "").map(Forbidden::Always)
-        };
-        read.map_err(serde::de::Error::custom)
-    }
-}
+told_apart!(Forbidden { Value::is_object => Forbidden::Beside; Forbidden::Always });
 
-/// A path where `{file}` is the file, `{dir}` its folder, `{stem}` its name without extension; or a `replace` step that
-/// makes the name from its own.
+/// A path where `{file}` is the file, `{dir}` its folder, `{stem}` its name without extension; or its name made from the
+/// file's.
 #[derive(Debug, Clone, JsonSchema)]
 #[schemars(untagged)]
 pub(crate) enum BesidePath {
     Path(String),
-    Made(Step),
+    Made(Renamed),
 }
 
-impl<'de> Deserialize<'de> for BesidePath {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<BesidePath, D::Error> {
-        match Value::deserialize(d)? {
-            Value::String(path) => Ok(BesidePath::Path(path)),
-            written => part(&written, "").map(BesidePath::Made).map_err(serde::de::Error::custom),
-        }
-    }
+/// A name made from another.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Renamed {
+    /// What matches the first is replaced by the second, where `${1}` is a group.
+    #[serde(deserialize_with = "replacement")]
+    #[schemars(with = "(String, String)")]
+    pub(crate) replace: Replacement,
 }
+
+told_apart!(BesidePath { Value::is_string => BesidePath::Path; BesidePath::Made });
 
 /// Files that must have changed, or one of several sets of them.
 #[derive(Debug, Clone, JsonSchema)]
@@ -168,17 +157,7 @@ pub(crate) struct AnyOf {
     pub(crate) any: Vec<FileSet>,
 }
 
-impl<'de> Deserialize<'de> for Need {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Need, D::Error> {
-        let written = Value::deserialize(d)?;
-        let read = if written.get("any").is_some() {
-            part(&written, "").map(Need::Any)
-        } else {
-            part(&written, "").map(Need::Files)
-        };
-        read.map_err(serde::de::Error::custom)
-    }
-}
+told_apart!(Need { |w| w.get("any").is_some() => Need::Any; Need::Files });
 
 /// The file beside another, and what is asked of it.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -222,11 +201,4 @@ pub(crate) struct FirstNames {
     pub(crate) first: Vec<Vec<Step>>,
 }
 
-impl<'de> Deserialize<'de> for Names {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Names, D::Error> {
-        let written = Value::deserialize(d)?;
-        let read =
-            if written.is_array() { part(&written, "").map(Names::One) } else { part(&written, "").map(Names::First) };
-        read.map_err(serde::de::Error::custom)
-    }
-}
+told_apart!(Names { Value::is_array => Names::One; Names::First });
