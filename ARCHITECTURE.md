@@ -50,7 +50,7 @@ Apply:   Desired (from Plan + decisions) × Actual × Record ─► ChangeSet of
 ## Crates
 
 A crate depends on crates of lower layers, and inside its own layer only along the edges `deny.toml` lists. `deny.toml`
-holds every allowed edge (each crate's allowed dependents) and `cargo deny check bans` enforces them in CI.
+holds every allowed edge (each crate's allowed dependents) and `cargo deny check` enforces them in CI.
 
 | Layer | Crate | Owns | Boundary |
 |---|---|---|---|
@@ -115,7 +115,8 @@ holds every allowed edge (each crate's allowed dependents) and `cargo deny check
 Every crate follows them and the invariants, and every review checks them. A number missing here is a rule the
 invariants state. CI enforces a part:
 
-- `cargo deny check bans` (`deny.toml`): the crate graph, and which crates reach a regex engine (invariant 10).
+- `cargo deny check` (`deny.toml`): the crate graph, which crates reach a regex engine (invariant 10), and the licences and
+  advisories of the crates Forge is built from.
 - clippy (`[workspace.lints]` in `Cargo.toml`, `clippy.toml`): the methods and types behind invariants 3, 9 and 10 used outside
   their place, `unwrap`, `unsafe`, unreachable `pub`, functions with too many arguments, functions and structs with too many
   `bool`s.

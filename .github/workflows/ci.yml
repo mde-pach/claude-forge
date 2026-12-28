@@ -42,11 +42,12 @@ jobs:
           msrv=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].rust_version')
           rustup toolchain install "$msrv" --profile minimal
           cargo "+$msrv" check --workspace --locked
-      # The crate graph (deny.toml): each crate may be depended on only by the crates the layer table allows.
+      # deny.toml: each crate may be depended on only by the crates the layer table allows; the licences and the
+      # advisories of the crates Forge is built from.
       - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-deny@0.21.0
-      - run: cargo deny check bans
+      - run: cargo deny check
       # The architecture criteria (ARCHITECTURE.md), measured by a script: each must meet its target.
       - run: pip install --quiet pyyaml==6.0.5 && python3 scripts/ci/architecture.py --schemas schemas --strict -v
       # qlty's code smells (.qlty/qlty.toml): any smell not kept in scripts/ci/qlty-kept.md fails the build.

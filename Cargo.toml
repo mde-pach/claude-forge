@@ -7,6 +7,7 @@ version = "0.7.0-dev"
 edition = "2024"
 rust-version = "1.90"
 repository = "https://github.com/mde-pach/claude-forge"
+license = "MIT"
 
 [workspace.dependencies]
 forge-core = { path = "crates/forge-core" }

@@ -1,4 +1,5 @@
-# cargo-deny (`cargo deny check bans`, in CI): the crate graph ARCHITECTURE.md's layer table describes.
+# cargo-deny (`cargo deny check`, in CI): the crate graph ARCHITECTURE.md's layer table describes, the licences of the
+# crates Forge is built from, and their published advisories.
 #
 # Each workspace crate lists the only crates allowed to depend on it (`wrappers`). A dependency that is not listed
 # fails the check, so a layer can only be crossed by editing this file. forge-core is used by every crate and is not
@@ -6,6 +7,13 @@
 
 [graph]
 all-features = true
+
+[advisories]
+yanked = "deny"
+
+# Permissive licences only. A crate offered under a choice of licences needs one of them here.
+[licenses]
+allow = ["MIT", "MIT-0", "Apache-2.0", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0", "CDLA-Permissive-2.0"]
 
 [bans]
 multiple-versions = "allow"
