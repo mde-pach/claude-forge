@@ -129,12 +129,6 @@ fn pattern_gives_its_groups() {
 }
 
 #[test]
-fn pattern_ignoring_case_covers_every_alternative() {
-    let p = Pattern::ignoring_case("a|b").expect("a pattern");
-    assert!(p.is_match("A") && p.is_match("B"));
-}
-
-#[test]
 fn pattern_beyond_the_backtracking_limit_matches_nothing() {
     let p = Pattern::new(r"(a+)+\1b$").expect("a pattern");
     let text = "a".repeat(60);

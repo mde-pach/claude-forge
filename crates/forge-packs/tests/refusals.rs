@@ -1755,7 +1755,7 @@ fn refused(enforcement: Value, pointer: &str, says: &str) {
 #[case::unknown_group("says", json!({"grep": "(M)ARK", "says": "{2}"}), "{2}")]
 #[case::unless_group("unless_key", json!({"grep": "(M)ARK", "table": "acme-data", "unless_key": 2}), "group 2")]
 #[case::a_match_of_a_count("says", json!({"grep": "(M)ARK", "mode": "no-increase", "says": "{1}"}), "counted")]
-fn s04_37_a_grep(#[case] field: &str, #[case] entry: Value, #[case] says: &str) {
+fn s04_37_a_a_grep(#[case] field: &str, #[case] entry: Value, #[case] says: &str) {
     refused(entry, field, says);
 }
 
@@ -1765,7 +1765,7 @@ fn s04_37_a_grep(#[case] field: &str, #[case] entry: Value, #[case] says: &str) 
 #[case::after_without_records(json!({"grep": "MARK", "after": "x"}))]
 #[case::installs_without_records(json!({"installs": "any"}))]
 #[case::two(json!({"grep": "MARK", "installs": "any", "records": "dockerfile"}))]
-fn s04_41_what_a_grep_s_fields_need(#[case] entry: Value) {
+fn s04_37_b_what_a_grep_s_fields_need(#[case] entry: Value) {
     refused(entry, "", "");
 }
 
