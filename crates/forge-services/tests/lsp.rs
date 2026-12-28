@@ -4,6 +4,8 @@
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+use std::time::{Duration, Instant};
 
 use forge_core::world::World;
 use forge_core::world::env::Env;
@@ -14,11 +16,17 @@ use forge_sdk::types::{RunningServer as _, ServerEntry, ServerLaunch};
 use forge_services::rpc::Clients;
 use serde_json::Value;
 
-/// A server that finds a TODO only once its work ends: it says that it works, and at first that there is nothing. It
-/// announces (`pushes`), or answers what it is asked.
+/// A server that finds a TODO, in the way its argument names. It announces what it finds, or answers what it is asked:
+/// - `pushes`, `answers`: only once its work ends; it says that it works, and at first that there is nothing;
+/// - `corrects`: announces that there is nothing, then what it finds, and says of no work;
+/// - `registers`: says after its start that it is asked;
+/// - `flickers`: says around each answer that it works;
+/// - `stuck`: never ends its work; `silent`: never announces.
 const SERVER: &str = r#"
 import json, sys, threading, time
-pushes, text, done = sys.argv[1] == "pushes", {}, threading.Event()
+how, text, done = sys.argv[1], {}, threading.Event()
+pushes = how in ("pushes", "corrects", "registers", "silent")
+if how not in ("pushes", "answers", "corrects"): done.set()
 lock = threading.Lock()
 def send(m):
     body = json.dumps({"jsonrpc": "2.0", **m}).encode()
@@ -34,10 +42,14 @@ def announce(uri, version):
 def progress(kind):
     send({"method": "$/progress", "params": {"token": 1, "value": {"kind": kind, "title": "indexing"}}})
 def work(uri, version):
-    time.sleep(0.5)
+    time.sleep(0.3)
     done.set()
     if pushes: announce(uri, version)
-    progress("end")
+    if how != "corrects": progress("end")
+def answer(m, result):
+    if how == "flickers": progress("begin")
+    send({"id": m["id"], "result": result})
+    if how == "flickers": threading.Timer(0.05, progress, ("end",)).start()
 while True:
     size = 0
     while (line := sys.stdin.buffer.readline().strip()):
@@ -52,26 +64,36 @@ while True:
     elif method in ("textDocument/didOpen", "textDocument/didChange"):
         doc = params["textDocument"]
         text[doc["uri"]] = doc.get("text") or params["contentChanges"][0]["text"]
+        if how == "stuck": progress("begin")
         if not done.is_set():
-            progress("begin")
+            if how != "corrects": progress("begin")
             threading.Thread(target=work, args=(doc["uri"], doc["version"]), daemon=True).start()
-        if pushes and method.endswith("Open"): announce(doc["uri"], doc["version"])
-    elif method == "textDocument/didSave" and pushes:
+        if how in ("pushes", "corrects") and method.endswith("Open"): announce(doc["uri"], doc["version"])
+    elif method == "initialized" and how == "registers":
+        asked = {"registrations": [{"id": "d", "method": "textDocument/diagnostic"}]}
+        send({"id": "r", "method": "client/registerCapability", "params": asked})
+    elif method == "textDocument/didSave" and how in ("pushes", "corrects"):
         # a version that the client showed before this one says nothing of it
         uri = params["textDocument"]["uri"]
         send({"method": "textDocument/publishDiagnostics", "params": {"uri": uri, "version": 0, "diagnostics": []}})
         if done.is_set(): announce(uri, 9)
     elif method == "textDocument/diagnostic":
-        send({"id": m["id"], "result": {"kind": "full", "items": found(params["textDocument"]["uri"])}})
+        answer(m, {"kind": "full", "items": found(params["textDocument"]["uri"])})
+    elif method == "workspace/diagnostic":
+        answer(m, {"items": [{"uri": u, "kind": "full", "items": found(u)} for u in text]})
     elif "id" in m: send({"id": m["id"], "result": None})
 "#;
 
 /// The messages of `file` in the server's answer.
 fn messages(lsp: &mut Lsp, file: &Path) -> Vec<String> {
-    let files = [file.to_path_buf()];
-    let answer = lsp.served_files(ServedAsk::DocumentDiagnostic, &files, &[]).expect("an answer");
+    asked(lsp, ServedAsk::DocumentDiagnostic, file).expect("an answer")
+}
+
+/// The messages in the server's answer to `ask`, if it gives one.
+fn asked(lsp: &mut Lsp, ask: ServedAsk, file: &Path) -> Option<Vec<String>> {
+    let answer = lsp.served_files(ask, &[file.to_path_buf()], &[], &AtomicBool::new(false)).ok()?;
     let text = |d: &Value| d["message"].as_str().unwrap_or_default().to_owned();
-    answer.iter().flat_map(|f| f.items.iter().map(text)).collect()
+    Some(answer.iter().flat_map(|f| f.items.iter().map(text)).collect())
 }
 
 /// The server, started on a repository, which is given with it.
@@ -101,7 +123,7 @@ fn started(how: &str) -> (tempfile::TempDir, PathBuf, Lsp) {
 
 #[test]
 fn s06_174_a_file_is_not_called_clean_while_the_server_works() {
-    for how in ["pushes", "answers"] {
+    for how in ["pushes", "answers", "corrects", "registers", "flickers"] {
         let (_dir, root, mut lsp) = started(how);
         let file = root.join("a b.txt");
         std::fs::write(&file, "TODO\n").expect("a file");
@@ -112,6 +134,39 @@ fn s06_174_a_file_is_not_called_clean_while_the_server_works() {
 
         std::fs::write(&file, "done\n").expect("a file");
         assert_eq!(messages(&mut lsp, &file), [""; 0], "{how}");
+        lsp.stop();
+    }
+}
+
+#[test]
+fn s06_174_b_the_whole_repository_is_asked_once_the_work_ends() {
+    let (_dir, root, mut lsp) = started("answers");
+    let file = root.join("a.txt");
+    std::fs::write(&file, "TODO\n").expect("a file");
+    lsp.show(&file, "TODO\n");
+
+    let found = asked(&mut lsp, ServedAsk::WorkspaceDiagnostic, &file);
+
+    assert_eq!(found, Some(vec!["a TODO".to_owned()]));
+    lsp.stop();
+}
+
+#[test]
+fn s06_174_c_a_server_that_does_not_settle_is_waited_for_once() {
+    for how in ["stuck", "silent"] {
+        let (_dir, root, mut lsp) = started(how);
+        let file = root.join("a.txt");
+        std::fs::write(&file, "done\n").expect("a file");
+
+        // who asked has gone: no wait, and nothing is known of the server
+        let gone =
+            lsp.served_files(ServedAsk::DocumentDiagnostic, std::slice::from_ref(&file), &[], &AtomicBool::new(true));
+        assert!(gone.is_err(), "{how}");
+        assert_eq!(asked(&mut lsp, ServedAsk::DocumentDiagnostic, &file), None, "{how}");
+
+        let again = Instant::now();
+        assert_eq!(asked(&mut lsp, ServedAsk::DocumentDiagnostic, &file), None, "{how}");
+        assert!(again.elapsed() < Duration::from_secs(1), "{how}: waited for again");
         lsp.stop();
     }
 }

@@ -2,6 +2,7 @@
 //! panic in one is a failure of that question, and the server is then dead (its supervisor starts another, 06.114).
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 
 use forge_packs::CodeKind;
 use forge_sdk::lsp::Lsp;
@@ -76,8 +77,8 @@ impl TypeServer for Guarded {
         self.ask(|s| s.diagnose(files))
     }
 
-    fn served(&mut self, asked: &Asked) -> Result<Vec<ServedFile>, ServerError> {
-        self.ask(|s| s.served(asked))
+    fn served(&mut self, asked: &Asked, gone: &AtomicBool) -> Result<Vec<ServedFile>, ServerError> {
+        self.ask(|s| s.served(asked, gone))
     }
 
     fn module_separator(&self) -> char {

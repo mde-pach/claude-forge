@@ -1,10 +1,11 @@
-//! The contract of a `type-service` (spec 06, "The type service"; the `code` of a tool's language server): how a language's
-//! server starts and is configured, and the questions the type service asks it (06 Formats, "Type service
-//! requests"). The service itself (sockets, sessions, restarts, the JSON-lines protocol) is forge-services'; the
-//! code answers in the engine's terms, and [`verdicts`] judges a rule's `where` (04.27) from what it found.
+//! The contract of a `type-service` (spec 06, "The type service"; the `code` of a tool's language server): how a
+//! language's server starts and is configured, and the questions the type service asks it (06 Formats, "Type service
+//! requests"). The service itself (sockets, sessions, restarts, the JSON-lines protocol) is forge-services'; the code
+//! answers in the engine's terms, and [`verdicts`] judges a rule's `where` (04.27) from what it found.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 
 use forge_packs::model::tool_serve::Reads;
 use serde::{Deserialize, Serialize};
@@ -310,9 +311,9 @@ pub trait TypeServer: RunningServer {
     /// Each file's diagnostics now and with its base text: the `diagnostics` request.
     fn diagnose(&mut self, files: &[DiagFile]) -> Result<Vec<FileDiagnostics>, ServerError>;
     /// The diagnostics a served operation asks (06.155), with each of the overlay's files read as its text, the
-    /// files as they are again after (06.156).
-    fn served(&mut self, asked: &Asked) -> Result<Vec<ServedFile>, ServerError> {
-        let _ = asked;
+    /// files as they are again after (06.156); `gone`: who asked stopped waiting.
+    fn served(&mut self, asked: &Asked, gone: &AtomicBool) -> Result<Vec<ServedFile>, ServerError> {
+        let _ = (asked, gone);
         Err(ServerError::Failed("this server answers no served operation".to_owned()))
     }
     /// The separator of module paths in its language (`.`, `/`).
@@ -531,7 +532,7 @@ pub trait LanguageConnection: Send {
     fn listen(&self, listener: Listener) {
         let _ = listener;
     }
-    /// How long an answer is waited for.
+    /// How long what it says by itself is waited for.
     fn patience(&self) -> std::time::Duration;
 }
 

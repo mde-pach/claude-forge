@@ -2,9 +2,9 @@
 //!
 //! The socket is accepted on one thread and each connection served on its own; `ping`, `register` and
 //! `unregister` are answered there at once. The rest goes to the host's thread ([`host`]), which runs the units
-//! their starters load and hands each question to the instance of the server it is for: one thread per instance, which owns its
-//! language server (under its own [`Supervisor`]) and answers its questions in order; with nothing to do it loads
-//! the files its server's code names (`preload`).
+//! their starters load and hands each question to the instance of the server it is for: one thread per instance,
+//! which owns its language server (under its own [`Supervisor`]) and answers its questions in order; with nothing to
+//! do it loads the files its server's code names (`preload`).
 
 use std::collections::{BTreeSet, VecDeque};
 use std::path::PathBuf;
@@ -263,6 +263,11 @@ impl Service<'_> {
             self.log.line(&format!("asked {a}"));
         }
         let r = match req {
+            Request::Types { .. } | Request::Diagnostics { .. } | Request::Served { .. }
+                if gone.load(Ordering::SeqCst) =>
+            {
+                Response::failed(Failure::Failed, "its asker stopped waiting")
+            }
             Request::Changed { paths } => {
                 self.changed(&paths);
                 Response::default()
@@ -288,7 +293,7 @@ impl Service<'_> {
             Request::Served { asked, .. } => match self.server() {
                 Err(e) => Response::failed(Failure::Failed, e),
                 Ok(s) => s
-                    .served(&asked)
+                    .served(&asked, gone)
                     .map_or_else(server_failure, |files| Response { served: Some(files), ..Response::default() }),
             },
             Request::Ping

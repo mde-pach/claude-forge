@@ -4,6 +4,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 
 use forge_core::file_uri::path_of;
 use forge_sdk::lsp::Lsp;
@@ -370,10 +371,10 @@ impl<L: Language> TypeServer for TypeService<L> {
         Ok(out)
     }
 
-    fn served(&mut self, asked: &Asked) -> Result<Vec<ServedFile>, ServerError> {
+    fn served(&mut self, asked: &Asked, gone: &AtomicBool) -> Result<Vec<ServedFile>, ServerError> {
         let (files, overlay) = forge_sdk::lsp::absolute(&self.root, asked);
         match self.server.relay() {
-            Some(lsp) => lsp.served_files(asked.ask.unwrap_or(ServedAsk::WorkspaceDiagnostic), &files, &overlay),
+            Some(lsp) => lsp.served_files(asked.ask.unwrap_or(ServedAsk::WorkspaceDiagnostic), &files, &overlay, gone),
             None => Err(failed(format!("{} answers no served operation", self.describe()))),
         }
     }

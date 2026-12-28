@@ -153,7 +153,7 @@ impl LanguageConnection for Connection {
     }
 
     fn patience(&self) -> std::time::Duration {
-        WAITS.language_request
+        WAITS.language_settles
     }
 
     fn notify(&self, method: &str, params: Value) {
