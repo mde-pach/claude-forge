@@ -1,13 +1,17 @@
 //! One run of a bound tool operation (06 Formats, "Runs"): from the unit's directory, one of its directories or a
 //! directory of Forge's copies; its output read by the operation's findings.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use forge_core::hash::short;
 use forge_core::output::{Finding, Severity};
+use forge_model::UnitId;
 use forge_packs::model::items::Takes;
 use forge_packs::model::support::Formats;
+use forge_packs::model::tool_release::falls_under;
 use forge_sdk::action::{Attribution, BaseRun};
 use forge_tools::config::says::LayerSays;
 use forge_tools::ops::Copies;
@@ -28,6 +32,10 @@ pub(super) struct One<'b> {
     pub(super) bound: &'b BoundOp,
     /// The findings the rule takes.
     pub(super) takes: &'b Takes,
+    /// The codes the run is told: those of every rule that shares it (06.72); empty for one that takes every finding.
+    pub(super) told: &'b [String],
+    /// Of them, the rule's.
+    pub(super) own_codes: &'b BTreeSet<String>,
     /// The scratch directory of the rule's runs of the operation.
     pub(super) work: &'b Path,
     pub(super) state_dir: Option<&'b Path>,
@@ -53,12 +61,11 @@ impl One<'_> {
         // what is no text is not the operation's to read
         let text = files.first().filter(|_| op.reads_stdin());
         let text = text.and_then(|f| std::fs::read_to_string(exec.root.join(f)).ok());
-        let codes = self.takes.codes.as_deref().unwrap_or_default();
-        let laid = prepared((self.bound.spec(), op), codes, (exec.root, &job.unit.dir));
+        let laid = prepared((self.bound.spec(), op), self.told, (exec.root, &job.unit.dir));
         // rules that each take their codes of the same run share it (06.72): it has a directory of its own
-        let shared = self.takes.codes.is_some().then(|| {
+        let shared = (!self.told.is_empty()).then(|| {
             let asked = (exec.moment(), &run_dir, (&self.bound.resolved().tool, self.bound.op()), &given, &laid);
-            short(format!("{asked:?}{:?}", self.bound.args()).as_bytes())
+            short(format!("{asked:?}{:?}{:?}", self.bound.args(), self.bound.selected()).as_bytes())
         });
         let scratch = match &shared {
             Some(run) => exec.scratch_dir(&format!("shared/{run}"), &job.unit.dir),
@@ -92,7 +99,10 @@ impl One<'_> {
         };
         let ended = match outcome {
             Ok(OpOutcome::Ran(out)) => {
-                self.read(&out, (files, text.as_deref()), (&run_dir, &scratch, mirror.map(|(m, _)| m)))
+                let changed =
+                    mirror.iter().flat_map(|(_, copies)| copies.changed(&cwd, &inputs.files)).collect::<Vec<_>>();
+                let copies = mirror.as_ref().map(|(m, _)| m.as_path());
+                self.read(&out, (files, text.as_deref(), &changed), (&run_dir, &scratch, copies))
             }
             Ok(OpOutcome::Usage(u)) => Ended::Skipped(Skip::Unavailable(u.note())),
             Ok(OpOutcome::Failed(f)) => self.failed(f),
@@ -103,13 +113,13 @@ impl One<'_> {
     }
 
     /// What the operation's findings read in the output (`run_dir`: where it ran; `mirror`: the copies'), of which the
-    /// rule takes its own; an operation without findings is judged by its status, its output what it says; one that prints
-    /// `text`, its file, formatted, by whether that is another text (04.79).
+    /// rule takes its own; an operation without findings is judged by its status, its output what it says; one that
+    /// prints `text`, its file, formatted, by whether that is another text (04.79).
     fn read(
         &self,
         out: &ToolOutput,
-        (files, text): (&[String], Option<&str>),
-        (run_dir, scratch, mirror): (&str, &Path, Option<PathBuf>),
+        (files, text, changed): (&[String], Option<&str>, &[&str]),
+        (run_dir, scratch, mirror): (&str, &Path, Option<&Path>),
     ) -> Ended {
         let (exec, op) = (self.exec, self.bound.decl());
         let mut readout = Readout {
@@ -121,6 +131,7 @@ impl One<'_> {
             keyed: None,
             layer: LayerSays::default(),
             notes: Vec::new(),
+            beside: Vec::new(),
         };
         if op.formats == Some(Formats::Stdin) && out.code() == Some(0) {
             let badly = !out.stdout.is_empty() && text.is_some_and(|text| text != out.stdout);
@@ -130,18 +141,24 @@ impl One<'_> {
             readout.read = Reading::Decided;
             return Ended::Read(readout);
         }
-        let Some(findings) = &op.findings else { return Ended::Read(readout) };
+        let of_copies = op.copies.as_ref().map(|_| Arc::default());
+        let Some(findings) = op.findings.clone().or(of_copies) else { return Ended::Read(readout) };
         // the copies stand at their unit-relative paths
-        let copies: Vec<PathBuf> = std::iter::once(exec.root.to_path_buf()).chain(mirror).collect();
+        let copies: Vec<PathBuf> =
+            std::iter::once(exec.root.to_path_buf()).chain(mirror.map(Path::to_path_buf)).collect();
         let ctx = ReadContext {
             copies: &copies,
+            changed,
             scratch: Some(scratch),
             dir: Some(run_dir),
             file: files.first().filter(|_| op.takes_a_file()).map(String::as_str),
             ..ReadContext::of(self.bound, exec.repo)
         };
-        let mut hits = match forge_tools::read::read(findings, out, &ctx) {
-            ReadOutcome::Hits(hits) => hits,
+        let mut hits = match forge_tools::read::read(&findings, out, &ctx) {
+            ReadOutcome::Hits(hits, unread) => {
+                readout.notes.extend(unread);
+                hits
+            }
             ReadOutcome::Unread => return Ended::Read(readout),
             ReadOutcome::Skipped(note) => return Ended::Skipped(Skip::Unavailable(note)),
         };
@@ -149,7 +166,8 @@ impl One<'_> {
         readout.layer = LayerSays::take(&mut hits);
         hits.retain(|h| self.takes(h));
         // Findings left out by their codes account for the failure: it is read, not unread (08.47).
-        if findings.exits.is_some() || hits.len() < reported {
+        // A changed copy is what the run found, whatever its status.
+        if findings.exits.is_some() || hits.len() < reported || !changed.is_empty() {
             readout.read = Reading::Decided;
         }
         readout.keyed = self.takes.only_new.then(|| Keyed {
@@ -177,8 +195,29 @@ impl One<'_> {
     /// Whether a hit is the rule's: of the codes it takes, and in a scratch run of those switched on. One that says the
     /// tool could not read the file is about every code (06.72).
     fn takes(&self, h: &Hit) -> bool {
-        let taken = |codes: &Vec<String>| self.code(h).is_some_and(|code| codes.contains(&code));
-        h.unread || (self.job.codes.keeps(h.code.as_deref()) && self.takes.codes.as_ref().is_none_or(taken))
+        let code = self.code(h);
+        let taken = |codes: &Vec<String>| code.as_ref().is_some_and(|code| codes.contains(code));
+        let ours = self.job.codes.keeps(code.as_deref()) && self.takes.codes.as_ref().is_none_or(taken);
+        h.unread || ours || self.takes_unnamed(h)
+    }
+
+    /// Whether a hit whose code no rule of the run names is the rule's (06.173): it is that of the rules that name the
+    /// closest group its code falls under; without one, a tool told only their codes found it for one of them, so it
+    /// is every rule's.
+    fn takes_unnamed(&self, h: &Hit) -> bool {
+        let code = self.code(h).unwrap_or_default();
+        if self.told.is_empty() || self.told.contains(&code) || self.is_off(h, &code) {
+            return false;
+        }
+        let closest = self.told.iter().filter(|told| falls_under(&code, told)).max_by_key(|told| told.len());
+        closest.map_or(self.bound.decl().is_told_codes(), |group| self.own_codes.contains(group))
+    }
+
+    /// Whether a pack switches `code`, a hit's, off where its file is (04.47).
+    fn is_off(&self, h: &Hit, code: &str) -> bool {
+        let plan = self.exec.plan;
+        let at = h.path.as_ref().or(self.job.files.first()).map_or(UnitId::ROOT, |f| plan.facts().units().of_path(f));
+        plan.activation().is_off(self.exec.catalog, (&self.bound.spec().id, at), code)
     }
 
     /// A hit's code as the tool file writes it, whatever its release calls it (06.54).
@@ -195,6 +234,7 @@ impl One<'_> {
             self.job.says().clone_into(&mut f.message);
         }
         f.code = self.code(hit);
+        f.unread |= self.takes_unnamed(hit);
         f
     }
 }

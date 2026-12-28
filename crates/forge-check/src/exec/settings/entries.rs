@@ -118,12 +118,12 @@ pub(super) fn gained(
         if c.entries.cuts.is_empty() && c.keys[i].ends_wild() {
             let name = m.caps.last().map_or("", String::as_str);
             if had.is_none() && counts(&c.entries, name) && covered(name) {
-                out.push(change(Hit::of(&m, l).entry(name, &m.value), show(Some(value_at(c, &m.value)))));
+                out.push(change(Hit::of(&m, l).entry(name, m.value), show(Some(value_at(c, m.value)))));
             }
             continue;
         }
-        let had = had.map(|x| entries(&c.entries, &x.value)).unwrap_or_default();
-        let new = entries(&c.entries, &m.value).into_iter().filter(|e| had.iter().all(|h| h.key != e.key));
+        let had = had.map(|x| entries(&c.entries, x.value)).unwrap_or_default();
+        let new = entries(&c.entries, m.value).into_iter().filter(|e| had.iter().all(|h| h.key != e.key));
         out.extend(new.filter(|e| covered(&e.key)).map(|e| change(Hit::of(&m, l).entry(&e.shown, &e.value), e.shown)));
     }
     out

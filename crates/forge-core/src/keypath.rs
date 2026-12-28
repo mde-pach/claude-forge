@@ -1,14 +1,17 @@
 //! The one key-path language over a document read as a value (spec 04 Formats "Key path"): dot-separated segments,
-//! each a name, `"a quoted.name"`, `*`, `"re:<regex>"` or `{a,b}`, with an optional `[k=v]` or `[k=*]`; `a.b|c.d` is
-//! the first of these paths that is there; `.` (or the empty path) the whole value. A name met on a list reads each
-//! item's, `*` on a list each item. Conditions, roles, workspaces, dependency sources, `settings` enforcements and tool
-//! readers all walk documents with it.
+//! each a name, `"a quoted.name"`, `*`, `**` (this map and every one below it), `"re:<regex>"` or `{a,b}`, with any
+//! number of `[k=v]`, `[k!=v]` and `[k=*]`, which may stand alone; `a.b|c.d` is the first of these paths that is
+//! there; `.` (or the empty path) the whole value. A name met on a list reads each item's, a number that item, `*`
+//! each item. Conditions, roles, workspaces, dependency sources, `settings` enforcements and tool readers all walk
+//! documents with it.
 //!
 //! [`Segments`] is its literal counterpart (spec 10 Formats): a key path that names one key, as the list of its
 //! segments, never a dotted string. It is what Forge writes at (tables, settings entries, setup steps) and the
 //! JSON pointer of a key (RFC 6901) is its other written form.
 
 use crate::pattern::{Pattern, RE};
+use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::fmt;
 use std::hash::{Hash, Hasher};
 
@@ -38,15 +41,19 @@ pub fn scalar(v: &Value) -> Option<String> {
 enum Sel {
     Name(String),
     Any,
+    /// The map itself and every one below it (`**`).
+    Below,
     Re(Pattern),
     Set(Vec<String>),
+    /// The value itself, for its filters.
+    Itself,
 }
 
 /// A segment's filter.
 #[derive(Debug, Clone)]
 enum Filter {
-    /// The maps whose key is this value (`[k=v]`).
-    Eq(String, String),
+    /// The maps where this path reaches this value (`[k=v]`), or does not (`[k!=v]`).
+    Is { key: KeyPath, value: String, not: bool },
     /// A list of maps indexed by a key: one match per value of it (`[k=*]`).
     Index(String),
 }
@@ -54,13 +61,36 @@ enum Filter {
 #[derive(Debug, Clone)]
 struct Seg {
     sel: Sel,
-    filter: Option<Filter>,
+    filters: Vec<Filter>,
+}
+
+/// The name of `text`, when it is `{name}`.
+fn hole(text: &str) -> Option<&str> {
+    text.strip_prefix('{').and_then(|t| t.strip_suffix('}'))
 }
 
 impl Seg {
+    /// The names that stand in it for a value, as `{name}`.
+    fn holes(&self) -> impl Iterator<Item = &str> {
+        let whole = match &self.sel {
+            Sel::Set(names) if names.len() == 1 => names.first().map(String::as_str),
+            _ => None,
+        };
+        let filtered = self.filters.iter().filter_map(|f| match f {
+            Filter::Is { value, .. } => hole(value),
+            Filter::Index(_) => None,
+        });
+        whole.into_iter().chain(filtered)
+    }
+
     /// It matches keys or items it does not name (`{a,b}` names them).
     fn wild(&self) -> bool {
-        matches!(self.sel, Sel::Any | Sel::Re(_)) || matches!(self.filter, Some(Filter::Index(_)))
+        matches!(self.sel, Sel::Any | Sel::Below | Sel::Re(_)) || self.indexes() > 0
+    }
+
+    /// How many of its filters give a match for each value of a key.
+    fn indexes(&self) -> usize {
+        self.filters.iter().filter(|f| matches!(f, Filter::Index(_))).count()
     }
 }
 
@@ -91,7 +121,7 @@ pub struct KeyPath {
 
 /// One value a path reaches: what its wildcards matched, the keys it went through, the value.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Match {
+pub struct Match<'v> {
     /// What its wildcards matched, in order.
     pub caps: Vec<String>,
     /// The keys it went through.
@@ -102,15 +132,10 @@ pub struct Match {
     /// Where it is in the document: the keys and list indices from its root.
     pub place: Segments,
     /// The value.
-    pub value: Value,
+    pub value: &'v Value,
 }
 
-impl Match {
-    /// The whole of `doc`.
-    fn whole(doc: &Value) -> Match {
-        Match { caps: Vec::new(), keys: Vec::new(), key: None, place: Segments::default(), value: doc.clone() }
-    }
-
+impl Match<'_> {
     /// The keys it went through, written as a key path.
     pub fn path(&self) -> String {
         Segments::new(&self.keys).to_string()
@@ -169,8 +194,8 @@ impl KeyPath {
         let [alt] = self.alts.as_slice() else { return None };
         alt.segs
             .iter()
-            .map(|s| match (&s.sel, &s.filter) {
-                (Sel::Name(n), None) => Some(n.clone()),
+            .map(|s| match (&s.sel, s.filters.as_slice()) {
+                (Sel::Name(n), []) => Some(n.clone()),
                 _ => None,
             })
             .collect::<Option<Vec<String>>>()
@@ -187,30 +212,54 @@ impl KeyPath {
         self.alts.iter().flat_map(|a| &a.segs).any(Seg::wild)
     }
 
+    /// The names that stand in it for a value, as `{name}`: that of a filter (`[id={code}]`), or a whole segment.
+    pub fn holes(&self) -> impl Iterator<Item = &str> {
+        self.alts.iter().flat_map(|a| &a.segs).flat_map(Seg::holes)
+    }
+
+    /// The path with the value of each name of `values` where `{name}` stands for it; `None` when one has no value.
+    pub fn given(&self, values: &BTreeMap<String, String>) -> Option<Cow<'_, KeyPath>> {
+        if self.holes().next().is_none() {
+            return Some(Cow::Borrowed(self));
+        }
+        if self.holes().any(|name| !values.contains_key(name)) {
+            return None;
+        }
+        let mut path = self.clone();
+        for seg in path.alts.iter_mut().flat_map(|a| &mut a.segs) {
+            if let Sel::Set(names) = &seg.sel
+                && let [name] = names.as_slice()
+                && let Some(given) = values.get(name)
+            {
+                seg.sel = Sel::Name(given.clone());
+            }
+            for filter in &mut seg.filters {
+                if let Filter::Is { value, .. } = filter
+                    && let Some(given) = hole(value).and_then(|name| values.get(name))
+                {
+                    given.clone_into(value);
+                }
+            }
+        }
+        Some(Cow::Owned(path))
+    }
+
     /// How many of its matches' `caps` it can fill: its wildcards, name sets among them.
     pub fn captures(&self) -> usize {
-        let one = |s: &Seg| {
-            usize::from(!matches!(s.sel, Sel::Name(_))) + usize::from(matches!(s.filter, Some(Filter::Index(_))))
-        };
+        let one = |s: &Seg| usize::from(matches!(s.sel, Sel::Any | Sel::Re(_) | Sel::Set(_))) + s.indexes();
         self.alts.iter().map(|a| a.segs.iter().map(one).sum()).max().unwrap_or(0)
     }
 
     /// The value it reaches in `doc`, as one: a wildcard path gives the list of what it reached, any other the
     /// first value reached.
     pub fn value(&self, doc: &Value) -> Option<Value> {
-        let mut m = self.matches(doc).into_iter().map(|m| m.value);
+        let mut m = self.matches(doc).into_iter().map(|m| m.value.clone());
         if self.is_wild() { Some(Value::Array(m.collect())) } else { m.next() }
     }
 
     /// The values it reaches in `doc`: those of its first alternative that reaches any.
-    pub fn matches(&self, doc: &Value) -> Vec<Match> {
-        for alt in &self.alts {
-            let m = walk(doc, &alt.segs);
-            if !m.is_empty() {
-                return m;
-            }
-        }
-        Vec::new()
+    pub fn matches<'v>(&self, doc: &'v Value) -> Vec<Match<'v>> {
+        self.alts.iter().map(|alt| walk(doc, &alt.segs)).find(|found| !found.is_empty()).unwrap_or_default()
     }
 }
 
@@ -218,7 +267,7 @@ impl From<&Segments> for KeyPath {
     /// The path naming exactly `segments`' key.
     fn from(segments: &Segments) -> KeyPath {
         let text = segments.to_string();
-        let segs = segments.0.iter().map(|n| Seg { sel: Sel::Name(n.clone()), filter: None }).collect();
+        let segs = segments.0.iter().map(|n| Seg { sel: Sel::Name(n.clone()), filters: Vec::new() }).collect();
         let parts = segments.0.iter().map(|n| Segments::new([n.as_str()]).to_string()).collect();
         KeyPath { text: text.clone(), alts: vec![Alt { text, segs, parts }] }
     }
@@ -390,19 +439,31 @@ pub fn escape(segment: &str) -> String {
     segment.replace('~', "~0").replace('/', "~1")
 }
 
-/// `s` split on `sep` outside quotes (where `\` escapes the next character), braces and brackets.
-fn split_top(s: &str, sep: char) -> Vec<&str> {
-    let mut out = Vec::new();
-    let (mut start, mut depth) = (0, 0i32);
+/// The characters of `s` outside quotes, where `\` escapes the next one, each with where it is.
+fn outside_quotes(s: &str) -> impl DoubleEndedIterator<Item = (usize, char)> {
     let (mut quote, mut escaped) = (false, false);
-    for (i, c) in s.char_indices() {
+    let outside = s.char_indices().filter(move |(_, c)| {
+        let was = quote;
         match c {
             _ if escaped => escaped = false,
             '\\' if quote => escaped = true,
             '"' => quote = !quote,
-            '{' | '[' if !quote => depth += 1,
-            '}' | ']' if !quote => depth -= 1,
-            c if c == sep && !quote && depth == 0 => {
+            _ => {}
+        }
+        !was && !quote
+    });
+    outside.collect::<Vec<_>>().into_iter()
+}
+
+/// `s` split on `sep` outside quotes (where `\` escapes the next character), braces and brackets.
+fn split_top(s: &str, sep: char) -> Vec<&str> {
+    let mut out = Vec::new();
+    let (mut start, mut depth) = (0, 0i32);
+    for (i, c) in outside_quotes(s) {
+        match c {
+            '{' | '[' => depth += 1,
+            '}' | ']' => depth -= 1,
+            c if c == sep && depth == 0 => {
                 out.push(&s[start..i]);
                 start = i + c.len_utf8();
             }
@@ -414,21 +475,31 @@ fn split_top(s: &str, sep: char) -> Vec<&str> {
 }
 
 fn seg(part: &str) -> Result<Seg, String> {
-    let part = part.trim();
-    let (body, filter) = match part.strip_suffix(']').and_then(|p| p.rsplit_once('[')) {
-        Some((b, f)) => {
-            let (k, v) = f.split_once('=').ok_or_else(|| format!("filter [{f}] is [key=value] or [key=*]"))?;
-            let filter = if v == "*" {
-                Filter::Index(k.to_owned())
-            } else {
-                Filter::Eq(k.to_owned(), v.trim_matches('"').to_owned())
-            };
-            (b, Some(filter))
-        }
-        None => (part, None),
-    };
-    let sel = if body == "*" {
+    let mut body = part.trim();
+    let mut filters = Vec::new();
+    while let Some(held) = body.strip_suffix(']')
+        && let Some((open, _)) = outside_quotes(held).rfind(|(_, c)| *c == '[')
+    {
+        let (rest, f) = (&held[..open], &held[open + 1..]);
+        let is = outside_quotes(f).find(|(_, c)| *c == '=');
+        let (is, _) = is.ok_or_else(|| format!("filter [{f}] is [key=value], [key!=value] or [key=*]"))?;
+        let (k, v) = (&f[..is], &f[is + 1..]);
+        let not = k.strip_suffix('!');
+        let filter = if v == "*" && not.is_none() {
+            Filter::Index(unquote(k).unwrap_or_else(|| k.to_owned()))
+        } else {
+            let key = KeyPath::parse(not.unwrap_or(k))?;
+            Filter::Is { key, value: v.trim_matches('"').to_owned(), not: not.is_some() }
+        };
+        filters.insert(0, filter);
+        body = rest;
+    }
+    let sel = if body.is_empty() && !filters.is_empty() {
+        Sel::Itself
+    } else if body == "*" {
         Sel::Any
+    } else if body == "**" {
+        Sel::Below
     } else if let Some(inner) = body.strip_prefix('{').and_then(|b| b.strip_suffix('}')) {
         Sel::Set(inner.split(',').map(|n| n.trim().trim_matches('"').to_owned()).collect())
     } else if body.starts_with('"') {
@@ -440,7 +511,7 @@ fn seg(part: &str) -> Result<Seg, String> {
     } else {
         Sel::Name(body.to_owned())
     };
-    Ok(Seg { sel, filter })
+    Ok(Seg { sel, filters })
 }
 
 /// What a segment in quotes selects: the keys a regular expression matches (`"re:<regex>"`, its own escapes kept),
@@ -470,45 +541,74 @@ fn unquote(quoted: &str) -> Option<String> {
     }
 }
 
-fn walk(doc: &Value, segs: &[Seg]) -> Vec<Match> {
-    let mut cur = vec![Match::whole(doc)];
+/// Whether `segs` reach the text `value` in `doc`.
+fn reaches(doc: &Value, segs: &[Seg], value: &str) -> bool {
+    match (segs, doc) {
+        ([], Value::String(s)) => s == value,
+        ([], _) => text(doc) == value,
+        ([Seg { sel: Sel::Name(name), filters }, rest @ ..], Value::Object(o)) if filters.is_empty() => {
+            o.get(name).is_some_and(|v| reaches(v, rest, value))
+        }
+        _ => walk(doc, segs).iter().any(|m| text(m.value) == value),
+    }
+}
+
+fn walk<'v>(doc: &'v Value, segs: &[Seg]) -> Vec<Match<'v>> {
+    let mut cur = vec![Match { caps: Vec::new(), keys: Vec::new(), key: None, place: Segments::default(), value: doc }];
     for s in segs {
-        cur = cur.iter().flat_map(|m| step(m, s)).flat_map(|x| filter(x, s.filter.as_ref())).collect();
+        cur = cur.iter().flat_map(|m| step(m, s)).collect();
+        for f in &s.filters {
+            cur = cur.into_iter().flat_map(|m| f.of(m)).collect();
+        }
     }
     cur
 }
 
-fn with(m: &Match, key: &str, cap: Option<&str>, v: &Value) -> Match {
+fn with<'v>(m: &Match<'_>, key: &str, cap: Option<&str>, value: &'v Value) -> Match<'v> {
     let mut caps = m.caps.clone();
     if let Some(c) = cap {
         caps.push(c.to_owned());
     }
     let mut keys = m.keys.clone();
     keys.push(key.to_owned());
-    Match { caps, keys, key: m.key.clone(), place: m.place.child(key), value: v.clone() }
+    Match { caps, keys, key: m.key.clone(), place: m.place.child(key), value }
 }
 
 /// `m` at the key `key` of its map, which a wildcard matched as `cap`.
-fn found_under(m: &Match, key: &str, cap: &str, v: &Value) -> Match {
+fn found_under<'v>(m: &Match<'_>, key: &str, cap: &str, v: &'v Value) -> Match<'v> {
     Match { key: Some(cap.to_owned()), ..with(m, key, Some(cap), v) }
 }
 
-/// `m` at the item `i` of its list.
-fn item(m: Match, i: usize) -> Match {
-    Match { place: m.place.child(&i.to_string()), ..m }
+/// `m` at the item `value` of its list, the one at `i`.
+fn item<'v>(m: &Match<'_>, i: usize, value: &'v Value) -> Match<'v> {
+    let (caps, keys, key) = (m.caps.clone(), m.keys.clone(), m.key.clone());
+    Match { caps, keys, key, place: m.place.child(&i.to_string()), value }
 }
 
-fn step(m: &Match, s: &Seg) -> Vec<Match> {
-    match (&s.sel, &m.value) {
+fn step<'v>(m: &Match<'v>, s: &Seg) -> Vec<Match<'v>> {
+    // of a long list, only what the filters keep is made a match
+    let kept = |v: &Value| !v.is_object() || s.filters.iter().all(|f| f.holds(v));
+    match (&s.sel, m.value) {
+        (Sel::Itself, _) => vec![m.clone()],
+        (Sel::Below, _) => {
+            let mut out = Vec::new();
+            below(m.clone(), &mut out);
+            out
+        }
         (Sel::Name(n), Value::Object(o)) => o.get(n).map(|v| with(m, n, None, v)).into_iter().collect(),
         (Sel::Name(n), Value::Array(a)) => {
-            let named = |(i, x): (usize, &Value)| Some(with(&item(m.clone(), i), n, None, x.get(n)?));
-            a.iter().enumerate().filter_map(named).collect()
+            if let Ok(i) = n.parse::<usize>() {
+                return a.get(i).map(|x| with(m, n, None, x)).into_iter().collect();
+            }
+            a.iter().enumerate().filter_map(|(i, x)| Some(with(&item(m, i, x), n, None, x.get(n)?))).collect()
         }
-        (Sel::Any, Value::Object(o)) => o.iter().map(|(k, v)| found_under(m, k, k, v)).collect(),
+        (Sel::Any, Value::Object(o)) => {
+            o.iter().filter(|(_, v)| kept(v)).map(|(k, v)| found_under(m, k, k, v)).collect()
+        }
         (Sel::Any, Value::Array(a)) => a
             .iter()
             .enumerate()
+            .filter(|(_, v)| kept(v))
             .map(|(i, v)| {
                 let t = if v.is_object() || v.is_array() { i.to_string() } else { text(v) };
                 Match { place: m.place.child(&i.to_string()), ..with(m, &t, Some(&t), v) }
@@ -528,50 +628,64 @@ fn step(m: &Match, s: &Seg) -> Vec<Match> {
     }
 }
 
-/// The matches `m` gives through a filter: itself without one, else those of its maps (it, or its items) the
-/// filter keeps.
-fn filter(m: Match, f: Option<&Filter>) -> Vec<Match> {
-    let Some(f) = f else {
-        return vec![m];
-    };
-    match &m.value {
-        Value::Array(a) => {
-            let maps = a.iter().enumerate().filter(|(_, v)| v.is_object());
-            maps.flat_map(|(i, v)| f.keep(&item(m.clone(), i), v)).collect()
+/// `m`, when it is a map, and every map below it, in the document's order.
+fn below<'v>(m: Match<'v>, out: &mut Vec<Match<'v>>) {
+    match m.value {
+        Value::Object(o) => {
+            let held: Vec<_> = o.iter().map(|(k, v)| with(&m, k, None, v)).collect();
+            out.push(m);
+            held.into_iter().for_each(|m| below(m, out));
         }
-        v if v.is_object() => f.keep(&m, v),
-        _ => Vec::new(),
+        Value::Array(a) => a.iter().enumerate().for_each(|(i, v)| below(with(&m, &i.to_string(), None, v), out)),
+        _ => {}
     }
 }
 
 impl Filter {
-    /// The matches the map `item`, reached by `m`, gives.
-    fn keep(&self, m: &Match, item: &Value) -> Vec<Match> {
-        match self {
-            Filter::Eq(k, v) => {
-                let hit = item.get(k).is_some_and(|x| text(x) == *v);
-                hit.then(|| Match { value: item.clone(), ..m.clone() }).into_iter().collect()
+    /// The matches `m` gives through it: those of its maps (it, or its items) that it keeps.
+    fn of<'v>(&self, m: Match<'v>) -> Vec<Match<'v>> {
+        match m.value {
+            Value::Array(a) => {
+                let maps = a.iter().enumerate().filter(|(_, v)| v.is_object());
+                maps.flat_map(|(i, v)| self.keep(item(&m, i, v))).collect()
             }
+            Value::Object(_) => self.keep(m),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Whether the map `v` is one it keeps.
+    fn holds(&self, v: &Value) -> bool {
+        match self {
+            Filter::Is { key, value, not } => key.alts.iter().any(|alt| reaches(v, &alt.segs, value)) != *not,
+            Filter::Index(_) => true,
+        }
+    }
+
+    /// The matches the map `m` gives.
+    fn keep<'v>(&self, m: Match<'v>) -> Vec<Match<'v>> {
+        match self {
+            Filter::Is { .. } => self.holds(m.value).then_some(m).into_iter().collect(),
             Filter::Index(k) => {
-                let values: Vec<String> = match item.get(k) {
+                let values: Vec<String> = match m.value.get(k) {
                     Some(Value::Array(a)) => a.iter().map(text).collect(),
                     Some(v) => vec![text(v)],
                     None => vec![],
                 };
                 let indexed = |v: String| {
-                    let mut keys = m.keys.clone();
-                    if let Some(last) = keys.last_mut() {
+                    let mut m = m.clone();
+                    if let Some(last) = m.keys.last_mut() {
                         last.push_str(&format!("[{k}={v}]"));
                     }
-                    let mut caps = m.caps.clone();
-                    caps.push(v);
-                    Match { caps, keys, value: item.clone(), ..m.clone() }
+                    m.caps.push(v);
+                    m
                 };
                 values.into_iter().map(indexed).collect()
             }
         }
     }
 }
+
 /// The value at `keys` in `doc`, a text met on the way holding for every key below it (a group's level holds for its
 /// rules).
 pub fn inherited(doc: &Value, keys: &[String]) -> Option<Value> {

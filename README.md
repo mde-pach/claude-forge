@@ -18,7 +18,7 @@ the CLI, schemas and specification). The specification is [`spec/`](spec/).
 
 ## Install
 
-Any one of:
+Any one of (the last builds Forge, and needs a C compiler):
 
 ```sh
 curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh
@@ -66,8 +66,8 @@ run by themselves.
 | Concept | What it is |
 |---|---|
 | **Pack** | A bundle of knowledge about one technology, active in a unit (the repository root or a workspace package) when its condition holds. A child pack (`packs/python/django/`) is active only where its parent is. |
-| **Rule** | A convention the project holds, decided only by deterministic facts: its enforcements check it (`ast-grep`, `grep`, `tool`, `settings`, `files`, `run`), its tests prove it, and it may carry a fix. |
-| **Policy** | What the agent is refused or asks about (commands, files, tools, repeated calls), and sandbox entries. To you it is a rule like the others. |
+| **Rule** | A convention the project holds, decided only by deterministic facts: its enforcements check it (codes of the project's own tools, patterns, configuration values, files, commands), its tests prove it, and it may carry a fix. |
+| **Policy** | What the agent is refused or asks about (commands, files, tools, repeated calls), and sandbox settings. To you it is a rule like the others. |
 | **Norm** | Text every session reads while its pack is active: what is true here. Never checked. |
 | **Capability** | A procedure the agent gets only when the task needs it, chosen by the capability selector. It never enforces anything. |
 | **Setup** | A change Forge proposes to the project's own files (a config, a template); once accepted, the files are yours. |

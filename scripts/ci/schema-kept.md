@@ -14,6 +14,7 @@ and the spec defines it as such; "might be useful" is not a reason.
 - Reference.lines: a version is named on another line of a text without keys, as in a Gradle or sbt script (03.77)
 - Through.key: a project's file writes a name or a version inside a longer text, or in its path (03.77)
 - Through.steps: a project's file writes a name or a version inside a longer text, or in its path (03.77)
+- Findings.data: a project's tool reads its report by its format's name (06.169)
 - Action.findings: a project's shell command prints a report of its own form, read as a tool's is (04.74)
 - AstGrep.fix: a project rewrites what its rule finds, without a program of its own (04.135)
 - AstSearch.transform: the rewrite needs a name made from a part of the match, as ast-grep writes it (04.135)
@@ -23,3 +24,4 @@ and the spec defines it as such; "might be useful" is not a reason.
 - FileSet.executable: a project asks its scripts to be executable, or its data not to be (04.57)
 - Entry.language: an entry of a rule on several languages is about the files of one (04.57)
 - ValueTest.equals: a file is told by the value of a key, a number or a boolean included, as `private: true` (03.38)
+- Operation.program: a project's tool installs several programs, each a check of its own, as pre-commit-hooks (06.172)

@@ -171,6 +171,13 @@ pub struct Guide {
     pub(crate) sources: Vec<String>,
 }
 
+/// Whether `code` falls under `group`: it is it, or goes on after it as tools write the codes of a group (RuboCop's
+/// `Style/StringLiterals`, sqlfluff's `layout.spacing`, `clippy::all`).
+pub fn falls_under(code: &str, group: &str) -> bool {
+    code.strip_prefix(group)
+        .is_some_and(|rest| rest.is_empty() || !group.is_empty() && rest.starts_with(['/', '.', ':']))
+}
+
 /// A tool's diagnostic codes, by release.
 #[derive(Debug, Clone, Default)]
 pub struct Codes {

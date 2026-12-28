@@ -983,6 +983,8 @@ fn s04_68_b_an_action(#[case] mut action: Value, #[case] at: &str, #[case] says:
 #[case::new_ones_of_a_fix(json!({"fix": {"run": "ruff/fix", "only_new": true}}), "/fix/only_new", "not a field")]
 #[case::new_files_of_a_fix(json!({"fix": {"run": "ruff/fix", "new_file": "advice"}}), "/fix/new_file", "not a field")]
 #[case::codes_of_a_fix(json!({"fix": {"run": "ruff/fix", "codes": ["E1"]}}), "/fix/codes", "not told the codes")]
+#[case::two_codes_in_one(json!({"fix": {"run": "rubocop/fix", "codes": ["Style/Not,Layout"]}}), "/fix/codes/0", "one word")]
+#[case::an_option_for_a_code(json!({"fix": {"run": "rubocop/fix", "codes": ["Style", "--fix"]}}), "/fix/codes/1", "one word")]
 #[case::new_ones_of_a_shell_command(json!({"on_files": {"shell": "true {files}", "only_new": true}}), "/enforce/0/on_files/only_new", "goes beside run")]
 #[case::new_files_alone(json!({"on_files": {"run": "ruff/lint", "new_file": "advice"}}), "/enforce/0/on_files/new_file", "goes beside only_new")]
 fn s04_68_c_what_does_nothing_in_a_place(#[case] given: Value, #[case] at: &str, #[case] says: &str) {
@@ -995,6 +997,84 @@ fn s04_68_c_what_does_nothing_in_a_place(#[case] given: Value, #[case] at: &str,
     p.pack(&Pack::new("acme").rule("lint", rule));
     let issue = p.assert_refused_at("acme/rules/lint.yaml", at);
     assert!(issue.to_string().contains(says), "{says:?} is not said: {issue}");
+}
+
+/// A fix may name its codes where it is told them, whatever it says of what it finds (06.173).
+#[test]
+fn s04_68_d_a_fix_told_its_codes_names_them() {
+    let p = Load::new();
+    let mut rule = rule_with("Lints.", json!({"shell": "true", "phase": "lint"}), "x\n");
+    rule["fix"] = json!({"run": "rubocop/fix", "codes": ["Style/StringLiterals"]});
+    p.pack(&Pack::new("acme").rule("lint", rule)).assert_loads();
+}
+
+#[rstest]
+#[case::none("")]
+#[case::the_folder_itself("/")]
+#[case::no_glob("[x.unit")]
+fn s03_28_what_makes_a_unit_is_a_file_or_a_folder(#[case] unit: &str) {
+    let p = Load::new();
+    p.pack(&Pack::new("t").ecosystem(json!({"workspaces": {"units": ["go.unit", unit]}})));
+    p.assert_refused_at("t/ecosystem.yaml", "/workspaces/units/1");
+}
+
+/// A code is told on a command line, or it is only compared (06.173).
+#[test]
+fn s06_173_a_code_is_one_word_where_an_operation_is_told_it() {
+    let rule = |codes: Value| {
+        json!({
+            "description": "No.", "scope": {"files": ["*.txt"]}, "enforce": [{"run": "gg/lint", "codes": codes}],
+            "tests": {"match": [{"files": {"a.txt": "x\n"}}]},
+        })
+    };
+    let pack = |told: bool, codes: Value| {
+        let mut tool = gg();
+        tool["operations"]["lint"]["findings"] =
+            json!({"lines": ["^(?P<path>[^:]+): (?P<code>[^:]+): (?P<message>.*)$"]});
+        if told {
+            tool["operations"]["lint"]["select"] = json!(["--only", "{codes}"]);
+        }
+        let pack = Pack::new("t").tool("gg", tool).rule("r", rule(codes.clone()));
+        if codes.is_array() { pack } else { pack.data("words", json!({"codes": ["SQL Injection"]})) }
+    };
+    let listed = || json!({"data": "words.codes"});
+    Load::new().pack(&pack(false, json!(["SQL Injection"]))).assert_loads();
+    Load::new().pack(&pack(false, listed())).assert_loads();
+    in_file("t/rules/r.yaml", "/enforce/0/codes/0").refuses(&pack(true, json!(["SQL Injection"])));
+    in_file("t/rules/r.yaml", "/enforce/0/codes/data").refuses(&pack(true, listed()));
+}
+
+/// In a pattern of PHP `$_POST` stands for any code: written so, the rule is not the one that was meant (04.22).
+#[test]
+fn s04_22_c_a_variable_of_php_in_a_pattern_is_refused() {
+    let p = Load::new();
+    let rule = |search: Value| {
+        json!({
+            "description": "Not that.", "scope": {"language": "acme"}, "enforce": [{"ast-grep": search}],
+            "tests": {"match": [{"files": {"a.php": "<?php extract($_POST);"}}]},
+        })
+    };
+    let languages = json!({"languages": {"acme": {"files": ["*.php"], "grammar": "php", "parses": ["php"]}}});
+    let pack = |search| Pack::new("t").ecosystem(languages.clone()).rule("no-extract", rule(search));
+    p.pack(&pack(json!({"rule": {"any": [{"pattern": "extract($_POST)"}]}})));
+    let issue = p.assert_refused_at("t/rules/no-extract.yaml", "/enforce/0");
+    assert!(issue.to_string().contains("`$_POST` in a pattern of PHP does not stand for the variable"), "{issue}");
+
+    // `$_x` and `$Name` start as a wildcard and are none: no code would match
+    for variable in ["$GLOBALS[$K]", "extract($_x)", "extract($Name)"] {
+        let p = Load::new();
+        p.pack(&pack(json!({"rule": {"pattern": variable}})));
+        p.assert_refused_at("t/rules/no-extract.yaml", "/enforce/0");
+    }
+
+    // a wildcard may be called as no variable of PHP is
+    for wild in ["extract($_A, $_A)", "extract($$$_REST)"] {
+        Load::new().pack(&pack(json!({"rule": {"pattern": wild}}))).assert_loads();
+    }
+
+    let p = Load::new();
+    p.pack(&pack(json!({"rule": {"pattern": "extract($A)"}, "constraints": {"A": {"regex": "^\\$_POST$"}}})))
+        .assert_loads();
 }
 
 #[test]
@@ -1230,6 +1310,21 @@ fn s04_127_options_go_with_codes_of_tools_that_place_them() {
 }
 
 // ----- 06: config -----
+
+#[rstest]
+#[case::no_codes(json!({"extends": "extend"}), json!(["--only"]))]
+#[case::two_places(json!({"extends": "extend", "codes": [{"on_at": "select+"}]}), json!(["--only", "{codes}"]))]
+#[case::no_words(json!({}), json!([]))]
+#[case::findings_without_a_code(json!({}), json!(["--only", "{codes}"]))]
+fn s06_173_words_that_switch_codes_on_name_them_and_are_their_one_place(#[case] config: Value, #[case] select: Value) {
+    let p = Load::new();
+    let mut tool = gg();
+    tool["config"] = merge(json!({"files": ["gg.toml"]}), config);
+    tool["operations"]["lint"]["select"] = select;
+    p.pack(&Pack::new("t").tool("gg", tool));
+
+    p.assert_refused_at("tools/gg.yaml", "/operations/lint/select");
+}
 
 #[test]
 fn s06_145_b_codes_for_a_tool_that_places_none_are_refused() {
@@ -1560,6 +1655,12 @@ fn s06_38_a_an_undeclared_placeholder_or_words_that_take_other_things_on_another
        "/operations/lint/not_ready/0/says", "{whyy}")]
 #[case("/operations/lint/findings/says", "{what}", "/operations/lint/findings", "what")]
 #[case("/operations/lint/findings/same_as", json!(["resource"]), "/operations/lint/findings", "resource")]
+#[case("/operations/lint/findings", json!({"data": "no-such"}), "/operations/lint/findings/data", "no-such")]
+#[case("/operations/lint/findings", json!({"data": "config-formats"}), "/operations/lint/findings/data",
+       "config-formats is no reader of findings")]
+#[case("/operations/lint/findings", json!({"data": "sarif", "same_as": ["resource"]}), "/operations/lint/findings", "resource")]
+#[case("/operations/lint/findings", json!({"json": "*", "fields": {"level": "rules[id={code}].level"}}),
+       "/operations/lint/findings/fields/level", "`{code}` is the field `code`")]
 #[case("/operations/lint/findings/json", "*", "/operations/lint/findings", "`fields` what they hold")]
 #[case("/values/v", json!({"run": ["gg"], "kept_by": ["{nope}/*.pth"]}), "/values/v/kept_by/0", "{nope}")]
 #[case("/values/v", json!({"run": "gitleaks/nope"}), "/values/v/run", "gitleaks has no operation nope: it has ")]
@@ -1578,6 +1679,23 @@ fn s06_38_a_an_undeclared_placeholder_or_words_that_take_other_things_on_another
     "environment.interpeter"
 )]
 #[case("/audit", "nope", "/audit", "nope")]
+#[case("/operations/lint/program", "nope", "/operations/lint/program", "nope is none of the tool's `programs`")]
+#[case("/programs", json!(["git", "./gg"]), "/programs", "`source` names no `project`")]
+#[case("/programs", json!([""]), "/programs/0", "is no program")]
+#[case("/programs", json!(["git", "bin/gg"]), "/programs/1", "`./gradlew`")]
+#[case("/programs", json!(["./"]), "/programs/0", "is no program")]
+#[case("/operations/lint/in_each", "/", "/operations/lint/in_each", "`app/`")]
+#[case("/operations/lint/in_each", "./app/", "/operations/lint/in_each", "`app/`")]
+#[case("/operations/lint/in_each", "../app/", "/operations/lint/in_each", "`app/`")]
+#[case("/operations/lint/in_each", "/app/", "/operations/lint/in_each", "`app/`")]
+#[case("/operations/lint/findings/exits", json!({"ok": [0, 1], "found": [1]}), "/operations/lint/findings/exits/found",
+       "1 is in `ok` too")]
+#[case(
+    "/operations/lint/findings/report",
+    "{scratch}/a.json",
+    "/operations/lint/findings/report",
+    "a name alone is in `{scratch}`"
+)]
 #[case("/audit", json!({"op": "nope"}), "/audit/op", "nope")]
 #[case("/config", json!({"files": ["gg.toml"], "shown_by": "nope"}), "/config/shown_by", "nope")]
 #[case("/config", json!({"files": ["gg.toml"], "extends": "extend", "on_when": "error",
@@ -1606,6 +1724,20 @@ fn s06_38_b_a_name_a_tool_file_s_text_cannot_give_is_refused_where_it_is_written
 
     let issue = p.assert_refused_at("tools/gg.yaml", pointer);
     assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{issue}");
+}
+#[test]
+fn s06_169_c_a_data_file_that_is_no_reader_says_so_where_it_is_wrong() {
+    let p = Load::new();
+    let mut tool = gg();
+    tool["operations"]["lint"]["findings"] = json!({"data": "scan"});
+    let scan = |reader: Value| Pack::new("t").tool("gg", tool.clone()).data("scan", reader);
+    p.pack(&scan(json!({"json": "results.*", "fields": {"path": "file"}, "leves": {}})));
+    let issue = p.assert_refused_at("t/data/scan.yaml", "/leves");
+    assert!(issue["message"].as_str().is_some_and(|m| m.contains("leves")), "{issue}");
+
+    // one that no bundled tool names is there for a project's
+    let p = Load::new();
+    p.pack(&Pack::new("t").data("scan", json!({"json": "results.*", "fields": {"path": "file"}}))).assert_loads();
 }
 #[test]
 fn s06_40_a_call_with_fewer_arguments_than_its_placeholders_is_refused() {
@@ -1661,7 +1793,7 @@ fn refused(enforcement: Value, pointer: &str, says: &str) {
 #[case::unknown_group("says", json!({"grep": "(M)ARK", "says": "{2}"}), "{2}")]
 #[case::unless_group("unless_key", json!({"grep": "(M)ARK", "table": "acme-data", "unless_key": 2}), "group 2")]
 #[case::a_match_of_a_count("says", json!({"grep": "(M)ARK", "mode": "no-increase", "says": "{1}"}), "counted")]
-fn s04_37_a_grep(#[case] field: &str, #[case] entry: Value, #[case] says: &str) {
+fn s04_37_a_a_grep(#[case] field: &str, #[case] entry: Value, #[case] says: &str) {
     refused(entry, field, says);
 }
 
@@ -1671,7 +1803,7 @@ fn s04_37_a_grep(#[case] field: &str, #[case] entry: Value, #[case] says: &str) 
 #[case::after_without_records(json!({"grep": "MARK", "after": "x"}))]
 #[case::installs_without_records(json!({"installs": "any"}))]
 #[case::two(json!({"grep": "MARK", "installs": "any", "records": "dockerfile"}))]
-fn s04_41_what_a_grep_s_fields_need(#[case] entry: Value) {
+fn s04_37_b_what_a_grep_s_fields_need(#[case] entry: Value) {
     refused(entry, "", "");
 }
 
@@ -1853,7 +1985,6 @@ fn s04_57_a_part(#[case] part: Value, #[case] says: &str) {
 }
 
 #[rstest]
-#[case::no_manifest(json!({"in_each": "mod.toml"}), "mod.toml is neither `file`, `directory` nor a package manifest")]
 #[case::given_files(json!({"in_each": "go.mod", "args": ["x", "{files}"]}), "is given no files")]
 #[case::beside_reads(json!({"in_each": "go.mod", "reads": ["*.go"]}), "is given no files")]
 fn s06_168_an_operation_in_each_project(#[case] operation: Value, #[case] says: &str) {

@@ -172,6 +172,21 @@ fn s03_19_units_are_declared_members_or_manifest_directories() {
     assert_eq!(q.check().finding_paths("probe/marker"), ["libs/one/a.txt", "libs/two/a.txt"]);
 }
 
+/// 03.19: what makes a directory a unit is a file, by a glob of its name too, or a folder; a unit appears with it.
+#[test]
+fn s03_19_d_a_unit_is_known_by_a_glob_or_a_folder() {
+    let p = Project::new();
+    p.pack(&Pack::new("ws").ecosystem(json!({"workspaces": {"units": ["*.unit", "unit.mod/"]}}))).pack(&unit_probe());
+    p.file("api/api.unit", "").file("libs/one/unit.mod/module.txt", "");
+    for dir in ["api", "libs/one", "libs/two", "plain"] {
+        probe(&p, dir);
+    }
+    assert_eq!(p.check().finding_paths("probe/marker"), ["api/a.txt", "libs/one/a.txt"]);
+
+    p.file("libs/two/unit.mod/module.txt", "");
+    assert_eq!(p.check().finding_paths("probe/marker"), ["api/a.txt", "libs/one/a.txt", "libs/two/a.txt"]);
+}
+
 #[test]
 fn s03_20_an_undeclared_directory_is_no_unit() {
     let p = Project::new();

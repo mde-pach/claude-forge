@@ -37,7 +37,7 @@ Where a change goes:
 | Project facts, the `when:` condition, activation, decisions, the plan | `crates/forge-model` |
 | Bash parsing, command models, policy deciders, behaviour counting | `crates/forge-guard` |
 | The contract pack code is written against | `crates/forge-sdk` |
-| An ecosystem's code (a lock or manifest format), a pack extension | `crates/forge-ecosystems`, `crates/forge-extensions`, declared in the pack's `code:` list |
+| An ecosystem's code (a lock or manifest format), a pack extension | `crates/forge-ecosystems`, `crates/forge-extensions`, declared in the pack's `code:` |
 | Finding, invoking, reading, configuring and downloading tools | `crates/forge-tools` |
 | The type service, the LSP hub, MCP servers | `crates/forge-services` |
 | Runs: triggers, the run policy, bases, rule runs, dispositions | `crates/forge-check` |
@@ -127,4 +127,5 @@ cd docs && bun install && bun run dev      # or: bun run build
 The teaching pages are `docs/src/content/docs/`. The reference is generated: `bun run data` (run by `dev` and
 `build`) builds the binary and writes `docs/.data/` from `claude-forge pack dump` and every command's `--help`; the
 schema pages read `schemas/` and the spec pages render `spec/`. `bun run build` fails when a rule, policy or
-capability has no page or an internal link does not resolve.
+capability has no page, an internal link does not resolve, or an example that begins with `# packs/<file>` says what the
+file does not (it may leave things out; a text may stop at `…`).

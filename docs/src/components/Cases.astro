@@ -1,15 +1,18 @@
 ---
-// A rule's or policy's test cases (04.82): `match` cases are reported, `no_match` cases are not. One-line cases
-// (commands, `Tool(spec)`, one-line snippets) as a list; fixtures one code block per file, titled with its path.
+// A rule's or policy's `tests` (04.82, 04.126). One-line cases (commands, `Tool(spec)`, one-line snippets) as a list;
+// fixtures one code block per file, titled with its path.
 import { Code } from "@astrojs/starlight/components";
 import { blockYaml } from "../lib/data";
-import type { PolicyCase, RuleCase } from "../lib/types";
+import type { CaseFile, PolicyCase, RuleCase } from "../lib/types";
 
 interface Props {
-  match: (RuleCase | PolicyCase)[];
-  noMatch: (RuleCase | PolicyCase)[];
+  match?: Case[];
+  no_match?: Case[];
+  fails?: RuleCase[];
+  deps?: string[];
 }
-const { match, noMatch } = Astro.props;
+type Case = RuleCase | PolicyCase;
+const { match = [], no_match = [], fails = [], deps = [] } = Astro.props;
 const LANG: [RegExp, string][] = [
   [/\.py$/, "python"],
   [/\.(ts|tsx|js|mjs|cjs|jsx)$/, "tsx"],
@@ -23,41 +26,52 @@ const LANG: [RegExp, string][] = [
 ];
 const lang = (p: string) => LANG.find(([re]) => re.test(p))?.[1] ?? "txt";
 type Block = { code: string; lang: string; title?: string };
-const blocks = (c: RuleCase | PolicyCase): Block[] => {
+const block = (path: string, file: CaseFile, note = ""): Block => {
+  const { text, executable } = typeof file === "string" ? { text: file, executable: false } : file;
+  return { code: text.trim() ? text : "(empty file)", lang: lang(path), title: path + (executable ? " (executable)" : "") + note };
+};
+const blocks = (c: Case): Block[] => {
   if (typeof c === "string") return [{ code: c || "(empty file)", lang: "txt" }];
-  if (!("files" in c) || typeof (c as { files?: unknown }).files !== "object") return [{ code: blockYaml(c), lang: "yaml" }];
-  const f = c as { files: Record<string, string>; head?: Record<string, string>; code?: string };
+  // a policy's: a command run among files, or calls in order
+  if (!c.files || "command" in c) return [{ code: blockYaml(c), lang: "yaml" }];
+  const { head = {}, files, says } = c as Exclude<RuleCase, string>;
   return [
-    ...Object.entries(f.head ?? {}).map(([p, t]) => ({ code: t.trim() ? t : "(empty file)", lang: lang(p), title: `${p} (at the base)` })),
-    ...Object.entries(f.files).map(([p, t]) => ({ code: t.trim() ? t : "(empty file)", lang: lang(p), title: f.head && p in f.head ? `${p} (changed)` : p })),
-    ...(f.code ? [{ code: f.code, lang: "txt", title: "expected tool code" }] : []),
+    ...Object.entries(head).map(([p, f]) => block(p, f, " (at the base)")),
+    ...Object.entries(files).map(([p, f]) => block(p, f, p in head ? " (changed)" : "")),
+    ...(says ? [{ code: says, lang: "txt", title: "what the run says" }] : []),
   ];
 };
-const oneLine = (c: RuleCase | PolicyCase) => typeof c === "string" && !c.trimEnd().includes("\n") && c !== "";
-const side = (cs: (RuleCase | PolicyCase)[]) => ({ lines: cs.filter(oneLine) as string[], blocks: cs.filter((c) => !oneLine(c)).flatMap(blocks) });
+const oneLine = (c: Case): c is string => typeof c === "string" && !c.trimEnd().includes("\n") && c !== "";
 const sides = [
-  { title: "Reported (match)", ...side(match) },
-  { title: "Not reported (no_match)", ...side(noMatch) },
-];
+  { title: "Reported (match)", cases: match },
+  { title: "Not reported (no_match)", cases: no_match },
+  { title: "Where the tool fails (fails)", cases: fails },
+].filter((s) => s.cases.length > 0);
 ---
 
+{deps.length > 0 && <p>The cases' project depends on {deps.map((d, i) => <>{i > 0 && ", "}<code>{d}</code></>)}.</p>}
 {
-  sides.map((s) => (
+  sides.map(({ title, cases }) => (
     <>
-      <h3>{s.title}</h3>
-      {s.lines.length > 0 && (
+      <h3>{title}</h3>
+      {cases.some(oneLine) && (
         <ul>
-          {s.lines.map((l) => (
+          {cases.filter(oneLine).map((c) => (
             <li>
-              <code>{l}</code>
+              <code>{c}</code>
             </li>
           ))}
         </ul>
       )}
-      {s.blocks.map((b) => (
-        <Code code={b.code} lang={b.lang} title={b.title} />
-      ))}
-      {s.lines.length + s.blocks.length === 0 && <p>None.</p>}
+      {cases
+        .filter((c) => !oneLine(c))
+        .map((c) => (
+          <div class="forge-case">
+            {blocks(c).map((b) => (
+              <Code code={b.code} lang={b.lang} title={b.title} />
+            ))}
+          </div>
+        ))}
     </>
   ))
 }

@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { marked } from "marked";
 import { stringify } from "yaml";
-import type { Capability, Catalogue, CliHelp, DumpPack, Entry, Pack, Policy, PolicyEntry, Rule, Setup, Tool } from "./types";
+import type { Capability, Catalogue, CliHelp, Command, DumpPack, Entry, Pack, Policy, PolicyEntry, Role, Rule, Setup, Tool } from "./types";
 
 /** The repository root: the closest directory up from the working directory with packs/ and Cargo.toml (bundled pages cannot use import.meta.url). */
 function findRoot(): string {
@@ -38,9 +38,8 @@ export function packs(): Map<string, Pack> {
     const d = dump[id]!;
     const m = d.manifest.value;
     out.set(id, {
+      ...m,
       id,
-      description: m.description,
-      when: m.when,
       norms: m.norms ?? [],
       dir: dirname(d.manifest.file),
       parent: parentOf(id),
@@ -48,11 +47,11 @@ export function packs(): Map<string, Pack> {
       rules: items(id, d.rules) as Rule[],
       policies: items(id, d.policies) as Policy[],
       capabilities: items(id, d.capabilities) as Capability[],
-      catalogues: items(id, d.catalogues ?? {}) as Catalogue[],
+      catalogues: items(id, d.catalogues) as Catalogue[],
       setups: items(id, d.setups) as Setup[],
       tools: items(id, d.tools) as Tool[],
-      roles: Object.keys(d.roles),
-      commands: Object.keys(d.commands),
+      roles: items(id, d.roles) as Role[],
+      commands: items(id, d.commands) as Command[],
     });
   }
   return out;
@@ -90,6 +89,9 @@ export function markdown(md: string): string {
 /** A file's text, from the repository root. */
 export const source = (file: string): string => readFileSync(join(ROOT, file), "utf8");
 
+/** A rule's or policy's file without its `tests`, which the page shows as cases. */
+export const definition = (file: string): string => source(file).replace(/^tests:.*\n?(?:(?:[ \t].*)?\n)*(?:[ \t].+$)?/m, "");
+
 /** A value as one line of YAML flow style (conditions, matchers). */
 export const inlineYaml = (v: unknown): string => stringify(v, { collectionStyle: "flow", lineWidth: 0 }).trim();
 export const blockYaml = (v: unknown): string => stringify(v, { lineWidth: 0 }).trimEnd();
@@ -107,13 +109,10 @@ export function leaf(id: string): string {
 /** The first sentence of a description, for one-line lists. */
 export const firstSentence = (s: string) => s.match(/^(.+?[.!?])(\s|$)/)?.[1] ?? s;
 
-/** The kind of an enforcement entry: its one key, or the one its fields stand beside (04.4). */
-const enforcementKind = (e: object): string => {
-  if ("settings" in e) return "settings";
-  return "run" in e || "shell" in e ? "run" : Object.keys(e)[0]!;
-};
+/** The checks an enforcement entry can hold, exactly one of them (04.4). */
+const CHECKS = ["ast-grep", "grep", "installs", "tool", "run", "shell", "format", "check", "forbidden", "needs", "beside"];
 
-export const enforcementKinds = (r: Rule): string[] => [...new Set(r.enforce.map(enforcementKind))];
+export const enforcementKinds = (r: Rule): string[] => [...new Set(r.enforce.map((e) => CHECKS.find((c) => c in e)!))];
 
 /** The entries of a policy's `deny` or `ask`. */
 export const entries = (e: PolicyEntry | PolicyEntry[] | undefined): PolicyEntry[] => (e === undefined ? [] : [e].flat());
@@ -126,7 +125,7 @@ const entryKind = (e: PolicyEntry): string => {
 };
 
 /** What a policy is about: commands, files, tools, a decider, repeated calls, the sandbox. */
-export const policyKinds = (p: Policy): string[] => [...new Set([...[...entries(p.deny), ...entries(p.ask)].map(entryKind), ...(p.sandbox?.length ? ["sandbox"] : [])])];
+export const policyKinds = (p: Policy): string[] => [...new Set([...[...entries(p.deny), ...entries(p.ask)].map(entryKind), ...(p.sandbox ? ["sandbox"] : [])])];
 
 // ---- the spec ---------------------------------------------------------------------------------------------------
 

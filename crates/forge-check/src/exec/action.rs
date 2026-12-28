@@ -46,31 +46,43 @@ pub(crate) enum Ended {
 }
 
 impl Ended {
-    /// This run's ending followed by the next group's: readings add up; the first that did not read stands.
+    /// This run's ending followed by the next group's: readings add up, one of them decided where every other passed;
+    /// the first that did not read stands.
     fn then(self, next: Ended) -> Ended {
         match (self, next) {
             (Ended::Read(mut r), Ended::Read(more)) => {
+                let failed = |r: &Readout| r.read == Reading::Plain && r.status != 0;
+                r.read = match failed(&r) || failed(&more) {
+                    true => Reading::Plain,
+                    false if r.read == more.read => r.read,
+                    false => Reading::Decided,
+                };
                 r.findings.extend(more.findings);
                 r.output.push_str(&more.output);
-                if let (Some(k), Some(k2)) = (r.keyed.as_mut(), more.keyed) {
-                    k.keys.extend(k2.keys);
-                }
+                r.keyed = match (r.keyed.take(), more.keyed) {
+                    (Some(k), Some(more)) => Some(Keyed { keys: [k.keys, more.keys].concat(), ..k }),
+                    // of one that failed unread, no finding is to compare
+                    (one, other) => one.or(other),
+                };
                 if r.status == 0 {
                     r.status = more.status;
                 }
                 r.layer.extend(more.layer);
                 r.notes.extend(more.notes);
+                r.beside.extend(more.beside);
                 Ended::Read(r)
             }
             // one of the runs had nothing to read
-            (read @ Ended::Read(_), Ended::NothingToRead) => read,
-            // what was read stands; what one of the runs could not check is said beside it
-            (Ended::Read(mut r), Ended::Skipped(Skip::Unavailable(note)))
-            | (Ended::Skipped(Skip::Unavailable(note)), Ended::Read(mut r)) => {
-                r.notes.push(note);
+            (Ended::NothingToRead, other) | (other, Ended::NothingToRead) => other,
+            // what the others found stands beside one that could not check, was killed or was stopped (06.74); that the
+            // machine lacks something takes away no other's pass either
+            (Ended::Read(mut r), other) | (other, Ended::Read(mut r))
+                if !r.findings.is_empty() || matches!(other, Ended::Skipped(Skip::Unavailable(_))) =>
+            {
+                r.beside.push(other);
                 Ended::Read(r)
             }
-            (Ended::NothingToRead, other) | (Ended::Read(_), other) => other,
+            (Ended::Read(_), other) => other,
             (first, _) => first,
         }
     }
@@ -93,8 +105,10 @@ pub(crate) struct Readout {
     pub(crate) keyed: Option<Keyed>,
     /// What Forge's layer of the tool's config said of its codes (06.60).
     pub(crate) layer: LayerSays,
-    /// What some of its runs could not check, while others did.
+    /// What it could not read of its output (06.170).
     pub(crate) notes: Vec<Note>,
+    /// How those of its runs ended that did not check, while others did (06.74).
+    pub(crate) beside: Vec<Ended>,
 }
 
 impl Readout {

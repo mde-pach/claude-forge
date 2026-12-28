@@ -20,6 +20,8 @@ pub struct Supervision {
     pub orphan_check: Duration,
     /// How long a stopping child is given to exit by itself before it is killed.
     pub stop_grace: Duration,
+    /// How long what a look at the disk said holds for the requests of a relayed client, which sends them by the hundred.
+    pub relayed_look: Duration,
     /// How many of a server's notes its supervision record keeps for `forge status`.
     pub notes_kept: usize,
 }
@@ -33,6 +35,8 @@ pub struct Waits {
     pub question: Duration,
     /// A request a language server answers.
     pub language_request: Duration,
+    /// What a language server says by itself, once in its life: a part of a question, whose asker has other means.
+    pub language_settles: Duration,
     /// How long a stopped server's socket may take to go away.
     pub socket_gone: Duration,
     /// The pause between two polls (a lock, a socket, a child).
@@ -59,6 +63,7 @@ pub const SUPERVISION: Supervision = Supervision {
     idle_stop: Duration::from_secs(30 * 60),
     orphan_check: Duration::from_secs(10),
     stop_grace: Duration::from_secs(3),
+    relayed_look: Duration::from_secs(1),
     notes_kept: 10,
 };
 
@@ -67,6 +72,7 @@ pub const WAITS: Waits = Waits {
     ping: Duration::from_secs(2),
     question: Duration::from_secs(20),
     language_request: Duration::from_secs(60),
+    language_settles: Duration::from_secs(5),
     socket_gone: Duration::from_secs(5),
     poll: Duration::from_millis(20),
 };

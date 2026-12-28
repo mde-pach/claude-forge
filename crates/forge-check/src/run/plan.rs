@@ -72,6 +72,10 @@ impl<'c> Check<'_, '_, 'c> {
         }
         for r in self.plan.rules().filter(|r| r.rule.scope.scratch == ScopeScratch::Included) {
             for (i, check) in r.rule.enforce.iter().enumerate().filter_map(|(i, e)| Some((i, e.tool_check()?))) {
+                // its own run is told them (06.173)
+                if self.catalog().tool(&check.tool).is_some_and(|tool| tool.selects()) {
+                    continue;
+                }
                 let here = r.units.iter().filter_map(|ru| ru.enforcements.get(i));
                 let codes: BTreeSet<String> = here.filter_map(EnforcementHere::codes_on).flatten().collect();
                 if !codes.is_empty() {

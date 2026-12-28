@@ -59,6 +59,7 @@ impl ValuePath {
             )),
             DataFormat::Ini if depth != 2 => Err(format!("{text}: a path in an INI file is `<section>.<key>`")),
             DataFormat::Text => Err("a text file has no keys: `lines` adds to it".to_owned()),
+            DataFormat::Xml => Err("an XML file is read, never written".to_owned()),
             _ if depth == 0 => Err("it names no key".to_owned()),
             _ => Ok(ValuePath::Key(key)),
         }

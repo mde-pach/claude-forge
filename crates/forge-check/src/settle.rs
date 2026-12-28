@@ -169,7 +169,7 @@ impl Dispositions<'_> {
     pub fn settle(&self, runs: Vec<RunCandidates>) -> Settlement {
         let mut out = Settlement::default();
         let mut said: HashSet<Settled> = HashSet::new();
-        let place = |f: &Finding| (f.location.clone(), f.message.clone());
+        let place = |f: &Finding| (f.location.clone(), f.code.clone(), f.message.clone());
         let blocking = |run: &RunCandidates| -> Vec<_> {
             let unread = run.candidates.iter().filter(|c| c.finding.unread);
             let settled = unread.map(|c| self.one((run.severity, run.of_unit_config), c.clone(), &out.shown_advice));

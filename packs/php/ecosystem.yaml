@@ -55,4 +55,6 @@ languages:
   php:
     files: ["*.php"]
     comments: ["//", "#", "/*", "*"]
+    grammar: php
+    parses: [php]
     ecosystem: composer

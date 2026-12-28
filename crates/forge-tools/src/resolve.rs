@@ -14,6 +14,7 @@ use forge_core::fs::is_executable;
 use forge_core::ids::{ReleaseVersion, ToolId};
 use forge_core::output::{NextBy, Note, NoteKind};
 use forge_core::platform::Platform;
+use forge_core::relpath::upward;
 use forge_core::version::Version;
 use forge_core::world::env::Env;
 use forge_core::world::home::{Home, RepoId};
@@ -192,8 +193,8 @@ impl Unavailable {
     }
 }
 
-/// What a version the tool file does not cover leaves (06.36, 06.42): `no Forge tool file covers <tool> <version>`, then
-/// ` (Forge drives <tool> <the releases it covers>)` when the tool file covers some release.
+/// What a version the tool file does not cover leaves (06.36, 06.42): `no Forge tool file covers <tool> <version>`,
+/// then ` (Forge drives <tool> <the releases it covers>)` when the tool file covers some release.
 fn uncovered(tool: &ToolId, version: &Version, covers: Option<&Version>) -> String {
     match covers {
         Some(from) => format!("no Forge tool file covers {tool} {version} (Forge drives {tool} {from} and later)"),
@@ -458,7 +459,8 @@ impl<'w> ToolTable<'w> {
                 }
             }
         };
-        // A copy found before the pin whose version the tool file does not cover gives way to the pin, when the tool has one.
+        // A copy found before the pin whose version the tool file does not cover gives way to the pin, when the tool
+        // has one.
         if !spec.covers(&version)
             && found.provenance != Provenance::Pin
             && spec.is_pinned()
@@ -540,7 +542,7 @@ impl<'w> ToolTable<'w> {
             let searched = match source {
                 Source::Project => {
                     looked.push(Provenance::Repo);
-                    let found = self.in_environment(unit, spec);
+                    let found = Self::in_repository(unit, spec).or_else(|| self.in_environment(unit, spec));
                     if found.is_none() && unit.declares(spec) {
                         *declared_missing = Some(Self::declared_missing(unit, spec));
                     }
@@ -570,16 +572,24 @@ impl<'w> ToolTable<'w> {
         Search::Missing { looked, pin_missing }
     }
 
+    /// The tool's program that is a file of the repository, in the unit or the nearest directory above it (06.171).
+    fn in_repository(unit: &dyn UnitView, spec: &Tool) -> Option<Found> {
+        let names: Vec<&str> = spec.in_repository.iter().map(String::as_str).collect();
+        let exe = upward(unit.dir(), &names).map(|(_, _, p)| unit.root().join(p)).find(|p| is_executable(p))?;
+        Some(Found::at(exe, Provenance::Repo, None))
+    }
+
     /// The tool in the unit's environment (06.17), or run by its `launch` (06.18).
     fn in_environment(&self, unit: &dyn UnitView, spec: &Tool) -> Option<Found> {
         let names = &spec.programs;
+        let first = names.first().map_or(spec.id.as_str(), String::as_str);
         for env in environments_of(unit, spec) {
             let installed = env.bin.as_ref().and_then(|d| names.iter().map(|n| d.join(n)).find(|p| is_executable(p)));
             let runs = env.runs_on.as_ref().is_none_or(|on| spec.runs_on.is_empty() || spec.runs_on.contains(on));
             if let Some(launch) = env.launch.as_ref().filter(|_| runs)
                 && (installed.is_some() || (env.bin.is_none() && unit.declares(spec)))
             {
-                let words = launch.iter().map(|w| w.fill(|LaunchHole::Program| names[0].as_str().into())).collect();
+                let words = launch.iter().map(|w| w.fill(|LaunchHole::Program| first.into())).collect();
                 if let Some(argv) = self.launch_words(unit, spec, words) {
                     return Some(Found {
                         exe: PathBuf::from(&argv[0]),
@@ -609,7 +619,8 @@ impl<'w> ToolTable<'w> {
         }
     }
 
-    /// The values the tool's templates may name in the unit (06.150): its environment's, then those it takes from other tools.
+    /// The values the tool's templates may name in the unit (06.150): its environment's, then those it takes from
+    /// other tools.
     fn values(&self, unit: &dyn UnitView, spec: &Tool, notes: &mut Vec<String>) -> BTreeMap<String, Vec<String>> {
         let env: Option<&EnvironmentRecord> = environments_of(unit, spec).into_iter().next();
         let mut values: BTreeMap<String, Vec<String>> =
@@ -711,6 +722,32 @@ impl<'w> ToolTable<'w> {
     pub fn finish(&self) {
         self.versions.save();
     }
+}
+
+/// The name of the program `argv` runs: the last word of a launcher's, else that of its executable.
+pub(crate) fn program_of(argv: &[String]) -> String {
+    match argv {
+        [exe] => Path::new(exe).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+        [.., last] => last.clone(),
+        [] => String::new(),
+    }
+}
+
+/// `argv` running another program of the same package, `name`: beside the resolved one, or in its place in a
+/// launcher's words; `None` when it is not there, or cannot be executed.
+pub(crate) fn run_as(argv: &[String], name: &str) -> Option<Vec<String>> {
+    let mut argv = argv.to_vec();
+    if program_of(&argv) != name {
+        match argv.as_mut_slice() {
+            [one] => {
+                let beside = Path::new(one).with_file_name(name);
+                *one = is_executable(&beside).then(|| beside.to_string_lossy().into_owned())?;
+            }
+            [.., last] => *last = name.to_owned(),
+            [] => return None,
+        }
+    }
+    Some(argv)
 }
 
 /// The names the agent calls the tool by (06.101): those its pin links, else the names a source

@@ -18,7 +18,7 @@
 - **Composes**: pack `b` composes pack `a` when `a` is in `b`'s parent chain or `b`'s own `when` names `a` in a `packs` atom.
 - **Replacement**: a rule, policy, capability or setup declaring `replaces:` another item's id, so the replaced one is not active where the replacing one's pack is.
 - **Override**: a project item with the id of a bundled or project-pack item, which takes its place whole.
-- **Pack extension**: a function compiled into Forge that a bundled pack declares in its `code:` list.
+- **Pack extension**: a function compiled into Forge that a bundled pack declares in its `code`.
 - **Code entry**: one element of `code:`: a code kind and a name, binding a pack extension to the pack.
 - **Code kind**: the closed list of roles pack extensions play (Formats, "Code kinds").
 - **Code reference**: a field of an item that names a code entry by kind and name.
@@ -84,7 +84,7 @@
 - **02.35** A non-reserved subdirectory without a `pack.yaml` is rejected; no pack, top-level or child, can be named after a reserved directory.
 - **02.36** Each `setups/<name>/` holds one `setup.yaml`; its other files are the texts that setup's actions write, read only by it.
 - **02.37** `data/<name>.yaml` of every loaded pack, active or not, are merged by top-level key into one value per data name; a key defined by two packs is rejected. A data file is a map (key → entry), and merging maps by key is the only way data combines: a table of records is a map keyed by each record's key (04.33), never a list.
-- **02.38** A data name that no condition, code entry, rule enforcement (`table`, `records`, `files_via`) or tool operation (`prepares`) names, and that is not one the engine reads (03.56), is rejected; a data file that does not match its consumer's schema is rejected.
+- **02.38** A data name that no condition, code entry, rule enforcement (`table`, `records`, `files_via`) or tool operation (`prepares`) names, that is not one the engine reads (03.56) and holds no reader of findings (06.169), is rejected; a data file that does not match its consumer's schema is rejected.
 - **02.39** `ecosystem.yaml` of every loaded pack is read whether the pack is active or not (chapter 03).
 
 ### Code binding
@@ -170,7 +170,7 @@ packs/<pack>[/<child>…]/              (bundled)    .forge/packs/<pack>[/<child
 | `norms` | list of Norm | no | Text the agent reads while the pack is active (chapter 05, Formats). |
 | `code` | map: Code kind → name → Code entry | no (bundled only) | The pack extensions bound to this pack, by what each does and its kebab-case name, unique per kind across packs: what references name. |
 | `settings` | Shape | no | The shape of the pack's section of `forge.yaml`'s `settings` (chapter 07). |
-| `tool_off` | map: tool id → code → reason | no | Tool diagnostics the pack switches off where it is active (chapter 04): each code as the tool names it, with why its fix is harmful there. |
+| `tool_off` | map: tool id → code → reason | no | Tool diagnostics the pack switches off where it is active (chapter 04): each code as the tool names it, or a group they fall under (06.173), with why its fix is harmful there. |
 | `migrations` | map: name → `{from, to, when, guide, sources}` | no | moves to what Forge prefers that no tool file holds (05.107). |
 
 Code entry:

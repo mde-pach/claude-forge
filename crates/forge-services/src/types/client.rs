@@ -89,11 +89,9 @@ impl TypesClient {
     /// One request and its raw answer: `forge types <op>`.
     pub fn ask(&self, req: &Request) -> Result<Response, TypesError> {
         let wait = match req {
-            Request::Ping
-            | Request::Register { .. }
-            | Request::Unregister { .. }
-            | Request::Changed { .. }
-            | Request::Relay { .. } => self.waits.ping,
+            Request::Ping | Request::Register { .. } | Request::Unregister { .. } | Request::Relay { .. } => {
+                self.waits.ping
+            }
             Request::Types { .. } | Request::Diagnostics { .. } | Request::Served { .. } => self.waits.question,
             Request::Load { .. } | Request::Restart | Request::Stop => self.waits.question,
         };
@@ -146,11 +144,6 @@ impl TypesClient {
     /// Unregisters a session (06.129): the last one to leave stops the service.
     pub fn unregister(&self, session: &str) -> Result<(), TypesError> {
         self.checked(&Request::Unregister { session: session.to_owned() }).map(|_| ())
-    }
-
-    /// Files changed on disk (06.128).
-    pub fn changed(&self, paths: &[String]) -> Result<(), TypesError> {
-        self.checked(&Request::Changed { paths: paths.to_vec() }).map(|_| ())
     }
 
     /// The verdict of each match, waited for while the service's answers progress, within `left` (06.162). A

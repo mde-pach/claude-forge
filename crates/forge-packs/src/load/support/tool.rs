@@ -16,10 +16,14 @@ use crate::model::package::{Package, PackageOf};
 use crate::model::support::{Asked, AskedKeep, AskedRun, Operation, Source, Substitute, Tool};
 use crate::model::tool_audit::Audit;
 use crate::model::tool_config::Config;
-use crate::model::tool_pin::{Pin, PinSource};
+use crate::model::tool_pin::{Asset, Installer, Pin, PinSource};
 use crate::model::tool_release::Codes;
 use crate::model::tool_serve::{EVERY, LanguageServer, Reads};
+use crate::model::values::is_plain;
 use crate::wire::{Kind, OneOrMany, tool as wt};
+
+/// How a program that is a file of the repository starts (06.171).
+const IN_REPOSITORY: &str = "./";
 
 /// A tool file read, before its sections are compiled.
 struct ReadTool {
@@ -30,6 +34,8 @@ struct ReadTool {
     packages: Vec<PackageOf>,
     /// Its pin: that of the bundled file an override replaced (06.5).
     pin: Option<Pin>,
+    /// How it installs packages, from the same file.
+    installer: Option<Installer>,
     /// Whether it is a server's tool, of Forge's packs: it has a `language_server`, or the bundled file it replaced had
     /// one (06.4).
     serves: bool,
@@ -73,7 +79,7 @@ fn packaged(t: &ReadTool) -> Option<&PackageOf> {
 fn check_servers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
     let by_id = |id: &ToolId| read.iter().find(|o| o.id == *id);
     let runs_once = |ecosystem: &EcosystemId| {
-        let mut installers = read.iter().filter_map(|t| t.pin.as_ref()?.installer.as_ref());
+        let mut installers = read.iter().filter_map(|t| t.installer.as_ref());
         installers.any(|i| i.ecosystem == *ecosystem && i.run_once.is_some())
     };
     for t in read {
@@ -175,9 +181,11 @@ fn read_tool(f: Found, languages: &BTreeMap<LanguageId, Language>, ctx: &mut Ctx
     let mut wire = ctx.reader.value::<wt::ToolFile>(Kind::Tool, &f.file.file, &written, &mut ctx.issues)?;
     let packages = packages_of(&wire, &f.file.file, ctx);
     let mut serves = wire.language_server.is_some();
-    let pin = match &f.replaced {
-        None if origin == Origin::Bundled => compile_pin(&wire, &packages, &id, &f.file.file, ctx),
-        None => None,
+    let (pin, installer) = match &f.replaced {
+        None if origin == Origin::Bundled => {
+            (compile_pin(&wire, &packages, &id, &f.file.file, ctx), wire.installer.take())
+        }
+        None => (None, None),
         // what only a bundled file says stays the replaced one's
         Some(b) => {
             let bundled =
@@ -186,7 +194,7 @@ fn read_tool(f: Found, languages: &BTreeMap<LanguageId, Language>, ctx: &mut Ctx
             let packages = packages_of(&bundled, &b.file, ctx);
             let pin = compile_pin(&bundled, &packages, &id, &b.file, ctx);
             wire.mcp = wire.mcp.or(bundled.mcp);
-            pin
+            (pin, bundled.installer)
         }
     };
     if let Some(server) = &mut wire.language_server {
@@ -195,7 +203,7 @@ fn read_tool(f: Found, languages: &BTreeMap<LanguageId, Language>, ctx: &mut Ctx
             server.pinned_by(&id, package);
         }
     }
-    Some(ReadTool { id, found: f, origin, wire, packages, pin, serves })
+    Some(ReadTool { id, found: f, origin, wire, packages, pin, installer, serves })
 }
 
 /// 06.4: a project tool file holds nothing Forge downloads, installs or serves with, whatever the section holds: it is
@@ -231,7 +239,7 @@ fn variables_named(value: &str) -> bool {
 
 /// One tool's sections, compiled.
 fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
-    let ReadTool { id, found: f, origin, wire: mut w, packages, pin, serves: _ } = t;
+    let ReadTool { id, found: f, origin, wire: mut w, packages, pin, installer, serves: _ } = t;
     let file = f.file.file.clone();
     if let Some(i) = w.source.iter().position(|s| *s == Source::Pinned) {
         let why = match origin {
@@ -296,12 +304,30 @@ fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
     for (i, tool) in w.runs_on.iter().enumerate() {
         ctx.resolve::<ToolId>(tool.as_str(), &file, ptr("/runs_on", i));
     }
+    for (i, program) in w.programs.iter().flatten().enumerate() {
+        let named = match program.strip_prefix(IN_REPOSITORY) {
+            Some(path) => !path.is_empty() && is_plain(path),
+            None => !program.is_empty() && !program.contains('/'),
+        };
+        if !named {
+            let why = format!(
+                "{program:?} is no program: it is a name (`gradle`), or a file of the repository after `./` (`./gradlew`) (06.171)"
+            );
+            ctx.issues.error(&file, ptr("/programs", i), why);
+        }
+    }
+    let (in_repository, programs) = programs_of(&w, &id);
+    if !in_repository.is_empty() && !w.source.contains(&Source::Project) {
+        let why = "a program that starts with `./` is the project's: `source` names no `project` (06.171)";
+        ctx.issues.error(&file, "/programs", why);
+    }
     Tool {
         label: w.label.clone().unwrap_or_else(|| id.to_string()),
         provenance: f.provenance(),
         description: w.description.clone(),
         sources: w.source.clone(),
-        programs: w.programs.take().unwrap_or_else(|| vec![id.to_string()]),
+        programs,
+        in_repository,
         runs_on: std::mem::take(&mut w.runs_on),
         packages,
         substitutes,
@@ -316,6 +342,7 @@ fn tool(t: ReadTool, ctx: &mut Ctx<'_>) -> Tool {
         configs,
         audit,
         pin,
+        installer,
         language_server: w.language_server.take(),
         mcp,
         values: w.values.take().into_iter().flatten().map(|(name, asked)| (name, asked.into_vec())).collect(),
@@ -370,8 +397,8 @@ fn audit(a: wt::Audit, operations: &BTreeMap<OpName, Operation>, file: &FileRef,
     Audit { op, also_when, example_config }
 }
 
-/// What an entry of `values` asks is an operation there is (06.151), and the files it depends on name values of the tool
-/// (06.150).
+/// What an entry of `values` asks is an operation there is (06.151), and the files it depends on name values of the
+/// tool (06.150).
 fn check_values(values: Option<&IndexMap<String, OneOrMany<Asked>>>, file: &FileRef, ctx: &mut Ctx<'_>) {
     let names = value_names(values);
     for (_, at, asked) in asked(values) {
@@ -428,6 +455,12 @@ fn packages_of(w: &wt::ToolFile, file: &FileRef, ctx: &mut Ctx<'_>) -> Vec<Packa
     out
 }
 
+/// The names of a tool's executables, its id without any: the files of the repository (`./gradlew`), and the others.
+fn programs_of(w: &wt::ToolFile, tool: &ToolId) -> (Vec<String>, Vec<String>) {
+    let written = w.programs.clone().unwrap_or_else(|| vec![tool.to_string()]);
+    written.into_iter().partition(|p| p.starts_with(IN_REPOSITORY))
+}
+
 /// A tool file's pin, if it has one.
 fn compile_pin(
     w: &wt::ToolFile,
@@ -437,10 +470,12 @@ fn compile_pin(
     ctx: &mut Ctx<'_>,
 ) -> Option<Pin> {
     let Some(pin) = w.pin.as_ref() else {
-        for (key, given) in [("on_path", w.on_path.is_some()), ("installer", w.installer.is_some())] {
-            if given {
-                ctx.issues.error(file, ptr("", key), format!("`{key}` is about Forge's own copy: the tool has no pin"));
-            }
+        if w.on_path.is_some() {
+            ctx.issues.error(file, "/on_path", "`on_path` is about Forge's own copy: the tool has no pin");
+        }
+        if w.installer.is_some() && !w.source.contains(&Source::Path) {
+            let why = "Forge installs with its own copy (`pin`) or the machine's (`source: [path]`): the tool has neither (06.89)";
+            ctx.issues.error(file, "/installer", why);
         }
         return None;
     };
@@ -452,13 +487,25 @@ fn compile_pin(
         );
         return None;
     };
+    if let PinSource::Release { assets, .. } = &source {
+        let named = |asset: &Asset| asset.file.fill(|_| pin.version.as_str().into());
+        for (platform, name) in assets.iter().map(|(platform, asset)| (platform, named(asset))) {
+            if forge_core::archive::is_read(&name) {
+                continue;
+            }
+            let at = ptr(&ptr("/pin/assets", platform), "file");
+            let why = format!(
+                "Forge does not unpack {name}: a download is a zip, a tarball or the executable, as it is or in gz, xz or zst (06.88)"
+            );
+            ctx.issues.error(file, at, why);
+        }
+    }
     Some(Pin {
         tool: tool.clone(),
         version: pin.version.clone(),
         source,
-        program: w.programs.iter().flatten().next().cloned().unwrap_or_else(|| tool.to_string()),
+        programs: programs_of(w, tool).1,
         linked: pin.linked.clone(),
-        installer: w.installer.clone(),
         only_declared: w.on_path.is_some(),
     })
 }

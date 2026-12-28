@@ -3,6 +3,8 @@
 use forge_tests::{LoadIssues, Pack, Project, Value, json};
 
 use forge_tests::fixtures::*;
+use forge_tests::report::finding_tuples;
+use rstest::rstest;
 
 // ----- ast-grep -----
 
@@ -378,4 +380,64 @@ fn s04_42_a_stand_in_applies_only_where_the_tool_enforcement_is_not_in_effect() 
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("print", print_rule(json!({"stand_in": true}))));
     p.assert_refused_at("acme/rules/print.yaml", "/enforce/0");
+}
+
+/// A page of PHP is judged in its code alone, and what a fix writes leaves the text around it as it was (04.21).
+#[test]
+fn s04_21_d_the_text_of_a_php_page_is_no_code() {
+    let rule = |fix: Option<&str>| {
+        let mut entry = json!({"ast-grep": {"rule": {"pattern": "eval($A)"}}});
+        if let Some(fix) = fix {
+            entry["fix"] = json!(fix);
+        }
+        json!({
+            "description": "No eval.",
+            "scope": {"language": "acme"},
+            "enforce": [entry],
+            "tests": {"match": [{"files": {"a.php": "<?php eval($x);"}}], "no_match": [{"files": {"a.php": "eval($x)"}}]},
+        })
+    };
+    let languages = json!({"languages": {"acme": {"files": ["*.php"], "grammar": "php", "parses": ["php"]}}});
+    let page = "<p>Never call eval($x) here: it's bad</p>\n<?php if ($a): ?>\n<b>é</b> <?= eval($b) ?>\n<?php endif; eval('?>'); ?>\neval(1)\n";
+    let p = Project::new();
+    p.forge_yaml(bundled_off());
+    p.pack(&Pack::new("acme").ecosystem(languages.clone()).rule("no-eval", rule(None)));
+    p.file("a.php", page);
+    let found = finding_tuples(&p.check(), "acme/no-eval");
+    assert_eq!(found.iter().map(|(_, line, _)| *line).collect::<Vec<_>>(), [3, 4], "{found:?}");
+
+    let p = ready(&[Pack::new("acme").ecosystem(languages).rule("no-eval", rule(Some("safe($A)")))]);
+    p.session().write_through("a.php", page);
+    p.assert_file_eq("a.php", &page.replace("<?= eval($b)", "<?= safe($b)").replace("; eval('?>')", "; safe('?>')"));
+}
+
+/// Each language this Forge parses is searched by its patterns: one of a pack, or a project's own (04.21).
+#[rstest]
+#[case::c("c", "c", "$X == NULL", "int f(char *p) {\n    return p == NULL;\n}\n")]
+#[case::go("go", "go", "$H := http.FileServer($$$A)", "package a\n\nfunc f() {\n\th := http.FileServer(d)\n}\n")]
+#[case::hcl("hcl", "tf", "ssl = false", "resource \"db\" \"a\" {\n  ssl = false\n}\n")]
+#[case::java("java", "java", "Files.delete($P)", "class A {\n  void f() { Files.delete(p); }\n}\n")]
+#[case::php("php", "php", "setcookie($$$A)", "<?php\nsetcookie('a', 'b');\n")]
+#[case::ruby("ruby", "rb", "eval($A)", "def f\n  eval(x)\nend\n")]
+#[case::rust("rust", "rs", "unsafe { $$$A }", "fn f() {\n    unsafe { g() }\n}\n")]
+fn s04_21_c_a_pattern_reads_each_language_forge_parses(
+    #[case] grammar: &str,
+    #[case] ext: &str,
+    #[case] pattern: &str,
+    #[case] text: &str,
+) {
+    let p = Project::new();
+    p.forge_yaml(bundled_off());
+    let language = json!({"files": [format!("*.{ext}")], "grammar": grammar, "parses": [ext]});
+    let rule = json!({
+        "description": "Not that.",
+        "scope": {"language": "acme"},
+        "enforce": [{"ast-grep": {"rule": {"pattern": pattern}}}],
+        "tests": {"match": [{"files": {format!("a.{ext}"): text}}], "no_match": [{"files": {format!("a.{ext}"): "\n"}}]},
+    });
+    p.pack(&Pack::new("acme").ecosystem(json!({"languages": {"acme": language}})).rule("not-that", rule));
+    p.file(&format!("a.{ext}"), text);
+
+    p.check().has_finding("acme/not-that");
+    p.forge(["pack", "test", "acme/not-that"]).success();
 }

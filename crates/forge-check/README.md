@@ -52,8 +52,8 @@ std::process::exit(result.exit_code());
 
 | Kind | Where | Notes |
 |---|---|---|
-| `grep`, `installs` | `exec/pattern.rs`, `exec/records.rs` | patterns, `table`/`rows`/`says`/`unless`, prose, ratchets; `records` with `after` and `installs` (forge-guard's command models) |
-| `ast-grep` | `exec/astgrep.rs` | linked library, forbid and ratchets; `where` asks the unit's type service through the served port |
+| `grep`, `installs` | `exec/pattern.rs`, `exec/records.rs` | patterns, `table`/`rows`/`says`/`unless_key`, prose, ratchets; `records` with `after` and `installs` (forge-guard's command models) |
+| `ast-grep` | `exec/astgrep.rs` | linked library, ratchets, `fix`; `where` asks the unit's type service through the served port |
 | `run`, tool op | `exec/action/tool.rs`, `exec/action/once.rs` | the operation's `prepares`, `copies`, `in_each` and `findings` with their `report`, plain diagnostics, restore on commit |
 | `run`, shell | `exec/shell.rs` | placeholders quoted (`{op:…}`: a tool's command), exit 0/1/77 or its `findings`' own; once, or in each file, directory or project |
 | `run: forge/<name>` | `exec/action/code.rs` | `ActionRequest` with only what the entry declared; tools through `forge_tools::sdk::PackTools` |

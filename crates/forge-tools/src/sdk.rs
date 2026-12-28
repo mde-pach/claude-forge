@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind};
 use forge_packs::ids::OpName;
+use forge_packs::model::tool_release::falls_under;
 use forge_sdk::SdkError;
 use forge_sdk::action::UnitRequest;
 use forge_sdk::error::Slot;
@@ -109,13 +110,16 @@ impl PackTools<'_> {
             ..ReadContext::of(bound, &read_root)
         };
         let hits = match crate::read::read(findings, &out, &ctx) {
-            ReadOutcome::Hits(h) => h,
+            ReadOutcome::Hits(h, None) => h,
             ReadOutcome::Unread => return Err(failure(format!("not checked: {tool} failed ({})", reason()))),
-            ReadOutcome::Skipped(note) => return Err(SdkError::ToolUnavailable(note)),
+            ReadOutcome::Hits(_, Some(note)) | ReadOutcome::Skipped(note) => {
+                return Err(SdkError::ToolUnavailable(note));
+            }
         };
+        // what a run that was told its codes finds is of them, whatever it calls them (06.173)
         let asked = |h: &Hit| {
-            let named = |c: &String| call.codes.contains(c);
-            call.codes.is_empty() || h.unread || h.code.as_ref().is_some_and(named)
+            let named = |code: &String| call.codes.iter().any(|group| falls_under(code, group));
+            call.codes.is_empty() || decl.is_told_codes() || h.unread || h.code.as_ref().is_some_and(named)
         };
         let found = hits
             .into_iter()

@@ -1,6 +1,6 @@
 //! A rule's enforcements by kind (spec 04): `ast-grep`, `tool`, `run`, `shell` and `format`.
 
-use super::action::judging;
+use super::action::{are_codes, judging};
 use super::compile::Compile;
 use super::{Here, RELATED_KEY, patterns};
 use crate::ids::{DataName, EcosystemId, ToolId};
@@ -69,18 +69,21 @@ pub(super) fn tool_check(t: &wr::ToolEnforcement, p: &str, here: &Here<'_>, ctx:
     let file = here.file;
     let tool = ctx.resolve::<ToolId>(&t.tool, file, ptr(p, "tool"))?;
     let spec = here.env.tools.get(&tool);
-    if spec.is_some_and(|x| x.audit.is_none()) {
-        ctx.issues.error(file, ptr(p, "tool"), format!("the tool {tool} has no audit"));
+    let selects = spec.is_some_and(Tool::selects);
+    if !selects && spec.is_some_and(|x| x.audit.is_none()) {
+        let why = format!("the tool {tool} has no audit, and no operation of it says `select` (04.43)");
+        ctx.issues.error(file, ptr(p, "tool"), why);
         return None;
     }
     let codes = t.codes.clone().unwrap_or_default();
+    are_codes(&codes, &tool, here, |i| ptr(&ptr(p, "codes"), i), ctx);
     let own = spec.and_then(|x| x.config.as_ref()).is_some_and(|c| c.is_written() && c.extends.is_none());
-    if own && t.settings.is_some() {
+    if (own || selects) && t.settings.is_some() {
         let why = format!("{tool}'s config extends no file, so Forge has none to write settings in (04.46)");
         ctx.issues.error(file, ptr(p, "settings"), why);
     }
     let places = spec.map(Tool::code_at);
-    if !codes.is_empty() && places.is_some_and(<[_]>::is_empty) {
+    if !codes.is_empty() && !selects && places.is_some_and(<[_]>::is_empty) {
         ctx.issues.error(
             file,
             ptr(p, "codes"),
@@ -146,8 +149,8 @@ pub(super) fn run_check(w: &wr::Run, p: &str, here: &Here<'_>, ctx: &mut Ctx<'_>
     })
 }
 
-/// A `format` entry (04.79): the operations its tool says check, and write, the form of files; where none checks, the one
-/// that prints a file formatted.
+/// A `format` entry (04.79): the operations its tool says check, and write, the form of files; where none checks, the
+/// one that prints a file formatted.
 pub(super) fn format_check(w: &wr::Format, p: &str, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<RunCheck> {
     let of = Compile { file: here.file, ctx }.entry_files(&w.entry, &[], p);
     let at = ptr(p, "format");

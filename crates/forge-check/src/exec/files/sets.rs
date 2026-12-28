@@ -85,8 +85,8 @@ impl<'t> Set<'t> {
             })
     }
 
-    /// Whether an including entry can hold something here: a role whose patterns name nothing here holds nothing (04.58);
-    /// one that names files that do not exist yet can.
+    /// Whether an including entry can hold something here: a role whose patterns name nothing here holds nothing
+    /// (04.58); one that names files that do not exist yet can.
     pub(super) fn can_hold(&self) -> bool {
         let roles = self.tree.exec.engine.facts.roles();
         self.of.files.iter().flat_map(FilePatterns::entries).any(|entry| match entry {
@@ -154,8 +154,8 @@ impl<'t> Set<'t> {
         Some(Asked { file, line, dir })
     }
 
-    /// The files the set asks about: those the change made something of, and, where the set does not say what, those whose
-    /// nearest file changed or that `again` names; in the full report, every file.
+    /// The files the set asks about: those the change made something of, and, where the set does not say what, those
+    /// whose nearest file changed or that `again` names; in the full report, every file.
     pub(super) fn asked(&self, again: Option<&dyn Fn(&str) -> bool>) -> Vec<Asked<'t>> {
         let tree = self.tree;
         let file = |path: String| FileOf::new(tree, path);
@@ -211,8 +211,8 @@ impl<'t> Set<'t> {
         asked
     }
 
-    /// Whether `file` holds what the set asks, and the line of its text now that says so. It is read as it is now; as it
-    /// was, where only a file that was there is asked for, or this one is not there any more.
+    /// Whether `file` holds what the set asks, and the line of its text now that says so. It is read as it is now; as
+    /// it was, where only a file that was there is asked for, or this one is not there any more.
     fn held(&self, file: &FileOf<'_>) -> Option<Option<u32>> {
         let of = self.of;
         if of.holds.is_empty() && of.not.is_empty() {
@@ -225,11 +225,11 @@ impl<'t> Set<'t> {
         let format = self.tree.exec.catalog.engine().format_of(&file.path).ok();
         let document = OnceCell::new();
         let document = || document.get_or_init(|| format?.parse(&text).ok()).clone();
-        let (line, value) = of.holds.places(&text, &document)?;
+        let (line, place) = of.holds.places(&text, &document)?;
         if of.not.iter().any(|test| test.holds(&text, &document)) {
             return None;
         }
-        let of_value = value.and_then(|value| format?.line_of(&text, &value.place));
+        let of_value = place.and_then(|place| format?.line_of(&text, &place));
         let line = line.map(|line| u32::try_from(line).unwrap_or(u32::MAX)).into_iter().chain(of_value).min();
         Some(line.filter(|_| is_now))
     }

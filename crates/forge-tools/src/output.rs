@@ -1,5 +1,7 @@
 //! What a tool printed, as Forge reads it: escape sequences removed first (06.46).
 
+use std::time::SystemTime;
+
 use forge_core::pattern::{self, Fixed};
 use forge_core::world::proc::{ExitStatus, ProcOutput};
 use forge_packs::model::reading::Fields;
@@ -19,6 +21,8 @@ pub struct ToolOutput {
     pub stdout: String,
     /// Its standard error, without escape sequences.
     pub stderr: String,
+    /// When the run started: a report written before is not its own (06.170); `None`: a server answered.
+    pub began: Option<SystemTime>,
     /// The findings a running server answered with, field by field, in place of a run of its command line (06.155).
     pub answered: Option<Vec<Fields>>,
 }
@@ -30,6 +34,7 @@ impl ToolOutput {
             status: out.status,
             stdout: strip_ansi(&out.stdout_text()),
             stderr: strip_ansi(&out.stderr_text()),
+            began: Some(out.began),
             answered: None,
         }
     }
@@ -37,7 +42,13 @@ impl ToolOutput {
     /// What a server's answer gives in place of a run that printed `stdout`: the findings it `answered` with, and the
     /// status of a run that `failed`.
     pub(crate) fn answer(stdout: String, answered: Option<Vec<Fields>>, failed: bool) -> ToolOutput {
-        ToolOutput { status: ExitStatus::Exited(i32::from(failed)), stdout, stderr: String::new(), answered }
+        ToolOutput {
+            status: ExitStatus::Exited(i32::from(failed)),
+            stdout,
+            stderr: String::new(),
+            began: None,
+            answered,
+        }
     }
 
     /// Standard output then standard error, as lines are matched (06.75).

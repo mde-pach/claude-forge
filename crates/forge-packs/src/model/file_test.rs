@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use forge_core::keypath::{KeyPath, Match, scalar};
+use forge_core::keypath::{KeyPath, Match, Segments, scalar};
 use forge_core::lines::at_offset;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -79,10 +79,10 @@ pub struct KeyTest {
 }
 
 impl KeyTest {
-    /// The value of `doc` the test is about, and whether it passes: one that does, else the first it reaches; `None`: it
-    /// reaches none.
+    /// The value of `doc` the test is about, and whether it passes: one that does, else the first it reaches; `None`:
+    /// it reaches none.
     pub fn found(&self, doc: &Value) -> Option<(Value, bool)> {
-        let mut values: Vec<Value> = all_matches(&self.keys, doc).into_iter().map(|(_, m)| m.value).collect();
+        let mut values: Vec<Value> = all_matches(&self.keys, doc).into_iter().map(|(_, m)| m.value.clone()).collect();
         let passing = values.iter().position(|v| self.value.passes(v));
         (!values.is_empty()).then(|| (values.swap_remove(passing.unwrap_or(0)), passing.is_some()))
     }
@@ -93,8 +93,8 @@ impl KeyTest {
     }
 
     /// The values of `doc` that pass.
-    pub fn passing(&self, doc: &Value) -> Vec<Match> {
-        all_matches(&self.keys, doc).into_iter().map(|(_, m)| m).filter(|m| self.value.passes(&m.value)).collect()
+    pub fn passing<'v>(&self, doc: &'v Value) -> Vec<Match<'v>> {
+        all_matches(&self.keys, doc).into_iter().map(|(_, m)| m).filter(|m| self.value.passes(m.value)).collect()
     }
 }
 
@@ -175,22 +175,26 @@ impl FileTest {
         self.places(text, document).is_some()
     }
 
-    /// Where a file that holds it does: the line of the text, from 1, and the first value that passes.
-    pub fn places(&self, text: &str, document: &dyn Fn() -> Option<Value>) -> Option<(Option<usize>, Option<Match>)> {
+    /// Where a file that holds it does: the line of the text, from 1, and the place of the first value that passes.
+    pub fn places(
+        &self,
+        text: &str,
+        document: &dyn Fn() -> Option<Value>,
+    ) -> Option<(Option<usize>, Option<Segments>)> {
         let line = match &self.content {
             Some(content) => Some(content.line(text)?),
             None => None,
         };
         let value = match &self.key {
-            Some(key) => Some(key.passing(&document()?).into_iter().next()?),
+            Some(key) => Some(key.passing(&document()?).into_iter().next()?.place),
             None => None,
         };
         Some((line, value))
     }
 }
 
-/// The nearest file of one of these names, in a file's directory or above it: what it says is said of all below it, down
-/// to the next one.
+/// The nearest file of one of these names, in a file's directory or above it: what it says is said of all below it,
+/// down to the next one.
 #[derive(Debug, Clone)]
 pub struct Nearest {
     /// The names.

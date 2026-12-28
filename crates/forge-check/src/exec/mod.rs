@@ -76,6 +76,8 @@ pub(crate) struct Exec<'a> {
     /// At a base an extension is asked at in the working tree (08.71): the empty file that stands for each one the
     /// base does not have.
     pub(crate) in_place: Option<&'a Path>,
+    /// Only these rules run (`forge check --rules`); `None`: every rule the policy runs.
+    pub(crate) only: Option<&'a BTreeSet<RuleId>>,
     /// In a scratch run, what the scratch rules ask of each tool: its runs are configured by it alone (08.26).
     pub(crate) scratch_checks: &'a ScratchChecks<'a>,
 }
@@ -366,6 +368,8 @@ impl Codes {
 pub(crate) struct Done {
     pub(crate) run: RuleRun,
     pub(crate) notes: Vec<Note>,
+    /// Why it did not check everything it was to: what it found is not all there is.
+    pub(crate) partial: Option<String>,
     /// The files a fix changed (they are part of the change from now on, 08.34).
     pub(crate) rewrote: Vec<Rewrite>,
     /// The files its silent action rewrote in place (an after-edit run's formatter, 08.24), and what rewrote them:
@@ -417,7 +421,21 @@ pub(crate) struct Rewrite {
 
 impl Done {
     pub(crate) fn of(run: RuleRun) -> Done {
-        Done { run, notes: Vec::new(), rewrote: Vec::new(), formatted: Vec::new(), rerun: None, reports: None }
+        Done {
+            run,
+            notes: Vec::new(),
+            partial: None,
+            rewrote: Vec::new(),
+            formatted: Vec::new(),
+            rerun: None,
+            reports: None,
+        }
+    }
+
+    /// A part of it was not checked, as `note` says.
+    pub(crate) fn unfinished(&mut self, note: Note) {
+        self.partial.get_or_insert_with(|| note.text.clone());
+        self.notes.push(note);
     }
 
     pub(crate) fn skipped(skip: Skip) -> Done {

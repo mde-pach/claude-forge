@@ -3,8 +3,11 @@
 //! memory, and every file's diagnostics asked. It knows the protocol, never a tool: a language's `type-service` code
 //! builds its code questions on it, and a server without code answers only its served operations with it.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use forge_core::file_uri::{path_of, uri};
 use forge_packs::model::support::ServedAsk;
@@ -12,9 +15,73 @@ use serde_json::{Value, json};
 
 use crate::position::Pos;
 use crate::types::{
-    Asked, DiagFile, DiagSeverity, Diagnostic, FileDiagnostics, Findings, JsonRpc, LanguageClients, LanguageConnection,
-    Listener, Match, Pending, RunningServer, ServedFile, ServerEntry, ServerError, ServerLaunch, TypeServer,
+    Asked, Change, DiagFile, DiagSeverity, Diagnostic, FileChange, FileDiagnostics, Findings, Incoming, JsonRpc,
+    LanguageClients, LanguageConnection, Listener, Match, Pending, RunningServer, ServedFile, ServerEntry, ServerError,
+    ServerLaunch, TypeServer, Wire,
 };
+
+/// What a server says by itself (06.174).
+#[derive(Default)]
+struct Said {
+    /// The diagnostics it announced last for each file, since the file was last shown, with the version it read.
+    announced: HashMap<PathBuf, (Option<i64>, Vec<Value>)>,
+    /// The work it says is under way, by its token.
+    working: HashSet<String>,
+    /// When it last announced something, or said something of its work.
+    heard: Option<Instant>,
+    /// It registered that it is asked the diagnostics of a file.
+    asked: bool,
+    /// It did not settle in the time it had once: it is waited for no more.
+    late: bool,
+}
+
+/// LSP's messages, and what the server says by itself in them, with what wakes who waits for it.
+struct Hearing(JsonRpc, Arc<(Mutex<Said>, Condvar)>);
+
+impl Wire for Hearing {
+    fn message(&self, id: i64, method: &str, params: Value, awaited: bool) -> Value {
+        self.0.message(id, method, params, awaited)
+    }
+
+    fn incoming(&self, msg: &Value) -> Incoming {
+        let (params, mut said) = (&msg["params"], self.1.0.lock().unwrap_or_else(PoisonError::into_inner));
+        match msg["method"].as_str().unwrap_or_default() {
+            "textDocument/publishDiagnostics" => {
+                if let Some(file) = params["uri"].as_str() {
+                    said.heard = Some(Instant::now());
+                    let (file, version) = (path_of(file), params["version"].as_i64());
+                    // what it says of an earlier text may come after what it says of this one
+                    let earlier = |(read, _): &(Option<i64>, _)| version.is_some() && version < *read;
+                    if !said.announced.get(&file).is_some_and(earlier) {
+                        said.announced.insert(file, (version, list(&params["diagnostics"])));
+                    }
+                }
+            }
+            // what is said of Forge's own question is no other work
+            "$/progress" if params["token"] != json!(OWN_WORK) => {
+                said.heard = Some(Instant::now());
+                let token = params["token"].to_string();
+                match params["value"]["kind"].as_str() {
+                    Some("begin") => said.working.insert(token),
+                    Some("end") => said.working.remove(&token),
+                    _ => false,
+                };
+            }
+            "client/registerCapability" => {
+                said.asked |= list(&params["registrations"]).iter().any(|r| r["method"] == json!(DIAGNOSTIC));
+            }
+            _ => {}
+        }
+        self.1.1.notify_all();
+        self.0.incoming(msg)
+    }
+}
+
+/// How long what a server says by itself is waited for, and whether who asked still waits.
+struct Wait<'g> {
+    until: Instant,
+    gone: &'g AtomicBool,
+}
 
 /// A started language server, with the documents it was shown: their versions and the hashes of their texts.
 pub struct Lsp {
@@ -25,10 +92,16 @@ pub struct Lsp {
     /// The repository, and its URI (the workspace folder's).
     root: (PathBuf, String),
     versions: HashMap<String, (i64, u64)>,
+    /// The last version given. Every text shown has the next one, whatever its file, so what the server still says of a
+    /// document closed since reads an earlier one.
+    version: i64,
+    /// What it says by itself, and what wakes who waits for it.
+    said: Arc<(Mutex<Said>, Condvar)>,
 }
 
 impl Lsp {
-    /// Starts and initializes the server `launch` resolved, its `workspace/configuration` answered by section from the launch's settings.
+    /// Starts and initializes the server `launch` resolved, its `workspace/configuration` answered by section from
+    /// the launch's settings.
     pub fn start(launch: &ServerLaunch, clients: &dyn LanguageClients) -> Result<Lsp, ServerError> {
         let server = &launch.server;
         let name = server.name.clone();
@@ -42,6 +115,7 @@ impl Lsp {
             "capabilities": {
                 "general": {"positionEncodings": ["utf-16"]},
                 "textDocument": capabilities(),
+                "window": {"workDoneProgress": true},
                 "workspace": {"configuration": true, "workspaceFolders": true},
             },
         });
@@ -49,11 +123,12 @@ impl Lsp {
             params["initializationOptions"] = launch.initialization.clone();
         }
         // why it did not start is said once, by the type service, which names the server
-        let conn = clients.start(launch, Box::new(wire))?;
+        let said = Arc::<(Mutex<Said>, Condvar)>::default();
+        let conn = clients.start(launch, Box::new(Hearing(wire, said.clone())))?;
         let info = conn.request("initialize", params).wait()?;
         conn.notify("initialized", json!({}));
         let root = (launch.root.clone(), root);
-        Ok(Lsp { conn, info, name, server: server.clone(), root, versions: HashMap::new() })
+        Ok(Lsp { conn, info, name, server: server.clone(), root, versions: HashMap::new(), version: 0, said })
     }
 
     /// Sends a request.
@@ -79,9 +154,11 @@ impl Lsp {
     /// Makes it see `text` as the content of `file`, in memory only.
     pub fn show(&mut self, file: &Path, text: &str) {
         let u = uri(file);
-        let v = self.versions.get(&u).map_or(0, |(v, _)| *v) + 1;
-        self.versions.insert(u.clone(), (v, hash(text)));
-        if v == 1 {
+        self.version += 1;
+        let v = self.version;
+        let opened = self.versions.insert(u.clone(), (v, hash(text))).is_none();
+        self.said.0.lock().unwrap_or_else(PoisonError::into_inner).announced.remove(&path_of(&u));
+        if opened {
             let language = language_id(&self.server, (&self.root.0, file));
             self.conn.notify(
                 "textDocument/didOpen",
@@ -115,8 +192,42 @@ impl Lsp {
         let text = String::from_utf8_lossy(&bytes);
         if !self.shows(file, &text) {
             self.show(file, &text);
+            self.saved(file, &text);
         }
         Ok(())
+    }
+
+    /// The text it was shown of `file` is the one on disk: said to a server that asks to know.
+    fn saved(&self, file: &Path, text: &str) {
+        let save = &self.info["capabilities"]["textDocumentSync"]["save"];
+        if save.is_object() || *save == json!(true) {
+            let mut params = json!({"textDocument": {"uri": uri(file)}});
+            if save["includeText"] == json!(true) {
+                params["text"] = json!(text);
+            }
+            self.conn.notify("textDocument/didSave", params);
+        }
+    }
+
+    /// What `ready` takes of what it says by itself, once it says that no work is under way: waited for while `wait`
+    /// says, and no more once that was not enough.
+    fn settled<T>(&self, wait: &Wait<'_>, ready: impl Fn(&Said) -> Option<T>) -> Result<T, ServerError> {
+        let (said, news) = &*self.said;
+        let mut said = said.lock().unwrap_or_else(PoisonError::into_inner);
+        loop {
+            if let Some(found) = said.working.is_empty().then(|| ready(&said)).flatten() {
+                return Ok(found);
+            }
+            if !self.conn.alive() {
+                return Err(ServerError::Failed("the language server exited".to_owned()));
+            }
+            let left = wait.until.saturating_duration_since(Instant::now());
+            said.late |= left.is_zero();
+            if said.late || wait.gone.load(Ordering::SeqCst) {
+                return Err(ServerError::Failed("the language server did not end its work in time".to_owned()));
+            }
+            said = news.wait_timeout(said, LOOKS_AGAIN.min(left)).unwrap_or_else(PoisonError::into_inner).0;
+        }
     }
 
     /// Whether `file` was shown.
@@ -124,21 +235,16 @@ impl Lsp {
         self.versions.contains_key(&uri(file))
     }
 
-    /// A file it was not shown changed on disk, or went.
-    fn changed_on_disk(&self, file: &Path) {
-        let kind = if file.exists() { 2 } else { 3 };
-        self.conn.notify("workspace/didChangeWatchedFiles", json!({"changes": [{"uri": uri(file), "type": kind}]}));
-    }
-
     /// The diagnostics `ask` gives (06.155): every file's (`workspace/diagnostic`), or `files`' (absolute) one by
-    /// one (`textDocument/diagnostic`); each of `overlay`'s files (absolute) read as its text, then as it was again after (06.156). A file asked one
-    /// by one is a document, so it is shown as on disk and stays shown, as in an editor: the next ask re-sends only
-    /// the files whose text changed.
+    /// one (`textDocument/diagnostic`); each of `overlay`'s files (absolute) read as its text, then as it was again
+    /// after (06.156). A file asked one by one is a document, so it is shown as on disk and stays shown, as in an
+    /// editor: the next ask re-sends only the files whose text changed.
     pub fn served_files(
         &mut self,
         ask: ServedAsk,
         files: &[PathBuf],
         overlay: &[(PathBuf, String)],
+        gone: &AtomicBool,
     ) -> Result<Vec<ServedFile>, ServerError> {
         let asked = |f: &Path| ask.per_file() && files.iter().any(|a| a == f);
         // the overlay's files, and whether each stays shown after: one asked, or shown before
@@ -154,9 +260,10 @@ impl Lsp {
             .iter()
             .filter(|f| ask.per_file() && !overlay.iter().any(|(o, _)| o == *f))
             .try_for_each(|f| self.sync(f));
+        let wait = &Wait { until: Instant::now() + self.conn.patience(), gone };
         let answer = synced.and_then(|()| match ask {
-            ServedAsk::WorkspaceDiagnostic => self.workspace(),
-            ServedAsk::DocumentDiagnostic => self.asked(files),
+            ServedAsk::WorkspaceDiagnostic => self.pulled(wait, |_| false, || self.workspace()),
+            ServedAsk::DocumentDiagnostic => self.asked(files, wait),
             ServedAsk::Formatting => self.formatted(files, overlay),
         });
         for (file, stays) in shown {
@@ -172,7 +279,9 @@ impl Lsp {
         // A server may hold the request while nothing changed from the results the client says it has (LSP 3.17
         // long-polling); one result it cannot have given, for the workspace folder, is always a change to report.
         let held = [json!({"uri": self.root.1, "value": "forge"})];
-        let answer = self.request("workspace/diagnostic", json!({"previousResultIds": held})).wait()?;
+        let answer = self
+            .request("workspace/diagnostic", json!({"previousResultIds": held, "workDoneToken": OWN_WORK}))
+            .wait()?;
         Ok(list(&answer["items"])
             .iter()
             .filter_map(|item| {
@@ -198,12 +307,48 @@ impl Lsp {
         pending.into_iter().map(|(f, p)| Ok((f, p.wait()?))).collect()
     }
 
-    /// Each file's diagnostics, asked of it.
-    fn asked(&self, files: &[PathBuf]) -> Result<Vec<ServedFile>, ServerError> {
-        let answers = self.each("textDocument/diagnostic", &json!({}), files)?;
-        let served =
-            |(f, a): (&PathBuf, Value)| ServedFile { path: f.clone(), items: list(&a["items"]), formatted: None };
-        Ok(answers.into_iter().map(served).collect())
+    /// Each file's diagnostics: asked of it, or, of a server that is not asked them, those it announces for the text
+    /// it was shown, taken once it is quiet: it may announce first what it has read or found so far (06.174).
+    fn asked(&self, files: &[PathBuf], wait: &Wait<'_>) -> Result<Vec<ServedFile>, ServerError> {
+        let served = |f: &PathBuf, items: Vec<Value>| ServedFile { path: f.clone(), items, formatted: None };
+        if self.info["capabilities"]["diagnosticProvider"].is_null() {
+            let announced = self.settled(wait, |said| {
+                let quiet = said.heard.is_some_and(|at| at.elapsed() >= QUIET);
+                let of = |f: &PathBuf| {
+                    let shown = self.versions.get(&uri(f)).map(|(version, _)| *version);
+                    let (read, items) = said.announced.get(&path_of(&uri(f)))?;
+                    let last = quiet && (read.is_none() || *read >= shown);
+                    last.then(|| served(f, items.clone()))
+                };
+                if said.asked { Some(None) } else { files.iter().map(of).collect::<Option<Vec<_>>>().map(Some) }
+            })?;
+            if let Some(announced) = announced {
+                return Ok(announced);
+            }
+        }
+        let ask = || {
+            let answers = self.each(DIAGNOSTIC, &json!({"workDoneToken": OWN_WORK}), files)?;
+            Ok(answers.into_iter().map(|(f, a)| served(f, list(&a["items"]))).collect())
+        };
+        self.pulled(wait, |answer| answer.iter().all(|f| !f.items.is_empty()), ask)
+    }
+
+    /// What it answers to `ask`, once its work has ended; asked once more when it said meanwhile that it works,
+    /// unless what it found calls no file clean (06.174).
+    fn pulled(
+        &self,
+        wait: &Wait<'_>,
+        none_clean: impl Fn(&[ServedFile]) -> bool,
+        ask: impl Fn() -> Result<Vec<ServedFile>, ServerError>,
+    ) -> Result<Vec<ServedFile>, ServerError> {
+        self.settled(wait, |_| Some(()))?;
+        let answer = ask()?;
+        let works = !self.said.0.lock().unwrap_or_else(PoisonError::into_inner).working.is_empty();
+        if !works || none_clean(&answer) {
+            return Ok(answer);
+        }
+        self.settled(wait, |_| Some(()))?;
+        ask()
     }
 
     /// Each file's text as the server formats it: its edits applied to the text it was shown (`overlay`'s, else the
@@ -221,6 +366,15 @@ impl Lsp {
         self.each("textDocument/formatting", &params, files)?.into_iter().map(formatted).collect()
     }
 }
+
+/// How often a wait for what a server says looks whether the server still runs.
+const LOOKS_AGAIN: Duration = Duration::from_millis(100);
+/// How long a server says nothing before what it announced is all it has.
+const QUIET: Duration = Duration::from_millis(500);
+/// The question that asks a file's diagnostics.
+const DIAGNOSTIC: &str = "textDocument/diagnostic";
+/// The token of the work a server does to answer a question of Forge's.
+const OWN_WORK: &str = "forge";
 
 /// `text` with LSP `edits` applied (positions in UTF-16 code units, as the client negotiates); `None` when an edit
 /// falls outside it.
@@ -270,17 +424,22 @@ impl RunningServer for Lsp {
         self.conn.stop();
     }
 
-    fn changed(&mut self, path: &Path) {
-        match (self.is_open(path), path.exists()) {
-            (true, true) => {
-                let _ = self.sync(path);
+    fn changed(&mut self, changes: &[FileChange]) {
+        for file in changes.iter().map(|c| &c.path) {
+            if self.is_open(file) && self.sync(file).is_err() {
+                self.close(file);
             }
-            (true, false) => {
-                self.close(path);
-                self.changed_on_disk(path);
-            }
-            (false, _) => self.changed_on_disk(path),
         }
+        let event = |c: &FileChange| {
+            let kind = match c.change {
+                Change::Created => 1,
+                Change::Edited => 2,
+                Change::Deleted => 3,
+            };
+            json!({"uri": uri(&c.path), "type": kind})
+        };
+        let changes: Vec<Value> = changes.iter().map(event).collect();
+        self.conn.notify("workspace/didChangeWatchedFiles", json!({"changes": changes}));
     }
 
     fn relay(&mut self) -> Option<&mut Lsp> {
@@ -298,9 +457,9 @@ impl TypeServer for Lsp {
         Err(ServerError::Failed(format!("{} answers no code questions", self.name)))
     }
 
-    fn served(&mut self, asked: &Asked) -> Result<Vec<ServedFile>, ServerError> {
+    fn served(&mut self, asked: &Asked, gone: &AtomicBool) -> Result<Vec<ServedFile>, ServerError> {
         let (files, overlay) = absolute(&self.root.0, asked);
-        self.served_files(asked.ask.unwrap_or(ServedAsk::WorkspaceDiagnostic), &files, &overlay)
+        self.served_files(asked.ask.unwrap_or(ServedAsk::WorkspaceDiagnostic), &files, &overlay, gone)
     }
 
     fn module_separator(&self) -> char {
@@ -343,7 +502,9 @@ fn capabilities() -> Value {
         "formatting": {},
         "hover": {"contentFormat": ["markdown", "plaintext"]},
         "inlayHint": {},
+        "publishDiagnostics": {"versionSupport": true},
         "references": {},
+        "synchronization": {"didSave": true},
         "typeDefinition": {"linkSupport": true},
         "typeHierarchy": {},
     })

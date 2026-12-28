@@ -76,7 +76,7 @@ fn answer(
         unit: Some(unit.dir().to_owned()),
         ..OpInputs::default()
     };
-    let argv: Vec<String> = bound.resolved().argv.iter().cloned().chain(bound.words(&inputs)).collect();
+    let argv: Vec<String> = bound.command_line(&inputs);
     let run = || succeeded(bound.run(&table.runner(), &inputs).output().map_err(|note| note.text), Some(bound.spec()));
     kept(table, place, (asked, &argv, values), &|_| true, &run).map_err(|why| nothing(&why))
 }

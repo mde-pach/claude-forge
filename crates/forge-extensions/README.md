@@ -1,7 +1,7 @@
 # forge-extensions
 
 Layer 3 of Forge, pack code: the bundled packs' extensions, every `check` and `setup-action` their `pack.yaml`
-`code:` lists bind, written against forge-sdk (and forge-core's parsers). `register(&mut Registry)` is the one
+`code:` binds, written against forge-sdk (and forge-core's parsers). `register(&mut Registry)` is the one
 table of them: a line per code entry, with its function and the schema of each data name it reads (as the engine's
 built-ins are one table). Modules are grouped by pack, declared in `lib.rs`.
 

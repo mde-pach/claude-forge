@@ -67,12 +67,6 @@ impl Pattern {
         self.0.compiled.get_or_init(|| compile(&self.0.source).expect("a plain expression compiles"))
     }
 
-    /// Compiles `source`, matching letters of either case: the expression `(?i)<source>`.
-    #[expect(clippy::disallowed_methods, reason = "the one place an expression compiles")]
-    pub fn ignoring_case(source: &str) -> Result<Pattern, PatternError> {
-        Pattern::new(&format!("(?i){source}"))
-    }
-
     /// Compiles `source` for a whole text: its `^` and `$` are the ends of a line, its `\A` and `\z` those of the text.
     #[expect(clippy::disallowed_methods, reason = "the one place an expression compiles")]
     pub fn of_text(source: &str) -> Result<Pattern, PatternError> {

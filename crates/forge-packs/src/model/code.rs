@@ -164,7 +164,7 @@ pub enum RunsAt {
     FullReport,
 }
 
-/// One element of a bundled pack's `code:` list: a pack extension bound to the pack, with what it reads.
+/// One entry of a bundled pack's `code`: a pack extension bound to the pack, with what it reads.
 #[derive(Debug, Clone)]
 pub struct CodeEntry {
     /// The pack that binds it.

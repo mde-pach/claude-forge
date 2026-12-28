@@ -18,7 +18,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use forge_core::archive::ArchiveError;
-use forge_core::fs::{Lock, LockError, Mode, WriteError, is_executable, write_atomic};
+use forge_core::fs::{Lock, LockError, Mode, WriteError, is_executable, is_same_place, write_atomic};
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::{EcosystemId, ReleaseVersion, ToolId};
 use forge_core::output::{Note, NoteKind};
@@ -32,7 +32,7 @@ use forge_core::world::proc::Proc;
 use forge_packs::model::package::PackageOf;
 use forge_packs::model::support::Tool;
 pub use forge_packs::model::tool_pin::{Asset, Installer, Pin, PinSource};
-use forge_packs::model::tool_pin::{InstallHole, LauncherHole, VersionHole};
+use forge_packs::model::tool_pin::{InstallHole, LAUNCHERS, LauncherHole, VersionHole};
 use forge_sdk::action::Downloads;
 use serde::{Deserialize, Serialize};
 
@@ -136,8 +136,8 @@ pub enum ProvisionError {
         #[source]
         source: ArchiveError,
     },
-    /// No pinned tool installs the package's ecosystem.
-    #[error("{tool} {version} needs an installer of {ecosystem} packages, and Forge pins none")]
+    /// No tool installs the package's ecosystem.
+    #[error("{tool} {version} needs an installer of {ecosystem} packages, and Forge has none")]
     NoInstaller {
         /// The tool.
         tool: ToolId,
@@ -313,35 +313,40 @@ impl<'w> Provisioner<'w> {
         move |e| cache(e.source)
     }
 
-    /// The pinned tool installing `p`'s ecosystem: its spec, its pin and what it installs (06.89).
-    fn installer_of(&self, pin: &Pin, p: &PackageOf) -> Result<(&Tool, &Pin, &Installer), ProvisionError> {
-        self.world
-            .catalog
-            .installer(&p.ecosystem)
-            .and_then(|s| Some((s, s.pin.as_ref()?)))
-            .and_then(|(s, ip)| ip.installer.as_ref().map(|i| (s, ip, i)))
-            .ok_or_else(|| ProvisionError::NoInstaller {
-                tool: pin.tool.clone(),
-                version: pin.version.clone(),
-                ecosystem: p.ecosystem.clone(),
-            })
+    /// The tool installing `p`'s ecosystem, and how (06.89).
+    fn installer_of(&self, pin: &Pin, p: &PackageOf) -> Result<(&Tool, &Installer), ProvisionError> {
+        self.world.catalog.installer(&p.ecosystem).ok_or_else(|| ProvisionError::NoInstaller {
+            tool: pin.tool.clone(),
+            version: pin.version.clone(),
+            ecosystem: p.ecosystem.clone(),
+        })
     }
 
-    /// `{tools}`: the installer's shared cache and runtimes (`tools/.shared/<installer>/`).
-    fn shared(&self, installer: &Pin) -> PathBuf {
-        self.world.home.tool_shared_dir(&installer.tool)
+    /// The executable of `installer`, which `pin` needs: Forge's own copy, installed first, else the machine's (06.89).
+    fn installer_exe(&self, installer: &Tool, pin: &Pin) -> Result<PathBuf, ProvisionError> {
+        if let Some(own) = &installer.pin {
+            return self.ensure(own);
+        }
+        let machines = installer.programs.iter().find_map(|program| self.world.search.find(program));
+        machines.ok_or_else(|| ProvisionError::Installer {
+            by: installer.id.clone(),
+            tool: pin.tool.clone(),
+            version: pin.version.clone(),
+            why: format!("{} is not installed on this machine", installer.label),
+        })
     }
 
     /// The executable of `pin` installed in `dir`.
     fn exe_in(&self, pin: &Pin, dir: &Path) -> Result<PathBuf, ProvisionError> {
         match &pin.source {
-            PinSource::Release { .. } => Ok(dir.join(&pin.program)),
+            PinSource::Release { .. } => Ok(dir.join(pin.program())),
             PinSource::Package(p) => {
-                let (_, installer, i) = self.installer_of(pin, p)?;
-                if i.launch.is_some() {
-                    return Ok(dir.join("bin").join(&pin.program));
+                let (by, installer) = self.installer_of(pin, p)?;
+                if installer.launch.is_some() {
+                    return Ok(dir.join(LAUNCHERS).join(pin.program()));
                 }
-                Ok(Installing { pin, package: p, installer: i, dir, tools: self.shared(installer) }.built())
+                let tools = self.world.home.tool_shared_dir(&by.id);
+                Ok(Installing { pin, package: p, installer, dir, tools }.built(pin.program()))
             }
         }
     }
@@ -470,50 +475,51 @@ impl<'w> Provisioner<'w> {
     }
 
     fn install_package(&self, pin: &Pin, p: &PackageOf, dir: &Path) -> Result<PathBuf, ProvisionError> {
-        let (installer_spec, installer, i) = self.installer_of(pin, p)?;
-        let installer_exe = self.ensure(installer)?;
+        let (by, i) = self.installer_of(pin, p)?;
+        let installer_exe = self.installer_exe(by, pin)?;
         if dir.exists() {
             fs::remove_dir_all(dir).map_err(Self::cache_err(pin, "cannot remove an incomplete install"))?;
         }
         forge_core::fs::private_dir(dir).map_err(Self::write_err(pin, "cannot create its directory"))?;
-        let installing = Installing { pin, package: p, installer: i, dir, tools: self.shared(installer) };
+        let installing =
+            Installing { pin, package: p, installer: i, dir, tools: self.world.home.tool_shared_dir(&by.id) };
         for (file, text) in &i.files {
-            write_atomic(&dir.join(file), installing.fill(text).as_bytes(), Mode::Private)
+            write_atomic(&dir.join(file), installing.fill(text, pin.program()).as_bytes(), Mode::Private)
                 .map_err(Self::write_err(pin, format!("cannot write {file}")))?;
         }
         // From the tool's directory, so no project's or person's config of the installer applies (06.89).
         let argv: Vec<String> = std::iter::once(installer_exe.to_string_lossy().into_owned())
-            .chain(i.args.iter().map(|a| installing.fill(a)))
+            .chain(i.args.iter().map(|a| installing.fill(a, pin.program())))
             .collect();
         let runner = ToolRunner::new((self.world.proc, self.world.home), &self.world.search, None);
-        let mut inv = runner.invocation(installer_spec, &argv).cwd(dir).timeout(INSTALL_TIMEOUT);
+        let mut inv = runner.invocation(by, &argv).cwd(dir).timeout(INSTALL_TIMEOUT);
         for (k, v) in &i.env {
             inv = match v {
-                Some(v) => inv.env(k, installing.fill(v)),
+                Some(v) => inv.env(k, installing.fill(v, pin.program())),
                 None => inv.env_remove(k),
             };
         }
         let failed = |why: String| ProvisionError::Installer {
-            by: installer.tool.clone(),
+            by: by.id.clone(),
             tool: pin.tool.clone(),
             version: pin.version.clone(),
             why,
         };
-        let out = runner.run(&installer.tool, &inv).map_err(|e| match e {
+        let out = runner.run(&by.id, &inv).map_err(|e| match e {
             RunFailure::CouldNotStart { error, .. } => failed(error),
             stopped => failed(stopped.to_string()),
         })?;
         if !out.status.success() {
-            return Err(failed(installer_spec.failure(&out.stdout, &out.stderr)));
+            return Err(failed(by.failure(&out.stdout, &out.stderr)));
         }
-        let built = installing.built();
+        let built = installing.built(pin.program());
         let missing = || {
             let _ = fs::remove_dir_all(dir);
             ProvisionError::NoExecutable {
-                by: installer.tool.clone(),
+                by: by.id.clone(),
                 package: p.name.clone(),
                 version: pin.version.clone(),
-                program: pin.program.clone(),
+                program: pin.program().to_owned(),
             }
         };
         // a launched binary need not be executable itself
@@ -524,15 +530,26 @@ impl<'w> Provisioner<'w> {
         let exe = match &i.launch {
             None => built.clone(),
             Some(words) => {
-                let word = |h: &LauncherHole| match h {
-                    LauncherHole::Installer => installer_exe.to_string_lossy(),
-                    LauncherHole::Path => built.to_string_lossy(),
-                };
-                let argv: Vec<String> = words.iter().map(|w| w.fill(word)).collect();
-                let exe = dir.join("bin").join(&pin.program);
-                forge_core::shell::write_launcher(&exe, &argv)
-                    .map_err(Self::write_err(pin, "cannot write its launcher"))?;
-                exe
+                // each of its programs that the package has (06.172)
+                let there = pin.programs.iter().map(|p| (p, installing.built(p))).filter(|(_, built)| built.exists());
+                for (program, built) in there {
+                    let launcher = dir.join(LAUNCHERS).join(program);
+                    if is_same_place(&built, &launcher) {
+                        let _ = fs::remove_dir_all(dir);
+                        return Err(failed(format!(
+                            "it puts {program} in {LAUNCHERS}/, where its launcher goes: `installer.program` is in another folder"
+                        )));
+                    }
+                    let word = |h: &LauncherHole| match h {
+                        LauncherHole::Dir => dir.to_string_lossy(),
+                        LauncherHole::Installer => installer_exe.to_string_lossy(),
+                        LauncherHole::Path => built.to_string_lossy(),
+                    };
+                    let argv: Vec<String> = words.iter().map(|w| w.fill(word)).collect();
+                    forge_core::shell::write_launcher(&launcher, &argv)
+                        .map_err(Self::write_err(pin, "cannot write its launcher"))?;
+                }
+                dir.join(LAUNCHERS).join(pin.program())
             }
         };
         write_atomic(&dir.join(MARKER), format!("{} {}\n", pin.tool, pin.version).as_bytes(), Mode::Private)
@@ -554,7 +571,7 @@ impl<'w> Provisioner<'w> {
         on: &mut dyn FnMut(&ToolId, Progress),
     ) -> ProvisionReport {
         let mut report = ProvisionReport::default();
-        let mut failed_installers: BTreeSet<ToolId> = BTreeSet::new();
+        let mut failed_installers: BTreeSet<(ToolId, String)> = BTreeSet::new();
         for pin in self.pinned(tools).into_iter().filter_map(|id| self.world.catalog.tool(id)?.pin.as_ref()) {
             let before = self.installed().len();
             on(&pin.tool, Progress::Installing);
@@ -573,8 +590,8 @@ impl<'w> Provisioner<'w> {
                 }
                 Ok(_) => {}
                 Err(e) => {
-                    let repeated =
-                        matches!(&e, ProvisionError::Installer { by, .. } if !failed_installers.insert(by.clone()));
+                    let repeated = matches!(&e, ProvisionError::Installer { by, why, .. }
+                        if !failed_installers.insert((by.clone(), why.clone())));
                     if !repeated {
                         report.failures.push((pin.tool.clone(), e));
                     }
@@ -626,16 +643,17 @@ struct Installing<'a> {
 }
 
 impl Installing<'_> {
-    fn fill(&self, text: &Template<InstallHole>) -> String {
+    /// `text`, for the executable `program`.
+    fn fill(&self, text: &Template<InstallHole>, program: &str) -> String {
         text.fill(|h| match h {
             InstallHole::Dir => self.dir.to_string_lossy(),
             InstallHole::Tools => self.tools.to_string_lossy(),
-            InstallHole::Package(h) => h.value(&self.package.name, &self.pin.version, &self.pin.program).into(),
+            InstallHole::Package(h) => h.value(&self.package.name, &self.pin.version, program).into(),
         })
     }
 
-    /// The executable the installer makes.
-    fn built(&self) -> PathBuf {
-        self.dir.join(self.fill(&self.installer.program))
+    /// Where the installer puts the executable `program`.
+    fn built(&self, program: &str) -> PathBuf {
+        self.dir.join(self.fill(&self.installer.program, program))
     }
 }

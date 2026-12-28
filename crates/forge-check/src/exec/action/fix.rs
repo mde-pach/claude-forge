@@ -18,7 +18,15 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
     let mut notes = p.notes;
     // What the fixer still reports is the rule's enforcements' to say: only what it fixed is read here.
     let output = match p.ended {
-        Ended::Read(r) => r.output,
+        Ended::Read(r) => {
+            notes.extend(r.notes);
+            notes.extend(r.beside.into_iter().filter_map(|beside| match beside {
+                Ended::Skipped(skip) => Some(skip.note(&job.rule.id)),
+                Ended::Failed(note) => Some(note),
+                Ended::Read(_) | Ended::NothingToRead | Ended::TimedOut { .. } => None,
+            }));
+            r.output
+        }
         Ended::TimedOut { output, .. } => output,
         Ended::NothingToRead => return Done { notes, ..Done::of(RuleRun::NotDue) },
         Ended::Skipped(s) => return Done { notes, ..Done::skipped(s) },

@@ -164,6 +164,7 @@ fn response(exec: &Exec<'_>, job: &Job<'_>, r: ActionResponse) -> Performed {
             keyed,
             layer: LayerSays::default(),
             notes: Vec::new(),
+            beside: Vec::new(),
         }),
     };
     Performed { ended, command: String::new(), notes }

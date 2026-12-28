@@ -13,9 +13,9 @@
 //!
 //! A glob that fails to compile is an error at construction: it never silently matches nothing (or the empty path).
 //!
-//! A glob is a linear-time regex, compiled on its first match: a run asks few of the packs' globs. The hidden-segment rule needs a lookahead, which only a backtracking
-//! engine runs; it can only refuse a path that has a hidden segment, so such paths alone are matched by a second,
-//! guarded regex.
+//! A glob is a linear-time regex, compiled on its first match: a run asks few of the packs' globs. The hidden-segment
+//! rule needs a lookahead, which only a backtracking engine runs; it can only refuse a path that has a hidden
+//! segment, so such paths alone are matched by a second, guarded regex.
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -337,14 +337,19 @@ pub fn has_wildcard(pattern: &str) -> bool {
 }
 
 /// The paths on this machine `pattern` matches: a path relative to `base` (or absolute) whose segments are each a
-/// glob of one name ([`Dialect::Names`]: hidden names too). Matches come in name order, so every machine chooses
-/// alike; a literal path is itself when it exists. A segment that does not compile matches nothing.
+/// glob of one name ([`Dialect::Names`]: hidden names too), `**` any folders (a link not followed). Matches come in
+/// name order, so every machine chooses alike; a literal path is itself when it exists. A segment that does not
+/// compile matches nothing.
 pub fn expand(base: &Path, pattern: &str) -> Vec<PathBuf> {
     let start = if pattern.starts_with('/') { PathBuf::from("/") } else { base.to_path_buf() };
     let mut found = vec![start];
     for seg in pattern.split('/').filter(|s| !s.is_empty() && *s != ".") {
         if !has_wildcard(seg) {
             found.iter_mut().for_each(|p| p.push(seg));
+            continue;
+        }
+        if seg == "**" {
+            found = found.into_iter().flat_map(with_folders).collect();
             continue;
         }
         let Ok(glob) = Glob::new(seg, Dialect::Names) else { return Vec::new() };
@@ -364,6 +369,15 @@ pub fn expand(base: &Path, pattern: &str) -> Vec<PathBuf> {
     }
     found.retain(|p| p.exists());
     found
+}
+
+/// `dir`, then every folder below it, each before its own.
+fn with_folders(dir: PathBuf) -> Vec<PathBuf> {
+    let entries = std::fs::read_dir(&dir).into_iter().flatten().flatten();
+    let folders = entries.filter(|e| e.file_type().is_ok_and(|t| t.is_dir()));
+    let mut below: Vec<PathBuf> = folders.map(|e| e.path()).collect();
+    below.sort();
+    std::iter::once(dir).chain(below.into_iter().flat_map(with_folders)).collect()
 }
 
 /// The one match rule of a pattern list (spec 03 Formats, 04.7): an item matches when some including entry matches

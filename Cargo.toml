@@ -7,6 +7,7 @@ version = "0.7.0-dev"
 edition = "2024"
 rust-version = "1.90"
 repository = "https://github.com/mde-pach/claude-forge"
+license = "MIT"
 
 [workspace.dependencies]
 forge-core = { path = "crates/forge-core" }
@@ -26,9 +27,9 @@ forge-app = { path = "crates/forge-app" }
 forge-launcher = { path = "crates/forge-launcher" }
 forge-test-packs = { path = "crates/forge-test-packs" }
 forge-tests = { path = "crates/forge-tests" }
-ast-grep-config = "=0.45.3"
-ast-grep-core = "=0.45.3"
-ast-grep-language = { version = "=0.45.3", default-features = false }
+ast-grep-config = "=0.51.4"
+ast-grep-core = "=0.51.4"
+ast-grep-language = { version = "=0.51.4", default-features = false }
 clap = { version = "4.6", features = ["derive"] }
 fancy-regex = "0.19"
 flate2 = "1.1"
@@ -43,6 +44,9 @@ proptest = { version = "1.12", default-features = false, features = ["std"] }
 rayon = "1.12"
 regex = "1.11"
 regex-syntax = "0.8"
+roxmltree = "0.21"
+lzma-rust2 = { version = "0.27", default-features = false, features = ["std", "xz"] }
+ruzstd = "0.9"
 rstest = { version = "0.29", default-features = false }
 rustix = { version = "1.1", default-features = false, features = ["std", "process", "net"] }
 saphyr-parser = "0.3"
@@ -61,6 +65,7 @@ toml_edit = { version = "0.25", features = ["serde"] }
 vt100 = "0.18"
 tree-sitter = "0.27"
 tree-sitter-bash = "0.25"
+tree-sitter-php = "0.25"
 ureq = { version = "3.5", default-features = false, features = ["rustls", "platform-verifier"] }
 zip = { version = "9.1", default-features = false, features = ["deflate-flate2"] }
 signal-hook = "0.3"

@@ -5,6 +5,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true
+license.workspace = true
 publish = false
 
 # One program, `claude-forge`. The second name, `forge`, is the installer's link to it (spec 12.5, 12.12): a second

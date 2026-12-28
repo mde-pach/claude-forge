@@ -46,7 +46,7 @@ pub(super) fn below(
     missing: impl Fn() -> Option<Hit>,
 ) -> Option<Hit> {
     let values: Vec<(&Match, String)> =
-        found.iter().filter_map(|m| Some((m, asked(&text(&m.value), program)?.to_owned()))).collect();
+        found.iter().filter_map(|m| Some((m, asked(&text(m.value), program)?.to_owned()))).collect();
     let read: Vec<Version> = values.iter().filter_map(|(_, v)| oldest(v, program)).collect();
     let said = |hit: Hit| {
         let shown: Vec<&str> = values.iter().map(|(_, v)| v.as_str()).collect();
@@ -63,11 +63,11 @@ pub(super) fn below(
 /// The ranges that the version `m` holds is out of. A version file names a release line as a version manager reads it:
 /// `22` is any 22.x (04 Formats `be_in_range_of`).
 pub(super) fn out_of_range(m: &Match, ranges: &[(usize, Match)], l: &Loaded) -> Vec<Failing> {
-    let value = text(&m.value).trim().to_owned();
+    let value = text(m.value).trim().to_owned();
     let line = VersionRange::parse(value.strip_prefix('v').unwrap_or(&value)).ok();
     let mut out = Vec::new();
     for (_, r) in ranges {
-        let range = text(&r.value);
+        let range = text(r.value);
         if line.as_ref().is_some_and(|l| VersionRange::parse(&range).is_ok_and(|range| l.allows_any(&range))) {
             continue;
         }
@@ -90,7 +90,7 @@ struct Required {
 
 impl Required {
     fn of(m: &Match) -> Required {
-        let value = text(&m.value);
+        let value = text(m.value);
         let major = oldest(&value, None).map(|v| v.major());
         Required { name: m.keys.last().cloned().unwrap_or_default(), value, major }
     }

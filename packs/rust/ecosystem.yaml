@@ -56,4 +56,6 @@ languages:
   rust:
     files: ["*.rs"]
     comments: ["//"]
+    grammar: rust
+    parses: [rs]
     ecosystem: cargo

@@ -131,7 +131,7 @@ fn operation(
     let at = ptr(pointer, "run");
     let tool = ctx.resolve::<ToolId>(tool, here.file, at.clone())?;
     let op = op(&tool, (name, Some(a.args.as_ref().map_or(0, Vec::len))), here, at.clone(), ctx)?;
-    let codes = codes(a, here, pointer, ctx);
+    let codes = codes(a, &tool, here, pointer, ctx);
     if codes.is_some() {
         says_findings((&tool, &op), here, &at, ctx);
     }
@@ -144,9 +144,9 @@ pub(super) fn declared<'h>(tool: &ToolId, op: &OpName, here: &Here<'h>) -> Optio
     here.env.tools.get(tool)?.operations.get(op)
 }
 
-/// An operation of which only some findings are taken says findings (04.70).
+/// An operation of which only some findings are taken says findings, or is told which (04.70).
 fn says_findings((tool, op): (&ToolId, &OpName), here: &Here<'_>, at: &str, ctx: &mut Ctx<'_>) {
-    if declared(tool, op, here).is_some_and(|o| o.findings.is_none()) {
+    if declared(tool, op, here).is_some_and(|o| o.findings.is_none() && !o.is_told_codes()) {
         ctx.issues.error(here.file, at, format!("{tool} {op} says no findings to choose from (04.70)"));
     }
 }
@@ -165,27 +165,49 @@ fn forge(name: &str, with: Map<String, Value>, here: &Here<'_>, pointer: String,
 /// A shell command, and how what it prints is read.
 #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
 fn shell(a: &wr::Action, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Option<Action> {
-    let wrong = a.findings.iter().flat_map(|findings| findings.wrong()).map(|(at, why)| {
-        ctx.issues.error(here.file, format!("{pointer}/findings{at}"), why);
-    });
-    let wrong = wrong.count();
+    let findings = a.findings.as_ref();
+    let findings = findings.map(|written| ctx.findings(written, here.file, &ptr(pointer, "findings")));
     let pointer = ptr(pointer, "shell");
     let text =
         Template::parse(a.shell.as_ref()?).map_err(|e| ctx.issues.error(here.file, pointer.clone(), e.to_string()));
-    let mut findings = a.findings.clone();
-    if let Some(findings) = &mut findings {
+    let findings = findings.map(|mut findings| {
         // the statuses of every shell command (04.74), where it says no others
         findings.exits.get_or_insert_with(|| Exits { ok: vec![0], found: vec![1] });
-    }
+        Box::new(findings)
+    });
     let script = Script { text: text.ok()?, findings };
     let unknown = script.text.holes().filter(|hole| !names_loaded(hole, here, &pointer, ctx)).count();
-    (unknown + wrong == 0).then(|| Action::Shell(script))
+    (unknown == 0).then(|| Action::Shell(script))
 }
 
-/// The codes of its operation's findings that the rule takes.
-fn codes(a: &wr::Action, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Option<Vec<String>> {
+/// A code of `tool` goes on a command line with commas between it and the others where an operation is told it
+/// (06.173): it is one word. `at`: where the code of an index is written.
+pub(super) fn are_codes(
+    codes: &[String],
+    tool: &ToolId,
+    here: &Here<'_>,
+    at: impl Fn(usize) -> String,
+    ctx: &mut Ctx<'_>,
+) {
+    if !here.env.tools.get(tool).is_some_and(|tool| tool.operations.values().any(Operation::is_told_codes)) {
+        return;
+    }
+    let one_word = |code: &str| !code.is_empty() && !code.starts_with('-') && !code.contains([',', ' ']);
+    for (i, code) in codes.iter().enumerate().filter(|(_, code)| !one_word(code)) {
+        let why = format!(
+            "{code:?} is no code that {tool} can be told: it is one word, without a comma, that does not start with `-` (06.173)"
+        );
+        ctx.issues.error(here.file, at(i), why);
+    }
+}
+
+/// The codes of its operation's findings, one of `tool`'s, that the rule takes.
+fn codes(a: &wr::Action, tool: &ToolId, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Option<Vec<String>> {
     a.codes.as_ref().map(|codes| match codes {
-        wr::FindingCodes::These(codes) => codes.clone(),
+        wr::FindingCodes::These(codes) => {
+            are_codes(codes, tool, here, |i| ptr(&ptr(pointer, "codes"), i), ctx);
+            codes.clone()
+        }
         wr::FindingCodes::Data { data } => {
             let at = ptr(&ptr(pointer, "codes"), "data");
             let listed = ctx.data_entry(data, here.file, at.clone()).map(|entry| {
@@ -193,9 +215,11 @@ fn codes(a: &wr::Action, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> O
                 value.and_then(|v| Vec::<String>::deserialize(v).ok())
             });
             if listed == Some(None) {
-                ctx.issues.error(here.file, at, format!("{data} is no list of codes"));
+                ctx.issues.error(here.file, at.clone(), format!("{data} is no list of codes"));
             }
-            listed.flatten().unwrap_or_default()
+            let codes = listed.flatten().unwrap_or_default();
+            are_codes(&codes, tool, here, |_| at.clone(), ctx);
+            codes
         }
     })
 }

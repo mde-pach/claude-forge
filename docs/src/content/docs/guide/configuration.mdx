@@ -96,8 +96,8 @@ accept:
     reason: "the endpoint is stubbed until the provider ships"
 ```
 
-`rule` and `reason` are required, and at least one of `file` (a glob) or `text` (the finding's message, with or
-without its `path:line ` prefix). An accepted finding is dropped from the run: it neither blocks nor shows as advice.
+`rule` and `reason` are required, and at least one of `files` (globs) or `text` (the finding's message, with or
+without its `path:line ` prefix; one or a list). An accepted finding is dropped from the run: it neither blocks nor shows as advice.
 When the commit check fails, `forge check --changed` prints the entry to paste for each failing finding.
 
 ## Roles

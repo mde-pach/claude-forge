@@ -465,6 +465,24 @@ fn s08_67_d_an_extensions_tool_runs_once_for_the_units_that_would_run_it_the_sam
     assert_eq!(run.finding_paths("python/no-dead-code"), ["pkgs/a/app.py", "pkgs/b/app.py"], "{run:?}");
 }
 
+#[test]
+fn s06_168_b_an_operation_runs_once_in_each_directory_that_holds_a_folder() {
+    let p = Project::new();
+    let mut tool = gg_out("grep -rn TODO \"$PWD/$GIT_PREFIX\"", Some(grep_findings()));
+    tool["operations"]["out"]["in_each"] = json!("app/");
+    let rule = json!({
+        "description": SAYS,
+        "scope": {"files": ["**/*.txt"]},
+        "enforce": [{"run": "gg/out"}],
+        "tests": {"match": [{"files": {"app/a.txt": "TODO\n"}}]}
+    });
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", rule));
+    p.file("one/app/a.txt", "TODO\n").file("two/app/b.txt", "TODO\n").file("three/c.txt", "TODO\n");
+
+    let run = p.check();
+    assert_eq!(run.finding_paths("t/no-todo"), ["one/app/a.txt", "two/app/b.txt"], "{run:?}");
+}
+
 /// Packages with a `mod.toml`, and the rule `t/no-todo` whose whole action, gg's `out`, runs in each project: it writes
 /// the directory it runs from to `runs.log` and greps TODO there. `a` is a member of the root's workspace; `tools`,
 /// which it does not name, and `old`, which it excludes, are projects of their own.

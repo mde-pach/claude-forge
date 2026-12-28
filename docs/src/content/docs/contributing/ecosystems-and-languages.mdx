@@ -14,14 +14,15 @@ Every pack's `ecosystem.yaml` is read whether the pack is active or not. The ful
 ## Units
 
 A **unit** is the repository root or one workspace package. `workspaces` in `ecosystem.yaml` says how units are found:
-which manifests make a directory a package, and where a project root lists its members.
+which manifests make a directory a package (a name, a glob such as `*.csproj`, or a folder such as `cue.mod/`), and where a
+project root lists its members.
 
 ```yaml
 # packs/python/uv/ecosystem.yaml (excerpt)
 workspaces:
   members:
-    - {file: pyproject.toml, key: tool.uv.workspace.members}
-    - {file: pyproject.toml, key: tool.uv.workspace.exclude, exclude: true}
+    - {files: pyproject.toml, key: tool.uv.workspace.members}
+    - {files: pyproject.toml, key: tool.uv.workspace.exclude, exclude: true}
 ```
 
 A file is read in the format of its name, here as everywhere in `ecosystem.yaml`: the `config-formats` data maps
@@ -43,13 +44,13 @@ ecosystems:
       pyyaml: [yaml]
       pillow: [PIL]
     environment:
-      find: [...]   # see Environments below
       folder: .venv
       bin: bin
-    test_install: [uv, sync, --quiet, --managed-python, --python, "3.12"]
+    test_install: uv/install-tests
 ```
 
-`code` names the ecosystem's own code, bound in the pack's `code:` under one name for each kind it has:
+`code` names the ecosystem's own code: the name of one [pack extension](../setups-and-extensions/#pack-extensions) for each
+kind it needs.
 
 | Kind | What it does | Without it |
 |---|---|---|
@@ -61,9 +62,9 @@ ecosystems:
 
 `manager` is the fact that names a unit's package manager. `environment` is where the project's installed tools are
 (`<venv>/bin`), which a tool's `project` source looks in; its `folder` is the one that installing a project fills
-(`.venv`, `node_modules`), and its `package_manifest` the file each installed package carries (`package.json`).
-`test_manifest` says how a rule test case declares the packages of its `tests.deps`, and `test_install` installs them into
-that `folder`. `create` names the package a project initializer
+(`.venv`, `node_modules`), and its `package_manifest` the file that says an installed package's version (`package.json`).
+`test_manifest` says how a rule test case declares the packages of its `deps`, and `test_install` is the tool operation
+that installs them into that `folder`. `create` names the package a project initializer
 is (`npm create vite` runs `create-vite`).
 
 ### Package managers
@@ -78,15 +79,13 @@ managers:
   uv:
     ecosystem: pypi
     says: "This project uses uv: `uv add <pkg>` (`--dev` for tooling)."
-    add: uv add
-    requirements: -r
-    sync: uv sync
     manifest: pyproject.toml
     locks:
       - {file: uv.lock, made_by: uv lock, read: {key: "package.*"}}
 ```
 
-`made_by` is the command that creates and updates the lock, told to Claude when the lock is stale; `exec` (`npx`), how the
+Which of its commands add and install packages is in its [command model](../policies/#command-models), the one of the
+manager's name. `made_by` is the command that creates and updates the lock, told to Claude when the lock is stale; `exec` (`npx`), how the
 manager runs a package's command, for a message to name (`{managers[js.pm].exec}`).
 
 Where no command adds packages, `declare` says how they are declared by hand, and only an install naming a package is
@@ -127,12 +126,11 @@ dependencies:
     ecosystem: go
     files: go.mod
     read:
-      # …the `tool` lines, which name a package without its version
-      # `require example.com/a v1.2.3`
-      - lines: '^require\s+(?P<name>[^\s(]\S*)\s+(?P<version>v\S+)\s*(?://(?!\s*indirect\b).*)?$'
-      # the same, one a line, in `require (`
+      # require example.com/a v1.2.3
+      - lines: '^require\s+"?(?P<name>[^\s("][^\s"]*)"?\s+(?P<version>v\S+)\s*(?://(?!\s*indirect\b).*)?$'
+      # the same, one a line, in require ( … )
       - within: {from: '^require\s*\(', until: '^\)'}
-        lines: '^\s+(?P<name>[^\s/]\S*)\s+(?P<version>v\S+)\s*(?://(?!\s*indirect\b).*)?$'
+        lines: '^\s+"?(?P<name>[^\s/"][^\s"]*)"?\s+(?P<version>v\S+)\s*(?://(?!\s*indirect\b).*)?$'
 ```
 
 What no form matches is no package: here `replace`, `exclude` and the `// indirect` lines.
@@ -143,24 +141,21 @@ key it is under, or a list, the first that gives one winning. Left out, they are
 is all most locks need.
 
 ```yaml
-# packs/rust/ecosystem.yaml: left = "1.2", or left = {version = "1.2"}
-key: "{dependencies,dev-dependencies,build-dependencies}.*"
-fields: {name: [package, "{key}"], version: [version, .]}
-
-# packs/python/uv/ecosystem.yaml: the [[package]] tables of uv.lock
-locks:
-  - {file: uv.lock, made_by: uv lock, read: {key: "package.*"}}
+# packs/rust/ecosystem.yaml (excerpt)
+dependencies:
+  - rank: 10
+    ecosystem: cargo
+    files: Cargo.toml
+    read:
+      key: ["{dependencies,dev-dependencies,build-dependencies}.*"]
+      # left = "1.2", or left = {version = "1.2"}
+      fields: {name: [package, "{key}"], version: [version, .]}
+      # left.workspace = true
+      refers: {by: workspace, files: Cargo.toml, key: "workspace.dependencies.{key}"}
 ```
 
-Where a manifest leaves a package to its workspace, `refers` says how the entry looks and where the root has it. That entry is
-read by the same `fields`, so its real name and its version come from there:
-
-```yaml
-# packs/rust/ecosystem.yaml: left.workspace = true
-refers: {by: workspace, file: Cargo.toml, to: "workspace.dependencies.{key}"}
-# packs/typescript/ecosystem.yaml: "left": "catalog:old"
-refers: {matches: '^catalog:(?P<name>.+)$', file: pnpm-workspace.yaml, to: "catalogs.{name}.{key}"}
-```
+Where a manifest leaves a package to its workspace, `refers` says how the entry looks (`by` a key, or a text that
+`matches`) and where the root has it. That entry is read by the same `fields`.
 
 The format of a file with keys is the one `config-formats` gives its name; a name that does not say it (`uv.lock`, a TOML
 file) is a line of the pack's `data/config-formats.yaml`.
@@ -169,10 +164,10 @@ file) is a line of the pack's `data/config-formats.yaml`.
 |---|---|
 | `key` | The values that are packages. Absent: the file is a text. |
 | `fields` | Where a value holds its `name` and its `version`. |
-| `lines` | The forms of a line, or of a value that is a text (`"django>=5"`). A `\n` in one reads the next line too. |
+| `lines` | The forms of a line, or of a value that is a text (`"django>=5"`). |
 | `refers` | Where the project root declares a package this entry leaves to it. |
 | `within` | The blocks whose lines count (`{from, until}`, `{from, through}`, `{from, balance}`). |
-| `package` | The package meant, where the file does not name it (`requires-python` is `python`). |
+| `package` | The package meant, where the file does not name it (`requires-python` is `python`), or its name made from what is read. |
 | `toolchain: true` | It is the language or the package manager: no registry has it and no lock holds it. |
 | `read_by` | A `form` of the pack's code, only for what these words cannot say so that a person understands it. |
 
@@ -182,27 +177,33 @@ plain versions and needs none. Bundler's `~> 1.2` lets the minor grow, and its `
 `1.2.x`:
 
 ```yaml
-ranges:
-  - replace: ['~>(\d+)\.(\d+)(?=\s|$)', '>=$1.$2.0 $1.x']
-  - replace: ['(^|[\s<>=])(\d+\.\d+)(?=\s|$)', '$1$2.0']
+# packs/ruby/ecosystem.yaml (excerpt)
+ecosystems:
+  rubygems:
+    ranges:
+      - replace: ['~>(\d+)\.(\d+)(?=\s|$)', '>=${1}.${2}.0 ${1}.x']
+      - replace: ['(^|[\s<>=])(\d+\.\d+)(?=\s|$)', '${1}${2}.0']
 ```
 
-**5. Say how a test declares a package**, so that a rule test can ask for one (`tests: {deps: [go:example.com/uuid 1.6.0]}`):
+**5. Say how a test declares a package**, so that a rule test can ask for one (`deps: [go:example.com/uuid 1.6.0]`):
 
 ```yaml
-test_manifest:
-  file: go.mod
-  start: |
-    module example.com/forge-test
+# packs/go/ecosystem.yaml (excerpt)
+ecosystems:
+  go:
+    test_manifest:
+      file: go.mod
+      start: |
+        module example.com/forge-test
 
-    go 1.24
-  add: "require {name} v{version}"
+        go 1.24
+      add: "require {name} v{version}"
 ```
 
 `add` is a line, or keys to set: `{dependencies: {"{name}": "{version}"}}`, and `{project: {dependencies: ["{name}=={version}"]}}` to
 add to a list.
 
-**6. Try it** in a rule of the pack whose `when` is `dep: go:example.com/uuid >=1.2`, with that package in its `tests.deps`, and
+**6. Try it** in a rule of the pack whose `when` is `dep: go:example.com/uuid >=1.2`, with that package in its tests' `deps`, and
 `claude-forge pack test <pack>`. From there an edit that adds a package to the manifest is asked about, the version a lock holds
 is the one conditions compare, and the rules on stale locks know the file.
 
@@ -220,22 +221,22 @@ A **fact** is a named value per unit, declared by one pack; **signals**, from an
 holds, by rank, decides; `facts` gives each fact the value it has when none does.
 
 ```yaml
-# packs/python/ecosystem.yaml
+# packs/python/ecosystem.yaml (excerpt)
 facts:
-  # the place's Python package manager, by its packaging files
   python.pm: none
+```
 
-# packs/python/uv/ecosystem.yaml
+```yaml
+# packs/python/uv/ecosystem.yaml (excerpt)
 signals:
   python.pm:
     - {rank: 10, value: uv, when: {files: [uv.lock], in: [unit, project]}}
 ```
 
-Packs, norms and decider policies read facts: `python/uv` is active where `facts: {python.pm: uv}`; the norm "Dependencies
+Conditions and deciders read facts: `python/uv` is active where `facts: {python.pm: uv}`; the norm "Dependencies
 are declared in pyproject.toml" holds where `python.pm` is `pyproject`; the `package-manager` decider denies installs
 around the manager `python.pm` names. A fact whose signal reads the machine (a run-time atom) is a **machine fact**;
-no pack's activation depends on one. A signal may give a `source` instead of a `value`: the first package that
-dependency source declares and the fact can take (`packageManager` in `package.json`).
+no pack's activation depends on one.
 
 ## Environments
 
@@ -246,27 +247,31 @@ where the unit's project, or a package it declares, is installed in it; otherwis
 
 ```yaml
 # packs/python/ecosystem.yaml (excerpt)
-environment:
-  holds: [pyvenv.cfg, conda-meta]   # never a global Python: a project runs in its own environment
-  find:
-    - $VIRTUAL_ENV
-    - {dir: "*"}                    # any environment in the project
-    - $CONDA_PREFIX
-  folder: .venv
-  bin: bin
-  activate: {var: $VIRTUAL_ENV, holds: pyvenv.cfg}
+ecosystems:
+  pypi:
+    environment:
+      holds: [pyvenv.cfg, conda-meta]
+      find:
+        - $VIRTUAL_ENV
+        - {dir: "*"}   # any environment in the project
+        - $CONDA_PREFIX
+      folder: .venv
+      bin: bin
+      activate: {pyvenv.cfg: $VIRTUAL_ENV}
 ```
+
+`activate` says that an environment holding this file is activated in Claude's shell, and which variable names it.
 
 | Way | Finds |
 |---|---|
 | `$NAME` | The directory the variable names. |
 | `{dir}` | The directory in the unit or the nearest unit above it; a pattern takes any it matches. |
 | `{path_in}` | The path written on the first line of a file. |
-| `{ask, kept_by?}` | The path a command prints; several lines are no answer. |
+| `{run, kept_by}` | The path a command prints; several lines are no answer. |
 | `default` | What the ecosystem's own `find` finds; a manager's way only. |
 
 Each package manager says where *its* environment is, in its `environment`. A manager that decides the place itself is
-asked (`ask`); what it answers is kept until something it is `kept_by` changes: a file of the unit or above it, a file of
+asked (`run`); what it answers is kept until something it is `kept_by` changes: a file of the unit or above it, a file of
 the machine (`~/…`, `{config_dir}/…`), a variable, or every variable with a prefix. A check never installs or syncs
 anything.
 
@@ -276,7 +281,7 @@ managers:
   poetry:
     environment:
       find:
-        - ask: [poetry, env, info, --path]
+        - run: [poetry, env, info, --path]
           kept_by: [pyproject.toml, poetry.toml, poetry.lock, $VIRTUAL_ENV, $POETRY_*]
         - default   # where Poetry is not on this machine, the ecosystem's own lookup
 ```
@@ -317,7 +322,7 @@ part_of: [tool-caches]
 ## File roles
 
 A **file role** is a named set of repository files, defined by `roles/<name>.yaml`. Rules use roles as `@role` in
-`scope.files`, `when_changed` and conditions, so a rule follows where the project actually keeps its tests or
+`files`, `when_changed` and conditions, so a rule follows where the project actually keeps its tests or
 migrations.
 
 ```yaml
@@ -326,19 +331,18 @@ description: pytest test files
 files: ["**/test_*.py", "**/*_test.py", "**/conftest.py"]
 config:
   - from:
-      first_existing:
-        - {file: pytest.ini, key: pytest, even_empty: true}
-        - {file: pyproject.toml, key: tool.pytest.ini_options|tool.pytest}
+      first:
+        - {files: pytest.ini, key: pytest|.}
+        - {files: pyproject.toml, key: tool.pytest.ini_options|tool.pytest}
     values:
       dirs: {key: testpaths, steps: [{capture: '\S+'}], path: repo, default: [""]}
       names: {key: python_files, steps: [{capture: '\S+'}], default: ["test_*.py", "*_test.py"]}
-    needs: [dirs, names]
     patterns: ["{dirs}/**/{names}", "**/conftest.py"]
 ```
 
 `files` are the default patterns; `config` parts read patterns from the tools' own configuration (`from`: one source, or
 the first of several that is found), each value's items going through its `steps` (`capture`, `replace`, `keep`: regular
-expressions). A file is parsed as its name says (`config-formats`) where a `key` of it is read, and read as its text
+expressions). A part counts when each value its patterns name was read or has a `default`. A file is parsed as its name says (`config-formats`) where a `key` of it is read, and read as its text
 otherwise; `part_of` makes a
 role part of an **umbrella role**. Role **markers**, listed in `marks` (`tests`, `vendored`, `excluded`, `prose`,
 `packaging`, …) are what the engine reads — never a role's name: files of an `excluded` role are never part of a change,

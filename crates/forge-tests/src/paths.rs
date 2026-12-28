@@ -191,15 +191,14 @@ pub fn base_path() -> String {
     .clone()
 }
 
-/// The machine's `PATH` (the test process's own), for the `packs` binary, whose cases run the machine's real
-/// tools.
+/// The machine's `PATH` (the test process's own), for the cases of packs, which run the machine's real tools.
 pub fn machine_path() -> String {
     non_empty("PATH").unwrap_or_default()
 }
 
-/// The machine's directories that its programs read under a sandbox's HOME, by the variable that names each: where docker
-/// finds its CLI plugins, such as Compose, and rustup's `cargo` its toolchains. Each is the variable's own value, else
-/// the one in the person's HOME, when there is one.
+/// The machine's directories that its programs read under a sandbox's HOME, by the variable that names each: where
+/// docker finds its CLI plugins, such as Compose, and rustup's `cargo` its toolchains. Each is the variable's own
+/// value, else the one in the person's HOME, when there is one.
 pub fn machine_dirs() -> impl Iterator<Item = (&'static str, PathBuf)> {
     [("DOCKER_CONFIG", ".docker"), ("RUSTUP_HOME", ".rustup")].into_iter().filter_map(|(variable, dir)| {
         let in_home = || env::var_os("HOME").map(|home| PathBuf::from(home).join(dir)).filter(|d| d.is_dir());

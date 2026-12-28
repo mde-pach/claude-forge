@@ -66,6 +66,20 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
         done.formatted = rewritten(exec.root, &before).into_iter().map(|p| (p, by.clone())).collect();
     }
     done.notes = performed.notes;
+    // what some of its runs did not check, while others did (06.74)
+    let mut stopped = Vec::new();
+    if let Ended::Read(r) = &mut performed.ended {
+        done.notes.append(&mut r.notes);
+        for beside in r.beside.drain(..) {
+            match beside {
+                Ended::TimedOut { after, output } => stopped.push(judge.timed_out(after, &output)),
+                Ended::Skipped(skip @ Skip::Unavailable(_)) => done.notes.push(skip.note(&job.rule.id)),
+                Ended::Skipped(skip) => done.unfinished(skip.note(&job.rule.id)),
+                Ended::Failed(note) => done.unfinished(note),
+                Ended::Read(_) | Ended::NothingToRead => {}
+            }
+        }
+    }
     done.run = match performed.ended {
         Ended::NothingToRead if !candidates.is_empty() => RuleRun::Ran(Ran::Found(candidates)),
         Ended::NothingToRead if job.wanted => RuleRun::Skipped(Skip::NothingToRead(nothing_to_read(exec, action))),
@@ -79,6 +93,10 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
         Ended::Read(_) if voice == Voice::Silent => RuleRun::Ran(Ran::Clean),
         Ended::Read(r) => judge.read(&mut done, candidates, r),
     };
+    if !stopped.is_empty() {
+        let found = if let RuleRun::Ran(Ran::Found(found)) = done.run { found } else { Vec::new() };
+        done.run = RuleRun::Ran(Ran::TimedOut(found.into_iter().chain(stopped).collect()));
+    }
     done
 }
 
@@ -199,7 +217,7 @@ pub(crate) fn attribute_by_key(done: &mut Done, before: Option<&Done>, change: &
     let Some(rerun) = done.rerun.take() else {
         return;
     };
-    let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else {
+    let RuleRun::Ran(Ran::Found(cands) | Ran::TimedOut(cands)) = &mut done.run else {
         return;
     };
     let was = before.and_then(|b| b.rerun.as_ref()).into_iter().flat_map(|r| r.keys.iter().flatten().cloned());
