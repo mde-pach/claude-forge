@@ -91,6 +91,22 @@ fn s03_59_c_xml_is_read_as_a_tree() {
     assert!(why.contains("2:"), "{why}");
 }
 
+/// serde_json's own name for a raw value is a key like another, and a text nested too deep is refused.
+#[test]
+fn s03_59_d_a_nested_key_of_the_json_library_is_a_key_like_another() {
+    let nested = |levels: usize| {
+        let open = r#"{"$serde_json::private::RawValue":"#;
+        format!("{}\"1,2\"{}", open.repeat(levels), "}".repeat(levels))
+    };
+    for format in [DataFormat::Json, DataFormat::Jsonc] {
+        let read = format.parse(&nested(2)).expect("JSON");
+
+        let key = "$serde_json::private::RawValue";
+        assert_eq!(read, serde_json::json!({key: {key: "1,2"}}));
+        assert!(format.parse(&nested(100_000)).is_err());
+    }
+}
+
 #[test]
 fn s03_59_b_dotted_yaml_joins_levels_however_they_are_written() {
     let text = "spring:\n  jpa.show-sql: true\n  jpa:\n    hibernate.ddl-auto: update\nspring.main.lazy: 1\n";
