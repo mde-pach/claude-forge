@@ -23,6 +23,8 @@ use serde_json::Value;
 /// - `registers`: says after its start that it is asked;
 /// - `closes`: announces at once, after it says again what it said of the document closed before;
 /// - `flickers`: says around each answer that it works;
+/// - `streams`: gives the whole repository's findings as partial results, says that its work ended, then answers with the
+///   last of them; `holds`: answers only when it is asked again (Pyright);
 /// - `stuck`: never ends its work; `silent`: never announces.
 const SERVER: &str = r#"
 import json, sys, threading, time
@@ -92,7 +94,16 @@ while True:
     elif method == "textDocument/diagnostic":
         answer(m, {"kind": "full", "items": found(params["textDocument"]["uri"])})
     elif method == "workspace/diagnostic":
-        answer(m, {"items": [{"uri": u, "kind": "full", "items": found(u)} for u in text]})
+        whole = [{"uri": u, "kind": "full", "items": found(u)} for u in text]
+        def tell(token, value): send({"method": "$/progress", "params": {"token": params[token], "value": value}})
+        if how == "holds" and last: send({"id": last, "result": {"items": []}})
+        if how in ("streams", "holds"):
+            tell("workDoneToken", {"kind": "begin", "title": ""})
+            tell("partialResultToken", {"items": whole if how == "holds" else whole[:1]})
+            tell("workDoneToken", {"kind": "end"})
+        if how == "holds": last = m["id"]
+        elif how == "streams": threading.Timer(0.8, answer, (m, {"items": whole[1:]})).start()
+        else: answer(m, {"items": whole})
     elif "id" in m: send({"id": m["id"], "result": None})
 "#;
 
@@ -187,6 +198,25 @@ fn s06_174_b_the_whole_repository_is_asked_once_the_work_ends() {
 
     assert_eq!(found, Some(vec!["a TODO".to_owned()]));
     lsp.stop();
+}
+
+#[test]
+fn s06_179_what_is_streamed_of_the_whole_repository_is_taken_from_a_server_that_holds_its_answer() {
+    for how in ["streams", "holds"] {
+        let (_dir, root, mut lsp) = started(how);
+        for name in ["a.txt", "b.txt"] {
+            lsp.show(&root.join(name), "TODO\n");
+        }
+        for _ in 0..2 {
+            let found = asked(&mut lsp, ServedAsk::WorkspaceDiagnostic, &root.join("a.txt"));
+            assert_eq!(found, Some(vec!["a TODO".to_owned(); 2]), "{how}");
+        }
+        // known to hold its answers: the end of its work is waited for, nothing more
+        let again = Instant::now();
+        asked(&mut lsp, ServedAsk::WorkspaceDiagnostic, &root.join("a.txt"));
+        assert!(how == "streams" || again.elapsed() < Duration::from_millis(400), "holds: {:?}", again.elapsed());
+        lsp.stop();
+    }
 }
 
 #[test]

@@ -106,7 +106,9 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
         };
         answer.retain(|f| kept(&f.path));
     }
-    Some(answered(bound.decl().findings.as_deref()?, diagnostics(&answer, cwd)))
+    let findings = bound.decl().findings.as_deref()?;
+    // read line by line, the command line's message is its first line; read as JSON, all of it
+    Some(answered(findings, diagnostics(&answer, cwd, !findings.json.is_empty())))
 }
 
 /// What a formatting operation's command line gives, from the server's formatted texts (06.155): the text of the
@@ -148,8 +150,8 @@ fn listed(bound: &BoundOp, runner: &ToolRunner<'_>, op: &OpName, inputs: &OpInpu
 }
 
 /// The diagnostics of `files`, as a run from `run_dir` (absolute) finds them: those of the files under it, in path then
-/// position order. The word of a diagnostic's level is the protocol's (`error`, `warning`, `information`, `hint`).
-fn diagnostics(files: &[ServedFile], run_dir: &Path) -> Vec<Fields> {
+/// position order; the message is the first line of each, or its `whole`. The word of a diagnostic's level is the protocol's (`error`, `warning`, `information`, `hint`).
+fn diagnostics(files: &[ServedFile], run_dir: &Path, whole: bool) -> Vec<Fields> {
     let mut found = Vec::new();
     for f in files {
         let Ok(rel) = f.path.strip_prefix(run_dir) else { continue };
@@ -164,7 +166,7 @@ fn diagnostics(files: &[ServedFile], run_dir: &Path) -> Vec<Fields> {
             DiagSeverity::Info => "information",
             DiagSeverity::Hint => "hint",
         };
-        let message = d.message.lines().next().unwrap_or_default().to_owned();
+        let message = if whole { d.message } else { d.message.lines().next().unwrap_or_default().to_owned() };
         let read = [
             ("path", d.path),
             ("line", d.line.to_string()),

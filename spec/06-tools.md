@@ -334,9 +334,10 @@ ordered, and the first one there is is used.
   other outcome leaves the bytes as they were (10.13).
 - **06.39** The caller's first `N` arguments fill `{1}`…`{N}`. The rest fill `{args}`.
 - **06.150** Every template may also use `{environment.<value>}`, a value the probe of the unit's environment gave
-  (03.69), and `{<name>}`, a value the tool's `values` section names. A whole word `{<name>:<flag>}` becomes, for
-  each of the value's items, the flag followed by the item, and nothing when there is none
-  (`'{environment.interpreter:--python}'` → `--python /…/bin/python`; no environment: no words).
+  (03.69), whichever ecosystem the tool's own package is of (Pyright, an npm package, checks a Python environment),
+  and `{<name>}`, a value the tool's `values` section names. A whole word `{<name>:<flag>}` becomes, for each of the
+  value's items, the flag followed by the item, and nothing when there is none (`'{environment.interpreter:--python}'`
+  → `--python /…/bin/python`; no environment: no words).
 - **06.176** A whole word `{unset.<keys>:<word>}` is the word only where the project's configuration of the tool
   (06.56) in the unit's own directory sets none of the keys (a key path among the tool's settings, chapter 04 Formats):
   what a run is told by default never stands in place of what the project says. mypy's `{unset.files|packages|modules:.}`
@@ -669,7 +670,8 @@ ordered, and the first one there is is used.
   once, where the output is read: a path from a unit's run is never joined to the unit again. A finding that has a path
   but no line, or the line 0, is about the whole file. One that names no path is about the file of a run on one file; one of a run in a directory
   says that directory.
-- **06.78** `findings.counts_from: 0` says that the tool counts lines and columns from 0; findings count from 1.
+- **06.78** `findings.counts_from: 0` says that the tool prints lines and columns counted from 0; findings count from 1. A
+  server's positions are the protocol's (06.155), whatever it says.
 - **06.79** `findings.levels` says what each value of a finding's `level` field does: `blocks` or `advises` (it
   never blocks; 08 says when it is shown); a value may be a glob (`*`: any other). A finding without that field takes
   the run's exit status for its value, else `""`, the value of a finding without a level. A value it does not name is no
@@ -985,7 +987,7 @@ ordered, and the first one there is is used.
   re-sends the files whose text changed since. Each diagnostic of a file under the run's directory, in path then
   position order, is read by the operation's `findings` as one of the command line's: its fields are `path`, `line` and
   `column` from 1, `level` (LSP's severity: `error`, `warning`, `information`, `hint`), `code` and `message`, its first
-  line. The run failed (its status is 1, else 0) when one of them blocks. A `served` of a tool without `language_server`, an operation whose served diagnostics no `findings`
+  line where the operation reads the lines the command line prints, whole where it reads JSON. The run failed (its status is 1, else 0) when one of them blocks. A `served` of a tool without `language_server`, an operation whose served diagnostics no `findings`
   read, a `listed_by` that is not an operation of the tool,
   and a `listed_by` with `workspace/diagnostic` are refused at load.
 - **06.174** `textDocument/diagnostic` takes what a server announces by itself (`textDocument/publishDiagnostics`) as the
@@ -998,6 +1000,10 @@ ordered, and the first one there is is used.
   asked once more. All of this has 5 seconds, less than a question has, and ends when nobody waits for the answer. A server that
   did not settle in that time is waited for no more while it lives: it answers when it is settled already, else the command line
   runs.
+- **06.179** `workspace/diagnostic` is asked with the protocol's tokens for partial results and for progress: a server's
+  findings are those it streams and those of its answer. A server that says that its work on the question ended and does not
+  answer is asked once more: one that only held the question (Pyright, until the next one) answers it then, and from there
+  on, while it lives, the end of its work is its answer. No answer in a question's time is none: the command line runs.
 - **06.157** A unit has one running server for each tool that has a `language_server`, and it is known by the tool: requests,
   `forge status` and notes name it so. A language's code questions go to the tool of that language whose servers have `code`; its linters each
   run their own.

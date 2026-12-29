@@ -5,7 +5,7 @@
 
 mod news;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
@@ -197,16 +197,28 @@ impl Lsp {
         // A server may hold the request while nothing changed from the results the client says it has (LSP 3.17
         // long-polling); one result it cannot have given, for the workspace folder, is always a change to report.
         let held = [json!({"uri": self.root.1, "value": "forge"})];
-        let answer = self
-            .request("workspace/diagnostic", json!({"previousResultIds": held, "workDoneToken": OWN_WORK}))
-            .wait()?;
-        Ok(list(&answer["items"])
-            .iter()
-            .filter_map(|item| {
-                let path = path_of(item["uri"].as_str()?);
-                Some(ServedFile { path, items: list(&item["items"]).to_vec(), formatted: None })
-            })
-            .collect())
+        let ask = || {
+            let answer = self.request(WORKSPACE, json!({"previousResultIds": held}));
+            (answer, self.news.asked_last())
+        };
+        let (answer, id) = ask();
+        let (mut items, mut answered) = self.news.streamed(&*self.conn, id, false)?;
+        let asks_again = !answered && !self.news.said().whole.holds;
+        if asks_again {
+            // its work ended without an answer: late, or held until the next question, which is then asked
+            ask();
+            items.extend(self.news.streamed(&*self.conn, id, true)?.0);
+            answered = true;
+        }
+        if answered {
+            let last = list(&answer.wait()?["items"]);
+            self.news.said().whole.holds |= asks_again && last.is_empty() && !items.is_empty();
+            items.extend(last);
+        }
+        // the last it says of a file holds
+        let files: BTreeMap<PathBuf, Vec<Value>> =
+            items.iter().filter_map(|i| Some((path_of(i["uri"].as_str()?), list(&i["items"])))).collect();
+        Ok(files.into_iter().map(|(path, items)| ServedFile { path, items, formatted: None }).collect())
     }
 
     /// What `method` answers about each of `files`, the requests sent at once: each file's document, and `params`.
@@ -289,7 +301,9 @@ impl Lsp {
 const QUIET: Duration = Duration::from_millis(500);
 /// The question that asks a file's diagnostics.
 const DIAGNOSTIC: &str = "textDocument/diagnostic";
-/// The token of the work a server does to answer a question of Forge's.
+/// The question that asks every file's diagnostics.
+const WORKSPACE: &str = "workspace/diagnostic";
+/// What the token of the work a server does to answer a question of Forge's starts with.
 const OWN_WORK: &str = "forge";
 
 /// `text` with LSP `edits` applied (positions in UTF-16 code units, as the client negotiates); `None` when an edit

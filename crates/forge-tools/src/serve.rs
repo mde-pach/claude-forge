@@ -82,6 +82,8 @@ pub struct Chosen<'s> {
     pub program: Program,
     /// The files its texts name.
     pub files: BTreeMap<String, PathBuf>,
+    /// The values its texts name (06.150): its tool's in the unit, whatever its program is.
+    pub values: BTreeMap<String, Vec<String>>,
 }
 
 /// Why a program or a file is not found. The later ones say more: of several candidates, theirs is said.
@@ -177,7 +179,8 @@ impl Places<'_, '_> {
                     let file = |(name, c): (&String, &_)| Ok((name.clone(), self.first(c)?.path));
                     let files =
                         server.files.iter().map(|(n, c)| (n, c.as_slice())).map(file).collect::<Result<_, _>>()?;
-                    return Ok(Chosen { name, server, program, files });
+                    let values = self.values(tool, &program);
+                    return Ok(Chosen { name, server, program, files, values });
                 }
                 Err(no) if no.is_version() => why = Some(why.map_or_else(|| no.clone(), |w| w.or(no.clone()))),
                 Err(no) => return Err(no),
@@ -185,6 +188,17 @@ impl Places<'_, '_> {
         }
         // a tool file has a server (checked at load)
         Err(why.unwrap_or(NotFound::Unavailable(Unavailable::NoTool { tool: tool.clone() })))
+    }
+
+    /// The values `tool`'s templates may name in the unit: those it was resolved with, where it is the program.
+    fn values(&self, tool: &ToolId, program: &Program) -> BTreeMap<String, Vec<String>> {
+        match program {
+            Program::Tool(resolved) if resolved.tool == *tool => resolved.values.clone(),
+            // what a value's provider could not give is said where the tool itself is resolved
+            _ => (self.table.catalog().tool(tool))
+                .map(|spec| self.table.values(self.unit, spec, &mut Vec::new()))
+                .unwrap_or_default(),
+        }
     }
 
     fn program(&self, tool: &ToolId, server: &Server) -> Result<Program, NotFound> {

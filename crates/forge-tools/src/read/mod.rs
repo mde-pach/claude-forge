@@ -152,7 +152,7 @@ impl Reading<'_> {
         for part in blocks(text, within.as_ref()) {
             if !json.is_empty() {
                 let items = json::items(&json::document(&text[part.clone()], json)?, json, &fields);
-                hits.extend(items.into_iter().map(|fields| self.hit(fields, "")));
+                hits.extend(items.into_iter().map(|fields| self.hit(self.counted_from_1(fields), "")));
             }
             hits.extend(self.lines(text, part));
         }
@@ -169,7 +169,20 @@ impl Reading<'_> {
         };
         let read = read_lines(&self.findings.lines, text, part, gnu).into_iter();
         let line = |at: usize| text[at..].lines().next().unwrap_or_default();
-        read.filter_map(|(at, found)| Some(self.hit(found.into_iter().next()?, line(at)))).collect()
+        read.filter_map(|(at, found)| Some(self.hit(self.counted_from_1(found.into_iter().next()?), line(at))))
+            .collect()
+    }
+
+    /// The `fields` read in what the tool prints, their line and column counted from 1 (06.78).
+    fn counted_from_1(&self, mut fields: Fields) -> Fields {
+        for name in ["line", "column"] {
+            if let Some(value) = fields.get_mut(name).filter(|_| self.findings.counts_from == 0)
+                && let Ok(n) = value.parse::<u32>()
+            {
+                *value = (n + 1).to_string();
+            }
+        }
+        fields
     }
 
     /// The finding these `fields` make, read on the line `raw`, and whether it counts: one whose level is none does
@@ -194,13 +207,6 @@ impl Reading<'_> {
             };
         }
         let number = |fields: &Fields, k: &str| fields.get(k).and_then(|v| v.parse::<u32>().ok());
-        if self.findings.counts_from == 0 {
-            for k in ["line", "column"] {
-                if let Some(n) = number(&fields, k) {
-                    fields.insert(k.to_owned(), (n + 1).to_string());
-                }
-            }
-        }
         let path = fields.get("path").filter(|p| !p.is_empty()).cloned().or_else(|| self.ctx.file.map(str::to_owned));
         let line = path.as_ref().and_then(|_| number(&fields, "line")).filter(|line| *line != 0);
         let column = line.and_then(|_| number(&fields, "column"));

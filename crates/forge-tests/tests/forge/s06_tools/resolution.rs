@@ -488,6 +488,22 @@ fn with_patterns() -> Project {
 }
 
 #[test]
+fn s06_150_a_tool_of_another_ecosystem_is_told_the_units_environment() {
+    // gg, an npm package, checks a Python project (as Pyright does): the Python environment's version is the pattern
+    let mut tool = gg();
+    tool["package"] = json!("npm:gg");
+    tool["operations"]["lint"]["args"] =
+        json!(["grep", "--no-index", "-n", "{environment.version:-e}", "--", "{files}"]);
+    let p = with_tool(tool);
+    venv_with_app(&p, ".venv");
+    p.file("app.txt", "x\nruns on 3.12\n");
+
+    let run = p.check_all();
+
+    run.exit(1).has_finding_at(RULE, "app.txt");
+}
+
+#[test]
 fn s06_151_a_a_value_taken_from_a_tool_is_its_output_one_item_per_line() {
     let p = with_patterns();
     p.file("patterns.cfg", "[acme]\n\tpattern = FIXME\n");

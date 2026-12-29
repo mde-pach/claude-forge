@@ -30,7 +30,7 @@ use crate::runner::{SearchPath, ToolRunner};
 use forge_packs::model::support::Tool;
 use forge_packs::model::tool_version::VersionFrom;
 
-use crate::unit::{EnvironmentRecord, UnitView, environments_of};
+use crate::unit::UnitView;
 use crate::versions::{Identity, Printed, VersionCache};
 use forge_packs::Catalog;
 use search::Found;
@@ -479,12 +479,17 @@ impl<'w> ToolTable<'w> {
             .find(|d| real.starts_with(d))
     }
 
-    /// The values the tool's templates may name in the unit (06.150): its environment's, then those it takes from
-    /// other tools.
-    fn values(&self, unit: &dyn UnitView, spec: &Tool, notes: &mut Vec<String>) -> BTreeMap<String, Vec<String>> {
-        let env: Option<&EnvironmentRecord> = environments_of(unit, spec).into_iter().next();
+    /// The values the tool's templates may name in the unit (06.150): its environments', whichever ecosystem the
+    /// tool's own package is of (Pyright, an npm package, checks a Python environment), then those it takes from other
+    /// tools.
+    pub(crate) fn values(
+        &self,
+        unit: &dyn UnitView,
+        spec: &Tool,
+        notes: &mut Vec<String>,
+    ) -> BTreeMap<String, Vec<String>> {
         let mut values: BTreeMap<String, Vec<String>> =
-            env.iter().flat_map(|e| &e.values).map(|(k, v)| (k.name(), v.clone())).collect();
+            unit.environments().iter().flat_map(|e| &e.values).map(|(k, v)| (k.name(), v.clone())).collect();
         for (name, value) in &spec.values {
             let items = crate::asked::items(self, unit, (spec, value), &values, notes);
             values.insert(name.clone(), items);

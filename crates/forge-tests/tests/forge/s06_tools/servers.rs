@@ -1027,6 +1027,29 @@ fn s06_124_f_the_repositorys_one_ruff_reads_each_projects_own_configuration() {
 }
 
 #[test]
+fn s06_179_pyright_answers_for_the_whole_project_with_its_environment() {
+    // Pyright's server is a program of an npm package: it is told the Python project's interpreter all the same, whose
+    // packages hold `dep`; and it streams what it finds, holding its answer
+    let p = Project::new();
+    on_path(&p, "bun", "bun", &pinned("bun"));
+    p.file(".gitignore", ".venv/\n");
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\n\n[tool.setuptools]\npy-modules = []\n\n[tool.pyright]\n",
+    );
+    p.file("app.py", "from dep import n\n\nx: str = n\n");
+    p.venv_with_project(".venv").file(".venv/lib/python3.12/site-packages/dep.py", "n = 1\n");
+    p.commit_applied();
+    p.session().session_start("startup");
+    let sock = p.types_socket().expect("the session started the type service");
+    wait_until(60, || running_servers(&sock).iter().any(|s| s == "pyright"));
+
+    let answer = &ask_socket(&sock, &[r#"{"op":"served","tool":"pyright"}"#])[0];
+
+    assert_eq!(served_codes(answer), ["app.py reportAssignmentType"], "{answer:#}");
+}
+
+#[test]
 fn s06_118_b_status_prints_a_server_s_note_with_its_next_step() {
     use std::io::{BufRead, BufReader, Write};
 

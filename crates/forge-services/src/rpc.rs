@@ -156,6 +156,10 @@ impl LanguageConnection for Connection {
         WAITS.language_settles
     }
 
+    fn answers_within(&self) -> std::time::Duration {
+        WAITS.language_request
+    }
+
     fn notify(&self, method: &str, params: Value) {
         self.send(method, params, false);
     }

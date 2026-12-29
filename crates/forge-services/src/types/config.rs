@@ -147,17 +147,16 @@ fn server(tool: &Tool, serves: &LanguageServer, input: &TypesInput<'_, '_>) -> (
 /// provided ones, its `files`, and Forge's layer of its configuration (06.45); and the layer's text, so a new layer is a
 /// new server.
 fn launched(tool: &Tool, (chosen, reads): (&Chosen<'_>, &Reads), places: &Places<'_, '_>) -> (Launched, Value) {
-    let Chosen { name, server, program, files } = chosen;
-    let mut values: BTreeMap<String, Vec<String>> =
-        files.iter().map(|(name, path)| (name.clone(), vec![path.to_string_lossy().into_owned()])).collect();
+    let Chosen { name, server, program, files, values } = chosen;
+    let files = files.iter().map(|(name, path)| (name.clone(), vec![path.to_string_lossy().into_owned()]));
+    let mut values: BTreeMap<String, Vec<String>> = files.chain(values.clone()).collect();
     let mut layer = Value::Null;
-    if let Program::Tool(resolved) = program {
-        values.extend(resolved.values.clone());
-        if let Some(path) = &resolved.personal_layer {
-            values.insert("personal_layer".to_owned(), vec![path.to_string_lossy().into_owned()]);
-            layer = std::fs::read(path)
-                .map_or(Value::Null, |b| json!(Fingerprint::of(&json!(String::from_utf8_lossy(&b)))));
-        }
+    if let Program::Tool(resolved) = program
+        && let Some(path) = &resolved.personal_layer
+    {
+        values.insert("personal_layer".to_owned(), vec![path.to_string_lossy().into_owned()]);
+        layer =
+            std::fs::read(path).map_or(Value::Null, |b| json!(Fingerprint::of(&json!(String::from_utf8_lossy(&b)))));
     }
     // a string naming a value that has none is left out, as is the key holding it (06.152)
     let items = |h: &ValueHole| values.get(h.as_str()).map(Vec::as_slice).unwrap_or_default();

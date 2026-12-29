@@ -14,7 +14,7 @@ use forge_packs::model::tool_ops::Word;
 use serde::{Deserialize, Serialize};
 
 use crate::resolve::{ResolvedTool, run_as};
-use crate::unit::{UnitView, environments_of};
+use crate::unit::UnitView;
 use crate::versions::Identity;
 
 /// A tool resolved for the agent's calls in one unit.
@@ -78,7 +78,7 @@ impl Launch {
         let exe = Path::new(&resolved.argv[0]);
         let dir = unit.root().join(unit.dir());
         let mut kept_by = vec![KeptBy::Path(exe.to_path_buf()), KeptBy::Path(dir.clone())];
-        for found in environments_of(unit, spec) {
+        for found in unit.environments() {
             kept_by.extend(found.root.iter().chain(&found.bin).cloned().map(KeptBy::Path));
         }
         kept_by.extend(crate::asked::kept_of(spec, (unit.root(), unit.dir()), env, &resolved.values));

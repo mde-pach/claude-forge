@@ -554,6 +554,8 @@ pub trait LanguageConnection: Send {
     }
     /// How long what it says by itself is waited for.
     fn patience(&self) -> std::time::Duration;
+    /// How long the answer to a request is waited for.
+    fn answers_within(&self) -> std::time::Duration;
 }
 
 /// What hears a server's notifications (its method and params): `false` when it no longer listens.
