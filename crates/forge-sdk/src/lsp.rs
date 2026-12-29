@@ -3,10 +3,11 @@
 //! memory, and every file's diagnostics asked. It knows the protocol, never a tool: a language's `type-service` code
 //! builds its code questions on it, and a server without code answers only its served operations with it.
 
-use std::collections::{HashMap, HashSet};
+mod news;
+
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
 
 use forge_core::file_uri::{path_of, uri};
@@ -15,73 +16,11 @@ use serde_json::{Value, json};
 
 use crate::position::Pos;
 use crate::types::{
-    Asked, Change, DiagFile, DiagSeverity, Diagnostic, FileChange, FileDiagnostics, Findings, Incoming, JsonRpc,
-    LanguageClients, LanguageConnection, Listener, Match, Pending, RunningServer, ServedFile, ServerEntry, ServerError,
-    ServerLaunch, TypeServer, Wire,
+    Asked, Change, DiagFile, DiagSeverity, Diagnostic, FileChange, FileDiagnostics, Findings, JsonRpc, LanguageClients,
+    LanguageConnection, Listener, Match, Pending, RunningServer, ServedFile, ServerEntry, ServerError, ServerLaunch,
+    TypeServer,
 };
-
-/// What a server says by itself (06.174).
-#[derive(Default)]
-struct Said {
-    /// The diagnostics it announced last for each file, since the file was last shown, with the version it read.
-    announced: HashMap<PathBuf, (Option<i64>, Vec<Value>)>,
-    /// The work it says is under way, by its token.
-    working: HashSet<String>,
-    /// When it last announced something, or said something of its work.
-    heard: Option<Instant>,
-    /// It registered that it is asked the diagnostics of a file.
-    asked: bool,
-    /// It did not settle in the time it had once: it is waited for no more.
-    late: bool,
-}
-
-/// LSP's messages, and what the server says by itself in them, with what wakes who waits for it.
-struct Hearing(JsonRpc, Arc<(Mutex<Said>, Condvar)>);
-
-impl Wire for Hearing {
-    fn message(&self, id: i64, method: &str, params: Value, awaited: bool) -> Value {
-        self.0.message(id, method, params, awaited)
-    }
-
-    fn incoming(&self, msg: &Value) -> Incoming {
-        let (params, mut said) = (&msg["params"], self.1.0.lock().unwrap_or_else(PoisonError::into_inner));
-        match msg["method"].as_str().unwrap_or_default() {
-            "textDocument/publishDiagnostics" => {
-                if let Some(file) = params["uri"].as_str() {
-                    said.heard = Some(Instant::now());
-                    let (file, version) = (path_of(file), params["version"].as_i64());
-                    // what it says of an earlier text may come after what it says of this one
-                    let earlier = |(read, _): &(Option<i64>, _)| version.is_some() && version < *read;
-                    if !said.announced.get(&file).is_some_and(earlier) {
-                        said.announced.insert(file, (version, list(&params["diagnostics"])));
-                    }
-                }
-            }
-            // what is said of Forge's own question is no other work
-            "$/progress" if params["token"] != json!(OWN_WORK) => {
-                said.heard = Some(Instant::now());
-                let token = params["token"].to_string();
-                match params["value"]["kind"].as_str() {
-                    Some("begin") => said.working.insert(token),
-                    Some("end") => said.working.remove(&token),
-                    _ => false,
-                };
-            }
-            "client/registerCapability" => {
-                said.asked |= list(&params["registrations"]).iter().any(|r| r["method"] == json!(DIAGNOSTIC));
-            }
-            _ => {}
-        }
-        self.1.1.notify_all();
-        self.0.incoming(msg)
-    }
-}
-
-/// How long what a server says by itself is waited for, and whether who asked still waits.
-struct Wait<'g> {
-    until: Instant,
-    gone: &'g AtomicBool,
-}
+use news::{Hearing, News, Wait};
 
 /// A started language server, with the documents it was shown: their versions and the hashes of their texts.
 pub struct Lsp {
@@ -95,8 +34,8 @@ pub struct Lsp {
     /// The last version given. Every text shown has the next one, whatever its file, so what the server still says of a
     /// document closed since reads an earlier one.
     version: i64,
-    /// What it says by itself, and what wakes who waits for it.
-    said: Arc<(Mutex<Said>, Condvar)>,
+    /// What it says by itself.
+    news: News,
 }
 
 impl Lsp {
@@ -123,12 +62,12 @@ impl Lsp {
             params["initializationOptions"] = launch.initialization.clone();
         }
         // why it did not start is said once, by the type service, which names the server
-        let said = Arc::<(Mutex<Said>, Condvar)>::default();
-        let conn = clients.start(launch, Box::new(Hearing(wire, said.clone())))?;
+        let news = News::default();
+        let conn = clients.start(launch, Box::new(Hearing(wire, news.clone())))?;
         let info = conn.request("initialize", params).wait()?;
         conn.notify("initialized", json!({}));
         let root = (launch.root.clone(), root);
-        Ok(Lsp { conn, info, name, server: server.clone(), root, versions: HashMap::new(), version: 0, said })
+        Ok(Lsp { conn, info, name, server: server.clone(), root, versions: HashMap::new(), version: 0, news })
     }
 
     /// Sends a request.
@@ -157,7 +96,7 @@ impl Lsp {
         self.version += 1;
         let v = self.version;
         let opened = self.versions.insert(u.clone(), (v, hash(text))).is_none();
-        self.said.0.lock().unwrap_or_else(PoisonError::into_inner).announced.remove(&path_of(&u));
+        self.news.said().announced.remove(&path_of(&u));
         if opened {
             let language = language_id(&self.server, (&self.root.0, file));
             self.conn.notify(
@@ -206,27 +145,6 @@ impl Lsp {
                 params["text"] = json!(text);
             }
             self.conn.notify("textDocument/didSave", params);
-        }
-    }
-
-    /// What `ready` takes of what it says by itself, once it says that no work is under way: waited for while `wait`
-    /// says, and no more once that was not enough.
-    fn settled<T>(&self, wait: &Wait<'_>, ready: impl Fn(&Said) -> Option<T>) -> Result<T, ServerError> {
-        let (said, news) = &*self.said;
-        let mut said = said.lock().unwrap_or_else(PoisonError::into_inner);
-        loop {
-            if let Some(found) = said.working.is_empty().then(|| ready(&said)).flatten() {
-                return Ok(found);
-            }
-            if !self.conn.alive() {
-                return Err(ServerError::Failed("the language server exited".to_owned()));
-            }
-            let left = wait.until.saturating_duration_since(Instant::now());
-            said.late |= left.is_zero();
-            if said.late || wait.gone.load(Ordering::SeqCst) {
-                return Err(ServerError::Failed("the language server did not end its work in time".to_owned()));
-            }
-            said = news.wait_timeout(said, LOOKS_AGAIN.min(left)).unwrap_or_else(PoisonError::into_inner).0;
         }
     }
 
@@ -312,7 +230,7 @@ impl Lsp {
     fn asked(&self, files: &[PathBuf], wait: &Wait<'_>) -> Result<Vec<ServedFile>, ServerError> {
         let served = |f: &PathBuf, items: Vec<Value>| ServedFile { path: f.clone(), items, formatted: None };
         if self.info["capabilities"]["diagnosticProvider"].is_null() {
-            let announced = self.settled(wait, |said| {
+            let announced = self.news.settled(&*self.conn, wait, |said| {
                 let quiet = said.heard.is_some_and(|at| at.elapsed() >= QUIET);
                 let of = |f: &PathBuf| {
                     let shown = self.versions.get(&uri(f)).map(|(version, _)| *version);
@@ -341,13 +259,13 @@ impl Lsp {
         none_clean: impl Fn(&[ServedFile]) -> bool,
         ask: impl Fn() -> Result<Vec<ServedFile>, ServerError>,
     ) -> Result<Vec<ServedFile>, ServerError> {
-        self.settled(wait, |_| Some(()))?;
+        self.news.settled(&*self.conn, wait, |_| Some(()))?;
         let answer = ask()?;
-        let works = !self.said.0.lock().unwrap_or_else(PoisonError::into_inner).working.is_empty();
+        let works = !self.news.said().working.is_empty();
         if !works || none_clean(&answer) {
             return Ok(answer);
         }
-        self.settled(wait, |_| Some(()))?;
+        self.news.settled(&*self.conn, wait, |_| Some(()))?;
         ask()
     }
 
@@ -367,8 +285,6 @@ impl Lsp {
     }
 }
 
-/// How often a wait for what a server says looks whether the server still runs.
-const LOOKS_AGAIN: Duration = Duration::from_millis(100);
 /// How long a server says nothing before what it announced is all it has.
 const QUIET: Duration = Duration::from_millis(500);
 /// The question that asks a file's diagnostics.
