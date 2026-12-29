@@ -2,28 +2,24 @@
 //! the one reader of a rule's run, of pack code's, of an audit's and of a server's answer; a [`Hit`] becomes a core
 //! [`Finding`] of the rule that ran it. What surrounds the run (its files, its directory, the base) is the caller's.
 
+mod context;
 pub mod json;
 
-use std::collections::BTreeSet;
 use std::ops::Range;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use forge_core::file_uri::path_of;
-use forge_core::fs::written_since;
-use forge_core::glob;
-use forge_core::ids::{RuleId, ToolId};
+use forge_core::ids::RuleId;
 use forge_core::output::{Finding, Location, Note, NoteKind, Position, Severity};
 use forge_core::pattern::{self, Fixed};
 use forge_packs::model::reading::{Fields, blocks, read_lines, unix};
 use forge_packs::model::support::failure;
-use forge_packs::model::tool_findings::{Findings, NotReady, NotReadyHole};
-use forge_packs::model::values::Pattern;
+use forge_packs::model::tool_findings::{Findings, NotReadyHole};
 
 use crate::ops::BoundOp;
-use crate::output::{ToolOutput, strip_ansi};
+use crate::output::ToolOutput;
+use context::SCHEME;
 
-/// How the URI of a file starts.
-const SCHEME: &str = "file://";
+pub use context::ReadContext;
 
 /// The GNU form of a finding's line (`gnu: true`): `path:line[:column][:] message`.
 static GNU: Fixed =
@@ -39,67 +35,23 @@ pub fn read(findings: &Findings, out: &ToolOutput, ctx: &ReadContext<'_>) -> Rea
         return ReadOutcome::Hits(hits.filter_map(|(hit, counts)| counts.then_some(hit)).collect(), None);
     }
     let ok = findings.exits.as_ref().map_or(status == 0, |e| e.ok.contains(&status));
-    let note = |kind: NoteKind, text: String| {
-        let note = Note::new(kind, text);
-        match ctx.tool {
-            Some(tool) => note.about(tool),
-            None => note,
-        }
-    };
-    let both = out.both();
-    let why = || failure(ctx.errors, &out.stdout, &out.stderr);
-    if !ok && let Some(n) = ctx.not_ready.iter().find(|n| n.matches.is_match(&both)) {
-        let says = n.says.fill(|h| match h {
-            NotReadyHole::Tool => ctx.name().into(),
-            NotReadyHole::File => ctx.file.unwrap_or_default().into(),
-            NotReadyHole::Dir => ctx.dir.unwrap_or_default().into(),
-            NotReadyHole::Why => why().into(),
-        });
-        return ReadOutcome::Skipped(note(NoteKind::Machine, says));
+    if !ok && let Some(says) = read_of.not_ready(out) {
+        return ReadOutcome::Skipped(ctx.note(NoteKind::Machine, says));
     }
-    let reports = match &findings.report {
-        Some(report) => ctx.reports(report, out),
-        None => vec![(String::new(), both)],
-    };
-    let exits = findings.exits.as_ref();
-    let (mut read, mut unread) = (Vec::new(), Vec::new());
-    if ok || exits.is_none_or(|e| e.found.contains(&status)) {
-        for (name, text) in &reports {
-            match read_of.all(text) {
-                Ok(found) => read.extend(found),
-                Err(why) if name.is_empty() => unread.push(why),
-                Err(why) => unread.push(format!("{name}: {why}")),
-            }
-        }
-        // a status that is not `ok`, with nothing read of the forms it has, is that of a run that could not run (06.73)
-        if ok || exits.is_some() && !(findings.reads_a_form() && read.is_empty()) {
-            read_of.unsaid(&mut read, ok || !unread.is_empty());
-        }
-    }
+    let (read, unread) = read_of.reports(out, ok);
     let hits: Vec<Hit> = read.into_iter().filter_map(|(hit, counts)| counts.then_some(hit)).collect();
     let unread = (!unread.is_empty()).then(|| unread.join("; "));
-    let not_read = |why| format!("not checked: {}'s report could not be read: {why}", ctx.name());
     if ok || !hits.is_empty() {
-        let unread = unread.map(|why| note(NoteKind::ForgeFailure, not_read(why)));
-        return match unread {
+        let not_read = |why| format!("not checked: {}'s report could not be read: {why}", ctx.name());
+        return match unread.map(|why| ctx.note(NoteKind::ForgeFailure, not_read(why))) {
             Some(note) if hits.is_empty() => ReadOutcome::Skipped(note),
             unread => ReadOutcome::Hits(hits, unread),
         };
     }
-    if exits.is_none() {
+    if findings.exits.is_none() {
         return ReadOutcome::Unread;
     }
-    let at = match (ctx.file, ctx.dir.filter(|d| !d.is_empty())) {
-        (Some(file), _) => format!(" on {file}"),
-        (None, Some(dir)) => format!(" in {dir}"),
-        (None, None) => String::new(),
-    };
-    // a file of its report that cannot be read is named, after what the tool says
-    let unread = unread.filter(|_| findings.report.is_some());
-    let said = Some(why()).filter(|_| unread.is_none() || !out.both().trim().is_empty());
-    let why = said.into_iter().chain(unread).collect::<Vec<_>>().join(" | ");
-    let text = format!("not checked: {} could not run{at} (exit {status}: {why})", ctx.name());
-    ReadOutcome::Skipped(note(NoteKind::ForgeFailure, text))
+    ReadOutcome::Skipped(ctx.note(NoteKind::ForgeFailure, read_of.could_not_run(out, unread)))
 }
 
 /// The codes the output of `bound`'s operation lists, as its `findings` read them; `None` when it could not say.
@@ -119,6 +71,60 @@ struct Reading<'a> {
 }
 
 impl Reading<'_> {
+    /// What the tool's `not_ready` says of an output that tells it could not judge.
+    fn not_ready(&self, out: &ToolOutput) -> Option<String> {
+        let (ctx, both) = (self.ctx, out.both());
+        let told = ctx.not_ready.iter().find(|n| n.matches.is_match(&both))?;
+        Some(told.says.fill(|h| match h {
+            NotReadyHole::Tool => ctx.name().into(),
+            NotReadyHole::File => ctx.file.unwrap_or_default().into(),
+            NotReadyHole::Dir => ctx.dir.unwrap_or_default().into(),
+            NotReadyHole::Why => failure(ctx.errors, &out.stdout, &out.stderr).into(),
+        }))
+    }
+
+    /// Every finding of the run's reports, or of its output, as [`Self::hit`] gives it, and why each that could not be
+    /// read could not; none when its status says that the run could not run.
+    fn reports(&self, out: &ToolOutput, ok: bool) -> (Vec<(Hit, bool)>, Vec<String>) {
+        let exits = self.findings.exits.as_ref();
+        let (mut read, mut unread) = (Vec::new(), Vec::new());
+        if !ok && exits.is_some_and(|e| !e.found.contains(&self.status)) {
+            return (read, unread);
+        }
+        let reports = match &self.findings.report {
+            Some(report) => self.ctx.reports(report, out),
+            None => vec![(String::new(), out.both())],
+        };
+        for (name, text) in &reports {
+            match self.all(text) {
+                Ok(found) => read.extend(found),
+                Err(why) if name.is_empty() => unread.push(why),
+                Err(why) => unread.push(format!("{name}: {why}")),
+            }
+        }
+        // a status that is not `ok`, with nothing read of the forms it has, is that of a run that could not run (06.73)
+        if ok || exits.is_some() && !(self.findings.reads_a_form() && read.is_empty()) {
+            self.unsaid(&mut read, ok || !unread.is_empty());
+        }
+        (read, unread)
+    }
+
+    /// What says that the run could not run; `unread`: why a report of it could not be read.
+    fn could_not_run(&self, out: &ToolOutput, unread: Option<String>) -> String {
+        let ctx = self.ctx;
+        let at = match (ctx.file, ctx.dir.filter(|d| !d.is_empty())) {
+            (Some(file), _) => format!(" on {file}"),
+            (None, Some(dir)) => format!(" in {dir}"),
+            (None, None) => String::new(),
+        };
+        // a file of its report that cannot be read is named, after what the tool says
+        let unread = unread.filter(|_| self.findings.report.is_some());
+        let said =
+            (unread.is_none() || !out.both().trim().is_empty()).then(|| failure(ctx.errors, &out.stdout, &out.stderr));
+        let why = said.into_iter().chain(unread).collect::<Vec<_>>().join(" | ");
+        format!("not checked: {} could not run{at} (exit {}: {why})", ctx.name(), self.status)
+    }
+
     /// Adds to what was `read` what the output does not say (06.175): each file whose copy the run changed and no finding
     /// names, whatever its level, and, when there is none at all, a status that says only that it found something
     /// (`quiet`: it says nothing).
@@ -273,124 +279,4 @@ pub enum ReadOutcome {
     Unread,
     /// It could not check: the note, never a finding.
     Skipped(Note),
-}
-
-/// What reading one run's output needs to know about the run.
-#[derive(Debug, Clone)]
-pub struct ReadContext<'a> {
-    /// The tool that ran (after substitution), for `{tool}` and the notes; `None`: a rule's shell command.
-    pub tool: Option<&'a ToolId>,
-    /// The repository root.
-    pub root: &'a Path,
-    /// Forge's copy and base directories (paths under them are the repository's).
-    pub copies: &'a [PathBuf],
-    /// The files whose copies the run changed, as it was given them (06.175).
-    pub changed: &'a [&'a str],
-    /// The run's scratch directory (paths under it are Forge's own), where a tool leaves its `report`.
-    pub scratch: Option<&'a Path>,
-    /// The run's working directory, when it is a unit or one of its directories, repository-relative.
-    pub dir: Option<&'a str>,
-    /// The file of a run on one file, repository-relative: what a finding that names none is about.
-    pub file: Option<&'a str>,
-    /// How the tool's failure reads (`errors`, 06.73).
-    pub errors: Option<&'a Pattern>,
-    /// What says that it could not judge (`not_ready`).
-    pub not_ready: &'a [NotReady],
-}
-
-impl<'a> ReadContext<'a> {
-    /// What a run of `bound` over the repository at `root` says itself: made nowhere, of no file, until the caller
-    /// says.
-    pub fn of(bound: &'a BoundOp, root: &'a Path) -> ReadContext<'a> {
-        ReadContext {
-            tool: Some(&bound.resolved().tool),
-            root,
-            copies: &[],
-            changed: &[],
-            scratch: None,
-            dir: None,
-            file: None,
-            errors: bound.spec().errors.as_ref(),
-            not_ready: &bound.decl().not_ready,
-        }
-    }
-}
-
-impl ReadContext<'_> {
-    /// What ran, as a note names it.
-    fn name(&self) -> &str {
-        self.tool.map_or("the shell command", ToolId::as_str)
-    }
-
-    /// The files `report` names that the run `out` is of wrote (06.170), each with its text: a name in its scratch
-    /// directory, a path from where it ran, in the repository or in Forge's copy of it. A file named whole is there:
-    /// without it, an empty text.
-    fn reports(&self, report: &str, out: &ToolOutput) -> Vec<(String, String)> {
-        let dir = self.dir.unwrap_or_default();
-        let from: BTreeSet<PathBuf> = match report.contains('/') {
-            true => self.copies.iter().map(PathBuf::as_path).chain([self.root]).map(|tree| tree.join(dir)).collect(),
-            false => self.scratch.map(Path::to_path_buf).into_iter().collect(),
-        };
-        let found: BTreeSet<PathBuf> = from.iter().flat_map(|dir| glob::expand(dir, report)).collect();
-        let written = |file: &PathBuf| out.began.is_some_and(|began| written_since(file, began));
-        let prefixes = self.prefixes();
-        let read = |file: PathBuf| {
-            let text = strip_ansi(&forge_core::fs::read_lossy(&file)?);
-            Some((self.clean(&prefixes, &file.to_string_lossy()), text))
-        };
-        let read: Vec<_> = found.into_iter().filter(written).filter_map(read).collect();
-        if read.is_empty() && !glob::has_wildcard(report) { vec![(report.to_owned(), String::new())] } else { read }
-    }
-
-    /// The prefixes a tool prints before paths, longest first, each with whether it is the repository's.
-    fn prefixes(&self) -> Vec<(String, bool)> {
-        let mut out: Vec<(String, bool)> = Vec::new();
-        let mut add = |p: &Path, repo: bool| {
-            let canonical = std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
-            for q in [p.to_path_buf(), canonical] {
-                let s = format!("{}/", q.display());
-                if s.len() > 1 && !out.iter().any(|(x, _)| *x == s) {
-                    out.push((s, repo));
-                }
-            }
-        };
-        for c in self.copies {
-            add(c, true);
-        }
-        if let Some(s) = self.scratch {
-            add(s, false);
-        }
-        add(self.root, true);
-        out.sort_by_key(|(s, _)| std::cmp::Reverse(s.len()));
-        out
-    }
-
-    /// A value without Forge's and the repository's directories (06.77).
-    fn clean(&self, prefixes: &[(String, bool)], v: &str) -> String {
-        let mut v = v.to_owned();
-        for (p, _) in prefixes {
-            v = v.replace(p.as_str(), "");
-        }
-        v.trim().to_owned()
-    }
-
-    /// A path as the repository's (06.77): relative to it; relative to the run's directory when the tool printed
-    /// it relative to that. One that names no file as it is written is read as a URI, without its `file://` and with
-    /// its `%20` decoded. A path that names no repository path (outside it) stays as the tool printed it.
-    fn repo_path(&self, prefixes: &[(String, bool)], raw: &str) -> String {
-        let path = self.named_path(prefixes, raw);
-        if !raw.contains('%') && !raw.starts_with(SCHEME) || self.root.join(&path).exists() {
-            return path;
-        }
-        let uri = if raw.starts_with(SCHEME) { raw.to_owned() } else { format!("{SCHEME}{raw}") };
-        let read = self.named_path(prefixes, &path_of(&uri).to_string_lossy());
-        if raw.starts_with(SCHEME) || self.root.join(&read).exists() { read } else { path }
-    }
-
-    fn named_path(&self, prefixes: &[(String, bool)], raw: &str) -> String {
-        let in_repo = prefixes.iter().any(|(p, repo)| *repo && raw.starts_with(p.as_str()));
-        let q = self.clean(prefixes, raw);
-        let dir = if in_repo { "" } else { self.dir.unwrap_or_default() };
-        forge_core::relpath::join(dir, &q).unwrap_or(q)
-    }
 }
