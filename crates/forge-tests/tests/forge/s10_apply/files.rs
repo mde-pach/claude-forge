@@ -207,66 +207,74 @@ fn block_problems(before: &str, after: &str, block: Block) -> Vec<String> {
     out
 }
 
-#[test]
-fn s10_87_a_persons_files_get_only_forges_part_and_come_back_byte_for_byte() {
-    let mut problems = Vec::new();
-    for files in FILES {
-        let p = fresh();
-        let (manager, hooks, block) = files.manager;
-        let own = [(".claude/settings.json", files.settings), ("pyproject.toml", files.pyproject), (manager, hooks)];
-        for (path, text) in own {
-            p.file(path, text);
-        }
-        p.file("shop.py", "print(1)\n");
-        // what an accepted setup writes is the project's, which remove leaves (05.78)
-        p.forge_yaml(json!({"decisions": {"git/forge-marks": {"off": "not here"}}}));
-        p.commit("files");
-        let mut wrong = |what: String| problems.push(format!("{}: {what}", files.of));
+/// What is wrong with `after`, the settings `before` with Forge's entries.
+fn settings_problems(before: &str, after: &str) -> Vec<String> {
+    // what follows a comment in a bracket of its own line stays, so only whole lines are compared
+    let comments = ["// the team's settings go here", "/* none yet */", "// ours", "// never"];
+    let gone = comments.iter().filter(|c| before.contains(*c) && !after.contains(*c));
+    let mut out: Vec<String> = gone.map(|comment| format!("{comment} is lost")).collect();
+    if crlf(before) && !crlf(after) {
+        out.push(format!("not every line ends as the file's do: {after:?}"));
+    }
+    let gone = lost(before, after);
+    if before.contains("\"model\"") && !gone.is_empty() {
+        out.push(format!("lines lost: {gone:?}"));
+    }
+    out
+}
 
-        let run = p.forge(["apply", "--yes", "--pre-commit"]);
-        if run.code != 0 {
-            wrong(format!("apply: {}", run.output()));
-            continue;
-        }
-        if matches!(block, Block::Said) && !run.stderr.lines().any(|l| l.contains(manager) && l.contains("by hand")) {
-            wrong(format!("nothing said of {manager}: {}", run.stderr));
-        }
-        let settings = p.read(".claude/settings.json");
-        // what follows a comment in a bracket of its own line stays, so only whole lines are compared
-        let kept = lost(files.settings, &settings);
-        for comment in ["// the team's settings go here", "/* none yet */", "// ours", "// never"] {
-            if files.settings.contains(comment) && !settings.contains(comment) {
-                wrong(format!("settings: {comment} is lost"));
-            }
-        }
-        if crlf(files.settings) && !crlf(&settings) {
-            wrong(format!("settings: not every line ends as the file's do: {settings:?}"));
-        }
-        if files.settings.contains("\"model\"") && !kept.is_empty() {
-            wrong(format!("settings: lines lost: {kept:?}"));
-        }
-        toml_problems(files.pyproject, &p.read("pyproject.toml"))
-            .into_iter()
-            .for_each(|w| wrong(format!("pyproject: {w}")));
-        block_problems(hooks, &p.read(manager), block).into_iter().for_each(|w| wrong(format!("{manager}: {w}")));
-        let applied = tree(p.root(), &[".git"]);
+/// What is wrong with a project of these `files` after apply, a second apply and remove.
+fn problems(files: &Files) -> Vec<String> {
+    let p = fresh();
+    let (manager, hooks, block) = files.manager;
+    let own = [(".claude/settings.json", files.settings), ("pyproject.toml", files.pyproject), (manager, hooks)];
+    for (path, text) in own {
+        p.file(path, text);
+    }
+    p.file("shop.py", "print(1)\n");
+    // what an accepted setup writes is the project's, which remove leaves (05.78)
+    p.forge_yaml(json!({"decisions": {"git/forge-marks": {"off": "not here"}}}));
+    p.commit("files");
 
-        let again = p.forge(["apply", "--yes", "--pre-commit"]);
-        if !again.output().contains("up to date") || tree(p.root(), &[".git"]) != applied {
-            wrong(format!("a second apply is not up to date: {}", again.output()));
-        }
+    let run = p.forge(["apply", "--yes", "--pre-commit"]);
+    if run.code != 0 {
+        return vec![format!("apply: {}", run.output())];
+    }
+    let mut out = Vec::new();
+    if matches!(block, Block::Said) && !run.stderr.lines().any(|l| l.contains(manager) && l.contains("by hand")) {
+        out.push(format!("nothing said of {manager}: {}", run.stderr));
+    }
+    let written = [
+        ("settings", settings_problems(files.settings, &p.read(".claude/settings.json"))),
+        ("pyproject", toml_problems(files.pyproject, &p.read("pyproject.toml"))),
+        (manager, block_problems(hooks, &p.read(manager), block)),
+    ];
+    out.extend(written.into_iter().flat_map(|(of, wrong)| wrong.into_iter().map(move |w| format!("{of}: {w}"))));
+    let applied = tree(p.root(), &[".git"]);
 
-        let removed = p.forge(["remove", "--yes"]);
-        if removed.code != 0 {
-            wrong(format!("remove: {}", removed.output()));
-        }
-        for (path, text) in own {
-            let now = p.read_or_empty(path);
-            if now != text || !p.exists(path) {
-                wrong(format!("{path} is not back:\n{now:?}\n{text:?}"));
-            }
+    let again = p.forge(["apply", "--yes", "--pre-commit"]);
+    if !again.output().contains("up to date") || tree(p.root(), &[".git"]) != applied {
+        out.push(format!("a second apply is not up to date: {}", again.output()));
+    }
+
+    let removed = p.forge(["remove", "--yes"]);
+    if removed.code != 0 {
+        out.push(format!("remove: {}", removed.output()));
+    }
+    for (path, text) in own {
+        let now = p.read_or_empty(path);
+        if now != text || !p.exists(path) {
+            out.push(format!("{path} is not back:\n{now:?}\n{text:?}"));
         }
     }
+    out
+}
+
+#[test]
+fn s10_87_a_persons_files_get_only_forges_part_and_come_back_byte_for_byte() {
+    let of =
+        |files: &Files| problems(files).into_iter().map(|what| format!("{}: {what}", files.of)).collect::<Vec<_>>();
+    let problems: Vec<String> = FILES.iter().flat_map(of).collect();
     assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
 
