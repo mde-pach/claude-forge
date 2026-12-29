@@ -11,7 +11,8 @@ use forge_core::version::{DepVersion, VersionRange};
 use forge_packs::ids::{EcosystemId, SourceName};
 use forge_packs::model::code::{Allowed, CodeRef, kind};
 use forge_packs::model::ecosystem::{DepSource, EcosystemIndex, Listing, Lock, Notation};
-use forge_packs::model::reading::{PackageRead, ReadFile, ReadPackage, Reference};
+use forge_packs::model::package_read::{PackageRead, ReadFile, ReadPackage};
+use forge_packs::model::reference::Reference;
 use forge_packs::model::steps;
 use serde_json::Value;
 

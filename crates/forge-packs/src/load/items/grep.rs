@@ -7,7 +7,7 @@ use forge_core::pattern::escape;
 use forge_core::template::{Hole, Template};
 use serde_json::Value;
 
-use super::compile::Compile;
+use super::compile::{Compile, optional};
 use crate::issues::{FileRef, ptr};
 use crate::load::Ctx;
 use crate::model::grep::{
@@ -42,10 +42,7 @@ type Table = BTreeMap<String, Value>;
 pub(super) fn grep(w: &wr::Grep, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -> Option<Grep> {
     let mut c = Compile { file, ctx };
     let of = c.entry_files(&w.entry, &[], p);
-    let records = match &w.records {
-        Some(name) => c.records(name, w, p).map(Some),
-        None => Some(None),
-    };
+    let records = optional(w.records.as_ref(), |name| c.records(name, w, p));
     let looks_for = match (&w.grep, w.installs) {
         (Some(source), _) => c.patterns(source, w, p).map(LooksFor::Patterns),
         (None, Some(kind)) => c.installs(kind, w.entry.says.as_deref(), p),
@@ -77,10 +74,7 @@ impl Compile<'_, '_> {
     }
 
     fn installs(&mut self, kind: InstallKind, says: Option<&str>, p: &str) -> Option<LooksFor> {
-        let says = match says {
-            Some(text) => Some(self.template::<InstallHole>(text, ptr(p, "says"))?),
-            None => None,
-        };
+        let says = optional(says, |text| self.template::<InstallHole>(text, ptr(p, "says")))?;
         let locked = says.iter().flat_map(Template::holes).any(|hole| *hole == InstallHole::Locked);
         if locked && kind != InstallKind::Unlocked {
             return self.refused(
@@ -92,13 +86,8 @@ impl Compile<'_, '_> {
     }
 
     fn patterns(&mut self, source: &str, w: &wr::Grep, p: &str) -> Option<Vec<GrepPattern>> {
-        let table = match &w.table {
-            Some(name) => {
-                let name = self.ctx.data_name(name, self.file, ptr(p, "table"))?;
-                Some(&self.ctx.names.data[&name])
-            }
-            None => None,
-        };
+        let table = optional(w.table.as_ref(), |name| self.ctx.data_name(name, self.file, ptr(p, "table")))?;
+        let table = table.map(|name| &self.ctx.names.data[&name]);
         let read = Entry { w, table }.patterns(source);
         read.map_err(|(field, why)| self.refused::<()>(ptr(p, field), why)).ok()
     }
@@ -124,45 +113,39 @@ impl Entry<'_> {
         if self.w.mode.is_some() && says.iter().flat_map(Template::holes).next().is_some() {
             return Err(("says", "the message of matches that are counted names none of them (04.25)".to_owned()));
         }
-        let of_rows = match self.table {
-            Some(table) => {
-                let template = Template::<RowHole>::parse(source).map_err(|e| ("grep", e.to_string()))?;
-                let of_row = template.holes().next().is_some();
-                of_row.then_some((table, template))
-            }
-            None => None,
-        };
-        let Some((table, template)) = of_rows else {
+        let Some((table, template)) = self.of_rows(source)? else {
             if self.w.rows.is_some() {
                 return Err(("rows", "the pattern names no {key} and no {<field>} of a row (04.34)".to_owned()));
             }
             return Ok(vec![self.pattern(source, says, None)?]);
         };
-        // a field no row has is an error whichever rows are selected
         let said = says.iter().flat_map(Template::holes).filter_map(|h| match h {
             SaysHole::Field(f) => Some(f),
             SaysHole::Key | SaysHole::Group(_) => None,
         });
         let said: Vec<&String> = said.collect();
+        // a field no row has is an error whichever rows are selected
         let named = template.holes().filter_map(|h| if let RowHole::Field(f) = h { Some(("grep", f)) } else { None });
-        for (field, name) in said.iter().map(|f| ("says", *f)).chain(named) {
-            if !table.values().any(|row| row.get(name).is_some()) {
-                return Err((field, format!("{{{name}}}: no row has the field {name} (04.37)")));
-            }
+        let mut fields = said.iter().map(|f| ("says", *f)).chain(named);
+        if let Some((field, name)) = fields.find(|(_, name)| !table.values().any(|row| row.get(name).is_some())) {
+            return Err((field, format!("{{{name}}}: no row has the field {name} (04.37)")));
         }
         let rows = table.iter().filter(|(_, row)| self.selects(row)).map(|(key, row)| Row::of(key, row));
         let rows = rows.filter(|row| said.iter().all(|field| row.fields.contains_key(*field)));
         let of_row = |row: Row| {
-            let source = template.try_fill(|hole| match hole {
-                RowHole::Key => Ok(escape(&row.key).into()),
-                RowHole::Field(f) => match row.fields.get(f) {
-                    Some(v) => Ok(escape(v).into()),
-                    None => Err(("grep", format!("{{{f}}}: the row {} has no text or number at {f} (04.33)", row.key))),
-                },
-            })?;
+            let source = template.try_fill(|hole| row.text_at(hole).map(|text| escape(text).into()))?;
             self.pattern(&source, says.clone(), Some(row))
         };
         rows.map(of_row).collect()
+    }
+
+    /// The table and the pattern to fill with each of its rows, when the pattern names something of one.
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
+    fn of_rows(&self, source: &str) -> Result<Option<(&Table, Template<RowHole>)>, Refused> {
+        let Some(table) = self.table else { return Ok(None) };
+        let template = Template::<RowHole>::parse(source).map_err(|e| ("grep", e.to_string()))?;
+        let of_row = template.holes().next().is_some();
+        Ok(of_row.then_some((table, template)))
     }
 
     /// Whether the entry selects `row`: each field of `rows` is what it says there (04.34).
@@ -213,5 +196,17 @@ impl Row {
         };
         let fields = row.as_object().into_iter().flatten().filter_map(|(k, v)| Some((k.clone(), text(v)?)));
         Row { key: key.to_owned(), fields: fields.collect() }
+    }
+
+    /// The text a pattern's `hole` stands for.
+    fn text_at(&self, hole: &RowHole) -> Result<&str, Refused> {
+        let field = match hole {
+            RowHole::Key => return Ok(&self.key),
+            RowHole::Field(field) => field,
+        };
+        let text = self.fields.get(field).map(String::as_str);
+        text.ok_or_else(|| {
+            ("grep", format!("{{{field}}}: the row {} has no text or number at {field} (04.33)", self.key))
+        })
     }
 }

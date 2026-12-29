@@ -1,24 +1,25 @@
 //! What a rule asks of files (spec 04.56–04.66), and the file set of an entry (04.57): each compiled over the placeholders
 //! of its place. What is refused is said of each entry at its own place, all of a check at once.
 
+mod says;
+
 use std::fmt::Display;
 
 use forge_core::glob::Polarity;
-use forge_core::template::Template;
-use strum::VariantNames;
 
-use super::compile::Compile;
+use super::compile::{Compile, optional};
 use crate::ids::LanguageId;
 use crate::issues::{FileRef, ptr};
 use crate::load::cond::At;
 use crate::load::{Ctx, file_test};
 use crate::model::file_set::{BesidePath, Change, EntryFiles, FileSet, GroupFiles, GroupPattern, Ignored, OwnPath};
-use crate::model::files::{Asks, Beside, FilesCheck, Found, Names, Need, Per, Said};
+use crate::model::files::{Asks, Beside, FilesCheck, Names, Need};
 use crate::model::items::Phase;
 use crate::model::steps::Step;
 use crate::model::values::Pattern;
 use crate::wire::OneOrMany;
 use crate::wire::files as wf;
+use says::placeholders;
 
 /// What the entry at `p` asks of files; `None` when a part of it is refused.
 pub(super) fn files(w: &wf::Files, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -> Option<FilesCheck> {
@@ -37,10 +38,7 @@ pub(super) fn files(w: &wf::Files, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -
         (None, None, Some(w)) => c.beside(w, &ptr(p, "beside")).map(Asks::Beside),
         _ => c.refused(p, "one of forbidden, needs and beside is written"),
     };
-    let says = match &entry.says {
-        Some(says) => c.says(says, &placeholders(w), ptr(p, "says")).map(Some),
-        None => Some(None),
-    };
+    let says = optional(entry.says.as_ref(), |says| c.says(says, &placeholders(w), ptr(p, "says")));
     let (phase, base) = (w.phase.unwrap_or(Phase::Lint), w.base.unwrap_or_default());
     let (mut of, asks) = (of?, asks?);
     if matches!(asks, Asks::Needs(_)) && of.set.change.is_empty() {
@@ -51,26 +49,6 @@ pub(super) fn files(w: &wf::Files, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -
 
 /// What happened to a file, where nothing is written of it.
 const MADE: [Change; 2] = [Change::Created, Change::Modified];
-
-/// What the message of `w` can say of one file, of the files under one nearest file, or of all of them.
-fn placeholders(w: &wf::Files) -> [Vec<Found>; 3] {
-    let when = |given: bool, found: Found| given.then_some(found);
-    let nearest = w.entry.set.nearest.is_some();
-    let sets = w.needs.iter().flatten().flat_map(|need| match need {
-        wf::Need::Any(w) => w.any.as_slice(),
-        wf::Need::Files(set) => std::slice::from_ref(&**set),
-    });
-    let value = when(sets.into_iter().any(|set| set.held.key.is_some()), Found::Value);
-    let other = w.beside.is_some() || matches!(w.forbidden, Some(wf::Forbidden::Beside(_)));
-    let names = w.beside.as_ref().is_some_and(|b| b.names.is_some());
-    let what = w.forbidden.is_some() && w.entry.set.change.is_some();
-    let of_file = [when(other, Found::Beside), when(names, Found::Missing), when(what, Found::What), value];
-    [
-        [Found::File].into_iter().chain(of_file.into_iter().flatten()).collect(),
-        [when(nearest, Found::Dir), value].into_iter().flatten().collect(),
-        [Some(Found::Files), when(nearest, Found::Groups)].into_iter().flatten().collect(),
-    ]
-}
 
 impl Compile<'_, '_> {
     /// Each of `list`, written at `pointer`, as `read` says it, those refused said at their place.
@@ -88,52 +66,6 @@ impl Compile<'_, '_> {
             }
         }
         (out.len() == list.len()).then_some(out)
-    }
-
-    /// The message `text`, which can say what `can` lists for as many findings as it is said in.
-    fn says(&mut self, text: &str, can: &[Vec<Found>; 3], pointer: String) -> Option<Template<Said>> {
-        #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-        let read = Template::<Said>::parse(text);
-        let [of_file, of_group, of_all] = can;
-        let list = |can: &[Found]| {
-            let names: Vec<String> =
-                can.iter().map(|found| format!("{{{}}}", Found::VARIANTS[*found as usize])).collect();
-            names.join(", ")
-        };
-        let says = match read {
-            Ok(says) => says,
-            Err(e) if e.name.starts_with("managers[") => return self.refused(pointer, e),
-            Err(e) => {
-                let all = [of_file, of_group, of_all].into_iter().filter(|can| !can.is_empty()).map(|can| list(can));
-                let all = all.collect::<Vec<_>>().join("; or ");
-                return self
-                    .refused(pointer, format!("{{{}}} is no placeholder here: only {all} can stand here", e.name));
-            }
-        };
-        let (can, once) = match Per::of(Some(&says)) {
-            Per::File => (of_file, "once for each file"),
-            Per::Group => (of_group, "once for each {dir}"),
-            Per::Change => (of_all, "once for all files"),
-        };
-        for hole in says.holes() {
-            match hole {
-                Said::Found(found) if !can.contains(found) => {
-                    let name = Found::VARIANTS[*found as usize];
-                    let only = if can.is_empty() { "no placeholder".to_owned() } else { format!("only {}", list(can)) };
-                    let why = format!("{{{name}}} is no placeholder here: said {once}, {only} can stand here (04.60)");
-                    return self.refused(pointer, why);
-                }
-                Said::Found(_) => {}
-                Said::Manager(m) => {
-                    self.ctx.resolve::<crate::ids::FactName>(m.fact.as_str(), self.file, pointer.clone())?;
-                    if !self.ctx.names.managers.contains(&m.fact) {
-                        let why = format!("{} is not the manager fact of an ecosystem (04.64)", m.fact);
-                        return self.refused(pointer, why);
-                    }
-                }
-            }
-        }
-        Some(says)
     }
 
     /// A file list, whose globs may name the directory of a nearest file (`{dir}`) where there is one (`grouped`).
@@ -158,27 +90,19 @@ impl Compile<'_, '_> {
     /// The files of an entry of `enforce`, asked for `default` where it does not say what happened to them.
     pub(super) fn entry_files(&mut self, w: &wf::Entry, default: &[Change], p: &str) -> Option<EntryFiles> {
         let set = self.set(&w.set, default, false, p).map(|set| set.with(|files| files.at("")));
-        let language = match &w.language {
-            Some(name) => self.ctx.resolve::<LanguageId>(name, self.file, ptr(p, "language")).map(Some),
-            None => Some(None),
-        };
+        let language =
+            optional(w.language.as_ref(), |name| self.ctx.resolve::<LanguageId>(name, self.file, ptr(p, "language")));
         Some(EntryFiles { set: set?, language: language? })
     }
 
     /// The set written at `p`, whose files are asked for `default` where it does not say what happened to them.
     fn set(&mut self, w: &wf::FileSet, default: &[Change], grouped: bool, p: &str) -> Option<FileSet<GroupFiles>> {
-        let files = match &w.files {
-            Some(list) => self.file_list(list, grouped, &ptr(p, "files")).map(Some),
-            None => Some(None),
-        };
+        let files = optional(w.files.as_ref(), |list| self.file_list(list, grouped, &ptr(p, "files")));
         let at = At { file: self.file, pointer: p.to_owned(), site: () };
         let (names, issues) = (&mut self.ctx.names, &mut self.ctx.issues);
         let holds = file_test::held(&w.held, &at, names, issues);
         let not = file_test::none_of(w.not.as_ref(), &at.sub("not"), names, issues);
-        let nearest = match &w.nearest {
-            Some(w) => file_test::nearest(w, &at.sub("nearest"), names, issues).map(Some),
-            None => Some(None),
-        };
+        let nearest = optional(w.nearest.as_ref(), |w| file_test::nearest(w, &at.sub("nearest"), names, issues));
         let by_key = w.held.key.is_some() || w.not.iter().flat_map(OneOrMany::as_slice).any(|held| held.key.is_some());
         if let Some(list) = w.files.as_ref().filter(|_| by_key) {
             file_test::with_format(list.as_slice(), &at.sub("files"), names, issues)?;
@@ -262,21 +186,12 @@ impl Compile<'_, '_> {
             (None, Some(every)) => (self.beside_paths(every, &ptr(p, "every")), true),
             _ => return self.refused(p, "one of first and every is written"),
         };
-        let content = match &w.content {
-            Some(content) => {
-                let at = At { file: self.file, pointer: ptr(p, "content"), site: () };
-                file_test::text(content, &at, &mut self.ctx.names, &mut self.ctx.issues).map(Some)
-            }
-            None => Some(None),
-        };
-        let names = match &w.names {
-            Some(names) => self.names(names, &ptr(p, "names")).map(Some),
-            None => Some(None),
-        };
-        let mention = match &w.mention {
-            Some(text) => self.template::<OwnPath>(text, ptr(p, "mention")).map(Some),
-            None => Some(None),
-        };
+        let content = optional(w.content.as_ref(), |content| {
+            let at = At { file: self.file, pointer: ptr(p, "content"), site: () };
+            file_test::text(content, &at, &mut self.ctx.names, &mut self.ctx.issues)
+        });
+        let names = optional(w.names.as_ref(), |names| self.names(names, &ptr(p, "names")));
+        let mention = optional(w.mention.as_ref(), |text| self.template::<OwnPath>(text, ptr(p, "mention")));
         if w.mention.is_some() && w.names.is_none() {
             return self.refused(ptr(p, "mention"), "mention stands for the names of the file: write names beside it");
         }

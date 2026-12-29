@@ -1,144 +1,21 @@
-//! A tool's operations and their templates, and the releases it changes at (spec 06).
+//! What a tool file says release by release (spec 06): the releases it changes at, and what the words of its operations
+//! name on each.
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
+use std::collections::BTreeSet;
 
-use indexmap::IndexMap;
-
-use crate::ids::OpName;
-use crate::issues::ptr;
-use crate::load::Ctx;
-use crate::model::support::{Asked, EnvironmentValue, Formats, InEach, Operation};
-use crate::model::tool_findings::{Findings, FindingsOf, Prepared};
-use crate::model::tool_ops::{CONFIG, Word};
-use crate::wire::{OneOrMany, tool as wt};
-use forge_core::keypath::text;
 use forge_core::template::{TemplateError, only};
+use indexmap::IndexMap;
 use strum::VariantArray;
 
-/// The operation `name` written at `pointer`, when the tool declares it (06.41).
-pub(super) fn declared_op(
-    name: &str,
-    operations: &BTreeMap<OpName, Operation>,
-    file: &crate::issues::FileRef,
-    pointer: String,
-    ctx: &mut Ctx<'_>,
-) -> Option<OpName> {
-    let declared = operations.get_key_value(name).map(|(op, _)| op.clone());
-    if declared.is_none() {
-        ctx.issues.error(file, pointer, format!("the operation {name} is not declared in operations"));
-    }
-    declared
-}
-
-/// The operations; 06.148: a formatting operation reads standard input and takes one file, and a tool has
-/// at most one.
-#[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-pub(super) fn operations(
-    w: &wt::ToolFile,
-    file: &crate::issues::FileRef,
-    ctx: &mut Ctx<'_>,
-) -> BTreeMap<OpName, Operation> {
-    let mut operations = BTreeMap::new();
-    for (name, op) in w.operations.iter().flatten() {
-        let p = ptr("/operations", name);
-        let Ok(n) = OpName::parse(name).map_err(|e| ctx.issues.error(file, p.clone(), e.to_string())) else {
-            continue;
-        };
-        let mut operation = op.clone();
-        for (name, prepared) in &mut operation.prepares {
-            if let Prepared::Data(d) = prepared
-                && let Some(entry) = ctx.data_entry(&d.data, file, ptr(&ptr(&ptr(&p, "prepares"), name), "data"))
-            {
-                d.text =
-                    ctx.names.data.get(entry.data()).and_then(|all| all.get(entry.key())).map(text).unwrap_or_default();
-            }
-        }
-        if let Some(FindingsOf::Own(findings)) = &operation.findings_of {
-            operation.findings = Some(Arc::new(ctx.findings(findings, file, &ptr(&p, "findings"))));
-        }
-        if let Some(program) = &operation.program
-            && !w.programs.iter().flatten().any(|p| p == program)
-        {
-            let why = format!("{program} is none of the tool's `programs` (06.172)");
-            ctx.issues.error(file, ptr(&p, "program"), why);
-        }
-        if !operation.select.is_empty() {
-            let p = ptr(&p, "select");
-            if operation.select.iter().all(|word| word.holes().next().is_none()) {
-                ctx.issues.error(file, p.clone(), "it names no `{codes}` (06.173)");
-            }
-            if w.config.iter().flat_map(|c| c.changes()).any(|(_, c)| c.is_some_and(|c| !c.codes.is_empty())) {
-                let why = "the tool's codes are switched on in one place: `config.codes`, or `select` (06.173)";
-                ctx.issues.error(file, p, why);
-            }
-        }
-        for word in operation.args.values().flatten() {
-            if let Word::Theirs { names, ours } = word {
-                let why = if !operation.prepares.contains_key(ours) {
-                    format!("{ours} is none of the files it `prepares` (06.178)")
-                } else if w.config.is_none() && names.iter().any(|name| name == CONFIG) {
-                    "the tool says no `config` (06.178)".to_owned()
-                } else {
-                    continue;
-                };
-                ctx.issues.error(file, ptr(&p, "args"), why);
-            }
-        }
-        if operation.args.changes().next().is_none() && operation.served.is_none() {
-            let why = "it says no words: `args`, or `served` where only the tool's server can answer (06.38)";
-            ctx.issues.error(file, p.clone(), why);
-        }
-        if let Some(formats) = operation.formats {
-            let why = if formats == Formats::Stdin && !operation.takes_a_file() {
-                Some("an operation that formats what it reads on its standard input takes one file (`{file}`)")
-            } else if operations.values().any(|o: &Operation| o.formats == Some(formats)) {
-                Some("a tool has one operation for each part of formatting: another one says the same")
-            } else {
-                None
-            };
-            if let Some(why) = why {
-                ctx.issues.error(file, ptr(&p, "formats"), why);
-            }
-        }
-        if matches!(operation.in_each, Some(InEach::Holding(_)))
-            && (operation.reads_files() || !operation.reads.is_empty())
-        {
-            let why = "an operation run in each project is given no files: no {file}, {files}, `reads` or `copies` \
-                       (06.168)";
-            ctx.issues.error(file, ptr(&p, "in_each"), why);
-        }
-        operations.insert(n, operation);
-    }
-    let own = |name: &str| operations.get(name).and_then(|o: &Operation| o.findings.clone());
-    let shared: Vec<(OpName, String, Option<Arc<Findings>>)> = operations
-        .iter()
-        .filter_map(|(n, o)| match &o.findings_of {
-            Some(FindingsOf::As(name)) => Some((n.clone(), name.clone(), own(name))),
-            _ => None,
-        })
-        .collect();
-    for (n, name, findings) in shared {
-        if findings.is_none() {
-            let why = format!("the operation {name} says no findings of its own (06.75)");
-            ctx.issues.error(file, format!("/operations/{n}/findings"), why);
-        }
-        if let Some(operation) = operations.get_mut(&n) {
-            operation.findings = findings;
-        }
-    }
-    for (n, operation) in operations.iter().filter(|(_, o)| !o.select.is_empty()) {
-        if operation.findings.as_ref().is_some_and(|findings| !findings.reads_codes()) {
-            let why = "its findings have no `code`: nothing says which rule each is of (06.173)";
-            ctx.issues.error(file, format!("/operations/{n}/select"), why);
-        }
-    }
-    operations
-}
+use crate::issues::{FileRef, ptr};
+use crate::load::Ctx;
+use crate::model::support::{Asked, EnvironmentValue};
+use crate::model::tool_ops::Word;
+use crate::wire::{OneOrMany, tool as wt};
 
 /// Each release something of the tool changes at has its changelog in `releases.sources`, where it is written (06.33).
-pub(super) fn check_releases(w: &wt::ToolFile, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>) {
+pub(super) fn check_releases(w: &wt::ToolFile, file: &FileRef, ctx: &mut Ctx<'_>) {
     let Some(releases) = &w.releases else { return };
     if releases.sources.is_empty() {
         if releases.migration.changes().next().is_some() {
@@ -165,7 +42,7 @@ const OF_THE_RUN: &[&str] = &["scratch", "cache", "dir", "state_dir"];
 
 /// 06.38: every placeholder of an operation's words is a call's, the run's or a value of the tool; and its words name
 /// the same things of a call on every release.
-pub(super) fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>) {
+pub(super) fn check_templates(w: &wt::ToolFile, file: &FileRef, ctx: &mut Ctx<'_>) {
     let of_the_run: Vec<String> =
         OF_THE_RUN.iter().map(|&n| n.to_owned()).chain(value_names(w.values.as_ref())).collect();
     for (name, op) in w.operations.iter().flatten() {

@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use indexmap::IndexMap;
 
+use super::operations::declared_op;
 use super::versions::refused;
 use crate::ids::{EcosystemId, OpName, ToolId};
 use crate::issues::{FileRef, ptr};
@@ -72,8 +73,7 @@ fn candidates(list: &OneOrMany<PackageFile>, p: &str, file: &FileRef, ctx: &mut 
     if list.as_slice().is_empty() {
         ctx.issues.error(file, p, "it names no file of a package");
     }
-    for (i, candidate) in list.as_slice().iter().enumerate() {
-        let p = if matches!(list, OneOrMany::One(_)) { p.to_owned() } else { ptr(p, i) };
+    for (p, candidate) in list.placed(p) {
         ctx.resolve::<EcosystemId>(candidate.package.ecosystem.as_str(), file, ptr(&p, "package"));
         // its pin is looked at with every tool read
         for (j, tool) in candidate.runs_on.iter().enumerate() {
@@ -155,7 +155,7 @@ pub(super) fn check_served(
                 ctx.issues.error(file, p, "a whole-project ask lists no files".to_owned());
             }
             Some(list) => {
-                super::versions::declared_op(list.as_str(), operations, file, p, ctx);
+                declared_op(list.as_str(), operations, file, p, ctx);
             }
             None => {}
         }

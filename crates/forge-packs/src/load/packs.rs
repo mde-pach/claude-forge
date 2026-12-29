@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::code::check_shape;
 use super::layout::{self, Layout, PackDir};
-use super::{Ctx, find_cycle};
+use super::{Ctx, cycles, said_cycle};
 use crate::ids::{PackId, ToolId};
 use crate::issues::{FileRef, Issues, ptr};
 use crate::model::condition::Site;
@@ -120,13 +120,9 @@ fn check_whens(layout: &Layout, wire: &BTreeMap<PackId, PackFile>, issues: &mut 
             issues.error(f, "/when", m);
         }
     }
-    let mut state = BTreeMap::new();
-    for id in edges.keys() {
-        if let Some(cycle) = find_cycle(id, &edges, &mut state, &mut Vec::new())
-            && let Some(f) = file(id)
-        {
-            let path: Vec<String> = cycle.iter().map(ToString::to_string).collect();
-            issues.error(f, "/when", format!("the packs' whens form a cycle: {} (02.14)", path.join(" → ")));
+    for cycle in cycles(&edges) {
+        if let Some(f) = file(&cycle[0]) {
+            issues.error(f, "/when", format!("the packs' whens form a cycle: {} (02.14)", said_cycle(&cycle)));
         }
     }
 }

@@ -682,6 +682,44 @@ fn s03_45_part_of_names_a_known_role_without_cycles() {
             .role("two", role(json!({"files": ["b/**"], "part_of": ["one"]}))),
     );
 }
+/// A cycle is one mistake, said once, at the first of what it goes through.
+#[rstest]
+#[case::whens(
+    [Pack::new("one").when(json!({"packs": ["two"]})), Pack::new("two").when(json!({"packs": ["one"]}))],
+    ("form a cycle", "one → two → one (02.14)")
+)]
+#[case::roles(
+    [
+        Pack::new("acme").role("one", role(json!({"files": ["a/**"], "part_of": ["two"]}))),
+        Pack::new("other").role("two", role(json!({"files": ["b/**"], "part_of": ["one"]}))),
+    ],
+    ("forms a cycle", "one → two → one (03.45)")
+)]
+fn s02_a_cycle_is_said_once(#[case] packs: [Pack; 2], #[case] (what, says): (&str, &str)) {
+    let load = Load::new();
+    packs.iter().for_each(|pack| {
+        load.pack(pack);
+    });
+
+    let mut said = load.load_errors();
+    said.retain(|i| i["message"].as_str().is_some_and(|m| m.contains(what)));
+
+    assert!(said.len() == 1 && said[0]["message"].as_str().is_some_and(|m| m.ends_with(says)), "{said:?}");
+}
+
+/// A package written alone is where it is written, not an item of a list.
+#[test]
+fn s06_158_a_single_requires_without_a_version_is_refused_where_it_is() {
+    let mut tool = gg();
+    tool["requires"] = json!("pypi:acme");
+    let load = Load::new();
+    load.pack(&Pack::new("t").tool("gg", tool));
+
+    let said = load.load_errors();
+
+    assert!(said.len() == 1 && said[0]["pointer"] == "/requires", "{said:?}");
+}
+
 /// A source is a file, read by its keys only in a format its name has (03.59).
 #[rstest]
 #[case::no_format(json!({"files": "acme.conf", "key": "dirs"}), "/config/0/from", "acme.conf has no format")]

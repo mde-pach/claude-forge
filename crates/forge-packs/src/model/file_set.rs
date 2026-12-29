@@ -55,13 +55,10 @@ impl<F> FileSet<F> {
     /// Whether it asks nothing of a file but where it is.
     pub fn is_of_places(&self) -> bool {
         let FileSet { files: _, holds, not, change, ignore: _, attribute, size_over, executable, nearest } = self;
-        holds.is_empty()
-            && not.is_empty()
-            && change.is_empty()
-            && attribute.is_none()
-            && size_over.is_none()
-            && !executable
-            && nearest.is_none()
+        let any_text = holds.is_empty() && not.is_empty();
+        let any_change = change.is_empty() && size_over.is_none();
+        let any_to_git = attribute.is_none() && !executable;
+        any_text && any_change && any_to_git && nearest.is_none()
     }
 
     /// The set with its files read by `files`.

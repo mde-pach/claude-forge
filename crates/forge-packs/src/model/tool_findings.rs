@@ -15,6 +15,7 @@ use serde::{Deserialize, Deserializer};
 use serde_json::{Map, Value};
 
 use crate::fields::{OneOrMany, True, many_of_text, marker, of_text, one_or_many, part, some_of_text, told_apart};
+use crate::issues::ptr;
 use crate::model::holes::names;
 use crate::model::reading::Field;
 use crate::model::steps::Part;
@@ -176,11 +177,13 @@ impl Message {
         }
     }
 
-    fn texts(&self) -> Vec<&Template<FieldHole>> {
-        match self {
-            Message::Text(text) => vec![text],
-            Message::By(m) => m.cases.0.values().collect(),
-        }
+    /// The fields it names: those of its texts, and the one it is chosen by.
+    fn names(&self) -> Vec<&str> {
+        let (texts, by) = match self {
+            Message::Text(text) => (vec![text], None),
+            Message::By(m) => (m.cases.0.values().collect(), Some(m.by.as_str())),
+        };
+        texts.into_iter().flat_map(Template::holes).map(FieldHole::as_str).chain(by).collect()
     }
 }
 
@@ -341,15 +344,7 @@ impl Findings {
 
     /// What is wrong in it, each with where it is written.
     pub(crate) fn wrong(&self) -> Vec<(String, String)> {
-        let mut out = Vec::new();
-        for (name, _) in self.fields.iter().filter(|(_, field)| field.of_file()) {
-            let why = "an output is no file: `{path}` and `{stem}` are of the files packages are read in";
-            out.push((crate::issues::ptr("/fields", name), why.to_owned()));
-        }
-        if self.in_json() == self.fields.is_empty() {
-            let says = "`json` says where the findings are, `fields` what they hold";
-            out.push(("/fields".to_owned(), says.to_owned()));
-        }
+        let mut out = self.wrong_fields();
         let reads_part = self.within.is_some() || self.report.is_some() || self.uninstalled.is_some();
         let judged = (self.says.is_some() || self.exits.is_some()) && !reads_part && self.unreadable.is_empty();
         if self.in_json() && self.gnu || !self.reads_a_form() && !judged {
@@ -357,21 +352,7 @@ impl Findings {
                         `says` and `exits` alone say what a run found (06.175)";
             out.push((String::new(), says.to_owned()));
         }
-        for (name, field) in &self.fields {
-            for other in field.names().filter(|other| !self.fields.contains_key(*other)) {
-                let why = format!("`{{{other}}}` is the field `{other}`, and nothing here reads it");
-                out.push((crate::issues::ptr("/fields", name), why));
-            }
-        }
-        if let Err(waiting) = self.in_order() {
-            out.push(("/fields".to_owned(), format!("each of {} names another of them", waiting.join(", "))));
-        }
-        if let Some(Err(why)) = self.report.as_ref().map(|report| Glob::new(report, Dialect::Names)) {
-            out.push(("/report".to_owned(), why.to_string()));
-        }
-        if self.report.as_ref().is_some_and(|report| report.contains("{scratch}")) {
-            out.push(("/report".to_owned(), "a name alone is in `{scratch}`: `report.json` (06.170)".to_owned()));
-        }
+        out.extend(self.wrong_report().map(|why| ("/report".to_owned(), why)));
         let both = |exits: &Exits| exits.found.iter().copied().find(|status| exits.ok.contains(status));
         if let Some(status) = self.exits.as_ref().and_then(both) {
             out.push((
@@ -379,29 +360,61 @@ impl Findings {
                 format!("{status} is in `ok` too: a status means one of them (06.73)"),
             ));
         }
+        out.extend(self.wrong_names());
+        if self.uninstalled.as_ref().is_some_and(|p| !p.groups().any(|g| g == "module")) {
+            out.push(("/uninstalled".to_owned(), "it names the module: a group `module` (06.82)".to_owned()));
+        }
+        out
+    }
+
+    /// What is wrong with where its fields are.
+    fn wrong_fields(&self) -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        if self.in_json() == self.fields.is_empty() {
+            let says = "`json` says where the findings are, `fields` what they hold";
+            out.push(("/fields".to_owned(), says.to_owned()));
+        }
+        for (name, field) in &self.fields {
+            let at = ptr("/fields", name);
+            if field.of_file() {
+                let why = "an output is no file: `{path}` and `{stem}` are of the files packages are read in";
+                out.push((at.clone(), why.to_owned()));
+            }
+            let unread = field.names().filter(|other| !self.fields.contains_key(*other));
+            let why = |other| format!("`{{{other}}}` is the field `{other}`, and nothing here reads it");
+            out.extend(unread.map(|other| (at.clone(), why(other))));
+        }
+        if let Err(waiting) = self.in_order() {
+            out.push(("/fields".to_owned(), format!("each of {} names another of them", waiting.join(", "))));
+        }
+        out
+    }
+
+    /// What is wrong with the name of its `report`.
+    fn wrong_report(&self) -> impl Iterator<Item = String> {
+        let no_glob = self.report.as_ref().and_then(|report| Glob::new(report, Dialect::Names).err());
+        let in_scratch = self.report.as_ref().filter(|report| report.contains("{scratch}"));
+        let in_scratch = in_scratch.map(|_| "a name alone is in `{scratch}`: `report.json` (06.170)".to_owned());
+        no_glob.map(|why| why.to_string()).into_iter().chain(in_scratch)
+    }
+
+    /// The names that are no field these findings are read with, and the groups nothing reads (06.75).
+    fn wrong_names(&self) -> Vec<(String, String)> {
         let groups = self.lines.iter().flat_map(Pattern::groups);
         let known: BTreeSet<&str> =
             FIELDS.iter().copied().chain(groups).chain(self.fields.keys().map(String::as_str)).collect();
-        let texts = self.says.iter().flat_map(Message::texts).flat_map(Template::holes).map(FieldHole::as_str);
-        let by = self.says.iter().filter_map(|m| match m {
-            Message::By(m) => Some(m.by.as_str()),
-            Message::Text(_) => None,
-        });
-        let named: Vec<(&str, &str)> = (texts.chain(by).map(|n| ("/says", n)))
+        let named: Vec<(&str, &str)> = (self.says.iter().flat_map(Message::names).map(|n| ("/says", n)))
             .chain(self.same_as.iter().map(|n| ("/same_as", n.as_str())))
             .chain(self.unreadable.keys().map(|n| ("/unreadable", n.as_str())))
             .collect();
-        for (at, name) in named.iter().filter(|(_, name)| !known.contains(name)) {
-            out.push(((*at).to_owned(), format!("{{{name}}} is no field these findings are read with (06.75)")));
-        }
+        let unknown = named.iter().filter(|(_, name)| !known.contains(name));
+        let why = |name: &str| format!("{{{name}}} is no field these findings are read with (06.75)");
+        let mut out: Vec<_> = unknown.map(|(at, name)| ((*at).to_owned(), why(name))).collect();
         for (i, line) in self.lines.iter().enumerate() {
             let at = if self.lines.len() == 1 { "/lines".to_owned() } else { format!("/lines/{i}") };
-            for group in line.groups().filter(|g| !FIELDS.contains(g) && !named.iter().any(|(_, n)| n == g)) {
-                out.push((at.clone(), format!("the group {group} is read by nothing here (06.75)")));
-            }
-        }
-        if self.uninstalled.as_ref().is_some_and(|p| !p.groups().any(|g| g == "module")) {
-            out.push(("/uninstalled".to_owned(), "it names the module: a group `module` (06.82)".to_owned()));
+            let unused = line.groups().filter(|g| !FIELDS.contains(g) && !named.iter().any(|(_, n)| n == g));
+            let why = |group| format!("the group {group} is read by nothing here (06.75)");
+            out.extend(unused.map(|group| (at.clone(), why(group))));
         }
         out
     }

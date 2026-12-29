@@ -1,19 +1,18 @@
 //! What a schema refuses of a file, told to the person who writes it: each mistake once, at its own place, with what
 //! may be written there.
 
+mod forms;
+
 use forge_core::template::means;
 use jsonschema::JsonType;
 use jsonschema::error::{TypeKind, ValidationError, ValidationErrorKind};
 use serde_json::Value;
 
 use crate::issues::ptr;
+use forms::{ALWAYS, ANY};
 
 /// The most names or forms a message lists.
 const LISTED: usize = 8;
-
-/// Where a form names those it is made of: all of them, and those every value of it has.
-const ANY: [&str; 3] = ["allOf", "anyOf", "oneOf"];
-const ALWAYS: [&str; 1] = ["allOf"];
 
 /// A schema, compiled.
 pub(crate) struct Shape {
@@ -148,6 +147,7 @@ impl Shape {
     /// then by its fields; of several such branches, their deepest, which name the field actually wrong.
     fn choice(&self, e: &ValidationError<'_>, branches: &[Vec<ValidationError<'_>>]) -> Vec<Leaf> {
         let at = e.instance_path().as_str();
+        let no_form = || vec![Leaf { at: at.to_owned(), says: Says::Other(self.none_of(e)) }];
         let other_form = |e: &ValidationError<'_>| {
             e.instance_path().as_str() == at && matches!(e.kind(), ValidationErrorKind::Type { .. })
         };
@@ -165,7 +165,7 @@ impl Shape {
         let mut read: Vec<_> = branches.iter().map(read).filter(|(_, inside)| !null(inside)).collect();
         let nearest = read.iter().map(|(far, _)| *far).min();
         if read.len() > 1 && nearest.is_some_and(|(other_form, _)| other_form) {
-            return vec![Leaf { at: at.to_owned(), says: Says::Other(self.none_of(e)) }];
+            return no_form();
         }
         // a mapping none of whose fields is one of a form, well or badly written, is of no form
         let strange = |inside: &[Leaf]| {
@@ -178,7 +178,7 @@ impl Shape {
             e.instance().as_object().is_some_and(|written| !written.is_empty() && written.keys().all(unknown))
         };
         if read.len() > 1 && read.iter().all(|((other_form, _), inside)| *other_form || strange(inside)) {
-            return vec![Leaf { at: at.to_owned(), says: Says::Other(self.none_of(e)) }];
+            return no_form();
         }
         read.retain(|(far, _)| Some(*far) == nearest);
         if let [(_, only)] = &mut read[..] {
@@ -187,7 +187,7 @@ impl Shape {
         let mut inside: Vec<Leaf> = read.into_iter().flat_map(|(_, inside)| inside).collect();
         let deepest = inside.iter().map(|e| depth(&e.at)).max().unwrap_or(0);
         if deepest <= depth(at) {
-            return vec![Leaf { at: at.to_owned(), says: Says::Other(self.none_of(e)) }];
+            return no_form();
         }
         inside.retain(|e| depth(&e.at) == deepest);
         inside
@@ -228,19 +228,6 @@ impl Shape {
         out.push(Leaf { at: at.to_owned(), says });
     }
 
-    /// The definition `form` refers to.
-    fn referred(&self, form: &Value) -> Option<&Value> {
-        self.schema.pointer(form.get("$ref")?.as_str()?.strip_prefix('#')?)
-    }
-
-    /// The fields `form` has, those of the forms it is made of among them, which it names under `parts`.
-    fn fields(&self, form: &Value, parts: &[&str], out: &mut Vec<String>) {
-        let own = form.get("properties").and_then(Value::as_object);
-        own.into_iter().flat_map(|own| own.keys()).for_each(|name| add(out, name.clone()));
-        let made_of = parts.iter().filter_map(|of| form.get(of)?.as_array()).flatten();
-        made_of.chain(self.referred(form)).for_each(|part| self.fields(part, parts, out));
-    }
-
     /// The fields of a choice that only says which is written: one of them (`oneOf` of `required`), or any.
     fn fields_to_choose(&self, e: &ValidationError<'_>) -> Option<Vec<String>> {
         let name = |form: &Value| {
@@ -261,76 +248,5 @@ impl Shape {
             written.contains_key(*key) && needs.as_array().is_some_and(|needs| needs.iter().any(|n| n == needed))
         });
         Some(of.map(|(key, _)| key.clone()).collect())
-    }
-
-    /// The message of a value of another type than its form's.
-    fn of_no_type(&self, e: &ValidationError<'_>) -> String {
-        let form = e.schema_path().as_str().rsplit_once('/').and_then(|(form, _)| self.schema.pointer(form));
-        let (mut forms, mut mappings) = (Vec::new(), Vec::new());
-        form.into_iter().for_each(|form| self.forms(form, (&mut forms, &mut mappings)));
-        forms.extend(mappings.into_iter().map(|of| format!("a mapping {of}")));
-        if forms.is_empty() { e.to_string() } else { format!("{} is not {}", e.instance(), listed(forms, " or ")) }
-    }
-
-    /// The message of a value that has none of the forms of the choice `e` is about.
-    fn none_of(&self, e: &ValidationError<'_>) -> String {
-        let (mut forms, mut mappings) = (Vec::new(), Vec::new());
-        let choice = self.schema.pointer(e.schema_path().as_str()).and_then(Value::as_array);
-        choice.into_iter().flatten().for_each(|form| self.forms(form, (&mut forms, &mut mappings)));
-        if let Some((first, more)) = mappings.split_first() {
-            forms.push(format!("a mapping {first}"));
-            forms.extend(more.iter().cloned());
-        }
-        if forms.is_empty() {
-            return "none of the accepted forms".to_owned();
-        }
-        format!("none of the accepted forms: {}", listed(forms, " or "))
-    }
-
-    /// The forms a value of `form` is written in: texts, lists and the like, and, of a mapping, the fields it needs.
-    fn forms(&self, form: &Value, out: (&mut Vec<String>, &mut Vec<String>)) {
-        if let Some(form) = self.referred(form) {
-            return self.forms(form, out);
-        }
-        let (plain, mappings) = out;
-        if let Some(choice) = ["anyOf", "oneOf"].into_iter().find_map(|of| form.get(of)?.as_array()) {
-            return choice.iter().for_each(|form| self.forms(form, (&mut *plain, &mut *mappings)));
-        }
-        // a value by release, or the value alone
-        if let (Some(one), Some(other)) = (form.get("if"), form.get("else")) {
-            return [one, other].into_iter().for_each(|form| self.forms(form, (&mut *plain, &mut *mappings)));
-        }
-        let words = form.get("enum").and_then(Value::as_array).map(Vec::as_slice);
-        if let Some(words) = words.or_else(|| form.get("const").map(std::slice::from_ref)) {
-            let word = |word: &Value| word.as_str().map_or_else(|| word.to_string(), str::to_owned);
-            return words.iter().filter(|w| !w.is_null()).for_each(|w| add(plain, word(w)));
-        }
-        // a form told by the fields it needs has no type of its own
-        let object = form.get("required").map(|_| Value::from("object"));
-        let types = form.get("type").or(object.as_ref());
-        let types = types.map_or(&[][..], |t| t.as_array().map_or(std::slice::from_ref(t), Vec::as_slice));
-        for of in types.iter().filter_map(Value::as_str) {
-            match of {
-                "string" => add(plain, "a text".to_owned()),
-                "integer" | "number" => add(plain, "a number".to_owned()),
-                "boolean" => add(plain, "true or false".to_owned()),
-                "array" => add(plain, "a list".to_owned()),
-                "object" => {
-                    let needs = form.get("required").and_then(Value::as_array).into_iter().flatten();
-                    let needs: Vec<String> = needs.filter_map(|name| Some(name.as_str()?.to_owned())).collect();
-                    let mut has = Vec::new();
-                    self.fields(form, &ANY, &mut has);
-                    add(
-                        mappings,
-                        match (needs.is_empty(), has.is_empty()) {
-                            (false, _) => format!("with {}", listed(needs, " and ")),
-                            (true, false) => format!("of {}", listed(has, ", ")),
-                            (true, true) => "of names".to_owned(),
-                        },
-                    );
-                }
-                _ => {}
-            }
-        }
     }
 }
