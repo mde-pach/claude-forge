@@ -12,7 +12,6 @@ use super::Here;
 use crate::ids::{FactName, OpName, RoleName, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::Ctx;
-use crate::model::Owner;
 use crate::model::code::kind;
 use crate::model::items::{Action, Runs, Takes};
 use crate::model::shell::{Script, ShellHole};
@@ -227,39 +226,34 @@ fn codes(a: &wr::Action, tool: &ToolId, here: &Here<'_>, pointer: &str, ctx: &mu
 /// Whether what a shell command's placeholder names is loaded (04.73): a role, a fact, a key the pack's `settings`
 /// Shape declares, an operation that no server answers (06.51: a command line never asks the server).
 fn names_loaded(hole: &ShellHole, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> bool {
+    let at = || pointer.to_owned();
     let refused = match hole {
-        ShellHole::Files | ShellHole::File | ShellHole::Base | ShellHole::Scratch | ShellHole::StateDir => return true,
-        ShellHole::Role(name) => {
-            return ctx.resolve::<RoleName>(name.as_str(), here.file, pointer.to_owned()).is_some();
-        }
-        ShellHole::Fact(name) => {
-            return ctx.resolve::<FactName>(name.as_str(), here.file, pointer.to_owned()).is_some();
-        }
+        ShellHole::Files | ShellHole::File | ShellHole::Base | ShellHole::Scratch | ShellHole::StateDir => None,
+        ShellHole::Role(name) => return ctx.resolve::<RoleName>(name.as_str(), here.file, at()).is_some(),
+        ShellHole::Fact(name) => return ctx.resolve::<FactName>(name.as_str(), here.file, at()).is_some(),
         ShellHole::Op(tool, name) => {
-            let of = ctx.resolve::<ToolId>(tool.as_str(), here.file, pointer.to_owned());
-            if of.and_then(|t| op(&t, (name.as_str(), None), here, pointer.to_owned(), ctx)).is_none() {
+            let of = ctx.resolve::<ToolId>(tool.as_str(), here.file, at());
+            if of.and_then(|t| op(&t, (name.as_str(), None), here, at(), ctx)).is_none() {
                 return false;
             }
-            if !here.env.tools.get(tool).is_some_and(|t| t.is_served(name.as_str())) {
-                return true;
-            }
-            format!(
-                "{{op:{tool}/{name}}} is answered by its server, which a shell command cannot ask: run it as `run: {tool}/{name}` (06.51)"
-            )
+            let served = here.env.tools.get(tool).is_some_and(|t| t.is_served(name.as_str()));
+            served.then(|| {
+                format!(
+                    "{{op:{tool}/{name}}} is answered by its server, which a shell command cannot ask: run it as `run: {tool}/{name}` (06.51)"
+                )
+            })
         }
         ShellHole::Setting(key) => {
-            let shape = match here.owner {
-                Owner::Pack(id) => here.env.settings.get(id),
-                Owner::Project => None,
-            };
-            if shape.is_some_and(|s| s.declares(key)) {
-                return true;
-            }
-            format!("{{setting.{key}}} names a key the pack's settings do not declare (04.73)")
+            let shape = here.owner.pack().and_then(|id| here.env.settings.get(id));
+            let declared = shape.is_some_and(|s| s.declares(key));
+            (!declared).then(|| format!("{{setting.{key}}} names a key the pack's settings do not declare (04.73)"))
         }
     };
-    ctx.issues.error(here.file, pointer, refused);
-    false
+    let loaded = refused.is_none();
+    if let Some(why) = refused {
+        ctx.issues.error(here.file, pointer, why);
+    }
+    loaded
 }
 
 /// An operation of a tool, declared, taking `args` arguments; `None`: the shell command naming it writes them after it.

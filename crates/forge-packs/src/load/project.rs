@@ -178,18 +178,12 @@ impl ProjectConfig {
     pub fn parse(catalog: &Catalog, shown: &str, bytes: &[u8]) -> Result<ProjectConfig, Issues> {
         let file = FileRef::new(Origin::Project, shown);
         let mut issues = Issues::default();
-        let Some(value) = read_value(&file, bytes, &mut issues) else {
-            return Err(issues);
-        };
-        let Some(wire) =
+        let read = read_value(&file, bytes, &mut issues).and_then(|value| {
             Reader::default().value::<wire::project::ProjectFile>(Kind::Project, &file, &value, &mut issues)
-        else {
-            return Err(issues);
-        };
+        });
+        let Some(wire) = read else { return Err(issues) };
         let mut p = Parsing { catalog, file: &file, issues, out: ProjectConfig::default() };
-        if let Some(packs) = wire.packs {
-            p.packs(packs);
-        }
+        p.packs(wire.packs.unwrap_or_default());
         for (key, decision) in wire.decisions.unwrap_or_default() {
             p.decision(&key, decision);
         }
@@ -209,6 +203,18 @@ impl ProjectConfig {
 /// The refusal of anything the personal file does not decide (07.20).
 const ONLY_PERSONAL: &str = "only personal and off are decided here";
 
+/// What the personal file decides alone: anything but `personal` and `{off: …}` gets the one message 07.20 gives.
+fn check_personal(value: &Value, file: &FileRef, issues: &mut Issues) {
+    let is_personal = |v: &Value| v.as_str() == Some("personal") || v.get("off").is_some();
+    let decisions = value.get("decisions").and_then(Value::as_object).into_iter().flatten();
+    for (key, _) in decisions.filter(|(_, v)| !is_personal(v)) {
+        issues.error(file, ptr("/decisions", key), ONLY_PERSONAL);
+    }
+    for (key, _) in value.as_object().into_iter().flatten().filter(|(k, _)| *k != "decisions") {
+        issues.error(file, ptr("", key), ONLY_PERSONAL);
+    }
+}
+
 impl PersonalConfig {
     /// Reads the personal file's bytes (shown as `shown`) against the catalog.
     pub fn parse(catalog: &Catalog, shown: &str, bytes: &[u8]) -> Result<PersonalConfig, Issues> {
@@ -217,19 +223,7 @@ impl PersonalConfig {
         let Some(value) = read_value(&file, bytes, &mut issues) else {
             return Err(issues);
         };
-        // Anything but `personal` and `{off: …}` gets the one message 07.20 gives.
-        if let Some(Value::Object(decisions)) = value.get("decisions") {
-            for (key, v) in decisions {
-                if v.as_str() != Some("personal") && v.get("off").is_none() {
-                    issues.error(&file, ptr("/decisions", key), ONLY_PERSONAL);
-                }
-            }
-        }
-        if let Value::Object(map) = &value {
-            for key in map.keys().filter(|k| *k != "decisions") {
-                issues.error(&file, ptr("", key), ONLY_PERSONAL);
-            }
-        }
+        check_personal(&value, &file, &mut issues);
         if issues.has_errors() {
             return Err(issues);
         }
