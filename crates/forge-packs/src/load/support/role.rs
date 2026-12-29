@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use crate::ids::RoleName;
 use crate::issues::{FileRef, RefusedEntry, ptr};
 use crate::load::cond::At;
-use crate::load::{Ctx, Found, file_test, find_cycle, globs};
+use crate::load::{Ctx, Found, cycles, file_test, globs, said_cycle};
 use crate::model::ecosystem::Lock;
 use crate::model::role_config::{From, NEAREST_DIR, Part, Source};
 use crate::model::support::{Role, RoleMarker};
@@ -57,17 +57,10 @@ pub(crate) fn compile_roles(found: Vec<Found>, locks: &[Lock], ctx: &mut Ctx<'_>
         );
     }
     // 03.45: no cycle through part_of.
-    let mut state = BTreeMap::new();
-    for name in edges.keys() {
-        if let Some(cycle) = find_cycle(name, &edges, &mut state, &mut Vec::new())
-            && let Some(role) = out.get(name)
-        {
-            let path: Vec<String> = cycle.iter().map(ToString::to_string).collect();
-            ctx.issues.error(
-                &role.provenance.file,
-                "/part_of",
-                format!("part_of forms a cycle: {} (03.45)", path.join(" → ")),
-            );
+    for cycle in cycles(&edges) {
+        if let Some(role) = out.get(&cycle[0]) {
+            let why = format!("part_of forms a cycle: {} (03.45)", said_cycle(&cycle));
+            ctx.issues.error(&role.provenance.file, "/part_of", why);
         }
     }
     out

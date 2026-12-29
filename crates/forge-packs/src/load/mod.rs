@@ -433,31 +433,34 @@ fn check_host_pairs(layout: &Layout, issues: &mut Issues) {
     }
 }
 
-/// Depth-first search for a cycle through `id`: 0 unseen, 1 on the stack, 2 done.
-pub(crate) fn find_cycle<T: Ord + Clone>(
-    id: &T,
-    edges: &BTreeMap<T, Vec<T>>,
-    state: &mut BTreeMap<T, u8>,
-    stack: &mut Vec<T>,
-) -> Option<Vec<T>> {
-    match state.get(id).copied().unwrap_or(0) {
-        2 => return None,
-        1 => {
-            let start = stack.iter().position(|x| x == id).unwrap_or(0);
-            let mut cycle = stack[start..].to_vec();
-            cycle.push(id.clone());
-            return Some(cycle);
-        }
-        _ => {}
-    }
-    state.insert(id.clone(), 1);
-    stack.push(id.clone());
-    for next in edges.get(id).into_iter().flatten() {
-        if let Some(c) = find_cycle(next, edges, state, stack) {
-            return Some(c);
+/// The cycles of `edges`, each once: the nodes of one in order, its first again at the end.
+pub(crate) fn cycles<T: Ord + Clone>(edges: &BTreeMap<T, Vec<T>>) -> Vec<Vec<T>> {
+    fn visit<T: Ord + Clone>(
+        id: &T,
+        edges: &BTreeMap<T, Vec<T>>,
+        path: &mut Vec<T>,
+        done: &mut BTreeSet<T>,
+        found: &mut Vec<Vec<T>>,
+    ) {
+        if let Some(start) = path.iter().position(|on| on == id) {
+            found.push(path[start..].iter().chain([id]).cloned().collect());
+        } else if !done.contains(id) {
+            path.push(id.clone());
+            for next in edges.get(id).into_iter().flatten() {
+                visit(next, edges, path, done, found);
+            }
+            path.pop();
+            done.insert(id.clone());
         }
     }
-    stack.pop();
-    state.insert(id.clone(), 2);
-    None
+    let (mut done, mut found) = (BTreeSet::new(), Vec::new());
+    for id in edges.keys() {
+        visit(id, edges, &mut Vec::new(), &mut done, &mut found);
+    }
+    found
+}
+
+/// A cycle as an issue says it.
+pub(crate) fn said_cycle<T: ToString>(cycle: &[T]) -> String {
+    cycle.iter().map(ToString::to_string).collect::<Vec<_>>().join(" → ")
 }

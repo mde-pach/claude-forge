@@ -7,7 +7,7 @@ use super::{EcoFile, valid};
 use crate::ids::{EcosystemId, FactName, IdError, LanguageId, SourceName};
 use crate::issues::{FileRef, Issues, ptr};
 use crate::load::cond::FactInfo;
-use crate::load::{Ctx, find_cycle};
+use crate::load::{Ctx, cycles, said_cycle};
 use crate::model::condition::EvalTime;
 use crate::wire::ecosystem as w;
 
@@ -135,13 +135,11 @@ fn see_signals(files: &[EcoFile], facts: &mut BTreeMap<FactName, FactSeen>, ctx:
 /// 03.31: no cycle between facts.
 fn check_fact_cycles(files: &[EcoFile], facts: &BTreeMap<FactName, FactSeen>, ctx: &mut Ctx<'_>) {
     let edges: BTreeMap<FactName, Vec<FactName>> = facts.iter().map(|(k, v)| (k.clone(), v.names.clone())).collect();
-    let mut state = BTreeMap::new();
-    for name in edges.keys() {
-        let Some(cycle) = find_cycle(name, &edges, &mut state, &mut Vec::new()) else { continue };
+    for cycle in cycles(&edges) {
+        let name = &cycle[0];
         let declaring = files.iter().find(|f| f.wire.signals.as_ref().is_some_and(|s| s.contains_key(name.as_str())));
         if let Some(f) = declaring {
-            let path: Vec<String> = cycle.iter().map(ToString::to_string).collect();
-            let why = format!("the facts' signals form a cycle: {} (03.31)", path.join(" → "));
+            let why = format!("the facts' signals form a cycle: {} (03.31)", said_cycle(&cycle));
             ctx.issues.error(&f.file, ptr("/signals", name), why);
         }
     }

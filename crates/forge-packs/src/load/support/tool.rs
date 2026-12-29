@@ -91,15 +91,14 @@ fn check_programs(w: &wt::ToolFile, file: &FileRef, ctx: &mut Ctx<'_>) {
 
 /// What a project must be on for the tool to work with it: packages, each with its versions (06.158).
 fn requires(w: &wt::ToolFile, file: &FileRef, ctx: &mut Ctx<'_>) -> Vec<PackageOf> {
-    let required = |(i, package): (usize, &Package)| {
-        let at = ptr("/requires", i);
+    let required = |(at, package): (String, &Package)| {
         if package.range.is_none() {
             let why = format!("{package} says no version: write those the tool works with (06.158)");
             ctx.issues.error(file, at.clone(), why);
         }
         resolved(package, file, at, ctx)
     };
-    w.requires.iter().flat_map(OneOrMany::as_slice).enumerate().filter_map(required).collect()
+    w.requires.iter().flat_map(|r| r.placed("/requires")).filter_map(required).collect()
 }
 
 /// One tool's sections, compiled.
