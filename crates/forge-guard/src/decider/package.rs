@@ -209,8 +209,49 @@ fn how_to_declare(declare: &Template<DeclareHole>, packages: &[&str]) -> String 
     })
 }
 
+/// The command of the manager `m` that installs the project's packages.
+fn install_command(m: &Manager) -> &str {
+    m.sync.as_deref().or(m.add.as_deref()).unwrap_or_default()
+}
+
+/// What is said of a command where the manager has none to name instead.
+fn installs_with(call: &Call<'_>) -> String {
+    format!("`{}` installs with {}", call.typed, call.name)
+}
+
+/// How the manager `m` does what the install `i` does; `None` when `i` puts nothing into the project's packages. Where
+/// packages are added by hand, only an install naming one does.
+fn how_to_install(m: &Manager, i: &Install<'_>) -> Option<String> {
+    let lists = i.source == Source::Local || !i.requirements.is_empty();
+    let named = !i.packages.is_empty() || (m.declare.is_none() && lists);
+    if !i.changes_project() || (i.does == Does::Install && !named) {
+        return None;
+    }
+    Some(match (&m.declare, &m.add) {
+        (Some(declare), _) => how_to_declare(declare, &i.packages),
+        (None, None) => installs_with(&i.call),
+        (None, Some(_)) if i.does == Does::Sync => {
+            format!("`{}` installs the project's environment", install_command(m))
+        }
+        (None, Some(_)) if i.packages.is_empty() && i.requirements.is_empty() => {
+            format!("`{}` installs the project itself", install_command(m))
+        }
+        (None, Some(add)) => how_to_add(m, add, &i.requirements, &i.packages),
+    })
+}
+
+/// How the manager `m` makes the environment `call` makes; `None` when that is outside the repository.
+fn how_to_make_environment(m: &Manager, cmd: &SimpleCommand, call: &Call<'_>, ctx: &Context<'_>) -> Option<String> {
+    let args = Args::read(&cmd.words[call.rest.min(cmd.words.len())..], call.vocabulary());
+    let elsewhere = args.positionals.first().is_some_and(|d| !inside(ctx, cmd.dirs.likely(), d));
+    (!elsewhere).then(|| match &m.add {
+        Some(_) => format!("`{}` creates and fills the project's environment", install_command(m)),
+        None => installs_with(call),
+    })
+}
+
 /// What the command at `p` puts into the project's packages another way than `m`, the manager `value` of `fact`, does:
-/// the reason and the detail. Where packages are added by hand, only an install naming one is found.
+/// the reason and the detail.
 fn bypass_at(
     inputs: &Inputs<'_>,
     cmd: &SimpleCommand,
@@ -218,55 +259,23 @@ fn bypass_at(
     fact: &FactName,
     (value, m): (&str, &Manager),
 ) -> Option<(String, String)> {
-    let ctx = inputs.ctx;
-    let call = Call::at(inputs.models, &cmd.words, p)?;
-    if outside_repo(ctx, &call.runs_in(&cmd.words, cmd.dirs.likely(), ctx.home)) {
-        return None;
-    }
-    if inputs.models.manager_fact(call.model) != Some(fact) {
+    let (ctx, models) = (inputs.ctx, inputs.models);
+    let call = Call::at(models, &cmd.words, p)?;
+    let runs_outside = outside_repo(ctx, &call.runs_in(&cmd.words, cmd.dirs.likely(), ctx.home));
+    if runs_outside || models.manager_fact(call.model) != Some(fact) {
         return None;
     }
     let does = call.does()?;
-    let by_hand = m.declare.is_some();
-    let is_manager = inputs.models.id(&call.name).is_some_and(|id| id.as_str() == value);
-    if is_manager && matches!(does, Does::Add | Does::Sync | Does::Change) || by_hand && does != Does::Install {
+    let is_manager = models.id(&call.name).is_some_and(|id| id.as_str() == value);
+    let its_own_way = is_manager && matches!(does, Does::Add | Does::Sync | Does::Change);
+    if its_own_way || (m.declare.is_some() && does != Does::Install) {
         return None;
     }
-    let install = m.sync.as_deref().or(m.add.as_deref()).unwrap_or_default();
-    let instead = || format!("`{}` installs with {}", call.typed, call.name);
     let detail = match does {
-        Does::Install | Does::Add | Does::Sync | Does::Change => {
-            let i = install_at(inputs.models, cmd, p, ctx)?;
-            let local = i.source == Source::Local;
-            let named = !i.packages.is_empty() || !by_hand && (local || !i.requirements.is_empty());
-            if !i.changes_project() || (does == Does::Install && !named) {
-                return None;
-            }
-            if let Some(declare) = &m.declare {
-                how_to_declare(declare, &i.packages)
-            } else {
-                match &m.add {
-                    Some(_) if i.does == Does::Sync => format!("`{install}` installs the project's environment"),
-                    Some(_) if i.packages.is_empty() && i.requirements.is_empty() => {
-                        format!("`{install}` installs the project itself")
-                    }
-                    Some(add) => how_to_add(m, add, &i.requirements, &i.packages),
-                    None => instead(),
-                }
-            }
-        }
-        Does::Venv => {
-            let args = Args::read(&cmd.words[call.rest.min(cmd.words.len())..], call.vocabulary());
-            if args.positionals.first().is_some_and(|d| !inside(ctx, cmd.dirs.likely(), d)) {
-                return None;
-            }
-            match &m.add {
-                Some(_) => format!("`{install}` creates and fills the project's environment"),
-                None => instead(),
-            }
-        }
-        Does::ToolInstall | Does::Run | Does::Exec | Does::Create | Does::Read => return None,
-    };
+        Does::Install | Does::Add | Does::Sync | Does::Change => how_to_install(m, &install_at(models, cmd, p, ctx)?),
+        Does::Venv => how_to_make_environment(m, cmd, &call, ctx),
+        Does::ToolInstall | Does::Run | Does::Exec | Does::Create | Does::Read => None,
+    }?;
     Some((m.says.fill(|OtherHole::Other| (&call.name).into()), detail))
 }
 

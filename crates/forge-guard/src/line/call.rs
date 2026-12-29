@@ -64,7 +64,7 @@ impl<'a> Call<'a> {
         let installs = self.does().is_some_and(Does::installs);
         let own = args::tokens(words, self.rest, self.vocabulary());
         let own = own.iter().take_while(|arg| installs || matches!(arg, Arg::Opt(_)));
-        let own = own.filter_map(|arg| if let Arg::Opt(o) = arg { Some((o, self.options())) } else { None });
+        let own = own.filter_map(Arg::option).map(|o| (o, self.options()));
         let moves = self.pre.iter().map(|o| (o, &self.model.options)).chain(own);
         let moves = moves.filter(|(o, options)| o.is(options, OptionKind::Dir));
         moves.fold(dir.clone(), |dir, (o, _)| o.value.map_or(Dir::Unknown, |v| chdir(&dir, Some(v), home)))
@@ -232,32 +232,37 @@ pub(crate) fn given(words: &[Word], call: &Call<'_>) -> Given {
     let from = if call.sub.is_some() { call.rest } else { call.at + 1 };
     let mut values = call.operands().values();
     let (mut line, mut ended) = (false, false);
-    for arg in args::tokens(words, from, call.vocabulary()) {
-        match arg {
-            Arg::Opt(o) if o.is(options, OptionKind::Shell) => {
-                // `env -S`: the words after it belong to the line
-                let runs_words = call.operands().command() && call.operands().values() == 0;
-                return joined(o.value, if runs_words { o.next } else { words.len() });
-            }
-            Arg::Opt(o) if [OptionKind::InlineProgram, OptionKind::Command].iter().any(|k| o.is(options, *k)) => {
-                return Given::Program;
-            }
-            Arg::Opt(o) if o.is(options, OptionKind::Stdin) => return Given::Nothing,
-            Arg::Opt(o) => {
-                line |= o.is(options, OptionKind::ShellOperands);
-                values = values.saturating_sub(usize::from(o.is(options, OptionKind::FirstOperand)));
-            }
-            Arg::End(_) => ended = true,
-            Arg::Positional(i) => match words[i].text.as_str() {
-                "-" if !ended && values > 0 => {}
-                "-" if !ended && !line => return Given::Nothing,
-                _ if values > 0 => values -= 1,
-                _ if line => return joined(None, i),
-                _ => return Given::Program,
-            },
+    let says = |arg| match arg {
+        Arg::Opt(o) if o.is(options, OptionKind::Shell) => {
+            // `env -S`: the words after it belong to the line
+            let runs_words = call.operands().command() && call.operands().values() == 0;
+            Some(joined(o.value, if runs_words { o.next } else { words.len() }))
         }
-    }
-    Given::Nothing
+        Arg::Opt(o) if [OptionKind::InlineProgram, OptionKind::Command].iter().any(|k| o.is(options, *k)) => {
+            Some(Given::Program)
+        }
+        Arg::Opt(o) if o.is(options, OptionKind::Stdin) => Some(Given::Nothing),
+        Arg::Opt(o) => {
+            line |= o.is(options, OptionKind::ShellOperands);
+            values = values.saturating_sub(usize::from(o.is(options, OptionKind::FirstOperand)));
+            None
+        }
+        Arg::End(_) => {
+            ended = true;
+            None
+        }
+        Arg::Positional(i) => match words[i].text.as_str() {
+            "-" if !ended && values > 0 => None,
+            "-" if !ended && !line => Some(Given::Nothing),
+            _ if values > 0 => {
+                values -= 1;
+                None
+            }
+            _ if line => Some(joined(None, i)),
+            _ => Some(Given::Program),
+        },
+    };
+    args::tokens(words, from, call.vocabulary()).into_iter().find_map(says).unwrap_or(Given::Nothing)
 }
 
 /// Whether the command at `words[at]` runs what it reads on stdin as its program (04.107): its model has `stdin` and it is

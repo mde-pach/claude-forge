@@ -4,6 +4,7 @@ mod files;
 mod flow;
 mod redirect;
 mod run;
+mod variables;
 mod word;
 
 use std::cell::RefCell;

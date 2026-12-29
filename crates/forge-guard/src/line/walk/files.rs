@@ -2,7 +2,7 @@
 
 use super::Walker;
 use crate::line::args::{self, Arg};
-use crate::line::{Dir, Dirs, Redirect, Word, call, is_option};
+use crate::line::{Dirs, Redirect, Word, call, is_option};
 use crate::model::{OptionKind, Options};
 use crate::touch::{File, Named, Touch, end_of};
 use forge_core::relpath::{name_of, named, normalize_lexically, resolve};
@@ -14,9 +14,22 @@ fn operand_files(call: &call::Call<'_>, words: &[Word], given: &[Arg<'_>]) -> Ve
     let count = |kind| given.iter().filter(|arg| matches!(arg, Arg::Opt(o) if o.is(call.options(), kind))).count();
     let first = usize::from(count(OptionKind::FirstOperand) > 0);
     let program = if call.operands().program() { count(OptionKind::InlineProgram).max(1) } else { 0 };
-    let operands = given.iter().filter_map(|arg| if let Arg::Positional(i) = arg { Some(*i) } else { None });
+    let operands = given.iter().filter_map(Arg::positional);
     let before = (call.operands().values() + program).saturating_sub(first);
     operands.filter(|&i| !words[i].text.is_empty()).skip(before).collect()
+}
+
+/// Of the operands `files`, those the command writes: every one it edits in place, or its output, the last of several
+/// where it reads the others, unless an option names it (`told`).
+fn written_operands<'f>(call: &call::Call<'_>, files: &'f [usize], given: &[Arg<'_>], told: bool) -> &'f [usize] {
+    let paths = call.operands().paths();
+    let edits = || given.iter().filter_map(Arg::option).any(|o| o.is(call.options(), OptionKind::Writes));
+    match call.operands().output() {
+        None if paths && edits() => files,
+        Some("") if !paths => files,
+        Some("") if !told && files.len() > 1 => &files[files.len() - 1..],
+        _ => &[],
+    }
 }
 
 impl Walker<'_> {
@@ -43,36 +56,25 @@ impl Walker<'_> {
         let touch = call.touch(&given);
         let (output, given): (Vec<Arg<'_>>, Vec<Arg<'_>>) =
             given.into_iter().partition(|arg| matches!(arg, Arg::Opt(o) if o.is(call.options(), OptionKind::Output)));
-        let mut written: Vec<(&Word, &str)> = output
-            .iter()
-            .filter_map(|arg| if let Arg::Opt(o) = arg { Some((words.get(o.next - 1)?, o.value?)) } else { None })
-            .collect();
+        let mut written: Vec<(&Word, &str)> =
+            output.iter().filter_map(Arg::option).filter_map(|o| Some((words.get(o.next - 1)?, o.value?))).collect();
         let files = operand_files(&call, words, &given);
-        let changes = given.iter().any(|arg| matches!(arg, Arg::Opt(o) if o.is(call.options(), OptionKind::Writes)));
-        let (paths, output) = (call.operands().paths(), call.operands().output());
-        let whole: &[usize] = match output {
-            None if paths && changes => &files,
-            Some("") if !paths => &files,
-            // the last of several
-            Some("") if written.is_empty() && files.len() > 1 => &files[files.len() - 1..],
-            _ => &[],
-        };
+        let whole = written_operands(&call, &files, &given, !written.is_empty());
         written.extend(whole.iter().map(|&i| (&words[i], words[i].text.as_str())));
+        let output = call.operands().output();
         if let Some(before) = output.filter(|before| !before.is_empty()) {
             written.extend(files.iter().filter_map(|&i| Some((&words[i], words[i].text.strip_prefix(before)?))));
         }
         let mut read = given;
-        read.retain(|arg| !matches!(arg, Arg::Positional(i) if whole.contains(i)));
+        read.retain(|arg| arg.positional().is_none_or(|i| !whole.contains(&i)));
+        // into a directory, each file takes its own name
+        let copied = read.iter().filter(|_| call.operands().paths() && output == Some("")).filter_map(Arg::positional);
+        let copied: Vec<&str> = copied.map(|i| name_of(&words[i].text)).collect();
         for (word, path) in written {
             self.word_names(word, path, (Touch::Changes, Named::File), &dirs);
-            // into a directory, each file takes its own name
-            if paths && output == Some("") {
-                for arg in &read {
-                    if let Arg::Positional(i) = arg {
-                        let put = format!("{}/{}", path.trim_end_matches('/'), name_of(&words[*i].text));
-                        self.word_names(word, &put, (Touch::Changes, Named::Word), &dirs);
-                    }
-                }
+            for name in &copied {
+                let put = format!("{}/{name}", path.trim_end_matches('/'));
+                self.word_names(word, &put, (Touch::Changes, Named::Word), &dirs);
             }
         }
         self.arguments(words, &read, touch, &dirs);
@@ -149,43 +151,5 @@ impl Walker<'_> {
         }
         let command = self.out.commands.len();
         self.out.files.push(File { written: written.to_owned(), touch, named: how, places, ends, command });
-    }
-
-    /// The text of `w` read in `dir`, the variables known replaced.
-    pub(super) fn expanded(&self, w: &Word, dir: &Dir) -> String {
-        if w.dynamic { self.value(&w.text, dir) } else { w.text.clone() }
-    }
-
-    /// `text` with the variables whose value is known: those the line set, `PWD`, and those of the line's start.
-    fn value(&self, text: &str, dir: &Dir) -> String {
-        let mut out = String::new();
-        let mut rest = text;
-        while let Some(at) = rest.find('$') {
-            out.push_str(&rest[..at]);
-            rest = &rest[at..];
-            let braced = rest.strip_prefix("${").and_then(|r| r.split_once('}'));
-            let (name, after) = braced.unwrap_or_else(|| {
-                let bare = &rest[1..];
-                bare.split_at(bare.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).unwrap_or(bare.len()))
-            });
-            if let Some(value) = self.variable(name, dir) {
-                out.push_str(&value);
-                rest = after;
-            } else {
-                out.push('$');
-                rest = &rest[1..];
-            }
-        }
-        out + rest
-    }
-
-    fn variable(&self, name: &str, dir: &Dir) -> Option<String> {
-        let start = &self.start.variables;
-        let of_start = || start.iter().find(|(n, _)| n == name).map(|(_, value)| value.clone());
-        match self.out.variable(name) {
-            Some(value) => Some(value.to_owned()),
-            None if name == "PWD" => dir.known().map(|d| d.display().to_string()),
-            None => of_start(),
-        }
     }
 }
