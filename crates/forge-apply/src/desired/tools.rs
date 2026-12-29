@@ -2,77 +2,28 @@
 //! or owned keys (proposed as the tool's include setup), and the personal layers of rules this person takes. The
 //! texts are forge-tools' renderers'; this module decides which, where, and with what ownership.
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use forge_core::ids::{RuleId, ToolId};
+use forge_core::version::Version;
 use forge_model::{Audience as Binds, Effect, EnforcementHere, NotInEffect, Plan, UnitId};
 use forge_packs::model::support::Tool;
-use forge_tools::config::{self, ConfigWrite, Extends, LayerEntry, LayerFiles};
+use forge_packs::model::tool_config::Config;
+use forge_tools::config::{self, ConfigWrite, Extends, FoundConfig, LayerEntry, LayerFiles};
+use forge_tools::ops::code_on_release;
 
 use super::{Built, DesiredError};
 use crate::actual::Actual;
 use crate::artifact::{Audience, Consent, FileMode, Include, OwnedFile};
 use crate::place::{ArtifactPath, PathError};
 
-/// One tool's enforcements in effect, by whom they bind.
+/// The enforcements of a tool in effect that bind the same people: their layer entries, and the units they are in.
 #[derive(Default)]
 struct Uses {
-    project: Vec<LayerEntry>,
-    personal: Vec<LayerEntry>,
-    project_dirs: BTreeSet<String>,
-    personal_dirs: BTreeSet<String>,
-}
-
-/// The layer entry of an enforcement of `tool` in effect, each code under the name `rename` gives it. `counts`: one
-/// not in effect only because the tool is configured nowhere there counts.
-fn layer_entry(
-    e: &EnforcementHere<'_>,
-    files: &LayerFiles,
-    tool: &ToolId,
-    rename: &dyn Fn(&str) -> Option<String>,
-    counts: &dyn Fn() -> bool,
-) -> Option<LayerEntry> {
-    let t = e.enforcement.tool_check().filter(|t| t.tool == *tool)?;
-    let codes: Vec<&str> = match &e.effect {
-        Effect::InEffect => t.codes.iter().map(String::as_str).collect(),
-        Effect::SomeCodes { on, .. } => on.clone(),
-        Effect::NotInEffect(NotInEffect::NotConfigured { on, .. }) if counts() => on.clone(),
-        Effect::NotInEffect(_) => return None,
-    };
-    LayerEntry::of(t, files.clone(), codes, rename)
-}
-
-/// `creates(unit)`: apply makes the tool configured in that unit (06.61: the include creates its config, or Forge's
-/// layer is the tool's there), so an enforcement not in effect only because the tool is configured nowhere there
-/// counts: once apply has written, it is.
-fn uses(
-    plan: &Plan<'_, '_>,
-    rules: &dyn Fn(&RuleId) -> bool,
-    tool: &ToolId,
-    rename: &dyn Fn(&str) -> Option<String>,
-    creates: &dyn Fn(UnitId) -> bool,
-) -> Uses {
-    let units = plan.facts().units();
-    let mut u = Uses::default();
-    for r in plan.rules().filter(|r| rules(&r.rule.id)) {
-        let binds = r.binding.audience();
-        let (entries, dirs) = match binds {
-            Binds::Nobody => continue,
-            Binds::Everyone => (&mut u.project, &mut u.project_dirs),
-            Binds::ThisPerson => (&mut u.personal, &mut u.personal_dirs),
-        };
-        for here in &r.units {
-            let counts = || binds == Binds::Everyone && creates(here.unit);
-            let (names, paths) = here.scope.at_any_depth(plan.facts());
-            let files = LayerFiles { names, paths };
-            for entry in here.enforcements.iter().filter_map(|e| layer_entry(e, &files, tool, rename, &counts)) {
-                push_new(entries, entry);
-                dirs.insert(units.get(here.unit).dir().to_owned());
-            }
-        }
-    }
-    u
+    entries: Vec<LayerEntry>,
+    dirs: BTreeSet<String>,
 }
 
 fn push_new<T: PartialEq>(list: &mut Vec<T>, item: T) {
@@ -86,14 +37,158 @@ fn plain(path: &str, content: String, audience: Audience) -> Result<OwnedFile, P
     Ok(OwnedFile { path: ArtifactPath::base(path)?, content, mode: FileMode::Plain, audience, consent: Consent::None })
 }
 
-/// One tool, the repository, and how files of it are read.
-struct ToolAt<'a> {
+/// One tool with a `config` section at the release here, the plan, and how the repository's files are read.
+struct ToolAt<'a, 'p, 'c> {
     spec: &'a Tool,
+    cfg: &'a Config,
+    version: Option<&'a Version>,
+    plan: &'a Plan<'p, 'c>,
     root: &'a Path,
     read: &'a dyn Fn(&str) -> Option<String>,
 }
 
-impl ToolAt<'_> {
+impl ToolAt<'_, '_, '_> {
+    /// Where the project configures the tool for `dir`.
+    fn configured(&self, dir: &str) -> Option<FoundConfig> {
+        config::location(self.spec, self.root, dir)
+    }
+
+    /// Whether the project does not configure the tool for `unit`.
+    fn is_unconfigured(&self, unit: UnitId) -> bool {
+        self.configured(self.plan.facts().units().get(unit).dir()).is_none()
+    }
+
+    /// Whether apply makes the tool configured in that unit (06.61). A tool whose runs Forge can give its layer is
+    /// created only in a unit that uses it itself (it depends on the tool's package); elsewhere it is Forge's, its runs
+    /// given its layer. Any other tool is created where it applies (06.105).
+    fn creates(&self, unit: UnitId) -> bool {
+        let own = || match config::forge_runs_layer(self.spec) {
+            true => self.plan.uses(self.spec, unit),
+            false => self.plan.applies(self.spec, unit),
+        };
+        self.cfg.create.is_some() && self.is_unconfigured(unit) && own()
+    }
+
+    /// Whether the project has, or gets, its own config of the tool for `dir`.
+    fn has_config(&self, dir: &str) -> bool {
+        let created = || self.plan.facts().units().of_dir(dir).is_some_and(|unit| self.creates(unit));
+        self.configured(dir).is_some() || created()
+    }
+
+    /// The layer entry of an enforcement of the tool in effect, each code under the name `rename` gives it. `counts`: one
+    /// not in effect only because the tool is configured nowhere there counts.
+    fn layer_entry(
+        &self,
+        e: &EnforcementHere<'_>,
+        files: &LayerFiles,
+        rename: &dyn Fn(&str) -> Option<String>,
+        counts: &dyn Fn() -> bool,
+    ) -> Option<LayerEntry> {
+        let t = e.enforcement.tool_check().filter(|t| t.tool == self.spec.id)?;
+        let codes: Vec<&str> = match &e.effect {
+            Effect::InEffect => t.codes.iter().map(String::as_str).collect(),
+            Effect::SomeCodes { on, .. } => on.clone(),
+            Effect::NotInEffect(NotInEffect::NotConfigured { on, .. }) if counts() => on.clone(),
+            Effect::NotInEffect(_) => return None,
+        };
+        LayerEntry::of(t, files.clone(), codes, rename)
+    }
+
+    /// What the rules `rules` keeps use of the tool: those that bind everyone, and those this person takes. Where apply
+    /// makes the tool configured, or Forge's layer is the tool's, an enforcement for everyone not in effect only because
+    /// the tool is configured nowhere there counts: once apply has written, it is.
+    fn uses(&self, rules: &dyn Fn(&RuleId) -> bool, warnings: &mut Vec<String>) -> (Uses, Uses) {
+        let units = self.plan.facts().units();
+        let forges = config::forge_runs_layer(self.spec);
+        let carried = |unit: UnitId| self.creates(unit) || (forges && self.is_unconfigured(unit));
+        // 06.54: each code under the name the installed release uses; 06.52: a code it does not have yet is left
+        // out (the release refuses a config naming it), and said once per tool.
+        let too_new = RefCell::new(BTreeMap::<String, String>::new());
+        let rename = |code: &str| {
+            let name = code_on_release(self.spec, code, self.version).ok();
+            if name.is_none() {
+                let since = self.spec.codes.since(code).map(ToString::to_string).unwrap_or_default();
+                too_new.borrow_mut().insert(code.to_owned(), since);
+            }
+            name
+        };
+        let (mut project, mut personal) = (Uses::default(), Uses::default());
+        for r in self.plan.rules().filter(|r| rules(&r.rule.id)) {
+            let binds = r.binding.audience();
+            let uses = match binds {
+                Binds::Nobody => continue,
+                Binds::Everyone => &mut project,
+                Binds::ThisPerson => &mut personal,
+            };
+            for here in &r.units {
+                let counts = || binds == Binds::Everyone && carried(here.unit);
+                let (names, paths) = here.scope.at_any_depth(self.plan.facts());
+                let files = LayerFiles { names, paths };
+                for entry in here.enforcements.iter().filter_map(|e| self.layer_entry(e, &files, &rename, &counts)) {
+                    push_new(&mut uses.entries, entry);
+                    uses.dirs.insert(units.get(here.unit).dir().to_owned());
+                }
+            }
+        }
+        let left: Vec<String> = too_new.into_inner().iter().map(|(c, s)| format!("{c} ≥ {s}")).collect();
+        if let (Some(version), false) = (self.version, left.is_empty()) {
+            push_new(
+                warnings,
+                format!(
+                    "{tool} {version}: {n} of Forge's codes need a newer {tool}, left out of its config: {list}",
+                    tool = self.spec.id,
+                    n = left.len(),
+                    list = left.join(", ")
+                ),
+            );
+        }
+        (project, personal)
+    }
+
+    /// `uses` without the units configured for releases before those the tool's file covers (06.159): that config is
+    /// the project's, and Forge writes nothing to it.
+    fn attachable(&self, mut uses: Uses, warnings: &mut Vec<String>) -> Uses {
+        uses.dirs.retain(|dir| {
+            let Some(found) = self.configured(dir).filter(|found| found.before) else { return true };
+            let from = self.spec.oldest().map_or_else(String::new, ToString::to_string);
+            push_new(
+                warnings,
+                format!(
+                    "{}: {} is the config of {} before {from}, which Forge does not attach its settings to; nothing is written to it",
+                    self.spec.id, found.file, self.spec.id
+                ),
+            );
+            false
+        });
+        if uses.dirs.is_empty() { Uses::default() } else { uses }
+    }
+
+    /// Adds to `out` what the rules `rules` keeps have written for the tool.
+    fn artifacts(&self, rules: &dyn Fn(&RuleId) -> bool, out: &mut Built) -> Result<(), DesiredError> {
+        let (project, personal) = self.uses(rules, &mut out.warnings);
+        let project = self.attachable(project, &mut out.warnings);
+        let personal = self.attachable(personal, &mut out.warnings);
+        // The include or owned keys go only where the project has (or gets) its own config (06.61); Forge's layer
+        // carries the codes everywhere else.
+        let (dirs, forge_only): (Vec<String>, Vec<String>) =
+            project.dirs.into_iter().partition(|dir| self.has_config(dir));
+        match &self.cfg.extends {
+            _ if project.entries.is_empty() => {}
+            Some(extends) => self.include_layer(extends, &project.entries, &dirs, out)?,
+            None => {
+                self.owned_keys(&project.entries, &dirs, out)?;
+                if !forge_only.is_empty() {
+                    self.owned_layer(&project.entries, out)?;
+                }
+            }
+        }
+        // Personal layers (06.66–06.68): written while a rule this person takes needs one.
+        if !personal.entries.is_empty() && (self.cfg.flag.is_some() || self.cfg.variable.is_some()) {
+            self.personal_layers(&personal.entries, &personal.dirs, out)?;
+        }
+        Ok(())
+    }
+
     /// The include (or owned keys) `write` puts in the project's config, proposed by the tool's include setup.
     fn include(&self, write: ConfigWrite) -> Result<Include, DesiredError> {
         let ConfigWrite { file, keys, edit } = write;
@@ -165,107 +260,17 @@ impl ToolAt<'_> {
 pub(crate) fn artifacts(
     plan: &Plan<'_, '_>,
     rules: &dyn Fn(&RuleId) -> bool,
-    versions: &BTreeMap<ToolId, forge_core::version::Version>,
+    versions: &BTreeMap<ToolId, Version>,
     actual: &Actual,
     out: &mut Built,
 ) -> Result<(), DesiredError> {
-    let root = actual.bases().base().to_path_buf();
     let read = |rel: &str| actual.read_rel(rel);
-    let facts = plan.facts();
-    for spec in facts.catalog().tools() {
+    for spec in plan.facts().catalog().tools() {
         // 06.159: the config the release here takes
-        let at_release = spec.at_release(versions.get(&spec.id));
-        let spec: &Tool = &at_release;
-        let Some(cfg) = &spec.config else { continue };
-        if !cfg.is_written() {
-            continue;
-        }
-        // 06.61: a tool whose runs Forge can give its layer is created only in a unit that uses it itself (it
-        // depends on the tool's package); elsewhere it is Forge's, its runs given its layer. Any other tool is
-        // created where it applies (06.105).
-        let forges = config::forge_runs_layer(spec);
-        let creates = |unit: UnitId| {
-            cfg.create.is_some()
-                && config::location(spec, root.as_path(), facts.units().get(unit).dir()).is_none()
-                && if forges { plan.uses(spec, unit) } else { plan.applies(spec, unit) }
-        };
-        // What Forge's layer carries: the units that get the project's config, and those where the tool is Forge's.
-        let counts = |unit: UnitId| {
-            creates(unit) || (forges && config::location(spec, root.as_path(), facts.units().get(unit).dir()).is_none())
-        };
-        let project_config = |dir: &String| {
-            config::location(spec, root.as_path(), dir).is_some() || facts.units().of_dir(dir).is_some_and(&creates)
-        };
-        // 06.54: each code under the name the installed release uses; 06.52: a code it does not have yet is left
-        // out (the release refuses a config naming it), and said once per tool.
-        let too_new = std::cell::RefCell::new(std::collections::BTreeMap::<String, String>::new());
-        let rename = |code: &str| match versions.get(&spec.id) {
-            None => Some(code.to_owned()),
-            Some(v) => match forge_tools::ops::code_on_release(spec, code, Some(v)) {
-                Ok(name) => Some(name),
-                Err(_) => {
-                    let since = spec.codes.since(code).map(ToString::to_string).unwrap_or_default();
-                    too_new.borrow_mut().insert(code.to_owned(), since);
-                    None
-                }
-            },
-        };
-        let mut u = uses(plan, rules, &spec.id, &rename, &counts);
-        if let (Some(version), false) = (versions.get(&spec.id), too_new.borrow().is_empty()) {
-            let left: Vec<String> = too_new.borrow().iter().map(|(c, s)| format!("{c} ≥ {s}")).collect();
-            push_new(
-                &mut out.warnings,
-                format!(
-                    "{tool} {version}: {n} of Forge's codes need a newer {tool}, left out of its config: {list}",
-                    tool = spec.id,
-                    n = left.len(),
-                    list = left.join(", ")
-                ),
-            );
-        }
-        // 06.159: the config of releases before those the tool's file covers is the project's; Forge writes nothing to it
-        let mut before = |dirs: &mut BTreeSet<String>| {
-            dirs.retain(|dir| match config::location(spec, root.as_path(), dir) {
-                Some(found) if found.before => {
-                    let from = spec.oldest().map_or_else(String::new, ToString::to_string);
-                    push_new(
-                        &mut out.warnings,
-                        format!(
-                            "{}: {} is the config of {} before {from}, which Forge does not attach its settings to; nothing is written to it",
-                            spec.id, found.file, spec.id
-                        ),
-                    );
-                    false
-                }
-                _ => true,
-            });
-        };
-        before(&mut u.project_dirs);
-        before(&mut u.personal_dirs);
-        if u.project_dirs.is_empty() {
-            u.project.clear();
-        }
-        if u.personal_dirs.is_empty() {
-            u.personal.clear();
-        }
-        let tool = ToolAt { spec, root: &root, read: &read };
-        // The include or owned keys go only where the project has (or gets) its own config (06.61); Forge's layer
-        // carries the codes everywhere else.
-        let (dirs, forge_only): (Vec<String>, Vec<String>) = u.project_dirs.iter().cloned().partition(project_config);
-        match &cfg.extends {
-            _ if u.project.is_empty() => {}
-            Some(extends) => tool.include_layer(extends, &u.project, &dirs, out)?,
-            None => {
-                tool.owned_keys(&u.project, &dirs, out)?;
-                if !forge_only.is_empty() {
-                    tool.owned_layer(&u.project, out)?;
-                }
-            }
-        }
-        // Personal layers (06.66–06.68): written while a rule this person takes needs one.
-        if !u.personal.is_empty() && (cfg.flag.is_some() || cfg.variable.is_some()) {
-            tool.personal_layers(&u.personal, &u.personal_dirs, out)?;
-        }
+        let version = versions.get(&spec.id);
+        let spec: &Tool = &spec.at_release(version);
+        let Some(cfg) = spec.config.as_ref().filter(|cfg| cfg.is_written()) else { continue };
+        ToolAt { spec, cfg, version, plan, root: actual.bases().base(), read: &read }.artifacts(rules, out)?;
     }
     // 07.23: the personal directory is kept out of git on every project-level apply.
     out.desired.files.push(plain(PERSONAL_IGNORE, "*\n".to_owned(), Audience::Machine)?);

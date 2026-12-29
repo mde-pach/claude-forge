@@ -6,7 +6,9 @@ mod added;
 mod base;
 mod finish;
 mod jobs;
+mod places;
 mod plan;
+mod shared;
 mod steps;
 mod unit_data;
 

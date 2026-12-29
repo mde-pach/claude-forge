@@ -5,7 +5,9 @@
 //! them (05.82): Forge never installs a package. Nothing records an accepted setup's changes (05.78); the
 //! include line, Forge's only setup-made artifact, is the change set's ([`crate::diff`]), not this module's.
 
+mod action;
 mod edit;
+mod overlay;
 mod propose;
 
 use std::collections::BTreeMap;

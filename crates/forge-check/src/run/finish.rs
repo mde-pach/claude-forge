@@ -8,7 +8,7 @@ use forge_core::output::{Note, NoteKind, Output};
 use forge_packs::model::items::Phase;
 
 use super::{Check, Planned, RunResult, Steps};
-use crate::change::Coverage;
+use crate::change::{Change, Coverage};
 use crate::exec::{Done, Job, Work};
 use crate::outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip};
 use crate::policy::{BaseComparison, Elsewhere, RunPolicy, traits};
@@ -28,13 +28,13 @@ impl<'c> Check<'_, '_, 'c> {
             let Some(mut done) = done else { continue };
             formatted.append(&mut done.formatted);
             attribute(policy, coverage, &job, &mut done);
-            if let RuleRun::Skipped(Skip::NeedsTypeService(why)) = &done.run {
-                untyped.entry(why.clone()).or_default().insert(job.rule.id.clone());
-            } else if let RuleRun::Skipped(skip) = &done.run {
-                output.note(skip.note(&job.rule.id));
-            }
-            if let RuleRun::Ran(Ran::Failed(note)) = &done.run {
-                done.notes.push(note.clone());
+            match &done.run {
+                RuleRun::Skipped(Skip::NeedsTypeService(why)) => {
+                    untyped.entry(why.clone()).or_default().insert(job.rule.id.clone());
+                }
+                RuleRun::Skipped(skip) => output.note(skip.note(&job.rule.id)),
+                RuleRun::Ran(Ran::Failed(note)) => done.notes.push(note.clone()),
+                _ => {}
             }
             // A note a rule run gives about no item is about its rule (06.30, 08.33); pack code may name another.
             for n in &mut done.notes {
@@ -53,15 +53,8 @@ impl<'c> Check<'_, '_, 'c> {
             });
         }
         if let Some(change) = coverage.change() {
-            for path in &change.unknown {
-                let text = match (change.is_changed(path), change.existing.contains(path)) {
-                    (true, true) => unknown_before(path),
-                    // deleted: nothing is judged that its content then would tell
-                    (true, false) => continue,
-                    (false, _) => format!("{path}: it cannot be read, so it is not judged"),
-                };
-                output.note(Note::new(NoteKind::NotEnforced, text));
-            }
+            let unknown = change.unknown.iter().filter_map(|path| unknown(change, path));
+            unknown.for_each(|text| output.note(Note::new(NoteKind::NotEnforced, text)));
         }
         for (why, rules) in untyped {
             output.note(crate::outcome::untyped(&why, &rules));
@@ -73,9 +66,8 @@ impl<'c> Check<'_, '_, 'c> {
         let settlement = self.settle(policy, runs);
         // The findings that block, then the advice the policy shows (11.25), each in run order.
         for wanted in [Disposition::Blocks, Disposition::Advice] {
-            for s in settlement.settled.iter().filter(|s| s.disposition == wanted) {
-                output.finding(s.finding.clone());
-            }
+            let settled = settlement.settled.iter().filter(|s| s.disposition == wanted);
+            settled.for_each(|s| output.finding(s.finding.clone()));
         }
         let hints = self.hints(&output);
         let status = policy.ends(settlement.status());
@@ -110,12 +102,17 @@ impl<'c> Check<'_, '_, 'c> {
     }
 }
 
-/// What a run says of a changed path whose content at the turn's start nothing kept (08.11).
-fn unknown_before(path: &str) -> String {
-    format!(
-        "{path}: uncommitted at the start of the turn and not copied then (too large, or it could not be \
-         read), so what this change added to it is unknown: nothing in it counts as added"
-    )
+/// What a run says of a path whose content is unknown: a changed one's at the turn's start, which nothing kept
+/// (08.11), any other's now. Nothing of a deleted one: nothing is judged that its content then would tell.
+fn unknown(change: &Change, path: &str) -> Option<String> {
+    match (change.is_changed(path), change.existing.contains(path)) {
+        (true, true) => Some(format!(
+            "{path}: uncommitted at the start of the turn and not copied then (too large, or it could not be \
+             read), so what this change added to it is unknown: nothing in it counts as added"
+        )),
+        (true, false) => None,
+        (false, _) => Some(format!("{path}: it cannot be read, so it is not judged")),
+    }
 }
 
 /// A job's findings after the steps: those in a file a fix rewrote are the change's (08.34), what only unchanged files

@@ -103,6 +103,16 @@ enum Ran {
     Stale(Stale),
 }
 
+/// The proposal `p` on the files as they are: a setup accepted before it changed files it edits (`ran`), or ran a
+/// command (`commanded`), which may have installed what it asks (05.74). `None` when it has nothing left to do.
+fn as_it_is_now(a: &Analysis<'_, '_>, p: &SetupProposal, ran: &Ran, commanded: bool) -> Option<SetupProposal> {
+    if commanded || matches!(ran, Ran::Changed) && p.stale(&a.opened.bases).is_some() {
+        a.propose_again(&p.setup)
+    } else {
+        Some(p.clone())
+    }
+}
+
 /// Setups (05.66–05.80), project level only: the accepted ones run.
 fn setups(
     ctx: &Context<'_>,
@@ -113,28 +123,19 @@ fn setups(
 ) -> Result<Ran, AppError> {
     let (mut ran, mut commanded) = (Ran::Nothing, false);
     for p in a.setups.iter().filter(|_| flags.target != Target::User) {
-        // 05.74: a setup accepted before this one changed files it edits, or ran a command, which may have installed
-        // what it asks: it is proposed again on them as they are
-        let fresh: SetupProposal;
-        let p = if commanded || matches!(ran, Ran::Changed) && p.stale(&a.opened.bases).is_some() {
-            let Some(again) = a.propose_again(&p.setup) else { continue };
-            fresh = again;
-            &fresh
-        } else {
-            p
-        };
-        let shown = format!("{}: {}\n{}", p.setup, p.question(), setup_text(p));
+        let Some(p) = as_it_is_now(a, p, &ran, commanded) else { continue };
+        let shown = format!("{}: {}\n{}", p.setup, p.question(), setup_text(&p));
         if totals.run.contains(&shown) {
             continue;
         }
-        if !flags.yes && totals.answers.setup(p) != Some(true) {
+        if !flags.yes && totals.answers.setup(&p) != Some(true) {
             if !toured {
                 incomplete(ctx, &p.title, &p.what.join(", "), totals);
             }
             continue;
         }
         commanded |= p.runs.iter().any(|run| matches!(run, Run::Command(_)));
-        match accept(ctx.world, p, &a.opened.bases, a.level) {
+        match accept(ctx.world, &p, &a.opened.bases, a.level) {
             Ok(Accepted::Changed(files)) => {
                 ran = Ran::Changed;
                 totals.failed.remove(&p.setup);

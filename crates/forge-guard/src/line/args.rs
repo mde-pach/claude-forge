@@ -68,6 +68,18 @@ pub(crate) enum Arg<'a> {
     End(usize),
 }
 
+impl<'a> Arg<'a> {
+    /// The option, if it is one.
+    pub(crate) fn option(&self) -> Option<&Opt<'a>> {
+        if let Arg::Opt(o) = self { Some(o) } else { None }
+    }
+
+    /// The index of the positional word, if it is one.
+    pub(crate) fn positional(&self) -> Option<usize> {
+        if let Arg::Positional(i) = self { Some(*i) } else { None }
+    }
+}
+
 /// What tells option words apart.
 pub(crate) trait Vocabulary {
     /// Whether the option `name` is listed.
@@ -140,6 +152,16 @@ fn option<'a, V: Vocabulary + ?Sized>(
     if long || text.len() == 2 || vocab.lists(text) || !text.is_char_boundary(2) {
         return (text, None, false, Written::Named);
     }
+    unlisted(text, next, vocab)
+}
+
+/// The same of a single-dash word that is not listed: a two-letter option with its value attached (`-Cdir`), one with
+/// `=value`, or one-letter options.
+fn unlisted<'a, V: Vocabulary + ?Sized>(
+    text: &'a str,
+    next: Option<&'a str>,
+    vocab: &V,
+) -> (&'a str, Option<&'a str>, bool, Written) {
     if vocab.takes_value(&text[..2]) {
         return (&text[..2], Some(&text[2..]), false, Written::Named);
     }

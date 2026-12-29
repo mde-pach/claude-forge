@@ -172,28 +172,35 @@ fn render_as(json: bool) -> Render {
 
 /// Runs a command: the session, an internal entry, a server, or a use case.
 fn command(ctx: &Context<'_>, command: Command, reports: bool) -> u8 {
-    let result = match command {
-        Command::Hook(h) => return hook_call(ctx, &h),
+    let ended = |result: Result<Exit, AppError>| {
+        // 11.8: a report command that could not render its report still says the launcher's note, on stderr.
+        if let Some(note) = ctx.launcher.filter(|_| reports && result.is_err()) {
+            ctx.out.note(note);
+        }
+        render(ctx, result)
+    };
+    match command {
+        Command::Hook(h) => hook_call(ctx, &h),
         Command::Statusline => {
             let input = stdin_request().unwrap_or_default();
             let line = forge_app::hook::statusline(ctx.world, &input);
             let _ = std::io::stdout().lock().write_all(line.as_bytes());
-            return 0;
+            0
         }
         // 12.33: the version launcher's detached download, its stdio on /dev/null: whatever happens is seen in the
         // cache, not here.
         Command::Internal(Internal::DownloadForge { version }) => {
             let fetched = ReleaseVersion::parse(&version).map(|v| forge_launcher::background_download(ctx.world, &v));
-            return u8::from(!matches!(fetched, Ok(Ok(_))));
+            u8::from(!matches!(fetched, Ok(Ok(_))))
         }
-        Command::Exec(e) => return forge_app::exec::exec(ctx, &e.tool, &e.name, &e.args),
-        Command::Activate => return forge_app::activate::activate(ctx),
+        Command::Exec(e) => forge_app::exec::exec(ctx, &e.tool, &e.name, &e.args),
+        Command::Activate => forge_app::activate::activate(ctx),
         Command::Reap => {
             forge_core::world::proc::reap(std::io::stdin().lock());
-            return 0;
+            0
         }
-        Command::Serve(s) => forge_app::servers::serve(ctx, &s.words),
-        Command::Apply(a) => forge_app::apply::apply(
+        Command::Serve(s) => ended(forge_app::servers::serve(ctx, &s.words)),
+        Command::Apply(a) => ended(forge_app::apply::apply(
             ctx,
             ApplyFlags {
                 target: target(&a.level),
@@ -204,16 +211,16 @@ fn command(ctx: &Context<'_>, command: Command, reports: bool) -> u8 {
                 capability_selector: a.capability_selector,
                 upgrade: a.upgrade,
             },
-        ),
-        Command::Remove(a) => forge_app::remove::remove(
+        )),
+        Command::Remove(a) => ended(forge_app::remove::remove(
             ctx,
             RemoveFlags { target: target(&a.level), dry_run: a.dry_run, yes: a.yes, force: a.force },
-        ),
-        Command::Status(a) => forge_app::status::status(ctx, target(&a.level), render_as(a.json)),
-        Command::Diff(a) => forge_app::status::diff(ctx, target(&a.level), render_as(a.json)),
+        )),
+        Command::Status(a) => ended(forge_app::status::status(ctx, target(&a.level), render_as(a.json))),
+        Command::Diff(a) => ended(forge_app::status::diff(ctx, target(&a.level), render_as(a.json))),
         Command::Explain(a) => {
             let level = Level { user: a.user, settings_local: false };
-            forge_app::status::explain(ctx, target(&level), &a.id, render_as(a.json))
+            ended(forge_app::status::explain(ctx, target(&level), &a.id, render_as(a.json)))
         }
         Command::Check(a) => {
             let scope = match (a.changed, a.since) {
@@ -221,25 +228,19 @@ fn command(ctx: &Context<'_>, command: Command, reports: bool) -> u8 {
                 (false, Some(reference)) => Scope::Since(reference),
                 (false, None) => Scope::All,
             };
-            forge_app::check::check(ctx, &CheckFlags { scope, rules: a.rules, json: a.json })
+            ended(forge_app::check::check(ctx, &CheckFlags { scope, rules: a.rules, json: a.json }))
         }
-        Command::Use(u) => forge_app::capability::use_named(ctx, &u.name, u.path.as_deref()),
-        Command::Pack(PackCommand::Validate { dir, json }) => forge_app::pack::validate(ctx, dir.as_deref(), json),
-        Command::Pack(PackCommand::Test { ids, json }) => forge_app::pack::test(ctx, &ids, json),
-        Command::Pack(PackCommand::Dump) => forge_app::pack::dump(ctx),
+        Command::Use(u) => ended(forge_app::capability::use_named(ctx, &u.name, u.path.as_deref())),
+        Command::Pack(PackCommand::Validate { dir, json }) => {
+            ended(forge_app::pack::validate(ctx, dir.as_deref(), json))
+        }
+        Command::Pack(PackCommand::Test { ids, json }) => ended(forge_app::pack::test(ctx, &ids, json)),
+        Command::Pack(PackCommand::Dump) => ended(forge_app::pack::dump(ctx)),
         Command::SelfCmd(SelfCommand::Update { version }) => {
-            forge_app::self_update::self_update(ctx, version.as_deref())
+            ended(forge_app::self_update::self_update(ctx, version.as_deref()))
         }
-        Command::Types(t) => forge_app::types::types(ctx, &t.unit, &t.op, stdin_request().as_deref()),
-    };
-    // 11.8: a report command that could not render its report still says the launcher's note, on stderr.
-    if reports
-        && result.is_err()
-        && let Some(note) = ctx.launcher
-    {
-        ctx.out.note(note);
+        Command::Types(t) => ended(forge_app::types::types(ctx, &t.unit, &t.op, stdin_request().as_deref())),
     }
-    render(ctx, result)
 }
 
 /// The JSON a hidden command was given on stdin; nothing when stdin is a terminal.

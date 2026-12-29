@@ -5,6 +5,7 @@
 //! in that unit's run, and none where the project's git ignores it (03.14).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use forge_model::RootLock;
 use forge_packs::model::items::{Action, Enforcement};
@@ -171,56 +172,60 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, change:
     let mut candidates = Vec::new();
     let mut commands: BTreeSet<String> = BTreeSet::new();
     for f in change.existing.iter().filter(|f| locked_here(f)) {
-        let name = name_of(f);
         let Some(now) = change.text_now(&dir, f).and_then(|t| manifests.declared(f, &t)) else {
             continue;
         };
         let then = change.text_at_base(&dir, f).and_then(|t| manifests.declared(f, &t)).unwrap_or_default();
-        if then == now {
-            continue;
-        }
-        let of_manifest: Vec<_> = locks.iter().filter(|l| l.lock.manifest.iter().any(|m| m.is_match(name))).collect();
-        let judged = of_manifest.iter().copied().find(|l| files.is_file(&l.name) && !l.is_ignored());
-        let Some(entry) = judged.or_else(|| of_manifest.iter().copied().find(|l| l.is_ignored())) else {
+        let lock = if then == now { None } else { lock_of(&locks, name_of(f), &files) };
+        let Some(lock) = lock.filter(|l| !kept.contains(l.lock.manager.as_str())) else {
             continue;
         };
-        if kept.contains(entry.lock.manager.as_str()) {
+        if lock.is_ignored() {
+            unjudged = Some(lock);
             continue;
         }
-        if judged.is_none() {
-            unjudged = Some(entry);
-            continue;
-        }
-        let lock_path = &entry.name;
-        let lines = if change.is_changed(lock_path) {
-            let before = change.text_at_base(&dir, lock_path).unwrap_or_default();
-            changed_lines(&before, &change.text_now(&dir, lock_path).unwrap_or_default())
-        } else {
-            Vec::new()
-        };
-        let missing = unnamed(&then, &now, &lines);
+        let missing = unnamed(&then, &now, &lines_changed(change, &dir, &lock.name));
         if missing.is_empty() {
             continue;
         }
         let what = missing.iter().take(5).cloned().collect::<Vec<_>>().join("; ");
-        candidates.push(at_file(f, format!("{what}, but {lock_path} has no changed line for it"), severity));
-        let of_manager = engine.catalog.ecosystems().locks.iter().filter(|l| l.manager == entry.lock.manager);
+        candidates.push(at_file(f, format!("{what}, but {} has no changed line for it", lock.name), severity));
+        let of_manager = engine.catalog.ecosystems().locks.iter().filter(|l| l.manager == lock.lock.manager);
         commands.extend(of_manager.filter_map(|l| l.made_by.clone()));
     }
-    if let Some(lock) = unjudged.filter(|_| candidates.is_empty()) {
+    if !candidates.is_empty() {
+        candidates.push(nowhere(how_to_update(commands), severity));
+    } else if let Some(lock) = unjudged {
         return ignored(lock);
     }
-    if !candidates.is_empty() {
-        let how = if commands.is_empty() {
-            "Update the lock file with its package manager".to_owned()
-        } else {
-            let commands = commands.into_iter().collect::<Vec<_>>().join("` or `");
-            format!("Run `{commands}` to update the lock file")
-        };
-        let message = format!("{how}; it is not edited by hand. If it cannot run here, tell the user.");
-        candidates.push(nowhere(message, severity));
-    }
     ActionResponse::ran(candidates, Attribution::SelfAttributed)
+}
+
+/// The lock of the manifest `name`: the first one there that git does not ignore, else the first one it ignores.
+fn lock_of<'l, 'c, 'f>(locks: &'l [RootLock<'c, 'f>], name: &str, files: &FileView) -> Option<&'l RootLock<'c, 'f>> {
+    let of_manifest = || locks.iter().filter(|l| l.lock.manifest.iter().any(|m| m.is_match(name)));
+    let judged = of_manifest().find(|l| files.is_file(&l.name) && !l.is_ignored());
+    judged.or_else(|| of_manifest().find(|l| l.is_ignored()))
+}
+
+/// The lines `change` added to the file `path` under `dir`, or removed from it.
+fn lines_changed(change: &Change, dir: &Path, path: &str) -> Vec<String> {
+    if !change.is_changed(path) {
+        return Vec::new();
+    }
+    let before = change.text_at_base(dir, path).unwrap_or_default();
+    changed_lines(&before, &change.text_now(dir, path).unwrap_or_default())
+}
+
+/// What to do about the lock files left behind, `commands` being those that write them.
+fn how_to_update(commands: BTreeSet<String>) -> String {
+    let how = if commands.is_empty() {
+        "Update the lock file with its package manager".to_owned()
+    } else {
+        let commands = commands.into_iter().collect::<Vec<_>>().join("` or `");
+        format!("Run `{commands}` to update the lock file")
+    };
+    format!("{how}; it is not edited by hand. If it cannot run here, tell the user.")
 }
 
 /// The manager whose lock `action` keeps in sync: that of a `lock-sync`.

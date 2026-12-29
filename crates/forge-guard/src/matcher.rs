@@ -38,11 +38,10 @@ pub(crate) fn holds(m: &CommandMatcher, cmd: &SimpleCommand, line: &Line, models
 /// Whether one of the variables `m` gives is set for `cmd`: on it, or as a statement of the line (`export HUSKY=0 && git
 /// commit`); when `m` names no command, by `cmd` itself.
 fn is_set(m: &CommandMatcher, cmd: &SimpleCommand, line: &Line) -> bool {
-    m.sets.is_empty()
-        || sets_one(m, &cmd.assigns)
-        || exports_one(m, cmd)
-        || m.name.is_some()
-            && line.commands.iter().any(|c| (c.positions.is_empty() && sets_one(m, &c.assigns)) || exports_one(m, c))
+    let by_it = || sets_one(m, &cmd.assigns) || exports_one(m, cmd);
+    let sets_for_all = |c: &SimpleCommand| (c.positions.is_empty() && sets_one(m, &c.assigns)) || exports_one(m, c);
+    let by_the_line = || m.name.is_some() && line.commands.iter().any(sets_for_all);
+    m.sets.is_empty() || by_it() || by_the_line()
 }
 
 /// Whether one of `assigned` is a variable `m` gives, set to a value it gives.
@@ -78,9 +77,8 @@ fn pipes(m: &CommandMatcher, cmd: &SimpleCommand, line: &Line, models: &CommandM
 
 /// Whether `m` says something of the command's words.
 fn needs_command(m: &CommandMatcher) -> bool {
-    let keys = [&m.word, &m.word_or_stdin];
-    keys.into_iter().any(Option::is_some)
-        || !(m.words.is_empty() && m.options.is_empty() && m.without.is_empty() && m.later.is_none())
+    let lists = !m.words.is_empty() || !m.options.is_empty() || !m.without.is_empty();
+    lists || m.later.is_some() || m.word.is_some() || m.word_or_stdin.is_some()
 }
 
 /// Whether the command at `p` has the options and words `m` gives, `words` being its first ones.
@@ -92,15 +90,14 @@ fn holds_at(m: &CommandMatcher, words: &[WordPattern], cmd: &SimpleCommand, p: u
     let mut read = args::tokens(&cmd.words[..split], p + 1, &Read { model, sub: None, matcher: m });
     let after = Read { model, sub: sub.map(|s| &s.options), matcher: m };
     read.extend(args::tokens(&cmd.words, split, &after));
-    let options: Vec<&Opt<'_>> = read.iter().filter_map(|a| if let Arg::Opt(o) = a { Some(o) } else { None }).collect();
+    let options: Vec<&Opt<'_>> = read.iter().filter_map(Arg::option).collect();
     let given = |wanted: &OptionPattern| {
         options.iter().any(|o| {
             o.gives(&wanted.name)
                 && wanted.value.as_ref().is_none_or(|value| o.value.is_some_and(|given| value.matches(given)))
         })
     };
-    let position = |a: &Arg<'_>| if let Arg::Positional(i) = a { Some(*i) } else { None };
-    let positionals: Vec<usize> = read.iter().filter_map(position).collect();
+    let positionals: Vec<usize> = read.iter().filter_map(Arg::positional).collect();
     let Some((first, later)) = positionals.split_at_checked(words.len()) else { return false };
     let text = |i: usize| cmd.words[i].text.as_str();
     // the words the command names are not looked at again
