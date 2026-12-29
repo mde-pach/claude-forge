@@ -240,10 +240,10 @@ fn s05_107_h_a_pip_tools_project_adds_dependencies_to_its_in_file_and_compiles()
         .assert_file_lacks(norms, "with the version to use");
 }
 
+/// Each bundled pack whose items are dated holds for the older releases too, and its migration is the move: a project one
+/// major behind gets the guide named after the next major, with its official source.
 #[test]
-fn s05_107_i_bundled_packs_hold_for_older_releases_and_give_their_move() {
-    // Each bundled pack whose items are dated holds for the older releases too, and its migration is the move: a
-    // project one major behind gets the guide named after the next major, with its official source.
+fn s05_107_i_bundled_npm_packs_hold_for_older_releases_and_give_their_move() {
     let npm = Project::new();
     npm.file(
         "package.json",
@@ -292,16 +292,6 @@ fn s05_107_i_bundled_packs_hold_for_older_releases_and_give_their_move() {
 
     npm.apply();
 
-    // Svelte 4's Vite plugin needs a Vite older than the project above has
-    let svelte = Project::new();
-    svelte
-        .file("package.json", &package_json(&[("@sveltejs/kit", "2.20.0"), ("svelte", "4.2.19"), ("vite", "5.4.21")]));
-    svelte.file("tsconfig.json", "{}\n");
-    svelte.apply();
-    for (name, source) in [("sveltekit-3", "migrating-to-sveltekit-3"), ("svelte-5", "v5-migration-guide")] {
-        svelte.agent_use(".", &[&format!("migrate-{name}")]).success().stdout_has(source);
-    }
-
     for (name, source) in [
         ("angular-22", "https://angular.dev/update-guide"),
         ("apollo-client-4", "apollo-client-4-migration"),
@@ -340,7 +330,23 @@ fn s05_107_i_bundled_packs_hold_for_older_releases_and_give_their_move() {
     ] {
         npm.agent_use(".", &[&format!("migrate-{name}")]).success().stdout_has(source);
     }
+}
 
+/// Svelte 4's Vite plugin needs a Vite older than the project above has.
+#[test]
+fn s05_107_i_the_svelte_packs_hold_for_older_releases_and_give_their_move() {
+    let svelte = Project::new();
+    svelte
+        .file("package.json", &package_json(&[("@sveltejs/kit", "2.20.0"), ("svelte", "4.2.19"), ("vite", "5.4.21")]));
+    svelte.file("tsconfig.json", "{}\n");
+    svelte.apply();
+    for (name, source) in [("sveltekit-3", "migrating-to-sveltekit-3"), ("svelte-5", "v5-migration-guide")] {
+        svelte.agent_use(".", &[&format!("migrate-{name}")]).success().stdout_has(source);
+    }
+}
+
+#[test]
+fn s05_107_i_bundled_python_packs_hold_for_older_releases_and_give_their_move() {
     let pypi = Project::new();
     let deps = [
         "anthropic==0.40.0",

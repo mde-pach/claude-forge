@@ -112,6 +112,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           version=$(sed -n 's/^  tested: \(.*\)$/\1/p' packs/ruby/rubocop/tools/rubocop.yaml)
+          sudo gem install --no-document bundler
           sudo gem install --no-document rubocop -v "$version"
       # golangci-lint runs the machine's go, which the macOS runner does not have
       - if: runner.os != 'Linux'
