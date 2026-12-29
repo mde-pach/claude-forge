@@ -14,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 KEPT = ROOT / "scripts/ci/qlty-kept.md"
+PARAMETERS = 6  # qlty's function-parameters starts there
 DEFINITION = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:const\s+)?(?:unsafe\s+)?(?:fn|def|struct|enum|trait|class)\s+(\w+)")
 
 
@@ -33,10 +34,21 @@ def smell_key(result):
     return kind, path, named.group(1) if named else enclosing_function(path, where["region"]["startLine"])
 
 
+def miscounted(result):
+    """Whether qlty found too many parameters only by counting each attribute (`#[case] x: T`) as one more."""
+    count = re.search(r"many parameters \(count = (\d+)\)", result["message"]["text"])
+    if not count:
+        return False
+    where = result["locations"][0]["physicalLocation"]
+    lines = (ROOT / where["artifactLocation"]["uri"]).read_text(encoding="utf-8").splitlines()
+    signature = "\n".join(lines[where["region"]["startLine"] - 1 : where["region"]["endLine"]])
+    return int(count.group(1)) - signature.count("#[") < PARAMETERS
+
+
 def smells(qlty):
     out = subprocess.run([qlty, "smells", "--all", "--include-tests", "--sarif"], cwd=ROOT, check=True,
                          capture_output=True, text=True).stdout
-    return {smell_key(r) for r in json.loads(out)["runs"][0]["results"]}
+    return {smell_key(r) for r in json.loads(out)["runs"][0]["results"] if not miscounted(r)}
 
 
 def kept():
