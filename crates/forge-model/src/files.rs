@@ -292,16 +292,20 @@ impl RepoFiles {
     /// (09.20). Only files whose identity changed are read, and the listing is walked only when it is another one: the
     /// same listing answers every question over it the same.
     pub fn still(&self, answers: &Answers, rules: &PathRules, listing: &str) -> bool {
-        answers.inner.as_ref().is_none_or(|inner| *inner == self.inner)
-            && answers.reads.iter().all(|(path, read)| self.hash_of(path) == *read)
-            && answers.on_disk.iter().all(|(path, there)| self.reader.exists(path) == *there)
-            && answers.lines.iter().all(|(source, files)| {
-                Content::read(source)
-                    .is_some_and(|c| files.iter().all(|(path, answer)| self.first_line(path, &c) == *answer))
-            })
-            && (self.listing() == listing
+        let same_files = || {
+            answers.reads.iter().all(|(path, read)| self.hash_of(path) == *read)
+                && answers.on_disk.iter().all(|(path, there)| self.reader.exists(path) == *there)
+                && answers.lines.iter().all(|(source, files)| {
+                    Content::read(source)
+                        .is_some_and(|c| files.iter().all(|(path, answer)| self.first_line(path, &c) == *answer))
+                })
+        };
+        let same_listing = || {
+            self.listing() == listing
                 || answers.listed.iter().all(|(path, listed)| self.set.contains(path) == *listed)
-                    && answers.same_walks(&self.paths, rules))
+                    && answers.same_walks(&self.paths, rules)
+        };
+        answers.inner.as_ref().is_none_or(|inner| *inner == self.inner) && same_files() && same_listing()
     }
 
     /// The hash of the listing.
