@@ -14,7 +14,7 @@ releases:
     2.70.0: "squawk 2.70.0: https://github.com/sbdchd/squawk/releases/tag/v2.70.0; squawk --help"
 operations:
   lint:
-    args: [--reporter, gcc, -c, "{scratch}/squawk.toml", "{files}", "{args}"]
+    args: [--reporter, gcc, -c, "{config|squawk.toml}", "{files}", "{args}"]
     prepares: {squawk.toml: ""}
     copies: {hide: [squawk-ignore]}
     findings:

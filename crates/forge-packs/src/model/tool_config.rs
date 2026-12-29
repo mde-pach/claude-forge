@@ -403,6 +403,76 @@ pub struct Config {
     pub flag: Option<String>,
     /// The environment variable that gives it one.
     pub variable: Option<String>,
+    /// Where its settings say which files it leaves out, for a tool that reads such a file all the same when its
+    /// command line names it and has no flag against that: Forge does not give them.
+    pub excludes: Option<Excludes>,
+}
+
+/// The files a tool's settings leave out.
+#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Excludes {
+    /// The keys that say them, among the tool's settings.
+    #[serde(deserialize_with = "one_or_many")]
+    #[schemars(with = "OneOrMany<String>")]
+    pub keys: Vec<KeyPath>,
+    /// How they are written.
+    pub by: ExcludedBy,
+}
+
+/// How a tool's settings write the files it leaves out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+#[schemars(transform = crate::wire::words)]
+pub enum ExcludedBy {
+    /// An expression found in the path from the configuration's directory, `/` before it and after a directory.
+    Regex,
+    /// Names or paths with wildcards, separated by commas or lines: a name is of a file or directory anywhere, a path is
+    /// from the configuration's directory.
+    Names,
+}
+
+impl Excludes {
+    /// Whether `settings` leave out `path`, itself or a directory above it, from the configuration's directory.
+    #[expect(clippy::disallowed_methods, reason = "the project's own patterns, read with its settings")]
+    pub fn leave_out(&self, settings: &Value, path: &str) -> bool {
+        let said = self.keys.iter().flat_map(|key| key.matches(settings));
+        let texts: Vec<&str> = said
+            .flat_map(|m| m.value.as_array().map_or_else(|| vec![m.value], |all| all.iter().collect()))
+            .filter_map(Value::as_str)
+            .filter(|text| !text.trim().is_empty())
+            .collect();
+        let dirs = path.match_indices('/').map(|(end, _)| &path[..end]);
+        match self.by {
+            ExcludedBy::Regex => {
+                let mut all = dirs.map(|dir| format!("/{dir}/")).chain([format!("/{path}")]);
+                // black reads one of several lines as a commented one
+                let verbose = |text: &str| if text.contains('\n') { format!("(?x){text}") } else { text.to_owned() };
+                let patterns: Vec<Pattern> =
+                    texts.iter().filter_map(|text| Pattern::new(&verbose(text)).ok()).collect();
+                all.any(|at| patterns.iter().any(|pattern| pattern.is_match(&at)))
+            }
+            ExcludedBy::Names => {
+                let mut all = dirs.chain([path]);
+                let names = texts
+                    .iter()
+                    .flat_map(|text| text.split([',', '\n']))
+                    .map(str::trim)
+                    .filter(|name| !name.is_empty());
+                let globs: Vec<(bool, Glob)> = names
+                    .filter_map(|name| {
+                        let at = name.trim_start_matches("./").trim_end_matches('/');
+                        Some((name.contains('/'), Glob::new(at, Dialect::Names).ok()?))
+                    })
+                    .collect();
+                all.any(|at| {
+                    globs.iter().any(|(whole, glob)| {
+                        glob.is_match(if *whole { at } else { at.rsplit('/').next().unwrap_or(at) })
+                    })
+                })
+            }
+        }
+    }
 }
 
 impl Config {

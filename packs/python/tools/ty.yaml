@@ -33,6 +33,9 @@ operations:
 usage: {exit: [2], matches: "^For more information, try .--help."}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
 requires: [pypi:python >=3.0.0]
+# without an environment of the project, ty reads the packages of the python3 on PATH: a global Python, never the
+# project's (03.69); ty itself runs nothing it finds there
+env: {PATH: null}
 # The rules Forge writes, as each release names them: read from `ty explain rule` ("Stable (since …)")
 # of every release 0.0.86 to 1.4.0; every other code Forge writes is stable on all of them.
 renamed:

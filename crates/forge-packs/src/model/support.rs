@@ -553,8 +553,16 @@ impl Tool {
 
     /// Whether a word of its templates depends on what the project's configuration sets (06.176).
     pub fn asks_settings(&self) -> bool {
-        let mut words = self.operations.values().flat_map(|op| op.args.values()).flatten();
-        words.any(|word| matches!(word, Word::Unset { .. }))
+        self.words().any(|word| matches!(word, Word::Unset { .. }))
+    }
+
+    /// The names of the project's files its templates give in place of Forge's (06.178).
+    pub fn asks_files(&self) -> impl Iterator<Item = &String> {
+        self.words().flat_map(|word| if let Word::Theirs { names, .. } = word { names.as_slice() } else { &[] })
+    }
+
+    fn words(&self) -> impl Iterator<Item = &Word> {
+        self.operations.values().flat_map(|op| op.args.values()).flatten()
     }
 
     /// What its message says of a module that is not installed (06.82).

@@ -11,11 +11,13 @@ enforce:
           banned-api:
             Crypto:
               msg: pycrypto is unmaintained with unpatched CVEs; replace the dependency with pycryptodome or use cryptography
+# declared, never installed: pycrypto does not build on a current Python
 tests:
   match:
-    - files:
+    - head: {pyproject.toml: "[project]\nname = \"x\"\nversion = \"0\"\ndependencies = [\"pycrypto\"]\n"}
+      files:
         example.py: "from Crypto.Cipher import AES\n\ncipher = AES.new(b\"0\" * 16, AES.MODE_ECB)\n"
   no_match:
-    - files:
+    - head: {pyproject.toml: "[project]\nname = \"x\"\nversion = \"0\"\ndependencies = [\"pycrypto\"]\n"}
+      files:
         example.py: "from cryptography.fernet import Fernet\n\nkey = Fernet.generate_key()\n"
-  deps: [pypi:pycrypto 2.6.1]

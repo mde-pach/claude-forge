@@ -61,6 +61,9 @@ usage: {exit: [2], matches: "^Error: (No such option|Invalid value for '-|Got un
 errors: '^error: '
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
 requires: [pypi:python >=3.0.0]
-config: {files: [{files: pyproject.toml, key: tool.black}]}
+config:
+  files: [{files: pyproject.toml, key: tool.black}]
+  # black reads a file named on its command line whatever `exclude` and `extend-exclude` say (`black --help`)
+  excludes: {keys: [exclude, extend-exclude, force-exclude], by: regex}
 # on the agent's PATH where the project declares black (06.101); Forge's pin stands in when its environment has none
 pin: {version: 26.12.0, linked: [black]}

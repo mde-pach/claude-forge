@@ -968,10 +968,6 @@
         {
           "$ref": "#/$defs/PreparedData",
           "description": "The value of a data entry."
-        },
-        {
-          "$ref": "#/$defs/KeptBlocks",
-          "description": "Blocks kept from a file of the project."
         }
       ],
       "description": "A file Forge writes in the run's scratch directory before it (`prepares.<file>`)."
@@ -989,24 +985,6 @@
         "data"
       ],
       "description": "`{data: <data>.<key>}`."
-    },
-    "KeptBlocks": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "keep": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The keys kept.",
-          "minItems": 1
-        }
-      },
-      "required": [
-        "keep"
-      ],
-      "description": "The project's own configuration (`config.files`), with only these keys."
     },
     "TrueOr": {
       "anyOf": [
@@ -1515,6 +1493,17 @@
             "null"
           ],
           "description": "The environment variable that gives it one."
+        },
+        "excludes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Excludes"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where its settings say which files it leaves out, for a tool that reads such a file all the same when its\ncommand line names it and has no flag against that: Forge does not give them."
         }
       },
       "required": [
@@ -1650,6 +1639,33 @@
         }
       ],
       "description": "One value or a list of them."
+    },
+    "Excludes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "keys": {
+          "$ref": "#/$defs/OneOrMany2",
+          "description": "The keys that say them, among the tool's settings."
+        },
+        "by": {
+          "$ref": "#/$defs/ExcludedBy",
+          "description": "How they are written."
+        }
+      },
+      "required": [
+        "keys",
+        "by"
+      ],
+      "description": "The files a tool's settings leave out."
+    },
+    "ExcludedBy": {
+      "type": "string",
+      "enum": [
+        "regex",
+        "names"
+      ],
+      "description": "How a tool's settings write the files it leaves out."
     },
     "Audit": {
       "anyOf": [

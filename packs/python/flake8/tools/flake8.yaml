@@ -34,7 +34,7 @@ releases:
 operations:
   lint:
     # the rule's .py files, never a walk of the directory: flake8 does not read .gitignore, and its default
-    # excludes leave a venv in; the project's own `exclude` still applies to the files given
+    # excludes leave a venv in
     args: ["{files}", "{args}"]
     findings:
       lines:
@@ -43,5 +43,8 @@ operations:
 usage: {exit: [2], matches: "^flake8: error: "}
 errors: '^flake8: error: '
 requires: [pypi:python >=3.0.0]
-config: {files: [.flake8, {files: [setup.cfg, tox.ini], key: flake8}]}
+config:
+  files: [{files: .flake8, key: flake8, always: true}, {files: [setup.cfg, tox.ini], key: flake8}]
+  # of a file named on its command line it compares the name and the whole path, never the directories above
+  excludes: {keys: [exclude, extend-exclude, extend_exclude], by: names}
 pin: {version: 7.5.0, linked: [flake8]}

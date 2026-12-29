@@ -3,7 +3,7 @@
 //! path) is a formatter; which formatter covers a path is the caller's to say (the plan's active rules), as
 //! [`Covering`]s.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use forge_packs::model::support::Formats;
 
@@ -69,6 +69,13 @@ impl Format for Formatters<'_, '_> {
         let Some(op) = self.catalog.tool(&c.tool.tool).and_then(|s| s.formats(Formats::Stdin)).cloned() else {
             return unchanged();
         };
+        // 06.177: the formatter leaves it out
+        let root = c.dir.ancestors().nth(Path::new(&c.unit).components().count());
+        let given =
+            |root| crate::config::given(self.catalog.tool(&c.tool.tool)?, root, &c.unit, vec![path.to_owned()]).pop();
+        if root.and_then(given).is_none() {
+            return unchanged();
+        }
         let call = OpCall { tool: c.tool.tool.clone(), op, args: Vec::new() };
         let Ok(bound) = bind_resolved(self.catalog, c.tool.clone(), &call) else {
             return unchanged();

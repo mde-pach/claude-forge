@@ -19,6 +19,8 @@ releases:
 operations:
   lint:
     args: [--format, compact, --force, --chdir, "{1}", --config, "{2}", "{args}"]
+    not_ready:
+      - {matches: 'Plugin ".*" not found', says: "a plugin of the project's .tflint.hcl is not installed ({why}): run tflint --init"}
     findings:
       lines:
         - '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>Error|Warning|Notice|error) - (?P<message>.*)$'

@@ -184,7 +184,9 @@ fn s06_42_a_status_says_a_version_could_not_be_read() {
 
     let run = p.forge(["status"]);
 
-    run.success().stdout_has("gg: its version could not be read");
+    run.success()
+        .stdout_has("gg: its version could not be read (`")
+        .stdout_has(" rev-parse --verify --quiet no-such-branch` said: nothing)");
 }
 
 #[test]

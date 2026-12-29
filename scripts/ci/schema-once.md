@@ -41,7 +41,6 @@ says what one file needs is not listed: it is said with another field, or the id
 - Format.phase: a formatter whose check also lints runs with the lints; next: `ruff check --select I` beside `ruff format`
 - Grep.after: a record only after another of its stage; next: RUN apt-get after COPY . .
 - Grep.unless_key: a table says what replaces a name, and a name it does not hold is left alone; next: renamed Docker images or GitHub Actions
-- Copies.hide: a comment that would hide findings, not shown to the tool; next: yamllint: `# yamllint disable`
 - Held.matches: files told by the text of a value they hold; next: a package.json whose `packageManager` starts with `pnpm@`
 - HookManager.file: the commit check goes in another file than the one that shows the manager; without it Husky, seen by its folder, gets no block
 - HookManager.not: a key beside which Forge's entry would not be read; without it Forge writes a command Lefthook ignores beside `jobs`

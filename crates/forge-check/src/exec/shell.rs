@@ -269,8 +269,7 @@ fn op_line(exec: &Exec<'_>, job: &Job<'_>, tool: &ToolId, op: &OpName) -> Result
     let state_dir = bound.keeps_state().then(|| state_dir(exec, job)).transpose()?;
     let base = bound.reads_base().then(|| exec.base_copies()).transpose()?;
     let scratch = exec.scratch_dir(&format!("{}/{tool}/{op}", job.rule.id), &job.unit.dir);
-    lay(&scratch, &prepared((bound.spec(), bound.decl()), &[], (exec.root, &job.unit.dir)))
-        .map_err(|e| Skip::CouldNotStart(e.to_string()))?;
+    lay(&scratch, &prepared(bound.decl(), &[])).map_err(|e| Skip::CouldNotStart(e.to_string()))?;
     let base = base.map(|b| b.to_string_lossy().into_owned());
     let inputs = OpInputs { state_dir, base, scratch: Some(scratch), ..OpInputs::default() };
     Ok(forge_core::shell::join(&bound.command_line(&inputs)))

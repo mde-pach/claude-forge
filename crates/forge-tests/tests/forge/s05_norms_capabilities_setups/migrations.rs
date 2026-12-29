@@ -251,7 +251,6 @@ fn s05_107_i_bundled_packs_hold_for_older_releases_and_give_their_move() {
             ("@angular/core", "19.2.0"),
             ("@apollo/client", "3.13.0"),
             ("@apollo/server", "4.11.0"),
-            ("@sveltejs/kit", "2.20.0"),
             ("ai", "4.3.0"),
             ("astro", "5.0.0"),
             ("aws-sdk", "2.1692.0"),
@@ -276,7 +275,6 @@ fn s05_107_i_bundled_packs_hold_for_older_releases_and_give_their_move() {
             ("react-router-dom", "6.30.0"),
             ("storybook", "8.6.0"),
             ("subscriptions-transport-ws", "0.11.0"),
-            ("svelte", "4.2.19"),
             ("tailwindcss", "3.4.17"),
             ("@trpc/server", "10.45.2"),
             ("turbo", "1.13.4"),
@@ -294,11 +292,20 @@ fn s05_107_i_bundled_packs_hold_for_older_releases_and_give_their_move() {
 
     npm.apply();
 
+    // Svelte 4's Vite plugin needs a Vite older than the project above has
+    let svelte = Project::new();
+    svelte
+        .file("package.json", &package_json(&[("@sveltejs/kit", "2.20.0"), ("svelte", "4.2.19"), ("vite", "5.4.21")]));
+    svelte.file("tsconfig.json", "{}\n");
+    svelte.apply();
+    for (name, source) in [("sveltekit-3", "migrating-to-sveltekit-3"), ("svelte-5", "v5-migration-guide")] {
+        svelte.agent_use(".", &[&format!("migrate-{name}")]).success().stdout_has(source);
+    }
+
     for (name, source) in [
         ("angular-22", "https://angular.dev/update-guide"),
         ("apollo-client-4", "apollo-client-4-migration"),
         ("apollo-server-5", "migration-from-v4"),
-        ("sveltekit-3", "migrating-to-sveltekit-3"),
         ("ai-sdk-5", "migration-guide-5-0"),
         ("astro-6", "upgrade-to/v6"),
         ("aws-sdk-v3", "aws-sdk-js-codemod"),
@@ -321,7 +328,6 @@ fn s05_107_i_bundled_packs_hold_for_older_releases_and_give_their_move() {
         ("prometheus-io-client", "client_js"),
         ("react-router-7", "upgrading/future"),
         ("storybook-9", "9/migration-guide"),
-        ("svelte-5", "v5-migration-guide"),
         ("tailwind-4", "upgrade-guide"),
         ("trpc-11", "migrate-from-v10-to-v11"),
         ("turbo-2", "turbo-2-0"),

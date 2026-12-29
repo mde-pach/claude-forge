@@ -14,7 +14,7 @@ operations:
   lint:
     # IndentSize off: it flags every left padding that is not a multiple of indent_size, which nested lists and
     # wrapped prose do on purpose; the indent style (tabs or spaces) is still checked
-    args: [-no-color, -format, gcc, -config, "{scratch}/editorconfig-checker.json", "{files}", "{args}"]
+    args: [-no-color, -format, gcc, -config, "{config|editorconfig-checker.json}", "{files}", "{args}"]
     prepares: {editorconfig-checker.json: "{\"Disable\": {\"IndentSize\": true}}\n"}
     findings:
       lines:

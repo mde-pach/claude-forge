@@ -1,6 +1,6 @@
 # zizmor, Forge's own pinned GitHub Actions auditor,
 # proven on 1.30.1 through uvx. The github-actions rules call `zizmor
-# lint <audit>...`: `--offline --no-progress --no-ignores --format github <file>`. Exit: 0 clean,
+# lint <audit>...`: `--offline --no-progress --config <config> --format github <file>`. Exit: 0 clean,
 # 11-14 findings (the highest severity: 11 informational … 14 high), 1 an error (unreadable input,
 # bad config), 2 a usage error (clap), 3 no inputs collected (an unparsable workflow alone).
 
@@ -15,7 +15,10 @@ releases:
 operations:
   # one file a run: given several, it leaves one it cannot parse out and exits as if it had checked it
   lint:
-    args: [--offline, --no-progress, --no-ignores, --format, github, "{file}", "{args}"]
+    args: [--offline, --no-progress, --config, "{config|zizmor.yml}", --format, github, "{file}", "{args}"]
+    prepares: {zizmor.yml: "rules: {}\n"}
+    # the project's configuration says what is ignored, not a comment beside the finding
+    copies: {hide: ["zizmor: ignore"]}
     findings:
       lines:
         - "^::(?:error|warning|notice) file=(?P<path>[^,]*),line=(?P<line>[0-9]+),title=(?P<code>[^:,]*)::(?:[^:]*:[0-9]+: )?(?P<message>.*)$"

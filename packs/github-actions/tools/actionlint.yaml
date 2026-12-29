@@ -13,10 +13,8 @@ releases:
     1.7.12: "actionlint 1.7.12: https://github.com/rhysd/actionlint/releases/tag/v1.7.12; https://github.com/rhysd/actionlint/blob/v1.7.12/docs/usage.md (Exit status)"
 operations:
   lint:
-    args: [-shellcheck=, -pyflakes=, -no-color, -format, "{{json .}}", -config-file, "{scratch}/actionlint.yaml", "{files}", "{args}"]
-    prepares:
-      actionlint.yaml:
-        keep: [self-hosted-runner, config-variables]
+    args: [-shellcheck=, -pyflakes=, -no-color, -format, "{{json .}}", -config-file, "{config|actionlint.yaml}", "{files}", "{args}"]
+    prepares: {actionlint.yaml: ""}
     findings:
       json: "*"
       fields: {path: filepath, line: line, column: column, kind: kind, message: message}

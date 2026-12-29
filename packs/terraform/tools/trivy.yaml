@@ -2,8 +2,8 @@
 # proven on 0.75.0 with its bundled checks
 # (--skip-check-update). terraform/misconfig runs `scan` in each directory of a changed .tf /
 # .tofu file, now and as it was at the base: `config --misconfig-scanners terraform
-# --severity HIGH,CRITICAL --skip-check-update --skip-version-check --format json --cache-dir <dir>
-# --ignorefile <file> .`. Without --exit-code findings exit 0; 1 is a fatal error (usage, missing target), logged as "<time> FATAL Fatal error <why>" (tab-separated). An unparsable .tf is not an
+# --skip-check-update --skip-version-check --format json --cache-dir <dir>
+# --config <config> --ignorefile <file> .`. Without --exit-code findings exit 0; 1 is a fatal error (usage, missing target), logged as "<time> FATAL Fatal error <why>" (tab-separated). An unparsable .tf is not an
 # error: exit 0, and a log line on stderr names it (`--quiet` hides it).
 
 description: Trivy, Forge's own pinned misconfiguration scanner
@@ -15,10 +15,10 @@ releases:
     0.75.0: "trivy 0.75.0: https://github.com/aquasecurity/trivy/releases/tag/v0.75.0; trivy config --help"
 operations:
   scan:
-    args: [config, --misconfig-scanners, terraform, --severity, "HIGH,CRITICAL", --skip-check-update, --skip-version-check, --format, json, --cache-dir, "{cache}", --ignorefile, "{scratch}/trivyignore", ., "{args}"]
+    args: [config, --misconfig-scanners, terraform, --skip-check-update, --skip-version-check, --format, json, --output=, --exit-code=0, --cache-dir, "{cache}", --config, "{config|trivy.yaml}", --ignorefile, "{.trivyignore|trivyignore}", ., "{args}"]
     reads: ["*.tf", "*.tofu"]
     in_each: directory
-    prepares: {trivyignore: ""}
+    prepares: {trivyignore: "", trivy.yaml: "severity: [HIGH, CRITICAL]\n"}
     findings:
       json: "Results.*.Misconfigurations.*"
       lines:

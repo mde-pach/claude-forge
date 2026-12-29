@@ -159,6 +159,8 @@ fn s06_176_what_the_projects_configuration_says_to_check_is_what_is_checked(#[ca
 #[rstest]
 #[case::ruff("[tool.ruff]\nextend-exclude = [\"gen\"]\n", "x = {  \"a\":1 }\n")]
 #[case::isort("[tool.isort]\nextend_skip = [\"gen\"]\n", "import sys\nimport os\n\nprint(os, sys)\n")]
+#[case::black("[tool.black]\nextend-exclude = \"/gen/\"\n", "x = {  \"a\":1 }\n")]
+#[case::black_lines("[tool.black]\nextend-exclude = '''\n/(\n  gen  # generated\n)/\n'''\n", "x = {  \"a\":1 }\n")]
 fn s06_177_a_file_the_project_leaves_out_of_a_formatter_is_not_formatted_when_edited(
     #[case] config: &str,
     #[case] unformatted: &str,
@@ -174,4 +176,113 @@ fn s06_177_a_file_the_project_leaves_out_of_a_formatter_is_not_formatted_when_ed
 
     assert_ne!(p.read("app.py"), unformatted, "the formatter ran");
     p.assert_file_eq("gen/api.py", unformatted);
+}
+
+/// flake8 compares a file its command line names with its whole path, never with the directories above.
+#[rstest]
+#[case::flake8_name("python/flake8/lint", ".flake8", "[flake8]\nextend-exclude = build,gen\n", "import os\n")]
+#[case::flake8_path(
+    "python/flake8/lint",
+    "setup.cfg",
+    "[flake8]\nexclude =\n    app/old,\n    ./gen/*\n",
+    "import os\n"
+)]
+fn s06_177_a_file_the_project_leaves_out_of_a_tool_without_a_flag_is_not_given(
+    #[case] rule: &str,
+    #[case] file: &str,
+    #[case] config: &str,
+    #[case] bad: &str,
+) {
+    let p = Project::new();
+    let manifest = "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = []\n\n";
+    p.file("pyproject.toml", manifest);
+    p.file(file, &if file == "pyproject.toml" { format!("{manifest}{config}") } else { config.to_owned() });
+    p.file("app.py", "x = 1\n").file("gen/api.py", "x = 1\n").commit("init");
+    p.file("app.py", bad).file("gen/api.py", bad).stage(&["app.py", "gen/api.py"]);
+
+    let run = p.check_changed();
+
+    let found = run.findings_of(rule);
+    let about = |file: &str| found.iter().any(|f| f.to_string().contains(file));
+    assert!(about("app.py"), "{run:?}");
+    assert!(!about("gen/api.py"), "{run:?}");
+}
+
+/// The project's configuration of a scanner Forge brings stands in place of Forge's.
+#[rstest]
+#[case::hadolint(
+    (".hadolint.yaml", "ignored: [DL3006]\nformat: json\n"),
+    ("Dockerfile", "FROM node\nUSER node\n"),
+    "docker/pin-base-image"
+)]
+#[case::yamllint((".yamllint", "rules: {key-duplicates: disable}\n"), ("app.yaml", "a: 1\na: 2\n"), "yaml/valid")]
+#[case::zizmor(
+    (".github/zizmor.yml", "rules:\n  unpinned-uses:\n    ignore: [ci.yml]\n"),
+    (
+        ".github/workflows/ci.yml",
+        "name: ci\non: push\npermissions: {}\njobs:\n  a:\n    runs-on: ubuntu-latest\n    permissions: {}\n    steps:\n      - uses: actions/setup-node@v4\n",
+    ),
+    "github-actions/zizmor"
+)]
+fn s06_178_the_projects_configuration_of_a_scanner_decides(
+    #[case] (config, says): (&str, &str),
+    #[case] (file, text): (&str, &str),
+    #[case] rule: &str,
+) {
+    let checked = |own: bool| {
+        let p = Project::new();
+        p.file("README.md", "app\n");
+        if own {
+            p.file(config, says);
+        }
+        p.commit("init");
+        p.file(file, text).stage(&[file]).check_changed()
+    };
+
+    checked(false).has_finding(rule);
+    checked(true).no_finding(rule);
+}
+
+/// What a project's configuration says of a scanner's output is for its own runs.
+#[rstest]
+#[case::hadolint_json((".hadolint.yaml", "format: json\n"), ("Dockerfile", "FROM node\nUSER node\n"), "docker/pin-base-image")]
+#[case::hadolint_tty((".hadolint.yaml", "format: tty\n"), ("Dockerfile", "FROM node\nUSER node\n"), "docker/pin-base-image")]
+#[case::trivy(
+    ("trivy.yaml", "output: report.txt\nformat: table\nexit-code: 9\n"),
+    (
+        "main.tf",
+        "resource \"aws_security_group\" \"web\" {\n  name = \"web\"\n  ingress {\n    from_port   = 22\n    to_port     = 22\n    protocol    = \"tcp\"\n    cidr_blocks = [\"0.0.0.0/0\"]\n  }\n}\n",
+    ),
+    "terraform/misconfig"
+)]
+fn s06_178_c_the_output_a_project_configures_loses_no_finding(
+    #[case] (config, says): (&str, &str),
+    #[case] (file, text): (&str, &str),
+    #[case] rule: &str,
+) {
+    let p = Project::new();
+    p.file("README.md", "app\n").file(config, says).commit("init");
+    p.file(file, text).stage(&[file]);
+
+    let run = p.check_changed();
+
+    let found: Vec<String> = run.findings_of(rule).iter().map(ToString::to_string).collect();
+    let once: std::collections::BTreeSet<&String> = found.iter().collect();
+    assert!(!found.is_empty() && once.len() == found.len(), "each finding, once: {run:?}");
+    assert!(!p.root().join("report.txt").exists(), "a report written into the project");
+}
+
+/// A machine's own Python holds packages that are no project's: `python3` on PATH is one that has `six`.
+#[test]
+fn s03_69_ty_never_reads_the_packages_of_a_global_python() {
+    let p = forge_tests::uv::six_project("t", "");
+    let global = p.tmp().join("global").display().to_string();
+    p.uv(["venv", "--quiet", "--python", "3.12", &global]).run().success();
+    p.uv(["pip", "install", "--quiet", "--python", &global, "six"]).run().success();
+    p.prepend_path(&std::path::Path::new(&global).join("bin"));
+
+    let run = p.check_changed();
+
+    let notes = forge_tests::report::note_texts(&run, "machine");
+    assert!(notes.iter().any(|t| t.starts_with("dependencies are not installed")), "{run:?}");
 }

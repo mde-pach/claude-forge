@@ -113,6 +113,9 @@ jobs:
         run: |
           version=$(sed -n 's/^  tested: \(.*\)$/\1/p' packs/ruby/rubocop/tools/rubocop.yaml)
           sudo gem install --no-document rubocop -v "$version"
+      # golangci-lint runs the machine's go, which the macOS runner does not have
+      - if: runner.os != 'Linux'
+        run: command -v go || brew install --quiet go
       # `cargo t`: builds forge-cli, then nextest runs every test of the workspace. The pack cases (the `packs`
       # binary) need Docker for the docker packs, which the macOS runners lack: they run on Linux, the rest on both.
       - if: runner.os == 'Linux'

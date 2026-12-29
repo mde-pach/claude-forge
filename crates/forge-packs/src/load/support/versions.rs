@@ -11,7 +11,7 @@ use crate::issues::ptr;
 use crate::load::Ctx;
 use crate::model::support::{Asked, EnvironmentValue, Formats, InEach, Operation};
 use crate::model::tool_findings::{Findings, FindingsOf, Prepared};
-use crate::model::tool_ops::Word;
+use crate::model::tool_ops::{CONFIG, Word};
 use crate::wire::{OneOrMany, tool as wt};
 use forge_core::keypath::text;
 use forge_core::template::{TemplateError, only};
@@ -72,6 +72,18 @@ pub(super) fn operations(
             if w.config.iter().flat_map(|c| c.changes()).any(|(_, c)| c.is_some_and(|c| !c.codes.is_empty())) {
                 let why = "the tool's codes are switched on in one place: `config.codes`, or `select` (06.173)";
                 ctx.issues.error(file, p, why);
+            }
+        }
+        for word in operation.args.values().flatten() {
+            if let Word::Theirs { names, ours } = word {
+                let why = if !operation.prepares.contains_key(ours) {
+                    format!("{ours} is none of the files it `prepares` (06.178)")
+                } else if w.config.is_none() && names.iter().any(|name| name == CONFIG) {
+                    "the tool says no `config` (06.178)".to_owned()
+                } else {
+                    continue;
+                };
+                ctx.issues.error(file, ptr(&p, "args"), why);
             }
         }
         if operation.args.changes().next().is_none() && operation.served.is_none() {

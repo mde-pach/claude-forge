@@ -61,7 +61,7 @@ impl One<'_> {
         // what is no text is not the operation's to read
         let text = files.first().filter(|_| op.reads_stdin());
         let text = text.and_then(|f| std::fs::read_to_string(exec.root.join(f)).ok());
-        let laid = prepared((self.bound.spec(), op), self.told, (exec.root, &job.unit.dir));
+        let laid = prepared(op, self.told);
         // rules that each take their codes of the same run share it (06.72): it has a directory of its own
         let shared = (!self.told.is_empty()).then(|| {
             let asked = (exec.moment(), &run_dir, (&self.bound.resolved().tool, self.bound.op()), &given, &laid);

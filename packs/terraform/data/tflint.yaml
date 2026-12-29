@@ -1,6 +1,6 @@
 # What terraform/tflint reads. A project's .forge/data/tflint.yaml replaces a key.
 
-# Forge's own tflint config (a project's .tflint.hcl cannot disable rules): the terraform
+# Forge's own tflint config (a project with a .tflint.hcl is checked with that one): the terraform
 # ruleset's recommended preset; each provider ruleset used is added after it.
 config: |
   plugin "terraform" {

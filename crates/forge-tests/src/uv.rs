@@ -87,11 +87,14 @@ pub fn six_project(pack: &str, pyproject_extra: &str) -> Project {
 }
 
 /// The directory holding the executables of the PyPI package `spec` (`poetry==2.5.3`), installed once by the pinned
-/// uv as a tool on a managed Python 3.12, shared by every test. Installed in place (its links name the folder), so one
-/// test per tool: a test that finds it half made installs again, which uv allows.
+/// uv as a tool on a managed Python 3.12, shared by every test. Installed in place (its links name the folder), under
+/// a lock: a test never runs it while another installs it.
 pub fn tool_bin(spec: &str) -> PathBuf {
     let dir = paths::shared_cache().join("harness/uv-tools").join(spec.replace("==", "-"));
     let (bin, done) = (dir.join("bin"), dir.join("installed"));
+    fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("cannot create {}: {e}", dir.display()));
+    let lock = fs::File::create(dir.join("lock")).unwrap_or_else(|e| panic!("cannot lock {}: {e}", dir.display()));
+    lock.lock().unwrap_or_else(|e| panic!("cannot lock {}: {e}", dir.display()));
     if done.is_file() {
         return bin;
     }

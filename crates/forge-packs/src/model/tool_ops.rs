@@ -41,9 +41,19 @@ pub enum Word {
         /// The word.
         word: String,
     },
+    /// `{config|<ours>}`, `{<name>|<ours>}`: the project's file, else the one Forge prepared.
+    Theirs {
+        /// The names of the project's file, the first there is; `config` is its configuration of the tool.
+        names: Vec<String>,
+        /// The file among those the operation `prepares`.
+        ours: String,
+    },
     /// Any other word; a word that is only a value's name gives each of its items.
     Text(Template<OpHole>),
 }
+
+/// The name of the project's configuration of the tool, among those of a [`Word::Theirs`].
+pub const CONFIG: &str = "config";
 
 /// What starts the name of a word the project's configuration can make useless ([`Word::Unset`]).
 const UNSET: &str = "unset.";
@@ -61,6 +71,10 @@ impl<'de> Deserialize<'de> for Word {
                 word: word.to_owned(),
             },
             (_, Some((name, flag))) => Word::Flagged { name: name.to_owned(), flag: flag.to_owned() },
+            (Some(either), None) if either.contains('|') => {
+                let mut names: Vec<String> = either.split('|').map(str::to_owned).collect();
+                Word::Theirs { ours: names.pop().unwrap_or_default(), names }
+            }
             _ => Word::Text(Template::parse(&text).map_err(serde::de::Error::custom)?),
         })
     }
@@ -72,7 +86,7 @@ impl Word {
         match self {
             Word::Args => vec!["args".into()],
             Word::Files => vec!["files".into()],
-            Word::Unset { .. } => Vec::new(),
+            Word::Unset { .. } | Word::Theirs { .. } => Vec::new(),
             Word::Flagged { name, .. } => vec![name.into()],
             Word::Text(t) => t.holes().map(OpHole::name).collect(),
         }

@@ -5,7 +5,7 @@
 pub mod dialect;
 pub mod says;
 
-use forge_core::relpath::{join, upward};
+use forge_core::relpath::{join, upward, within};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -17,6 +17,7 @@ use serde_json::{Map, Value};
 pub use dialect::{Dialect, DialectError, IncludeAt, IncludeEdit, ListForm, Removal, dialect};
 use forge_packs::model::items::ToolCheck;
 use forge_packs::model::support::Tool;
+use forge_packs::model::tool_ops::CONFIG;
 use forge_packs::model::values::DataFormat;
 
 /// Forge's layers directory (06.59 "Forge's layer").
@@ -128,9 +129,37 @@ pub fn run_layer(spec: &Tool, root: &Path, dir: &str) -> Option<PathBuf> {
 /// What the project's configuration of the tool sets in `dir` itself, one above it left out: what that one says of files
 /// is not said of this directory (06.176). `None`: there is none, or it does not parse.
 pub fn own(spec: &Tool, root: &Path, dir: &str) -> Option<Value> {
-    let found = location(spec, root, dir).filter(|found| found.dir == dir)?;
+    said(spec, root, dir).filter(|(found, _)| found.dir == dir).map(|(_, settings)| settings)
+}
+
+/// The project's configuration of the tool for `dir` (06.56), with what it sets; `None`: there is none, or it does not
+/// parse.
+fn said(spec: &Tool, root: &Path, dir: &str) -> Option<(FoundConfig, Value)> {
+    let found = location(spec, root, dir)?;
     let doc = found.format?.parse(&root.text(&found.file)?).ok()?;
-    found.within.settings()?.get(&doc).cloned()
+    let settings = found.within.settings()?.get(&doc).cloned()?;
+    Some((found, settings))
+}
+
+/// Those of `files`, repository-relative, that a run in `dir` is given: not those the project's configuration of the
+/// tool leaves out (06.177).
+pub fn given(spec: &Tool, root: &Path, dir: &str, mut files: Vec<String>) -> Vec<String> {
+    let excludes = spec.config.as_ref().and_then(|config| config.excludes.as_ref());
+    if let Some((excludes, (found, settings))) = excludes.and_then(|e| Some((e, said(spec, root, dir)?))) {
+        let left_out = |file: &str| within(&found.dir, file).is_some_and(|at| excludes.leave_out(&settings, at));
+        files.retain(|file| !left_out(file));
+    }
+    files
+}
+
+/// The project's files the tool's templates give in place of Forge's (06.178), by the name the template says: its
+/// configuration of the tool, or the nearest file of that name.
+pub fn theirs(spec: &Tool, root: &Path, dir: &str) -> BTreeMap<String, PathBuf> {
+    let found = |name: &str| match name {
+        CONFIG => location(spec, root, dir).map(|found| found.file),
+        name => upward(dir, &[name]).map(|(_, _, file)| file).find(|file| ProjectFiles::is_file(root, file)),
+    };
+    spec.asks_files().filter_map(|name| Some((name.clone(), root.join(found(name)?)))).collect()
 }
 
 /// The settings an invocation in `dir` runs with, as its config files state them (06.108): the layer it is given

@@ -7,7 +7,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_core::glob::{Dialect, Glob};
 use forge_core::keypath::KeyPath;
 use forge_core::output::Severity;
-use forge_core::pattern::escape;
 use forge_core::template::Template;
 use indexmap::IndexMap;
 use schemars::JsonSchema;
@@ -18,7 +17,7 @@ use serde_json::{Map, Value};
 use crate::fields::{OneOrMany, True, many_of_text, marker, of_text, one_or_many, part, some_of_text, told_apart};
 use crate::model::holes::names;
 use crate::model::reading::Field;
-use crate::model::steps::{End, Part};
+use crate::model::steps::Part;
 use crate::model::values::Pattern;
 use forge_core::holes;
 
@@ -55,8 +54,6 @@ pub enum Prepared {
     Text(Template<CodeHole>),
     /// The value of a data entry.
     Data(PreparedData),
-    /// Blocks kept from a file of the project.
-    Kept(KeptBlocks),
 }
 
 impl Prepared {
@@ -66,7 +63,7 @@ impl Prepared {
     }
 }
 
-told_apart!(Prepared { Value::is_string => Prepared::Text, |w| w.get("data").is_some() => Prepared::Data; Prepared::Kept });
+told_apart!(Prepared { Value::is_string => Prepared::Text; Prepared::Data });
 
 /// `{data: <data>.<key>}`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -77,26 +74,6 @@ pub struct PreparedData {
     /// Its value, once loaded.
     #[serde(skip)]
     pub text: String,
-}
-
-/// The project's own configuration (`config.files`), with only these keys.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct KeptBlocks {
-    /// The keys kept.
-    #[serde(deserialize_with = "blocks_of")]
-    #[schemars(with = "Vec<String>", length(min = 1))]
-    pub keep: Part,
-}
-
-/// The top-level blocks of a YAML text under these keys: a key's line, and the indented, blank or comment lines after
-/// it.
-#[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-fn blocks_of<'de, D: Deserializer<'de>>(d: D) -> Result<Part, D::Error> {
-    let keys: Vec<String> = Vec::<String>::deserialize(d)?.iter().map(|key| escape(key)).collect();
-    let pattern = |text: &str| Pattern::new(text).map_err(serde::de::Error::custom);
-    let from = pattern(&format!(r#"^["']?(?:{})["']?\s*:"#, keys.join("|")))?;
-    Ok(Part { from, end: End::Until(pattern(r"^[^ \t#\r\n]")?) })
 }
 
 /// The run is made from a directory holding only Forge's copies of its files (`copies`), so the project's own files

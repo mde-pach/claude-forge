@@ -1313,6 +1313,8 @@ fn s06_136_the_clients_share_one_text_of_a_document_open_while_one_has_it_open()
     let close = |lsp: &mut Lsp| lsp.notify("textDocument/didClose", json!({"textDocument": {"uri": uri}}));
     open(&mut one);
     open(&mut two);
+    // each connection is read on its own: two's answer says its open was taken, before one's change
+    hover(&mut two, &uri);
 
     // one replaces the `1`
     let range = json!({"start": {"line": 0, "character": 4}, "end": {"line": 0, "character": 5}});
@@ -1759,7 +1761,9 @@ fn s06_123_d_every_place_is_looked_at_in_the_project_before_forges_copy_of_any()
     let mut lsp = p.forge_cmd().args(["serve", "lsp", "typescript_tsgo"]).lsp();
     lsp.notify("initialize", json!({}));
 
-    assert!(wait_until(60, || started.exists()), "the project's own compiler was not started");
+    // written after it is created
+    let said = || fs::read_to_string(&started).is_ok_and(|text| text.ends_with('\n'));
+    assert!(wait_until(60, said), "the project's own compiler was not started");
     assert_eq!(fs::read_to_string(started).expect("its arguments").trim(), "--lsp --stdio");
 }
 

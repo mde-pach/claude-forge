@@ -1,6 +1,6 @@
-//! `tflint`: the pinned tflint in each directory of the run's `.tf` / `.tofu` files, with a config of Forge's own
-//! (the data `tflint`: a project's `.tflint.hcl` cannot disable rules), plus each pinned provider ruleset whose
-//! provider the directory's `.terraform.lock.hcl` lists. The rulesets are declared tools laid out where tflint
+//! `tflint`: the pinned tflint in each directory of the run's `.tf` / `.tofu` files, with the project's
+//! config, the nearest one above it, whose plugins are the project's to install; without one, with a config of Forge's own
+//! (the data `tflint`), plus each pinned provider ruleset whose provider the directory's `.terraform.lock.hcl` lists. The rulesets are declared tools laid out where tflint
 //! looks for an installed plugin (the config's `plugin_dir`; no `tflint --init`, which asks GitHub's API). The
 //! tool file's `lint` operation runs it and says its findings: every issue counts, whatever its severity; a
 //! file tflint cannot parse is reported at its line.
@@ -125,8 +125,32 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
     if dirs.is_empty() {
         return Ok(ActionResponse::ran(Vec::new(), Attribution::ByFile));
     }
+    let names: Vec<&str> = call.req.config(TFLINT)?.iter().map(|place| place.file.as_str()).collect();
+    let project = |dir: &str| upward(dir, &names).map(|(_, _, file)| file).find(|file| call.unit().is_file(file));
+    let (theirs, ours): (Vec<_>, Vec<_>) =
+        dirs.iter().map(|dir| (*dir, project(dir))).partition(|(_, own)| own.is_some());
+    let mut runs: Vec<(&str, String)> = Vec::new();
+    for (dir, own) in theirs {
+        runs.extend(own.map(|file| (dir, call.req.unit_dir().join(file).display().to_string())));
+    }
+    if !ours.is_empty() {
+        let ours: BTreeSet<&str> = ours.into_iter().map(|(dir, _)| dir).collect();
+        let config = forges(call, &ours)?;
+        runs.extend(ours.into_iter().map(|dir| (dir, config.clone())));
+    }
+    let mut found = Vec::new();
+    for (dir, config) in runs {
+        // `lint`: --chdir {1} --config {2}; tflint prints paths relative to the directory it lints
+        let lint = ToolCall::new(TFLINT, "lint").args([".".to_owned(), config]).dir(RunDir::Unit(dir.to_owned()));
+        found.extend(call.read_tool(&lint)?.into_iter().map(|f| call.tool_finding(f)));
+    }
+    Ok(ActionResponse::ran(found, Attribution::ByFile))
+}
+
+/// The config file of Forge's own for `dirs`: the data's, and the rulesets of the providers their lock files list.
+fn forges(call: &Call<'_>, dirs: &BTreeSet<&str>) -> Result<String, ExtError> {
     let data: TflintData = call.data(DATA)?;
-    let locks = lock_texts(call, &dirs)?;
+    let locks = lock_texts(call, dirs)?;
     let plugins = call.req.tmp.join("tflint/plugins");
     create_dir(&plugins)?;
     // tflint looks for an installed ruleset's plugin under the config's plugin_dir
@@ -138,16 +162,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         forge_core::fs::symlink(&link, program).map_err(|source| ExtError::Write { path: link, source })?;
         hcl.push_str(&ruleset.fill(&data.plugin.block));
     }
-    let config = call.write_tmp("tflint/tflint.hcl", hcl)?;
-    let mut found = Vec::new();
-    for d in dirs {
-        // `lint`: --chdir {1} --config {2}; tflint prints paths relative to the directory it lints
-        let lint = ToolCall::new(TFLINT, "lint")
-            .args([".".to_owned(), config.display().to_string()])
-            .dir(RunDir::Unit(d.to_owned()));
-        found.extend(call.read_tool(&lint)?.into_iter().map(|f| call.tool_finding(f)));
-    }
-    Ok(ActionResponse::ran(found, Attribution::ByFile))
+    Ok(call.write_tmp("tflint/tflint.hcl", hcl)?.display().to_string())
 }
 
 /// The text of the lock file of each directory, or of its nearest ancestor holding one.

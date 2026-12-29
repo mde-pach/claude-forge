@@ -57,7 +57,13 @@ pub(super) fn tool_op(
     let mut notes: Vec<Note> = bound.resolved().notes.iter().map(about).collect();
     // 06.161: an operation that reads files, with none of them, has nothing to read; run with none, the tool would read
     // the whole tree itself or refuse the command
-    let Some(files) = files_read(job, call, bound.decl(), files) else {
+    // 06.177: nor has one whose files the project's configuration of the tool all leaves out
+    let files = files_read(job, call, bound.decl(), files).and_then(|files| {
+        let any = !files.is_empty();
+        let given = forge_tools::config::given(bound.spec(), exec.root, &job.unit.dir, files);
+        (!any || !given.is_empty()).then_some(given)
+    });
+    let Some(files) = files else {
         return Ok(Performed { ended: Ended::NothingToRead, command: String::new(), notes });
     };
     let runs: Vec<(Ended, String)> = groups(job, in_each, files)

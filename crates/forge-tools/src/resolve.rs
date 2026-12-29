@@ -74,6 +74,9 @@ pub struct ResolvedTool {
     /// (06.176).
     #[serde(default)]
     pub settings: Option<Value>,
+    /// The project's files its templates give in place of Forge's, by the name they say (06.178).
+    #[serde(default)]
+    pub theirs: BTreeMap<String, PathBuf>,
     /// The values its templates may name (06.150): its unit's environment's (`environment.<value>`) and its
     /// provided ones (06.151), each a list of items.
     #[serde(default)]
@@ -112,10 +115,12 @@ pub enum Unavailable {
         on_path: Option<(PathBuf, String)>,
     },
     /// The executable's version could not be read.
-    #[error("skipped: the version of {tool} could not be read")]
+    #[error("skipped: the version of {tool} could not be read ({why})")]
     VersionUnreadable {
         /// The tool.
         tool: ToolId,
+        /// What asking for it gave.
+        why: String,
     },
     /// The tool file does not cover the version, and says such a version is absent (06.28).
     #[error("not enforced: {}", uncovered(.tool, .version, .covers.as_ref()))]
@@ -273,7 +278,7 @@ pub struct ToolTable<'w> {
     /// The level's base: where unit directories are.
     root: PathBuf,
     platform: Option<Platform>,
-    per_run: Mutex<BTreeMap<String, Option<Printed>>>,
+    per_run: Mutex<BTreeMap<String, Result<Printed, String>>>,
     /// Each (tool, unit directory)'s resolution, made once: a cell per key, so two threads asking the same key wait
     /// for one resolution and different keys resolve at once.
     resolutions: Mutex<BTreeMap<(ToolId, String), Once>>,
@@ -438,6 +443,7 @@ impl<'w> ToolTable<'w> {
                 version,
                 personal_layer: crate::config::run_layer(spec, unit.root(), unit.dir()),
                 settings: spec.asks_settings().then(|| crate::config::own(spec, unit.root(), unit.dir())).flatten(),
+                theirs: crate::config::theirs(spec, unit.root(), unit.dir()),
                 values,
                 notes,
             }
@@ -451,12 +457,12 @@ impl<'w> ToolTable<'w> {
         let mut version = match found.version.clone() {
             Some(v) => v,
             None => {
-                let unreadable = || Unavailable::VersionUnreadable { tool: id.clone() };
-                match (self.printed(unit, spec, &found).ok_or_else(unreadable)?, spec.tested()) {
+                let unreadable = |why| Unavailable::VersionUnreadable { tool: id.clone(), why };
+                match (self.printed(unit, spec, &found).map_err(unreadable)?, spec.tested()) {
                     (Printed::Version(version), _) => version,
                     // 06.29
                     (Printed::Nothing, tested) => {
-                        let tested = tested.cloned().ok_or_else(unreadable)?;
+                        let tested = tested.cloned().ok_or_else(|| unreadable("it prints none".to_owned()))?;
                         let assumed =
                             format!("{id} prints no version; Forge drives it as {tested}, the newest it knows");
                         said = spec.changes_by_release().then_some(assumed);
@@ -651,8 +657,8 @@ impl<'w> ToolTable<'w> {
         };
         let on_path = self.on_path(spec).map(|exe| {
             let v = match self.ask_cached(spec, &exe, &[exe.to_string_lossy().into_owned()]) {
-                Some(Printed::Version(version)) => Some(version),
-                Some(Printed::Nothing) | None => None,
+                Ok(Printed::Version(version)) => Some(version),
+                Ok(Printed::Nothing) | Err(_) => None,
             };
             (exe, v)
         });
@@ -677,11 +683,12 @@ impl<'w> ToolTable<'w> {
     }
 
     /// What the tool found says of its version; `None`: it did not run, or its package's manifest says none.
-    fn printed(&self, unit: &dyn UnitView, spec: &Tool, found: &Found) -> Option<Printed> {
+    fn printed(&self, unit: &dyn UnitView, spec: &Tool, found: &Found) -> Result<Printed, String> {
         let read = &spec.version;
         if read.from == VersionFrom::Package {
             let real = fs::canonicalize(&found.exe).unwrap_or_else(|_| found.exe.clone());
-            return unit.manifest_version(spec, &real).map(Printed::Version);
+            let none = || format!("the package of {} says none", real.display());
+            return unit.manifest_version(spec, &real).map(Printed::Version).ok_or_else(none);
         }
         // A launcher's or a per-run version is what runs in the unit's directory: asked there, once per run, and never
         // kept (06.13, 06.14).
@@ -697,30 +704,37 @@ impl<'w> ToolTable<'w> {
         self.ask_cached(spec, &found.exe, &found.argv)
     }
 
-    fn ask_cached(&self, spec: &Tool, exe: &Path, argv: &[String]) -> Option<Printed> {
+    fn ask_cached(&self, spec: &Tool, exe: &Path, argv: &[String]) -> Result<Printed, String> {
         let args = &spec.version.args;
         let identity = Identity::of(exe);
         if let Some(kept) = identity.as_ref().and_then(|id| self.versions.get(id, args)) {
-            return Some(kept);
+            return Ok(kept);
         }
         let printed = self.ask(spec, argv, args, None)?;
         if let Some(id) = &identity {
             self.versions.put(id, args, &printed);
         }
-        Some(printed)
+        Ok(printed)
     }
 
     /// Runs the executable with the version words, through the runner (06.43), in `dir` when the answer depends on it.
-    fn ask(&self, spec: &Tool, argv: &[String], args: &[String], dir: Option<&Path>) -> Option<Printed> {
+    fn ask(&self, spec: &Tool, argv: &[String], args: &[String], dir: Option<&Path>) -> Result<Printed, String> {
         let words: Vec<String> = argv.iter().chain(args).cloned().collect();
         let runner = self.runner();
         let inv = runner.invocation(spec, &words).timeout(VERSION_TIMEOUT);
         let inv = dir.into_iter().fold(inv, |inv, dir| inv.cwd(dir));
-        let out = runner.run(&spec.id, &inv).ok()?;
+        let out = runner
+            .run(&spec.id, &inv)
+            .map_err(|failure| failure.to_string().trim_start_matches("skipped: ").to_owned())?;
         match Version::first_in(&out.stdout).or_else(|| Version::first_in(&out.stderr)) {
-            Some(version) => Some(Printed::Version(version)),
+            Some(version) => Ok(Printed::Version(version)),
             // one that failed did not say that it has none
-            None => (out.code() == Some(0)).then_some(Printed::Nothing),
+            None if out.code() == Some(0) => Ok(Printed::Nothing),
+            None => {
+                let said = out.both();
+                let said = said.lines().map(str::trim).find(|line| !line.is_empty()).unwrap_or("nothing");
+                Err(format!("`{}` said: {said}", words.join(" ")))
+            }
         }
     }
 
@@ -806,8 +820,8 @@ impl<'t> Resolutions<'t> {
         let mut out = Vec::new();
         for (_, _, r) in self.iter() {
             match r {
-                Err(Unavailable::VersionUnreadable { tool }) => {
-                    out.push(format!("{tool}: its version could not be read"))
+                Err(Unavailable::VersionUnreadable { tool, why }) => {
+                    out.push(format!("{tool}: its version could not be read ({why})"))
                 }
                 Ok(t) => {
                     let Some(spec) = catalog.tool(&t.tool) else {

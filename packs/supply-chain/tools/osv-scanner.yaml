@@ -16,7 +16,7 @@ releases:
     2.7.0: "osv-scanner 2.7.0: https://github.com/google/osv-scanner/releases/tag/v2.7.0; https://github.com/google/osv-scanner/blob/v2.7.0/docs/output.md (Return Codes)"
 operations:
   scan:
-    args: [scan, source, --format, markdown, --config, "{scratch}/osv-scanner.toml", -L, "{file}", "{args}"]
+    args: [scan, source, --format, markdown, --config, "{config|osv-scanner.toml}", -L, "{file}", "{args}"]
     prepares: {osv-scanner.toml: ""}
     not_ready:
       - {matches: 'suitable to this file: .*\.lockb"', says: "{file} is binary, so osv-scanner cannot read it (bun.lock, the text lock file, can be)"}

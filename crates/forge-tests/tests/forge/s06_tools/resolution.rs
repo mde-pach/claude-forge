@@ -406,7 +406,7 @@ fn s06_29_b_a_version_that_cannot_be_read_is_version_unreadable() {
     let run = p.check_all();
 
     run.success().no_finding(RULE);
-    assert_one_note(&run, "missing-tool", RULE, "skipped: the version of gg could not be read");
+    assert_note_starts(&run, "missing-tool", "skipped: the version of gg could not be read (`");
 }
 
 #[test]

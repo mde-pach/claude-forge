@@ -1,0 +1,2 @@
+# flake8's own config, INI sections in a file its name does not say.
+.flake8: ini

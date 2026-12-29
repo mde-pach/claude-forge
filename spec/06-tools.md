@@ -270,7 +270,7 @@ ordered, and the first one there is is used.
   | `no-tool` | `forge-failure` | `Forge has no tool <tool>` |
   | `not-installed` | `missing-tool` | `skipped: <label> is not installed (looked in <provenances looked>)` |
   | `pin-missing` | `missing-tool` | `skipped: Forge's <tool> <pin> is not installed<; the <tool> on PATH (<path>) is <version>>` |
-  | `version-unreadable` | `missing-tool` | `skipped: the version of <tool> could not be read` |
+  | `version-unreadable` | `missing-tool` | `skipped: the version of <tool> could not be read (<why>)`: the command and the first line it said |
   | `not-covered` | `not-enforced` | `not enforced: no Forge tool file covers <tool> <version> (Forge drives <tool> <oldest> and later)` |
   | `no-platform` | `missing-tool` | `Forge has no pinned <tool> <version> for <platform>; the checks that use it are skipped` |
   | `install-failed` | the install error's kind (06.93) | the install error's text |
@@ -343,7 +343,17 @@ ordered, and the first one there is is used.
   checks the whole unit, or what the project's `files` name.
 - **06.177** A file the project's configuration of a tool leaves out is left out when the run names it too: the
   template passes the flag that makes the tool's own excludes hold for the files it is given (ruff's `--force-exclude`,
-  isort's `--filter-files`).
+  isort's `--filter-files`); for a tool that has none, `config.excludes` says the `keys` of its settings that hold them
+  and how they are written (`by: regex`, an expression found in the path from the config's directory, a `/` before it and
+  after a directory; `by: names`, names or paths with wildcards, separated by commas or lines), and Forge does not give it
+  these files. A run whose files are all left out has nothing to read.
+- **06.178** The project's configuration of a tool decides, whichever the tool. A tool that finds it by itself is given no
+  other. One whose run needs a file of Forge's is given it only where the project has none: a whole word
+  `{config|<name>}` is the project's config file (06.56), else the file `<name>` that the operation `prepares`. In
+  `{<file>|<name>}`, the project's file is the nearest `<file>` from the unit's directory up (trivy's `.trivyignore`,
+  which it looks for only where it runs). Forge's own file stands only for what no project may set aside: gitleaks'.
+  What such a configuration says of the output (its format, the file it goes to) is not Forge's run's: the run still
+  reads every finding, and writes no report into the project.
 - **06.151** Each of a tool's `values` is what a program prints: an operation of a tool (`run: <tool>/<op>`, which takes nothing
   of a call) or the words of a command (`run: [word, …]`, its program looked up on the search path), or a list of these, the
   first that answers, even with no item. It is run once per unit and run, from the unit's directory: each non-empty line is an item. It is
@@ -395,7 +405,7 @@ ordered, and the first one there is is used.
   release here keeps counting.
 - **06.42** `forge apply` and `forge status` print one line for each problem with the version of a tool that an active
   rule calls in a unit. The hooks print nothing about this:
-  - `<tool>: its version could not be read`
+  - `<tool>: its version could not be read (<why>)`
   - `no Forge tool file covers <tool> <version> (Forge drives <tool> <oldest> and later): <rule ids> not enforced`
     (06.36's note text, without `not enforced: `)
   - `<tool> <version> is newer than the releases Forge's tool file was proven on (up to <tested>): driven as <tested>`
@@ -1134,7 +1144,7 @@ operations:
 | `select` | none | The words that switch codes on, after its own: `[--only, "{codes}"]` (06.173). |
 | `reads` | every file | Names (globs) of the files it reads, of those it is given (06.71). |
 | `in_each` | none | It runs once in each `file` or `directory` of its files (06.71), or in each directory that holds this file or folder (`go.mod`, `app/`): the tool checks one project a run, the one it runs in, and never enters another below (06.168). |
-| `prepares` | none | map name → the file of that name in `{scratch}`, written before the run: a text (a line naming `{code}` is written once per code, 06.72), `{data: <data>.<key>}` (an entry of `data/<data>.yaml`, which must exist) or `{keep: [key]}` (these top-level blocks of the project's config, found as 06.56 says: its settings that hold beside Forge's). |
+| `prepares` | none | map name → the file of that name in `{scratch}`, written before the run: a text (a line naming `{code}` is written once per code, 06.72) or `{data: <data>.<key>}` (an entry of `data/<data>.yaml`, which must exist) |
 | `copies` | none | `true`: it runs from a directory that holds only Forge's copies of its files, so no ignore file or config beside them is read; `{hide: [text]}`: each such text is replaced by as many `x` in the copies. A copy that the run changed is a finding when no other names it (06.175). |
 | `not_ready` | none | `[{matches, says}]` (06.74). |
 | `findings` | none | How its output becomes findings (below), or the name of the operation of this tool whose findings they are (06.70). |
@@ -1195,6 +1205,7 @@ operations:
 | `all_off` | `{<key path>: <value>}`: the settings that switch every code off (06.108). |
 | `shown_by` | The operation that prints the config the tool runs with for `{file}`: as JSON, or, when it says its `findings`, the codes that are on, each the `code` of one (06.108). |
 | `flag` | The option that gives the tool a config file (06.45, 06.61). |
+| `excludes` | `{keys: [<key path>, …], by: regex\|names}`: the settings that leave files out, for a tool with no flag that applies them to the files it is given (06.177). |
 | `variable` | The environment variable that gives it one (06.69). |
 
 A place in `codes` is a key path (chapter 04 Formats) of plain names, from the tool's own settings. A name may hold
@@ -1329,6 +1340,7 @@ is refused at load (06.38).
 | | `{state_dir}` | the calling rule's state directory (04.131) |
 | | `{environment.<value>}`, `{<value>}`, and as a whole word `{<name>:<flag>}` | the tool's values in the unit (06.150) |
 | | `{unset.<keys>:<word>}`, a whole word | the word, unless the project's configuration sets one of the keys (06.176) |
+| | `{config\|<name>}`, `{<file>\|<name>}`, a whole word | the project's file, else the prepared one (06.178) |
 | `pin` (`url`, `assets.*.file`) | `{version}` | the pin |
 | `installer` (`args`, `env`, `files`, `program`) | `{dir}` | the pin's install directory |
 | | `{tools}` | the installer's shared cache and runtimes (`<cache>/tools/.shared/<installer>/`) |

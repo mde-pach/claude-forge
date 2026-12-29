@@ -699,7 +699,7 @@ const IMAGE: &str = "FROM docker.io/library/debian:13-slim\nLABEL version=\"one\
 #[case::here(".hadolint.yaml", "Dockerfile")]
 #[case::its_other_name(".hadolint.yml", "Dockerfile")]
 #[case::above_the_unit(".hadolint.yaml", "api/Dockerfile")]
-fn s06_72_f_hadolint_keeps_the_settings_of_the_project_beside_forge_s(#[case] config: &str, #[case] image: &str) {
+fn s06_178_b_hadolint_runs_with_the_settings_of_the_project(#[case] config: &str, #[case] image: &str) {
     let p = hadolint_settings();
     p.file("package.json", r#"{"name": "app", "private": true, "workspaces": ["api"]}"#);
     p.file("api/package.json", r#"{"name": "api", "version": "0.0.0"}"#);
@@ -711,7 +711,7 @@ fn s06_72_f_hadolint_keeps_the_settings_of_the_project_beside_forge_s(#[case] co
         run.findings_of("t/images").iter().map(|f| f["message"].as_str().unwrap_or_default().to_owned()).collect();
     said.sort();
     let codes: Vec<&str> = said.iter().map(|m| m.split(':').next().unwrap_or_default()).collect();
-    assert_eq!(codes, ["DL3000", "DL3026", "DL3050", "DL3056"], "{run:?}");
+    assert_eq!(codes, ["DL3026", "DL3050", "DL3056"], "{run:?}");
 }
 
 /// A file a linter cannot parse has nothing its codes say: a rule of some of them run alone says so.
