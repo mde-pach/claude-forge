@@ -59,3 +59,27 @@ pub(super) fn import_spans(text: &str) -> Vec<(usize, usize)> {
     }
     out
 }
+
+/// The modules `text` imports (`from x import y`: `x` and `x.y`; relative ones keep their dots).
+pub(super) fn imported(text: &str) -> Vec<String> {
+    import_spans(text).into_iter().flat_map(|(a, b)| modules_of(&text[a..b])).collect()
+}
+
+/// The modules one import statement imports.
+fn modules_of(statement: &str) -> Vec<String> {
+    let statement = statement.replace(['(', ')', '\\', '\n'], " ");
+    let words: Vec<&str> = statement.split('#').next().unwrap_or_default().split_whitespace().collect();
+    // each without its `as <name>`
+    let names = |listed: &[&str]| -> Vec<String> {
+        listed.join(" ").split(',').filter_map(|p| p.split_whitespace().next()).map(str::to_owned).collect()
+    };
+    match words.as_slice() {
+        ["import", modules @ ..] => names(modules),
+        ["from", base, "import", listed @ ..] => {
+            let sep = if base.ends_with('.') { "" } else { "." };
+            let listed = names(listed).into_iter().filter(|name| name != "*");
+            std::iter::once((*base).to_owned()).chain(listed.map(|name| format!("{base}{sep}{name}"))).collect()
+        }
+        _ => Vec::new(),
+    }
+}

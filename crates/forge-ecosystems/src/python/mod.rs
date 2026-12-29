@@ -3,6 +3,7 @@
 //! project with its virtual environments linked needs.
 
 mod environment;
+mod expressions;
 mod imports;
 mod installed;
 mod modules;

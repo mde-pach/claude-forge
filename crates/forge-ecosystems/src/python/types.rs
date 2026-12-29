@@ -16,10 +16,11 @@ use forge_sdk::position::Pos;
 use forge_sdk::types::{Decl, Findings, LanguageClients, Pattern, ServerError, ServerLaunch, TypeServer};
 use serde_json::{Value, json};
 
-use super::imports::{import_spans, line_end};
+use super::expressions::types_of;
+use super::imports::import_spans;
 use super::reach::Reach;
-use crate::lsp::{Later, Loc, Protocol, next_word};
-use crate::type_server::{Item, Language, Overlay, TypeService, overlay, push_new, slots};
+use crate::lsp::{Loc, Protocol, next_word};
+use crate::type_server::{Item, Language, TypeService, push_new, slots};
 use forge_core::fs::read_lossy;
 
 /// The `type-service` code `ty`.
@@ -44,7 +45,7 @@ pub(crate) fn ty(
 
 /// `ty server`'s language: what it keeps is which files can see which packages, and which packages it cannot import
 /// (06.164), for the question being answered.
-struct Python {
+pub(super) struct Python {
     reach: Reach,
     uninstalled: Option<Pattern>,
     imports: HashMap<Vec<String>, Option<String>>,
@@ -117,8 +118,6 @@ impl Language for Python {
         Ok(answer)
     }
 
-    /// Each expression is bound to a fresh name, in memory only, and the type definition of that name is asked;
-    /// then the file is shown as it is.
     fn check(
         s: &mut TypeService<Python>,
         path: &Path,
@@ -135,68 +134,8 @@ impl Language for Python {
         for (a, b) in &mut ranges {
             *a = *b - text[*a..*b].trim_start_matches(|c: char| c == '*' || c.is_whitespace()).len();
         }
-        // a name or a dotted name is asked where its last name is, in the file the server has checked; any other
-        // expression is bound to a fresh name in a rewritten copy, which the server checks again
-        let named_at: HashMap<usize, usize> =
-            ranges.iter().enumerate().filter_map(|(n, &(a, b))| last_name(&text, a, b).map(|at| (n, at))).collect();
-        let by_name = types_at(s, path, &text, named_at.iter().map(|(&n, &at)| (n, at)))()?;
-        let mut unchecked: HashSet<usize> = HashSet::new();
-        let mut base_errors: Option<Vec<usize>> = None;
-        let rest = || (0..ranges.len()).filter(|n| !named_at.contains_key(n));
-        let results = loop {
-            let active: Vec<usize> = rest().filter(|n| !unchecked.contains(n)).collect();
-            if active.is_empty() {
-                break HashMap::new();
-            }
-            let shown = bind(&text, &ranges, |n| active.contains(&n));
-            let (errors, results) = ask_types(s, path, &shown, &active)?;
-            if errors.is_empty() {
-                break results;
-            }
-            let base = match &base_errors {
-                Some(b) => b.clone(),
-                None => base_errors.insert(errors_of(s, path, &text)?).clone(),
-            };
-            // a binding an error falls in (one of the file's own excepted), else each alone
-            let within =
-                |n: usize, at: usize| shown.opens[n].zip(shown.closes[n]).is_some_and(|(o, c)| o <= at && at < c + 2);
-            let blamed: Vec<usize> = active
-                .iter()
-                .copied()
-                .filter(|&n| errors.iter().any(|&e| within(n, e)))
-                .filter(|&n| !base.iter().any(|&e| ranges[n].0 <= e && e < ranges[n].1))
-                .collect();
-            let unparsable = if errors.len() <= base.len() {
-                Vec::new()
-            } else if blamed.is_empty() {
-                unparsable(s, path, &active, base.len(), |n| bind(&text, &ranges, |m| m == n).text)?
-            } else {
-                blamed
-            };
-            if unparsable.is_empty() {
-                // the errors are not one binding's: answer with what was found
-                s.server.show(path, &shown.text);
-                break results;
-            }
-            unchecked.extend(unparsable);
-        };
-        if rest().next().is_some() {
-            s.server.show(path, &text);
-        }
-        let mut results = results;
-        results.extend(by_name);
-        if !unchecked.is_empty() {
-            // where binding in place is not Python (a comprehension's iterable, an annotation): a probe name
-            let base = base_errors.unwrap_or_default();
-            for (n, locs) in probed(s, (path, &text), &ranges, &unchecked, &base)? {
-                results.insert(n, locs);
-                unchecked.remove(&n);
-            }
-            s.server.show(path, &text);
-        }
-        let types =
-            (0..ranges.len()).map(|n| (!unchecked.contains(&n)).then(|| results.get(&n).cloned().unwrap_or_default()));
-        found.extend(s.types_found(wanted, &slot, types.collect())?);
+        let types = types_of(s, path, &text, &ranges)?;
+        found.extend(s.types_found(wanted, &slot, types)?);
         Ok(found)
     }
 
@@ -209,147 +148,6 @@ impl Language for Python {
         (d.package.as_deref() == Some("typing") && d.name.as_deref() == Some("Any"))
             || d.module.as_deref().unwrap_or("").starts_with("ty_extensions")
     }
-}
-
-/// Each range's type definitions.
-type Types = HashMap<usize, Vec<Loc>>;
-
-/// Asks the type definition at each of `places` (a range, and where to ask in `text`, which `path` is shown as), all at
-/// once: the answers, waited for when called.
-fn types_at(
-    s: &TypeService<Python>,
-    path: &Path,
-    text: &str,
-    places: impl Iterator<Item = (usize, usize)>,
-) -> Later<Types> {
-    let waits: Vec<_> =
-        places.map(|(n, at)| (n, s.server.locations("typeDefinition", path, Pos::of(text, at)))).collect();
-    Box::new(move || waits.into_iter().map(|(n, w)| Ok((n, w()?.into_iter().map(|l| l.0).collect()))).collect())
-}
-
-/// Shows `text` as `path` and asks the type definition at each of `places` ([`types_at`]): where its syntax errors
-/// are, and the answers.
-fn shown_types(
-    s: &mut TypeService<Python>,
-    path: &Path,
-    text: &str,
-    places: impl Iterator<Item = (usize, usize)>,
-) -> Result<(Vec<usize>, Types), ServerError> {
-    s.server.show(path, text);
-    let syntax = s.syntax_errors(path);
-    let types = types_at(s, path, text, places);
-    let errors = syntax()?.into_iter().map(|p| p.index(text)).collect();
-    Ok((errors, types()?))
-}
-
-/// Shows `shown` and asks the type definition of each `active` binding: the syntax errors of `shown` and what each
-/// binding's type is defined by. Code that is not an expression (a parameter's or a keyword argument's name) makes
-/// the binding unparsable: its type cannot be asked (asked with the types, in one go).
-fn ask_types(
-    s: &mut TypeService<Python>,
-    path: &Path,
-    shown: &Overlay,
-    active: &[usize],
-) -> Result<(Vec<usize>, Types), ServerError> {
-    shown_types(s, path, &shown.text, active.iter().filter_map(|&n| Some((n, shown.opens[n]? + 3))))
-}
-
-/// The types of the `ns` expressions bound in place could not be asked of, each bound instead to a probe name on a
-/// line of its own just before its statement (`__forge_h<n> = (<expr>)`, above its decorators, at its indentation),
-/// as the enclosing scope evaluates a comprehension's first iterable and an annotation: all at once, less those a
-/// syntax error beyond the file's own (`base`) falls in; each alone when the errors fall in none.
-fn probed(
-    s: &mut TypeService<Python>,
-    (path, text): (&Path, &str),
-    ranges: &[(usize, usize)],
-    ns: &HashSet<usize>,
-    base: &[usize],
-) -> Result<Types, ServerError> {
-    let mut ns: Vec<usize> = ns.iter().copied().collect();
-    ns.sort_unstable();
-    // (whether it adds no syntax error, the probes an error falls in, the answers)
-    type Asked = (bool, HashSet<usize>, Types);
-    let ask = |s: &mut TypeService<Python>, ns: &[usize]| -> Result<Asked, ServerError> {
-        let (shown, probes) = probe(text, ranges, ns);
-        let (errors, out) = shown_types(s, path, &shown, probes.iter().map(|p| (p.0, p.1)))?;
-        let blamed = probes.iter().filter(|p| errors.iter().any(|&e| p.2 <= e && e < p.3)).map(|p| p.0).collect();
-        Ok((errors.len() <= base.len(), blamed, out))
-    };
-    while !ns.is_empty() {
-        let (fine, blamed, out) = ask(s, &ns)?;
-        if fine {
-            return Ok(out);
-        }
-        if blamed.is_empty() {
-            let mut out = HashMap::new();
-            for n in ns {
-                let (fine, _, one) = ask(s, &[n])?;
-                out.extend(one.into_iter().filter(|_| fine));
-            }
-            return Ok(out);
-        }
-        ns.retain(|n| !blamed.contains(n));
-    }
-    Ok(HashMap::new())
-}
-
-/// `text` with each of `ns`'s expressions bound to a probe name before its statement, and each probe's
-/// (n, where its name is, where its line starts, where it ends).
-fn probe(text: &str, ranges: &[(usize, usize)], ns: &[usize]) -> (String, Vec<(usize, usize, usize, usize)>) {
-    let b = text.as_bytes();
-    let mut starts = Vec::new();
-    let mut i = 0;
-    while i < b.len() {
-        starts.push(i);
-        i = line_end(b, i, false) + 1;
-    }
-    let indent = |at: usize| text[at..].len() - text[at..].trim_start_matches([' ', '\t']).len();
-    let mut inserts: Vec<(usize, usize, usize, String)> = ns
-        .iter()
-        .map(|&n| {
-            let (a, e) = ranges[n];
-            let mut k = starts.partition_point(|&st| st <= a).saturating_sub(1);
-            while k > 0 && text[starts[k - 1] + indent(starts[k - 1])..].starts_with('@') {
-                k -= 1;
-            }
-            let at = starts.get(k).copied().unwrap_or(0);
-            let pad = indent(at);
-            (at, n, pad, format!("{}__forge_h{n} = ({})\n", &text[at..at + pad], &text[a..e]))
-        })
-        .collect();
-    inserts.sort();
-    let (mut out, mut probes, mut last) = (String::new(), Vec::new(), 0);
-    for (at, n, pad, line) in inserts {
-        out.push_str(&text[last..at]);
-        probes.push((n, out.len() + pad, out.len(), out.len() + line.len()));
-        out.push_str(&line);
-        last = at;
-    }
-    out.push_str(&text[last..]);
-    (out, probes)
-}
-
-/// Where the syntax errors of `text` shown as `path` are.
-fn errors_of(s: &mut TypeService<Python>, path: &Path, text: &str) -> Result<Vec<usize>, ServerError> {
-    s.server.show(path, text);
-    Ok(s.syntax_errors(path)()?.into_iter().map(|p| p.index(text)).collect())
-}
-
-/// The `active` ranges whose binding alone (the text `alone` gives) has more syntax errors than the file's `base`.
-fn unparsable(
-    s: &mut TypeService<Python>,
-    path: &Path,
-    active: &[usize],
-    base: usize,
-    alone: impl Fn(usize) -> String,
-) -> Result<Vec<usize>, ServerError> {
-    let mut out = Vec::new();
-    for &n in active {
-        if errors_of(s, path, &alone(n))?.len() > base {
-            out.push(n);
-        }
-    }
-    Ok(out)
 }
 
 /// (package, module) of a declaration file.
@@ -428,38 +226,6 @@ fn hierarchy(s: &mut TypeService<Python>, loc: &Loc) -> Result<Vec<Decl>, Server
         todo.extend(list(&sup));
     }
     Ok(out)
-}
-
-/// The text with the expressions of the ranges `active` takes each bound to a fresh name
-/// (`(__forge_t<n> := (<expr>))`).
-fn bind(text: &str, ranges: &[(usize, usize)], active: impl Fn(usize) -> bool) -> Overlay {
-    overlay(text, ranges, active, |n| (format!("(__forge_t{n} := ("), "))".to_owned()))
-}
-
-/// Where the last name of `text[start..end]` starts, when that range is a name or a dotted name used as an
-/// expression (`log`, `self.logger`, `pydantic.TypeAdapter`): not a target or a keyword argument (`= …` after it),
-/// an annotated name (`: …` after it), nor a name a statement declares (`def`, `class`, `import`, `as`, `for` …
-/// before it).
-fn last_name(text: &str, start: usize, end: usize) -> Option<usize> {
-    let range = text.get(start..end)?;
-    let names = range.split('.').collect::<Vec<_>>();
-    let is_name = |w: &str| {
-        let mut c = w.chars();
-        c.next().is_some_and(|f| f.is_alphabetic() || f == '_') && c.all(|ch| ch.is_alphanumeric() || ch == '_')
-    };
-    if !names.iter().all(|w| is_name(w)) {
-        return None;
-    }
-    let after = text[end..].trim_start_matches([' ', '\t']);
-    if (after.starts_with('=') && !after.starts_with("==")) || after.starts_with(':') {
-        return None;
-    }
-    let before = text[..start].trim_end_matches([' ', '\t']);
-    let word = before.rsplit(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or("");
-    if ["def", "class", "import", "from", "as", "for", "global", "nonlocal", "lambda"].contains(&word) {
-        return None;
-    }
-    Some(end - names.last().map_or(0, |w| w.len()))
 }
 
 /// The declared name at `pos` of `text` (`class`, `def`, `type`, `async` skipped).

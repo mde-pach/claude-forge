@@ -10,7 +10,7 @@ use forge_core::fs::Identity;
 use forge_sdk::files::{FileView, python_module};
 use forge_sdk::version::pep503;
 
-use super::imports::import_spans;
+use super::imports::imported;
 use super::installed::{dists, package_dirs};
 
 /// The identity of each of `dirs`: what tells a reading kept of them is still theirs.
@@ -41,6 +41,14 @@ struct Dists {
     owners: HashMap<String, Vec<String>>,
 }
 
+/// What a question is about.
+struct Asked<'p> {
+    /// The packages, as top-level module names.
+    packages: &'p [String],
+    /// The distributions providing one.
+    owners: BTreeSet<String>,
+}
+
 impl Reach {
     /// The reach of a service whose interpreter is `python` (its environment's), whose project's modules resolve
     /// from `roots`.
@@ -68,12 +76,12 @@ impl Reach {
         }
         let (_, dists) = self.dists.get_or_insert_with(|| (identities(&self.sites), Dists::of(&self.sites)));
         // a package no installed distribution provides could come from anywhere
-        let Some(wanted) = packages.iter().map(|p| dists.owners.get(p)).collect::<Option<Vec<_>>>() else {
+        let Some(owners) = packages.iter().map(|p| dists.owners.get(p)).collect::<Option<Vec<_>>>() else {
             return true;
         };
-        let wanted: BTreeSet<String> = wanted.into_iter().flatten().cloned().collect();
+        let asked = Asked { packages, owners: owners.into_iter().flatten().cloned().collect() };
         let mut seen = BTreeSet::new();
-        let answer = self.walk(file, packages, &wanted, &mut seen);
+        let answer = self.walk(file, &asked, &mut seen);
         // a walk that found nothing went everywhere each file it saw leads: none of them reaches
         let found = if answer { BTreeSet::from([file.to_path_buf()]) } else { seen };
         for f in found {
@@ -82,37 +90,31 @@ impl Reach {
         answer
     }
 
-    fn walk(
-        &mut self,
-        file: &Path,
-        packages: &[String],
-        wanted: &BTreeSet<String>,
-        seen: &mut BTreeSet<PathBuf>,
-    ) -> bool {
-        if let Some(&a) = self.answers.get(&(file.to_path_buf(), packages.to_vec())) {
+    /// Whether `file` reaches what is `asked`, each file `seen` once.
+    fn walk(&mut self, file: &Path, asked: &Asked<'_>, seen: &mut BTreeSet<PathBuf>) -> bool {
+        if let Some(&a) = self.answers.get(&(file.to_path_buf(), asked.packages.to_vec())) {
             return a;
         }
         if !seen.insert(file.to_path_buf()) {
             return false;
         }
         let Some(modules) = self.imports_of(file) else { return true };
-        for module in modules {
-            let top = module.trim_start_matches('.').split('.').next().unwrap_or_default();
-            if !module.starts_with('.') && packages.iter().any(|p| p == top) {
-                return true;
-            }
-            if let Some(files) = self.project_files(&module, file) {
-                if files.iter().any(|f| self.walk(f, packages, wanted, seen)) {
-                    return true;
-                }
-            } else if let Some((_, dists)) = &self.dists
-                && dists.owners.get(top).is_some_and(|ds| ds.iter().any(|d| dists.requires_any(d, wanted)))
-            {
-                return true;
-            }
-            // else the interpreter's own module, or one not installed (its types are unknown): no
+        modules.iter().any(|module| self.leads(module, file, asked, seen))
+    }
+
+    /// Whether `module`, which `file` imports, reaches what is `asked`.
+    fn leads(&mut self, module: &str, file: &Path, asked: &Asked<'_>, seen: &mut BTreeSet<PathBuf>) -> bool {
+        let top = module.trim_start_matches('.').split('.').next().unwrap_or_default();
+        if !module.starts_with('.') && asked.packages.iter().any(|p| p == top) {
+            return true;
         }
-        false
+        if let Some(files) = self.project_files(module, file) {
+            return files.iter().any(|f| self.walk(f, asked, seen));
+        }
+        // the interpreter's own module, or one not installed (its types are unknown), leads nowhere
+        self.dists.as_ref().is_some_and(|(_, dists)| {
+            dists.owners.get(top).is_some_and(|ds| ds.iter().any(|d| dists.requires_any(d, &asked.owners)))
+        })
     }
 
     /// The modules `file` imports, read again only when it changed.
@@ -194,30 +196,4 @@ impl Dists {
         }
         false
     }
-}
-
-/// The modules `text` imports (`from x import y`: `x` and `x.y`; relative ones keep their dots).
-fn imported(text: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    for (a, b) in import_spans(text) {
-        let stmt = text[a..b].replace(['(', ')', '\\', '\n'], " ");
-        let stmt = stmt.split('#').next().unwrap_or_default();
-        let words: Vec<&str> = stmt.split_whitespace().collect();
-        match words.as_slice() {
-            ["import", rest @ ..] => {
-                out.extend(rest.join(" ").split(',').filter_map(|p| p.split_whitespace().next()).map(str::to_owned));
-            }
-            ["from", base, "import", rest @ ..] => {
-                out.push((*base).to_owned());
-                let sep = if base.ends_with('.') { "" } else { "." };
-                for name in rest.join(" ").split(',').filter_map(|p| p.split_whitespace().next()) {
-                    if name != "*" {
-                        out.push(format!("{base}{sep}{name}"));
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    out
 }
