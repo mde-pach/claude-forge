@@ -28,10 +28,11 @@ try {
   fail(`${pkg} is not installed (were optional dependencies omitted?). Reinstall claude-forge with optional dependencies, or install with: ${INSTALL}`);
 }
 
-// A signal sent to this process alone is the binary's to answer: this one ends as the binary does.
-const child = spawn(bin, process.argv.slice(2), { stdio: "inherit" });
+// A signal sent to this process alone is the binary's to answer: this one ends as the binary does. It listens before
+// the binary starts, so that no signal ends it alone; a listener runs once this script has, when `child` is set.
 const SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"];
 for (const signal of SIGNALS) process.on(signal, () => child.kill(signal));
+const child = spawn(bin, process.argv.slice(2), { stdio: "inherit" });
 child.on("error", (error) => fail(`cannot run ${bin}: ${error.message}`));
 child.on("exit", (code, signal) => {
   if (!signal) process.exit(code);
