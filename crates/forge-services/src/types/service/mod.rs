@@ -31,6 +31,7 @@ mod connections;
 mod disk;
 mod docs;
 mod host;
+mod instances;
 mod relay;
 
 pub use host::{HostWorld, fingerprint, serve};
