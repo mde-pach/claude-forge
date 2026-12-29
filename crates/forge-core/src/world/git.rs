@@ -4,9 +4,10 @@
 //! takes the index lock for a read) and stdin null; NUL-separated output is parsed here, nowhere else.
 
 mod contents;
+mod files;
 mod trees;
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
@@ -20,6 +21,7 @@ use crate::world::home::Home;
 use crate::world::proc::{ExitStatus, Invocation, Proc, ProcError};
 
 pub use contents::ContentId;
+pub use files::{Listed, RepositoryFiles};
 pub use trees::{PrivateTrees, WrittenTree};
 
 /// A git operation failed.
@@ -139,30 +141,6 @@ impl Git {
     }
 }
 
-/// Which files `ls-files` lists.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Listed {
-    /// Tracked files.
-    Tracked,
-    /// Untracked files that are not ignored; an inner repository git does not track is listed as `<dir>/`.
-    Untracked,
-}
-
-/// What a working tree holds that git does not ignore.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct RepositoryFiles {
-    /// The repository files (03.14): the files there, tracked or untracked. A tracked file deleted from the working
-    /// tree is not one.
-    pub files: Vec<String>,
-    /// The directories of the inner repositories (08.5): the submodules, and the untracked repositories.
-    pub inner: Vec<String>,
-    /// The `files` the index holds as symbolic links.
-    pub links: Vec<String>,
-    /// The `files` the index does not hold as the working tree does: the untracked and the changed ones. What each is,
-    /// the disk says when asked: a commit's check sets what is not staged aside.
-    pub unstaged: Vec<String>,
-}
-
 /// What a name-only diff compares.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Diff {
@@ -201,12 +179,6 @@ pub struct GitRepo {
     root: PathBuf,
 }
 
-/// The mode git gives a submodule's commit.
-const GITLINK: &str = "160000";
-
-/// The mode git gives a symbolic link.
-const SYMLINK: &str = "120000";
-
 /// How many paths one git process is given as arguments.
 const PATHS_A_CALL: usize = 200;
 
@@ -233,88 +205,6 @@ impl GitRepo {
     /// git answered `what` with something it never says.
     fn unexpected(&self, what: &str, why: &str) -> GitError {
         GitError::Failed { args: what.to_owned(), status: ExitStatus::Exited(0), stderr: why.to_owned() }
-    }
-
-    /// Repository-relative paths `ls-files` lists, limited to `pathspecs` when any; each path once, in git's order, by
-    /// one git process.
-    pub fn ls_files(&self, listed: Listed, pathspecs: &[&str]) -> Result<Vec<String>, GitError> {
-        let mut args = vec!["ls-files", "-z"];
-        args.extend_from_slice(match listed {
-            Listed::Tracked => &["--cached"][..],
-            Listed::Untracked => &["--others", "--exclude-standard"][..],
-        });
-        args.push("--");
-        args.extend_from_slice(pathspecs);
-        let out = self.run(&args)?;
-        let mut seen = HashSet::new();
-        Ok(split_nul(&out).filter(|p| seen.insert(p.clone())).collect())
-    }
-
-    /// The repository's files and its inner repositories, in git's order, by one git process.
-    pub fn repository_files(&self) -> Result<RepositoryFiles, GitError> {
-        // `-t` puts each path's state before it (a file deleted from the working tree is also listed, as `R`, one that
-        // differs from the index as `C`), and `--stage` a tracked one's mode: `H <mode> <oid> <stage>\t<path>`,
-        // `? <path>` for an untracked one
-        let mut args = vec!["ls-files", "-z", "-t", "--stage", "--cached", "--others", "--deleted", "--modified"];
-        args.push("--exclude-standard");
-        let out = self.run(&args)?;
-        let mut found = RepositoryFiles::default();
-        let mut deleted = HashSet::new();
-        let mut seen = HashSet::new();
-        for record in split_nul(&out) {
-            let Some((state, rest)) = record.split_once(' ') else {
-                continue;
-            };
-            let (mode, path) = match rest.split_once('\t') {
-                Some((staged, path)) if state != "?" => (staged.split(' ').next().unwrap_or_default(), path),
-                _ => ("", rest),
-            };
-            if state == "R" {
-                deleted.insert(path.to_owned());
-                continue;
-            }
-            if state != "H" {
-                found.unstaged.push(path.to_owned());
-            }
-            if !seen.insert(path.to_owned()) {
-                // a conflict lists a path once per side, a changed file once more
-            } else if mode == GITLINK || state == "?" && path.ends_with('/') {
-                found.inner.push(path.trim_end_matches('/').to_owned());
-            } else {
-                if mode == SYMLINK {
-                    found.links.push(path.to_owned());
-                }
-                found.files.push(path.to_owned());
-            }
-        }
-        found.files.retain(|p| !deleted.contains(p));
-        Ok(found)
-    }
-
-    /// The paths git ignores, a directory it ignores whole as one path.
-    pub fn ignored_entries(&self) -> Result<Vec<String>, GitError> {
-        let out = self.run(&["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"])?;
-        Ok(split_nul(&out).map(|p| p.trim_end_matches('/').to_owned()).collect())
-    }
-
-    /// Those of `paths` git ignores: a tracked one is not, but with `tracked`, where its patterns match it. Outside a
-    /// repository, none.
-    pub fn ignored(&self, paths: &[String], tracked: bool) -> HashSet<String> {
-        if paths.is_empty() {
-            return HashSet::new();
-        }
-        let asked = paths.iter().flat_map(|p| [p.as_bytes(), b"\0"]).flatten().copied().collect();
-        let mut args = vec!["check-ignore", "-z", "--stdin"];
-        args.extend(tracked.then_some("--no-index"));
-        // it fails when none of them is ignored
-        self.run_with_input(&args, asked).map(|out| split_nul(&out).collect()).unwrap_or_default()
-    }
-
-    /// The `paths` git does not ignore. Outside a repository, all of them.
-    pub fn not_ignored(&self, mut paths: Vec<String>) -> Vec<String> {
-        let ignored = self.ignored(&paths, false);
-        paths.retain(|p| !ignored.contains(p));
-        paths
     }
 
     /// The repository's name, the same in every clone that has its remote and in every worktree: the last part of its

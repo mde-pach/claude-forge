@@ -46,6 +46,7 @@ pub mod world;
 pub mod xml;
 pub mod yaml;
 pub mod yaml_edit;
+pub mod yaml_tree;
 
 /// The version of this Forge build (the workspace's), as `forge --version` and the user agent show it.
 pub const FORGE_VERSION: &str = env!("CARGO_PKG_VERSION");

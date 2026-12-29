@@ -1,4 +1,4 @@
-//! A YAML file edited in place, at the places the parser gives ([`crate::yaml::locate`]): entries added to a mapping or
+//! A YAML file edited in place, at the places the parser gives ([`crate::yaml_tree::locate`]): entries added to a mapping or
 //! list, one entry replaced or taken out. Everything else keeps its bytes: comments, order, quotes, line endings. An
 //! edit that has no place (an entry of several lines in a collection written on one, a scalar where a collection goes)
 //! or whose result does not read back as exactly what the file said with that edit is refused (`None`), never written.
@@ -7,7 +7,8 @@ use serde_json::{Map, Value};
 
 use crate::lines::splice;
 use crate::tree::Kind;
-use crate::yaml::{Member, Node, locate, parse_lenient};
+use crate::yaml::parse_lenient;
+use crate::yaml_tree::{Member, Node, locate};
 
 /// The line (from 0) holding the byte `offset`.
 fn line_at(text: &str, offset: usize) -> usize {

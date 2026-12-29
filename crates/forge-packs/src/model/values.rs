@@ -380,7 +380,7 @@ impl DataFormat {
             DataFormat::Toml => forge_core::toml_doc::line_of(text, path),
             DataFormat::Json | DataFormat::Jsonc => forge_core::jsonc::line_of(text, path),
             DataFormat::Yaml => {
-                forge_core::yaml::offset_of(text, path.segments()).map(|at| forge_core::lines::at_offset(text, at))
+                forge_core::yaml_tree::offset_of(text, path.segments()).map(|at| forge_core::lines::at_offset(text, at))
             }
             DataFormat::DottedYaml => {
                 let doc = DataFormat::Yaml.parse(text).ok()?;
