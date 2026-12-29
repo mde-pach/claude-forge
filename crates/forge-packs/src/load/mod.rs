@@ -325,7 +325,7 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
     ctx.names.tools = tools_found.iter().filter_map(|f| ToolId::parse(&f.id).ok()).collect();
     ctx.names.rules = rules_found.iter().chain(&policies_found).filter_map(|f| RuleId::parse(&f.id).ok()).collect();
     let eco_wire = eco::read(&layout, &mut ctx);
-    eco::names(&eco_wire, &mut ctx);
+    eco::declared::names(&eco_wire, &mut ctx);
     let (data, data_files) = data::read_data(&layout, &mut ctx);
     ctx.names.data.clone_from(&data);
     ctx.names.engine = EngineData::read(&data);

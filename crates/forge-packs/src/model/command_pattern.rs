@@ -5,7 +5,8 @@ use forge_core::shell::expand_braces;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use super::guard::{Named, Wild, placed};
+use super::guard::Wild;
+use super::guard::written::{Named, placed};
 use super::values::Pattern;
 use crate::fields::{OneOrMany, refused_at};
 

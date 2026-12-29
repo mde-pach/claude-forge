@@ -10,7 +10,7 @@ use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
 use crate::fields::{OneOrMany, part};
-use crate::model::reading::PackageRead;
+use crate::model::package_read::PackageRead;
 use crate::model::support::{Asked, variable};
 use crate::model::values::DataFormat;
 use forge_core::holes;

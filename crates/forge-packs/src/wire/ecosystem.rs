@@ -7,7 +7,7 @@ use indexmap::IndexMap;
 use crate::ids::ToolId;
 use crate::model::ecosystem::{Create, DeclareHole, OtherHole, TestDeclaration};
 use crate::model::environment::{Environment, LaunchHole, Way};
-use crate::model::reading::PackageRead;
+use crate::model::package_read::PackageRead;
 use crate::model::steps::{Part, Step};
 use crate::model::support::OperationOf;
 use crate::model::values::{Pattern, True};
