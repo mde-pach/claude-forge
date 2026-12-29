@@ -39,8 +39,8 @@ impl News {
         self.0.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// What `ready` takes of what `server` says by itself, once it says that no work is under way: waited for while `wait`
-    /// says, and no more once that was not enough.
+    /// What `ready` takes of what `server` says by itself, once it says that no work is under way: waited for while
+    /// `wait` says, and no more once that was not enough.
     pub(super) fn settled<T>(
         &self,
         server: &dyn LanguageConnection,

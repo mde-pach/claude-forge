@@ -330,8 +330,8 @@ impl Proc {
         Ok(out)
     }
 
-    /// Waits for `child` until `deadline`, one of the [`Proc::kill_running`] children meanwhile: how it ended. One still
-    /// running then is stopped as a person would, then killed.
+    /// Waits for `child` until `deadline`, one of the [`Proc::kill_running`] children meanwhile: how it ended. One
+    /// still running then is stopped as a person would, then killed.
     fn end_of(&self, child: &mut Child, deadline: Option<Instant>) -> std::io::Result<ExitStatus> {
         let group = child.id();
         if let Ok(mut groups) = self.running.lock() {

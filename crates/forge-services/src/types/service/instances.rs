@@ -76,8 +76,8 @@ impl<'scope, 'env> Instances<'scope, 'env> {
         self.relayed.retain(|_, key| self.running.contains_key(key));
     }
 
-    /// Starts those of `wanted` that do not run, and the server of one that waits for a relayed client and is now wanted
-    /// at once (06.125).
+    /// Starts those of `wanted` that do not run, and the server of one that waits for a relayed client and is now
+    /// wanted at once (06.125).
     pub(super) fn start(&mut self, wanted: BTreeMap<Fingerprint, Instanced>) {
         for (key, config) in wanted {
             if let Some(instance) = self.running.get_mut(&key) {

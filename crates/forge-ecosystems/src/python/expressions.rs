@@ -92,8 +92,8 @@ impl Copies<'_> {
         Ok(self.own_errors.clone().unwrap_or_default())
     }
 
-    /// The types of the `ns` expressions, each bound in place to a fresh name, and those it cannot be asked of. Code that
-    /// is not an expression (a parameter's or a keyword argument's name) makes its binding unparsable.
+    /// The types of the `ns` expressions, each bound in place to a fresh name, and those it cannot be asked of. Code
+    /// that is not an expression (a parameter's or a keyword argument's name) makes its binding unparsable.
     fn bound(&mut self, mut ns: Vec<usize>) -> Result<(Types, Vec<usize>), ServerError> {
         let mut unbound = Vec::new();
         while !ns.is_empty() {

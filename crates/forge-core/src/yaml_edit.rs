@@ -1,5 +1,5 @@
-//! A YAML file edited in place, at the places the parser gives ([`crate::yaml_tree::locate`]): entries added to a mapping or
-//! list, one entry replaced or taken out. Everything else keeps its bytes: comments, order, quotes, line endings. An
+//! A YAML file edited in place, at the places the parser gives ([`crate::yaml_tree::locate`]): entries added to
+//! a mapping or list, one entry replaced or taken out. Everything else keeps its bytes: comments, order, quotes, line endings. An
 //! edit that has no place (an entry of several lines in a collection written on one, a scalar where a collection goes)
 //! or whose result does not read back as exactly what the file said with that edit is refused (`None`), never written.
 

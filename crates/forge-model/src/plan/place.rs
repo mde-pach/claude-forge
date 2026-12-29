@@ -1,5 +1,5 @@
-//! Where each item applies: its pack's units where its condition may hold, less those where another replaces it; and, of
-//! a rule there, its gate, scope and enforcements in effect in each unit.
+//! Where each item applies: its pack's units where its condition may hold, less those where another replaces it; and,
+//! of a rule there, its gate, scope and enforcements in effect in each unit.
 
 use std::collections::{BTreeMap, BTreeSet};
 

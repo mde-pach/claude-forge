@@ -76,7 +76,7 @@ impl Open {
         Open { start, flow, map, key: None, items: Vec::new(), members: Vec::new() }
     }
 
-    /// Takes the next node of it: an item, or the value of the key read; `None` when no key was read, the node being one.
+    /// Takes the next node of it: an item, or the value of the key read; `None` when no key was read: the node is one.
     fn take(&mut self, text: &str, node: Node) -> Option<()> {
         if !self.map {
             self.items.push(node);
@@ -95,8 +95,8 @@ impl Open {
             // the parser's span of a closing bracket takes in the comment after it
             self.start..end + 1
         } else {
-            // a block mapping starts at its first key, a block list at its first dash, whatever precedes them (a tag, an
-            // anchor)
+            // a block mapping starts at its first key, a block list at its first dash, whatever precedes them (a tag,
+            // an anchor)
             let first = match key {
                 _ if self.map => self.members.first().map(|m| m.at.start),
                 Some((_, key)) => first_dash(text, key.end),
