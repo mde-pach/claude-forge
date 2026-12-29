@@ -118,25 +118,20 @@ fn place_settings(p: &ConfigPlace, text: &str, layout: &Layout) -> ControlFlow<O
         Err(_) => return ControlFlow::Continue(()),
     };
     let opts = read.as_ref().and_then(serde_json::Value::as_object);
-    if let Some(Within::Section(section)) = p.named() {
-        if read.is_none() && !p.always {
-            return ControlFlow::Continue(());
+    let none = serde_json::Map::new();
+    let found = match (p.named(), opts) {
+        (Some(Within::Section(section)), opts) if read.is_some() || p.always => {
+            let file = SettingsFile::Ini { file: p.file.clone(), section };
+            Some(settings(opts.unwrap_or(&none), file, layout))
         }
-        let file = SettingsFile::Ini { file: p.file.clone(), section };
-        return ControlFlow::Break(Some(settings(opts.unwrap_or(&serde_json::Map::new()), file, layout)));
-    }
-    let Some(Within::Table(table)) = p.named() else {
-        return ControlFlow::Continue(());
+        (Some(Within::Table(table)), Some(tool)) => {
+            let legacy = layout.legacy.as_deref().and_then(|l| tool.get(l)).and_then(serde_json::Value::as_object);
+            let (form, opts) = legacy.map_or((TomlForm::Native, tool), |held| (TomlForm::Legacy, held));
+            Some(settings(opts, SettingsFile::Toml { file: p.file.clone(), table, form }, layout))
+        }
+        _ => None,
     };
-    let Some(tool) = opts else {
-        return ControlFlow::Continue(());
-    };
-    let (form, opts) = match layout.legacy.as_deref().and_then(|l| tool.get(l)).and_then(serde_json::Value::as_object) {
-        Some(o) => (TomlForm::Legacy, o),
-        None => (TomlForm::Native, tool),
-    };
-    let file = SettingsFile::Toml { file: p.file.clone(), table: table.clone(), form };
-    ControlFlow::Break(Some(settings(opts, file, layout)))
+    found.map_or(ControlFlow::Continue(()), |settings| ControlFlow::Break(Some(settings)))
 }
 
 /// The settings of a TOML table or an INI section, as read: the options setting split into tokens, the other

@@ -5,9 +5,10 @@
 //! - [`world`]: the only door to the outside world: environment, home, processes, git, HTTP and clock, built once
 //!   by [`world::World::from_process`].
 //! - [`pattern`], [`template`], [`json_template`], [`glob`]: a pack's texts, each parsed once where it is read.
-//! - Utilities: [`jsonc`] (read), [`json_edit`] (edited in place), [`keypath`], [`yaml`] (read), [`yaml_edit`] (edited
-//!   in place), [`tree`] (what both parse, with its places), [`toml_doc`], [`ini`], [`number`], [`duration`], [`lines`], [`text`], [`undo`], [`failure`], [`version`], [`fs`],
-//!   [`state`], [`file_uri`], [`hash`], [`shell`], [`random`], [`relpath`], [`archive`], [`release`], [`platform`].
+//! - Utilities: [`jsonc`] (read), [`json_edit`] (edited in place), [`keypath`], [`yaml`] (read), [`yaml_tree`] (its
+//!   places), [`yaml_edit`] (edited in place), [`tree`] (what both parse, with its places), [`toml_doc`], [`ini`],
+//!   [`number`], [`duration`], [`lines`], [`text`], [`undo`], [`failure`], [`version`], [`fs`], [`state`],
+//!   [`file_uri`], [`hash`], [`shell`], [`random`], [`relpath`], [`archive`], [`release`], [`platform`].
 #![warn(missing_docs)]
 
 pub mod archive;
@@ -46,6 +47,7 @@ pub mod world;
 pub mod xml;
 pub mod yaml;
 pub mod yaml_edit;
+pub mod yaml_tree;
 
 /// The version of this Forge build (the workspace's), as `forge --version` and the user agent show it.
 pub const FORGE_VERSION: &str = env!("CARGO_PKG_VERSION");

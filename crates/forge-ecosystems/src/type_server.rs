@@ -125,6 +125,17 @@ impl<L: Language> TypeService<L> {
         Ok(decls)
     }
 
+    /// What `question` finds in `file` without the server: one only about packages the file cannot see holds nowhere in
+    /// it, and one about packages the server cannot import has no answer (06.164). `None`: it is asked.
+    fn unasked(&mut self, file: &str, question: &Question) -> Result<Option<Found>, ServerError> {
+        let Some(packages) = packages_of(question) else { return Ok(None) };
+        if let Some(why) = L::unimportable(self, &packages)? {
+            return Ok(Some(Found::Unimportable(why)));
+        }
+        let reached = self.lang.reaches(&self.root.join(file), &packages);
+        Ok((!reached).then(|| Found::Decls { decls: Vec::new(), known: Known::Known }))
+    }
+
     /// What each of `wanted` finds of its range's type: `types[n]` the type definitions of range `n` (`None`: the
     /// range cannot be checked), each with its hierarchy; `slot`: each item's range.
     pub(crate) fn types_found(
@@ -281,6 +292,24 @@ pub(crate) fn overlay(
     Overlay { text: out, events: ev.into_iter().map(|(o, _, _, _, p)| (o, p)).collect(), opens, closes }
 }
 
+/// What is asked of one file, by the kind of question.
+#[derive(Default)]
+struct FileItems {
+    types: Vec<Item>,
+    declared: Vec<Item>,
+    deprecated: Vec<Item>,
+}
+
+impl FileItems {
+    fn of(&mut self, ask: Ask) -> &mut Vec<Item> {
+        match ask {
+            Ask::Type => &mut self.types,
+            Ask::Declared => &mut self.declared,
+            Ask::Deprecated => &mut self.deprecated,
+        }
+    }
+}
+
 impl<L: Language> RunningServer for TypeService<L> {
     fn describe(&self) -> String {
         self.server.describe()
@@ -309,43 +338,30 @@ impl<L: Language> TypeServer for TypeService<L> {
     }
 
     fn find(&mut self, matches: &[Match]) -> Result<Findings, ServerError> {
-        let mut by_file: Vec<(&str, [Vec<Item>; 3])> = Vec::new();
+        let mut by_file: Vec<(&str, FileItems)> = Vec::new();
         let questions = matches.iter().enumerate().flat_map(|(n, m)| m.questions.iter().map(move |q| (n, m, q)));
         let mut found = HashMap::new();
         for (n, m, (var, question)) in questions {
             let Some(b) = m.bindings.get(var) else {
                 continue;
             };
-            // a question only about packages the file cannot see holds nowhere in it: not asked (06.164)
-            if let Some(packages) = packages_of(question) {
-                if let Some(why) = L::unimportable(self, &packages)? {
-                    found.insert((n, var.clone()), Found::Unimportable(why));
-                    continue;
-                }
-                let file = self.root.join(&m.file);
-                if !self.lang.reaches(&file, &packages) {
-                    found.insert((n, var.clone()), Found::Decls { decls: Vec::new(), known: Known::Known });
-                    continue;
-                }
+            if let Some(answer) = self.unasked(&m.file, question)? {
+                found.insert((n, var.clone()), answer);
+                continue;
             }
             let i = by_file.iter().position(|f| f.0 == m.file).unwrap_or_else(|| {
-                by_file.push((&m.file, Default::default()));
+                by_file.push((&m.file, FileItems::default()));
                 by_file.len() - 1
             });
-            let k = match question.asks() {
-                Ask::Type => 0,
-                Ask::Declared => 1,
-                Ask::Deprecated => 2,
-            };
-            by_file[i].1[k].push((n, var.clone(), b.start, b.end));
+            by_file[i].1.of(question.asks()).push((n, var.clone(), b.start, b.end));
         }
-        for (f, [types, declared, deprecated]) in by_file {
+        for (f, items) in by_file {
             let file = self.root.join(f);
-            if !types.is_empty() || !declared.is_empty() {
-                found.extend(L::check(self, &file, &types, &declared)?);
+            if !items.types.is_empty() || !items.declared.is_empty() {
+                found.extend(L::check(self, &file, &items.types, &items.declared)?);
             }
-            if !deprecated.is_empty() {
-                found.extend(L::deprecated(self, &file, &deprecated)?);
+            if !items.deprecated.is_empty() {
+                found.extend(L::deprecated(self, &file, &items.deprecated)?);
             }
         }
         Ok(found)

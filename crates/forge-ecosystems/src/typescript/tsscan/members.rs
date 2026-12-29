@@ -6,31 +6,34 @@ use super::{Code, arrow_at, at, skip_group, skip_one, skip_trivia};
 use crate::lsp::word_at_index;
 use forge_core::text::Dollar;
 
-// words of a type that name no declaration
-const TYPE_WORDS: &[&str] = &[
-    "string",
-    "number",
-    "boolean",
-    "bigint",
-    "symbol",
-    "object",
-    "unknown",
-    "any",
-    "never",
-    "void",
-    "null",
-    "undefined",
-    "true",
-    "false",
-    "this",
-    "readonly",
-    "unique",
-    "asserts",
-    "is",
-    "infer",
-    "new",
-    "abstract",
-];
+/// Whether `word` is one of a type that names no declaration.
+fn is_type_word(word: &str) -> bool {
+    matches!(
+        word,
+        "string"
+            | "number"
+            | "boolean"
+            | "bigint"
+            | "symbol"
+            | "object"
+            | "unknown"
+            | "any"
+            | "never"
+            | "void"
+            | "null"
+            | "undefined"
+            | "true"
+            | "false"
+            | "this"
+            | "readonly"
+            | "unique"
+            | "asserts"
+            | "is"
+            | "infer"
+            | "new"
+            | "abstract"
+    )
+}
 
 /// The name after a `.` at `j` (trivia around it allowed): its offset and the name.
 fn member(text: &str, j: usize) -> Option<(usize, &str)> {
@@ -85,7 +88,7 @@ pub(crate) fn top_level_names(text: &str, from: usize, to: usize, skip: &HashSet
                     continue;
                 }
                 code.i = past_type_args(text, end, to);
-                let named = last != Some(i) || !(TYPE_WORDS.contains(&m) || skip.contains(m));
+                let named = last != Some(i) || !(is_type_word(m) || skip.contains(m));
                 if !operand && at(text, code.i) != b'[' && named {
                     out.extend(last);
                 }
