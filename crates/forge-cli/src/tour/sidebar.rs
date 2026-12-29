@@ -163,9 +163,10 @@ impl Screen {
 
 /// A step's row, `w` wide: its mark, its name, its answer.
 fn step_row(look: &Look, (name, style): (&str, Style), w: usize, base: Style) -> Vec<Span<'static>> {
+    let room = w.saturating_sub(3 + ANSWER);
     vec![
         Span::styled(format!(" {} ", look.mark), base.fg(look.colour)),
-        Span::styled(fit(name, w.saturating_sub(3 + ANSWER)), style),
+        Span::styled(format!("{:<room$}", fit(name, room)), style),
         Span::styled(format!("{:>ANSWER$}", look.word), base.fg(look.word_colour)),
     ]
 }
