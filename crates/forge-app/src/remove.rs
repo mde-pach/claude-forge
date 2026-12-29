@@ -149,17 +149,16 @@ fn plan(ctx: &Context<'_>, flags: RemoveFlags, bases: &Bases, so_far: &mut Remov
     if !confirm(ctx, &cs, &mut so_far.confirmed, given, "Remove forge's entries from")? {
         return Ok(Ended::Exit(Exit::No));
     }
-    let made = match write_changes(ctx, bases, &cs, flags.force)? {
-        Outcome::Written(made) => made,
+    Ok(match write_changes(ctx, bases, &cs, flags.force)? {
+        Outcome::Written(made) => {
+            so_far.made += made.changes.len();
+            notice_lines(&cs).iter().for_each(|line| ctx.out.tell(line));
+            Ended::Through(Exit::no_when(cs.leaves_blocks()))
+        }
         Outcome::Unfinished(made) => {
             so_far.made += made.changes.len();
-            return Ok(Ended::Exit(Exit::No));
+            Ended::Exit(Exit::No)
         }
-        Outcome::Stale(stale) => return Ok(Ended::Stale(stale)),
-    };
-    so_far.made += made.changes.len();
-    for line in notice_lines(&cs) {
-        ctx.out.tell(&line);
-    }
-    Ok(Ended::Through(Exit::no_when(cs.leaves_blocks())))
+        Outcome::Stale(stale) => Ended::Stale(stale),
+    })
 }
