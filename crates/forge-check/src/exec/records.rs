@@ -10,7 +10,7 @@ use forge_guard::model::{Does, OptionKind};
 use forge_guard::{CommandModels, Context, Install, Line, Surroundings};
 use forge_packs::ids::{FactName, RoleName};
 use forge_packs::model::command::Subcommand;
-use forge_packs::model::grep::{GrepPattern, InstallHole, InstallKind, LooksFor, Records};
+use forge_packs::model::grep::{GrepPattern, InstallHole, InstallKind, LooksFor, Record, Records};
 
 /// What a grep asks of records: which, what it looks for, how their commands are read.
 pub(crate) struct Asks<'a> {
@@ -25,39 +25,42 @@ pub(crate) struct Asks<'a> {
 
 /// The findings of a grep of records in `text`: (1-based line, message), each once.
 pub(crate) fn scan(asks: &Asks<'_>, text: &str) -> Vec<(u32, String)> {
-    let r = asks.records;
+    let Records { syntax, after } = asks.records;
     let mut out: Vec<(u32, String)> = Vec::new();
+    // whether what the records must come after came before, in the stage
     let mut seen = false;
-    for rec in r.syntax.records(text) {
-        if rec.is(r.syntax.stage.as_deref()) {
-            seen = false;
-        }
-        if r.after.is_none() || seen {
-            let found = match asks.looks_for {
-                LooksFor::Patterns(patterns) => {
-                    patterns.iter().flat_map(|p| matched(p, &rec.text, asks.description)).collect()
-                }
-                LooksFor::Installs(..) if !rec.is(r.syntax.commands.as_deref()) => Vec::new(),
-                LooksFor::Installs(kind, says) => {
-                    let says = |command: &str, locked: &str| match says {
-                        None => asks.description.to_owned(),
-                        Some(says) => says.fill(|hole| match hole {
-                            InstallHole::Command => command.into(),
-                            InstallHole::Locked => locked.into(),
-                        }),
-                    };
-                    installs(asks, &rec.text, rec.body, *kind, &says)
-                }
-            };
-            for f in found {
-                if !out.contains(&f) {
-                    out.push(f);
-                }
+    for rec in syntax.records(text) {
+        seen &= !rec.is(syntax.stage.as_deref());
+        let read = after.is_none() || seen;
+        for found in read.then(|| found(asks, &rec)).into_iter().flatten() {
+            if !out.contains(&found) {
+                out.push(found);
             }
         }
-        seen |= r.after.as_ref().is_some_and(|after| after.is_match(&rec.text.text));
+        seen |= after.as_ref().is_some_and(|after| after.is_match(&rec.text.text));
     }
     out
+}
+
+/// What the grep looks for that one record holds.
+fn found(asks: &Asks<'_>, rec: &Record) -> Vec<(u32, String)> {
+    let (kind, says) = match asks.looks_for {
+        LooksFor::Patterns(patterns) => {
+            return patterns.iter().flat_map(|p| matched(p, &rec.text, asks.description)).collect();
+        }
+        LooksFor::Installs(kind, says) => (*kind, says),
+    };
+    if !rec.is(asks.records.syntax.commands.as_deref()) {
+        return Vec::new();
+    }
+    let says = |command: &str, locked: &str| match says {
+        None => asks.description.to_owned(),
+        Some(says) => says.fill(|hole| match hole {
+            InstallHole::Command => command.into(),
+            InstallHole::Locked => locked.into(),
+        }),
+    };
+    installs(asks, &rec.text, rec.body, kind, &says)
 }
 
 /// What `pattern` matches in a record.

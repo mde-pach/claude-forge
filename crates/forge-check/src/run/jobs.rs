@@ -1,23 +1,20 @@
 //! One enforcement's job in a unit: what its kind runs, on which files, and whether it is already decided.
 
-use std::collections::BTreeSet;
-
-use forge_core::relpath::{deepest, seen_from, within};
 use forge_model::{EnforcementHere, Places as _, RuleInUnit, ScopePath};
 use forge_packs::ids::RoleName;
 use forge_packs::model::file_set::EntryFiles;
 use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
-use forge_packs::model::items::{Action, AstGrep, BaseRef, Enforcement, Phase, Rule, RunCheck, Runs, ScopeFiles};
+use forge_packs::model::items::{Action, AstGrep, BaseRef, Enforcement, Phase, Rule, RunCheck, ScopeFiles};
 use forge_packs::model::settings::Settings;
-use forge_packs::model::support::{InEach, RoleMarker};
+use forge_packs::model::support::RoleMarker;
 use forge_packs::model::values::FilePatterns;
 use forge_tools::config::FoundConfig;
 
 use super::{Check, Planned};
 use crate::change::Coverage;
 use crate::exec::files::{Around, Set, Tree, files_via};
-use crate::exec::{self, ActionMode, Codes, Done, Exec, Job, Places, ProjectPlace, Voice, Work};
+use crate::exec::{self, ActionMode, Codes, Done, Exec, Job, Places, Voice, Work};
 use crate::host::{Held, dependencies};
 use crate::outcome::{Part, RuleRun, Skip};
 use crate::policy::{Fixes, PhaseMode, Relative, RunPolicy, Step, traits};
@@ -278,52 +275,6 @@ impl<'c> Check<'_, '_, 'c> {
         let meant = |p: &&String| watches(dir, p) || configs.iter().any(|c| c.file == **p && watches(&c.dir, p));
         let changed = change.changed.iter().filter(meant);
         changed.filter(|p| tool.is_none_or(|tool| exec::settings::is_of(tool, at, p))).cloned().collect()
-    }
-
-    /// Where something runs for a unit (08.72): what runs in each project, in those the unit holds, or the one it is in; on
-    /// a change, only in those of the files that make it due (`touched`: all of them, and those it says when none has a
-    /// project). With none it is not due there.
-    fn places(
-        &self,
-        unit: &UnitJobs<'_, 'c>,
-        runs: &Runs,
-        touched: Option<(&[String], &[&String])>,
-    ) -> (Places, Option<Done>) {
-        let Some(InEach::Holding(manifest)) = runs.in_each(self.catalog()) else {
-            return (Places::unit(), None);
-        };
-        let units = self.facts().units();
-        let all = self.facts().projects(manifest);
-        let of = |path: &str| deepest(&all, path);
-        let own = of(&unit.data.dir);
-        let here = |p: &&String| units.of_path(p) == unit.ru.unit || Some(*p) == own;
-        let dirs: BTreeSet<&String> = match touched {
-            Some((files, _)) => files.iter().filter_map(|f| of(f)).filter(here).collect(),
-            None => all.iter().filter(here).collect(),
-        };
-        let place = |p: &&String| {
-            let holds = units.of_path(p);
-            let mut data = if holds == unit.ru.unit {
-                unit.data.clone()
-            } else {
-                // the project the unit is in: what the rule reads is still of the unit
-                let dir = units.get(holds).dir();
-                let seen =
-                    |files: &Vec<String>| files.iter().map(|f| seen_from(dir, &unit.data.repo_path(f))).collect();
-                let roles = unit.data.roles.iter().map(|(role, files)| (role.clone(), seen(files))).collect();
-                Held { facts: unit.data.facts.clone(), roles, ..Held::at(dir) }
-            };
-            data.dependencies = dependencies(self.plan, holds);
-            let sub = within(&data.dir, p).unwrap_or_default().to_owned();
-            ProjectPlace { unit: data, sub }
-        };
-        let places: Vec<ProjectPlace> = dirs.iter().map(place).collect();
-        let homeless = touched.and_then(|(_, there)| there.iter().find(|f| of(f).is_none()));
-        let done = places.is_empty().then(|| match homeless {
-            Some(file) => Done::skipped(Skip::NothingToRead(format!("no {manifest} is above {file}"))),
-            None => Done::of(RuleRun::NotDue),
-        });
-        (Places::Projects(places), done)
     }
 
     /// A `settings` check: the files in scope; due when one changed or was deleted, or when the change touches the config

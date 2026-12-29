@@ -42,19 +42,10 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
         Some(fixed) => fixed.clone(),
         None => perform(exec, job, runs, files),
     };
-    if let Ended::Read(r) = &mut performed.ended
-        && !check.of.is_every_file()
-    {
-        // of what it says of files, what is about the entry's
-        let tree = Tree::new(exec, job.rule, &job.unit);
-        let of = Set::of_the_scope(&tree, &check.of, &[]);
-        let named: BTreeSet<&str> =
-            r.findings.iter().filter_map(|f| Some(f.location.as_ref()?.path.as_str())).collect();
-        let ours = of.take(named.into_iter().map(|path| tree.path_of(path)).collect());
-        let ours: BTreeSet<String> = ours.iter().map(|path| tree.repo(path)).collect();
-        r.retain(|f| f.location.as_ref().is_none_or(|l| ours.contains(&l.path)));
-    }
     let judge = Judge { exec, job, check, mode, traits: traits(check.phase) };
+    if let Ended::Read(r) = &mut performed.ended {
+        judge.keep_the_entrys(r);
+    }
     let restored = if restores { restore(exec.root, &before) } else { Vec::new() };
     let mut candidates: Vec<Candidate> = restored.iter().map(|p| judge.rewritten(p, &performed.command)).collect();
     let mut done = Done::of(RuleRun::Ran(Ran::Clean));
@@ -66,21 +57,12 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
         done.formatted = rewritten(exec.root, &before).into_iter().map(|p| (p, by.clone())).collect();
     }
     done.notes = performed.notes;
-    // what some of its runs did not check, while others did (06.74)
     let mut stopped = Vec::new();
     if let Ended::Read(r) = &mut performed.ended {
         done.notes.append(&mut r.notes);
-        for beside in r.beside.drain(..) {
-            match beside {
-                Ended::TimedOut { after, output } => stopped.push(judge.timed_out(after, &output)),
-                Ended::Skipped(skip @ Skip::Unavailable(_)) => done.notes.push(skip.note(&job.rule.id)),
-                Ended::Skipped(skip) => done.unfinished(skip.note(&job.rule.id)),
-                Ended::Failed(note) => done.unfinished(note),
-                Ended::Read(_) | Ended::NothingToRead => {}
-            }
-        }
+        stopped = judge.beside(&mut done, std::mem::take(&mut r.beside));
     }
-    done.run = match performed.ended {
+    let run = match performed.ended {
         Ended::NothingToRead if !candidates.is_empty() => RuleRun::Ran(Ran::Found(candidates)),
         Ended::NothingToRead if job.wanted => RuleRun::Skipped(Skip::NothingToRead(nothing_to_read(exec, action))),
         Ended::NothingToRead => RuleRun::NotDue,
@@ -93,11 +75,17 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
         Ended::Read(_) if voice == Voice::Silent => RuleRun::Ran(Ran::Clean),
         Ended::Read(r) => judge.read(&mut done, candidates, r),
     };
-    if !stopped.is_empty() {
-        let found = if let RuleRun::Ran(Ran::Found(found)) = done.run { found } else { Vec::new() };
-        done.run = RuleRun::Ran(Ran::TimedOut(found.into_iter().chain(stopped).collect()));
-    }
+    done.run = with_stopped(run, stopped);
     done
+}
+
+/// `run`, timed out where some of its action's runs were `stopped`: what the others found, then these.
+fn with_stopped(run: RuleRun, stopped: Vec<Candidate>) -> RuleRun {
+    if stopped.is_empty() {
+        return run;
+    }
+    let found = if let RuleRun::Ran(Ran::Found(found)) = run { found } else { Vec::new() };
+    RuleRun::Ran(Ran::TimedOut(found.into_iter().chain(stopped).collect()))
 }
 
 /// Which files `action`, an operation, reads, none of them in the change (06.71).
@@ -119,6 +107,36 @@ struct Judge<'a> {
 }
 
 impl Judge<'_> {
+    /// Of what the action says of files, keeps what is about the entry's.
+    fn keep_the_entrys(&self, r: &mut Readout) {
+        if self.check.of.is_every_file() {
+            return;
+        }
+        let tree = Tree::new(self.exec, self.job.rule, &self.job.unit);
+        let of = Set::of_the_scope(&tree, &self.check.of, &[]);
+        let named: BTreeSet<&str> =
+            r.findings.iter().filter_map(|f| Some(f.location.as_ref()?.path.as_str())).collect();
+        let ours = of.take(named.into_iter().map(|path| tree.path_of(path)).collect());
+        let ours: BTreeSet<String> = ours.iter().map(|path| tree.repo(path)).collect();
+        r.retain(|f| f.location.as_ref().is_none_or(|l| ours.contains(&l.path)));
+    }
+
+    /// Says in `done` what some of the action's runs did not check, while others did (06.74): the candidates of those
+    /// that were stopped.
+    fn beside(&self, done: &mut Done, runs: Vec<Ended>) -> Vec<Candidate> {
+        let mut stopped = Vec::new();
+        for run in runs {
+            match run {
+                Ended::TimedOut { after, output } => stopped.push(self.timed_out(after, &output)),
+                Ended::Skipped(skip @ Skip::Unavailable(_)) => done.notes.push(skip.note(&self.job.rule.id)),
+                Ended::Skipped(skip) => done.unfinished(skip.note(&self.job.rule.id)),
+                Ended::Failed(note) => done.unfinished(note),
+                Ended::Read(_) | Ended::NothingToRead => {}
+            }
+        }
+        stopped
+    }
+
     /// A candidate about the run as a whole.
     fn about_run(&self, origin: Origin, message: String) -> Candidate {
         Candidate { finding: Finding::new(self.job.rule.id.clone(), Severity::Error, message), origin }

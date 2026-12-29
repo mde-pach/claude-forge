@@ -5,7 +5,7 @@
 use std::collections::{BTreeSet, HashSet};
 
 use forge_core::ids::RuleId;
-use forge_core::output::{Finding, Severity};
+use forge_core::output::{Finding, Location, Severity};
 use forge_model::Accepts;
 use forge_packs::model::items::Severity as RuleSeverity;
 use serde::{Deserialize, Serialize};
@@ -168,71 +168,46 @@ impl Dispositions<'_> {
     /// that shows it.
     pub fn settle(&self, runs: Vec<RunCandidates>) -> Settlement {
         let mut out = Settlement::default();
-        let mut said: HashSet<Settled> = HashSet::new();
-        let place = |f: &Finding| (f.location.clone(), f.code.clone(), f.message.clone());
-        let blocking = |run: &RunCandidates| -> Vec<_> {
+        let mut said = Said::default();
+        let unread = |run: &RunCandidates| -> Vec<Settled> {
             let unread = run.candidates.iter().filter(|c| c.finding.unread);
-            let settled = unread.map(|c| self.one((run.severity, run.of_unit_config), c.clone(), &out.shown_advice));
-            settled.filter(|(_, d)| *d == Disposition::Blocks).map(|(f, _)| place(&f)).collect()
+            unread.map(|c| self.one(run, c.clone(), &out.shown_advice)).collect()
         };
-        let blocked: HashSet<_> = runs.iter().flat_map(blocking).collect();
-        let mut unread_said = HashSet::new();
-        for run in runs {
-            let mut kept = 0usize;
-            let mut capped: Vec<Settled> = Vec::new();
-            for c in &run.candidates {
-                let (finding, disposition) = self.one((run.severity, run.of_unit_config), c.clone(), &out.shown_advice);
-                if disposition.shown() && finding.unread {
-                    let blocks_elsewhere = disposition == Disposition::Advice && blocked.contains(&place(&finding));
-                    if blocks_elsewhere || !unread_said.insert(place(&finding)) {
-                        continue;
-                    }
-                }
-                let mut settled = Settled { finding, disposition };
-                if !said.insert(settled.clone()) {
-                    continue;
-                }
-                if settled.disposition.shown() {
-                    match self.policy.cap {
-                        Cap::AtMost(n) if kept >= n => settled.disposition = Disposition::BeyondCap,
-                        _ => kept += 1,
-                    }
-                }
-                capped.push(settled);
+        let blocking = runs.iter().flat_map(unread).filter(|s| s.disposition == Disposition::Blocks);
+        said.unread_blocks = blocking.map(|s| place(&s.finding)).collect();
+        for run in &runs {
+            let settled = run.candidates.iter().map(|c| self.one(run, c.clone(), &out.shown_advice));
+            let mut settled: Vec<Settled> = settled.filter(|s| said.is_new(s)).collect();
+            if let Cap::AtMost(n) = self.policy.cap {
+                cap(&mut settled, n);
             }
-            Self::count_beyond(&mut capped);
-            for s in &capped {
-                if s.disposition == Disposition::Advice && self.policy.advice == AdviceShown::OncePerTurn {
-                    out.shown_advice.add(&s.finding);
-                }
+            if self.policy.advice == AdviceShown::OncePerTurn {
+                let advice = settled.iter().filter(|s| s.disposition == Disposition::Advice);
+                advice.for_each(|s| out.shown_advice.add(&s.finding));
             }
-            out.settled.extend(capped);
+            out.settled.extend(settled);
         }
         out
     }
 
-    fn one(
-        &self,
-        (severity, of_unit_config): (RuleSeverity, bool),
-        c: Candidate,
-        shown: &AdviceLedger,
-    ) -> (Finding, Disposition) {
+    /// Settles one candidate of `run`, `shown` being the advice the runs before it showed.
+    fn one(&self, run: &RunCandidates, c: Candidate, shown: &AdviceLedger) -> Settled {
         let Candidate { mut finding, origin } = c;
         // (1) scope
         let paths: Vec<String> = finding.paths().map(str::to_owned).collect();
-        if !of_unit_config && !paths.is_empty() && !paths.iter().any(|p| (self.in_scope)(&finding.rule, p)) {
-            return (finding, Disposition::OutOfScope);
+        if !run.of_unit_config && !paths.is_empty() && !paths.iter().any(|p| (self.in_scope)(&finding.rule, p)) {
+            return Settled { finding, disposition: Disposition::OutOfScope };
         }
         // (2) attribution
         if origin == Origin::InUnchangedFile {
-            return (finding, Disposition::NotTheChange);
+            return Settled { finding, disposition: Disposition::NotTheChange };
         }
         // (3) accept
         if self.accepts.holding(&finding).is_some() {
-            return (finding, Disposition::Accepted);
+            return Settled { finding, disposition: Disposition::Accepted };
         }
         // (4) severity by policy
-        let weight = match (severity, finding.severity) {
+        let weight = match (run.severity, finding.severity) {
             (RuleSeverity::Advice, _) | (RuleSeverity::Error, Severity::Advice) => Weight::Advice,
             (RuleSeverity::AdviceInTurn, Severity::Error) => self.policy.advice_in_turn,
             (RuleSeverity::AdviceInTurn, Severity::Advice) => Weight::Advice,
@@ -240,7 +215,7 @@ impl Dispositions<'_> {
         };
         if weight == Weight::Blocks {
             finding.severity = Severity::Error;
-            return (finding, Disposition::Blocks);
+            return Settled { finding, disposition: Disposition::Blocks };
         }
         finding.severity = Severity::Advice;
         let disposition = match self.policy.advice {
@@ -251,17 +226,53 @@ impl Dispositions<'_> {
             }
             AdviceShown::OncePerTurn | AdviceShown::ShownNeverBlocks | AdviceShown::Listed => Disposition::Advice,
         };
-        (finding, disposition)
+        Settled { finding, disposition }
     }
+}
 
-    /// The last shown finding with a location carries `... and <n> more` for the findings past the cap (08.51).
-    fn count_beyond(run: &mut [Settled]) {
-        let beyond = run.iter().filter(|s| s.disposition == Disposition::BeyondCap).count();
-        if beyond == 0 {
-            return;
+/// What a finding says and where, whichever rule says it.
+type Place = (Option<Location>, Option<String>, String);
+
+fn place(f: &Finding) -> Place {
+    (f.location.clone(), f.code.clone(), f.message.clone())
+}
+
+/// What a run already said, so that nothing is said twice.
+#[derive(Default)]
+struct Said {
+    settled: HashSet<Settled>,
+    /// The files a tool could not check, once shown.
+    unread: HashSet<Place>,
+    /// Those that block for one of the rules.
+    unread_blocks: HashSet<Place>,
+}
+
+impl Said {
+    /// Whether `s` is not said yet; it is from then on.
+    fn is_new(&mut self, s: &Settled) -> bool {
+        if s.disposition.shown() && s.finding.unread {
+            let place = place(&s.finding);
+            let blocks_elsewhere = s.disposition == Disposition::Advice && self.unread_blocks.contains(&place);
+            if blocks_elsewhere || !self.unread.insert(place) {
+                return false;
+            }
         }
-        if let Some(last) = run.iter_mut().rev().find(|s| s.disposition.shown() && s.finding.location.is_some()) {
-            last.finding.message.push_str(&format!("\n... and {beyond} more"));
-        }
+        self.settled.insert(s.clone())
+    }
+}
+
+/// Keeps the first `n` shown findings of a run; the last of them with a location carries `... and <n> more` for those
+/// past the cap (08.51).
+fn cap(run: &mut [Settled], n: usize) {
+    let mut beyond = 0;
+    for s in run.iter_mut().filter(|s| s.disposition.shown()).skip(n) {
+        s.disposition = Disposition::BeyondCap;
+        beyond += 1;
+    }
+    if beyond == 0 {
+        return;
+    }
+    if let Some(last) = run.iter_mut().rev().find(|s| s.disposition.shown() && s.finding.location.is_some()) {
+        last.finding.message.push_str(&format!("\n... and {beyond} more"));
     }
 }
