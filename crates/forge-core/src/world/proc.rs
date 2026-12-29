@@ -15,6 +15,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
+use rustix::process::Signal;
+
 use super::clock::Clock;
 use crate::world::env::Env;
 
@@ -357,20 +359,19 @@ impl Proc {
             groups.push(group);
         }
         let waited = wait(&mut child, deadline);
+        if matches!(waited, Ok(None)) {
+            // as a person stopping it would: a test program ends the services it started
+            signal_group(group, Signal::INT);
+            let _ = wait(&mut child, Some(Instant::now() + STOP_GRACE));
+        }
+        if !matches!(waited, Ok(Some(_))) {
+            end(&mut child);
+        }
         if let Ok(mut groups) = self.running.lock() {
             groups.retain(|g| *g != group);
         }
-        let status = match waited {
-            Ok(Some(status)) => status,
-            Ok(None) => {
-                end(&mut child);
-                ExitStatus::TimedOut
-            }
-            Err(source) => {
-                end(&mut child);
-                return Err(ProcError::Wait { program: inv.program.display().to_string(), source });
-            }
-        };
+        let status = waited.map_err(|source| ProcError::Wait { program: inv.program.display().to_string(), source })?;
+        let status = status.unwrap_or(ExitStatus::TimedOut);
         // The streams end when every holder of the pipes exits; a grandchild left running can hold them open, so
         // the deadline bounds this wait too.
         if status != ExitStatus::TimedOut {
@@ -510,10 +511,18 @@ impl Drop for PipedChild {
     }
 }
 
-/// Sends SIGKILL to the process group `pid` leads. A group already gone needs nothing.
+/// How long a run stopped at its timeout has to end by itself (08.31).
+const STOP_GRACE: Duration = Duration::from_secs(5);
+
+/// Sends SIGKILL to the process group `pid` leads.
 pub fn kill_group(pid: u32) {
+    signal_group(pid, Signal::KILL);
+}
+
+/// Sends `signal` to the process group `pid` leads. A group already gone needs nothing.
+fn signal_group(pid: u32, signal: Signal) {
     if let Some(pid) = i32::try_from(pid).ok().and_then(rustix::process::Pid::from_raw) {
-        let _ = rustix::process::kill_process_group(pid, rustix::process::Signal::KILL);
+        let _ = rustix::process::kill_process_group(pid, signal);
     }
 }
 

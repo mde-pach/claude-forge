@@ -11,6 +11,8 @@
 #   alike from 1.0.0 to 2.4.1 (verified 1.0.0, 1.5.1, 2.4.1 on Python 3.11).
 # - An unknown option is argparse's usage error: `mypy: error: unrecognized arguments: ...` on
 #   stderr, exit 2; so is a run with no target.
+# - What it checks is the project's to say: `files`, `packages` or `modules` in its config, which a path on the
+#   command line overrides. `.` is given only where the config sets none (`{unset.<keys>:.}`, 06.176).
 # - From 1.16 each op passes `--exclude-gitignore`, so the walk of `.` leaves out what .gitignore
 #   ignores (a venv, build output); 1.0 to 1.15 have no such flag and walk every directory.
 # - A module that is not found is `Cannot find implementation or library stub for module named "x"` (`import-not-found`,
@@ -61,12 +63,13 @@ operations:
     args:
       1.0.0:
         [--no-pretty, --hide-error-context, --hide-column-numbers, --hide-error-end, --show-error-codes,
-         --hide-absolute-path, --no-color-output, "{environment.interpreter:--python-executable}", .,
+         --hide-absolute-path, --no-color-output, "{environment.interpreter:--python-executable}",
+         "{unset.files|packages|modules:.}",
          "{args}"]
       1.16.0:
         [--no-pretty, --hide-error-context, --hide-column-numbers, --hide-error-end, --show-error-codes,
          --hide-absolute-path, --no-color-output, --exclude-gitignore,
-         "{environment.interpreter:--python-executable}", ., "{args}"]
+         "{environment.interpreter:--python-executable}", "{unset.files|packages|modules:.}", "{args}"]
     findings:
       lines:
         - '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+): error: (?P<message>.*?)(?:  \[(?P<code>[a-z0-9-]+)\])?$'
@@ -75,6 +78,10 @@ usage: {exit: [2], matches: "^mypy: error: "}
 errors: '^mypy: error: '
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
 requires: [pypi:python >=3.0.0]
-config: {files: [mypy.ini, .mypy.ini, {files: pyproject.toml, key: tool.mypy}, {files: setup.cfg, key: mypy}]}
+config:
+  files:
+    - {files: [mypy.ini, .mypy.ini], key: mypy, always: true}
+    - {files: pyproject.toml, key: tool.mypy}
+    - {files: setup.cfg, key: mypy}
 # on the agent's PATH where the project declares mypy (06.101); Forge's pin stands in when its environment has none
 pin: {version: 2.4.1, linked: [mypy]}

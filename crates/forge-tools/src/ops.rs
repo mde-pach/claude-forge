@@ -375,6 +375,10 @@ impl BoundOp {
             match w {
                 Word::Args => out.extend(rest.iter().cloned()),
                 Word::Files => out.extend(inputs.files.iter().cloned()),
+                Word::Unset { keys, word } => {
+                    let set = self.resolved.settings.as_ref().is_some_and(|said| !keys.matches(said).is_empty());
+                    out.extend((!set).then(|| word.clone()));
+                }
                 Word::Flagged { name, flag } => {
                     out.extend(self.items(name).iter().flat_map(|i| [flag.clone(), i.clone()]));
                 }

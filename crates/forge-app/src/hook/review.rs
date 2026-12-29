@@ -207,25 +207,22 @@ fn drop_stale(reviews: &mut Vec<Review>, request: &[String]) {
 /// has not answered.
 pub(crate) fn ask(reviews: &mut Vec<Review>, key: AskKey, facts: PromptFacts) -> Option<Verdict> {
     drop_stale(reviews, &facts.request);
-    match reviews.iter_mut().find(|r| r.key == key) {
-        Some(kept) => {
-            if let Some(verdict) = kept.verdict() {
-                return Some(verdict.clone());
-            }
-            kept.state = ReviewState::Waiting { given: kept.given().cloned() };
-            kept.facts = facts;
-        }
-        None => reviews.push(Review { key, facts, state: ReviewState::Waiting { given: None } }),
+    if let Some(verdict) = verdict(reviews, &key) {
+        return Some(verdict.clone());
     }
+    let kept = reviews.iter().position(|r| r.key == key).map(|at| reviews.remove(at));
+    let given = kept.and_then(|r| r.given().cloned());
+    // the call refused last is the last waiting
+    reviews.push(Review { key, facts, state: ReviewState::Waiting { given } });
     None
 }
 
 /// A reviewer is called during a turn whose request is `request` (09.87): what the prompt of the review it is given
-/// says, the oldest waiting, else the one handed out the longest ago (its reviewer may never have started); `None` when
+/// says, the last waiting (an earlier one may be of a call the agent gave up), else the one handed out the longest ago (its reviewer may never have started); `None` when
 /// no review is left to answer. From now on only `given` settles it.
 pub(crate) fn hand_out(reviews: &mut Vec<Review>, request: &[String], given: HandOut) -> Option<PromptFacts> {
     drop_stale(reviews, request);
-    let waiting = reviews.iter().position(|r| matches!(r.state, ReviewState::Waiting { .. }));
+    let waiting = reviews.iter().rposition(|r| matches!(r.state, ReviewState::Waiting { .. }));
     let at = waiting.or_else(|| reviews.iter().position(|r| matches!(r.state, ReviewState::HandedOut { .. })))?;
     let mut review = reviews.remove(at);
     review.state = ReviewState::HandedOut { given };

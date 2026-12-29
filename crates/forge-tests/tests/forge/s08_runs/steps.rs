@@ -663,6 +663,33 @@ fn s08_31_a_run_past_its_timeout_is_stopped_and_is_a_finding() {
 }
 
 #[test]
+fn s08_31_b_a_tools_output_until_its_timeout_is_said() {
+    let p = Project::new();
+    let mut rule = run_rule("gg", "out");
+    rule["enforce"][0]["timeout"] = json!("1s");
+    p.pack(&Pack::new("t").tool("gg", gg_out("printf '....F'; sleep 30", None)).rule("no-todo", rule));
+    p.file("app.txt", "x\n");
+
+    let run = p.check_all();
+
+    let message = run.exit(1).finding_messages(RULE).remove(0);
+    assert!(message.starts_with("timed out after 1s") && message.contains("....F"), "{message}");
+}
+
+#[test]
+fn s08_55_b_a_run_past_its_time_can_stop_what_it_started() {
+    // what a test program does with the services it started, outside its process group (a container)
+    let mut rule = shell_rule("lint", "trap 'echo stopped > stopped.txt; exit 130' INT; sleep 30 & wait");
+    rule["enforce"][0]["timeout"] = json!("1s");
+    let p = one_rule(rule);
+    p.file("app.txt", "x\n").file(".gitignore", "stopped.txt\n");
+
+    p.check_all().exit(1);
+
+    p.assert_file_has("stopped.txt", "stopped");
+}
+
+#[test]
 fn s08_55_what_a_stopped_action_started_is_stopped_with_it() {
     let p = Project::new();
     let sleeper = p.sleeper();

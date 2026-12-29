@@ -551,6 +551,12 @@ impl Tool {
         name.starts_with(ENVIRONMENT_VALUE) || self.values.contains_key(name)
     }
 
+    /// Whether a word of its templates depends on what the project's configuration sets (06.176).
+    pub fn asks_settings(&self) -> bool {
+        let mut words = self.operations.values().flat_map(|op| op.args.values()).flatten();
+        words.any(|word| matches!(word, Word::Unset { .. }))
+    }
+
     /// What its message says of a module that is not installed (06.82).
     pub fn uninstalled(&self) -> Option<&Pattern> {
         self.operations.values().find_map(|o| o.findings.as_ref()?.uninstalled.as_ref())

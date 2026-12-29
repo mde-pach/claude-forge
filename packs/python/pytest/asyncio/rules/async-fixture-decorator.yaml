@@ -1,4 +1,14 @@
-description: "async def fixtures use @pytest_asyncio.fixture, not @pytest.fixture (which strict mode, the default, does not run as a coroutine)."
+description: "async def fixtures use @pytest_asyncio.fixture, not @pytest.fixture (which strict mode, the default, does not run as a coroutine; auto mode takes both)."
+# auto mode takes @pytest.fixture on an async def for its own
+when:
+  not:
+    any:
+      - {files: [pytest.ini, .pytest.ini, tox.ini], key: pytest.asyncio_mode, equals: auto}
+      - {files: setup.cfg, key: '"tool:pytest".asyncio_mode', equals: auto}
+      - {files: pyproject.toml, key: tool.pytest.ini_options.asyncio_mode|tool.pytest.asyncio_mode, equals: auto}
+      - {files: [pytest.ini, .pytest.ini, tox.ini], key: pytest.addopts, matches: '--asyncio-mode[= ]auto\b'}
+      - {files: setup.cfg, key: '"tool:pytest".addopts', matches: '--asyncio-mode[= ]auto\b'}
+      - {files: pyproject.toml, key: tool.pytest.ini_options.addopts|tool.pytest.addopts, matches: '--asyncio-mode[= ]auto\b'}
 scope: {language: python, files: ["**/test_*.py", "**/*_test.py", "**/conftest.py"]}
 enforce:
   - ast-grep:
@@ -20,5 +30,11 @@ tests:
         test_example.py: "import httpx\nimport pytest_asyncio\n\n\n@pytest_asyncio.fixture\nasync def client():\n    async with httpx.AsyncClient() as c:\n        yield c\n"
     - files:
         test_example.py: "import pytest\n\n\n@pytest.fixture\ndef settings():\n    return {\"debug\": True}\n"
+    - head: {pyproject.toml: "[project]\nname = \"x\"\nversion = \"0\"\n\n[tool.pytest.ini_options]\nasyncio_mode = \"auto\"\n"}
+      files: {test_example.py: "import pytest\n\n\n@pytest.fixture\nasync def db():\n    return await connect()\n"}
+    - head: {pytest.ini: "[pytest]\nasyncio_mode = auto\n"}
+      files: {test_example.py: "import pytest\n\n\n@pytest.fixture\nasync def db():\n    return await connect()\n"}
+    - head: {setup.cfg: "[tool:pytest]\naddopts = -q --asyncio-mode=auto\n"}
+      files: {test_example.py: "import pytest\n\n\n@pytest.fixture\nasync def db():\n    return await connect()\n"}
   deps: [pypi:pytest-asyncio 1.5.0, pypi:pytest 9.2.0]
 tools: [pytest]

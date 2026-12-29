@@ -18,6 +18,8 @@
 #   `preview` checks nothing), under the name a rename gives it before then; some are later,
 #   from when the behaviour a project rule needs arrived. A rename is listed only where the old
 #   name was a stable rule (AIR3xx and RUF035 were preview before their codes moved).
+# - `--force-exclude`: a file given by its name is still left out where the project's `exclude` says so (06.177;
+#   verified 0.1.4, 0.2.0, 0.17.3). On stdin, an excluded file comes back as it was, or as nothing.
 
 description: ruff, the project's own
 source: [project, pinned]
@@ -33,15 +35,15 @@ releases:
 operations:
   fix:
     args:
-      0.1.4: [check, --fix, --fixable, "I,UP", --show-fixes, --output-format, text, "{files}", "{args}"]
-      0.2.0: [check, --fix, --fixable, "I,UP", --show-fixes, --output-format, concise, "{files}", "{args}"]
+      0.1.4: [check, --fix, --fixable, "I,UP", --show-fixes, --output-format, text, --force-exclude, "{files}", "{args}"]
+      0.2.0: [check, --fix, --fixable, "I,UP", --show-fixes, --output-format, concise, --force-exclude, "{files}", "{args}"]
     findings: lint
     fixed: '^ .*?(?P<code>[A-Z]+[0-9]+) \('
   # ruff server formats each file (textDocument/formatting): format-files writes the files, format
   # gives the text it read on stdin, format-check finds each file it would reformat
   format-files:
     formats: write
-    args: [format, "{files}", "{args}"]
+    args: [format, --force-exclude, "{files}", "{args}"]
     served: {method: textDocument/formatting, listed_by: list-files}
   format-check:
     formats: check
@@ -58,14 +60,14 @@ operations:
         by: message
         cases: {"": "This file is not formatted as ruff formats it.", "*": "{message}"}
   format:
-    args: [format, --stdin-filename, "{file}", "-"]
+    args: [format, --force-exclude, --stdin-filename, "{file}", "-"]
     formats: stdin
     served: {method: textDocument/formatting}
   # ruff server answers it file by file (a whole run: the files `list-files` names)
   lint:
     args:
-      0.1.4: [check, --no-fix, --output-format, text, "{files}", "{args}"]
-      0.2.0: [check, --no-fix, --output-format, concise, "{files}", "{args}"]
+      0.1.4: [check, --no-fix, --output-format, text, --force-exclude, "{files}", "{args}"]
+      0.2.0: [check, --no-fix, --output-format, concise, --force-exclude, "{files}", "{args}"]
     served: {method: textDocument/diagnostic, listed_by: list-files}
     findings:
       lines:
@@ -75,7 +77,7 @@ operations:
       unreadable: {code: [invalid-syntax, E999, ""]}
   # an audit's question (06.107): ruff server answers it for the text read on stdin
   lint-stdin:
-    args: [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, "{file}", "-"]
+    args: [check, --no-cache, --no-fix, --output-format, json, --force-exclude, --stdin-filename, "{file}", "-"]
     stdin: true
     served: {method: textDocument/diagnostic}
     findings:

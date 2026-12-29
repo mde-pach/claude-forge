@@ -129,3 +129,49 @@ fn s06_161_a_whole_run_reads_what_git_lists_never_what_it_ignores() {
         assert!(!paths.iter().any(|f| f.starts_with("build/")), "{rule} read build/: {paths:?}");
     }
 }
+
+#[rstest]
+#[case::pyproject("pyproject.toml", "[tool.mypy]\nfiles = [\"src\"]\n")]
+#[case::its_own("mypy.ini", "[mypy]\nfiles = src\n")]
+#[case::packages("setup.cfg", "[mypy]\nmypy_path = src\npackages = shop\n")]
+fn s06_176_what_the_projects_configuration_says_to_check_is_what_is_checked(#[case] file: &str, #[case] config: &str) {
+    // scripts/ has the wrong type too, and two modules of one name: `mypy .` stops on them
+    let p = Project::new();
+    let project = "[project]\nname = \"app\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = []\n\n\
+                   [dependency-groups]\ndev = [\"mypy\"]\n\n\
+                   [tool.uv]\nexclude-newer = \"7 days\"\nrequired-version = \">=0.9.17\"\n\n";
+    let own = file == "pyproject.toml";
+    p.file("pyproject.toml", &format!("{project}{}", if own { config } else { "" }));
+    if !own {
+        p.file(file, config);
+    }
+    let bad = "x: int = \"one\"\n";
+    p.file("src/shop/__init__.py", "").file("src/shop/cart.py", bad);
+    p.file("scripts/ci/github.py", bad).file("scripts/dev/github.py", bad);
+    p.uv(["lock", "--quiet"]).run().success();
+    p.commit_applied();
+
+    let report = p.check_all();
+
+    assert_eq!(report.finding_paths("python/mypy/typecheck"), ["src/shop/cart.py"], "{}", report.stdout);
+}
+
+#[rstest]
+#[case::ruff("[tool.ruff]\nextend-exclude = [\"gen\"]\n", "x = {  \"a\":1 }\n")]
+#[case::isort("[tool.isort]\nextend_skip = [\"gen\"]\n", "import sys\nimport os\n\nprint(os, sys)\n")]
+fn s06_177_a_file_the_project_leaves_out_of_a_formatter_is_not_formatted_when_edited(
+    #[case] config: &str,
+    #[case] unformatted: &str,
+) {
+    let p = Project::new();
+    p.file("pyproject.toml", &format!("[project]\nname = \"app\"\nversion = \"0\"\ndependencies = []\n\n{config}"));
+    p.file("app.py", "x = 1\n").file("gen/api.py", "x = 1\n");
+    p.commit_applied();
+    let s = p.session().prompted("write them");
+
+    s.write_through("app.py", unformatted);
+    s.write_through("gen/api.py", unformatted);
+
+    assert_ne!(p.read("app.py"), unformatted, "the formatter ran");
+    p.assert_file_eq("gen/api.py", unformatted);
+}

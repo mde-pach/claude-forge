@@ -566,8 +566,9 @@ fn s11_28_the_full_report() {
 #[test]
 fn s11_29_a_failed_commit_check_ends_with_accept_entries() {
     let p = ready(&[todo_pack()]);
-    p.file("a.txt", "TODO\n").stage_all();
+    p.file("a.txt", "TODO\nfine\nTODO\n").stage_all();
     let out = p.forge(["check", "--changed"]).stdout;
+    assert_eq!(out.matches("{rule: acme/no-todo, files: ").count(), 1, "two findings, one entry:\n{out}");
     let tail: Vec<&str> = out.lines().rev().take(3).collect();
     assert!(out.contains("\naccept:\n"), "{out}");
     assert!(tail.iter().any(|l| l.contains("{rule: acme/no-todo, files: \"a.txt\", reason: ")), "{out}");

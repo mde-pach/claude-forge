@@ -114,7 +114,6 @@ says what one file needs is not listed: it is said with another field, or the id
 - Settings.new_file: a file the agent creates gets the values of a setup; next: npm, pnpm, bun and yarn release-age rules
 - SettingsCheck.when: a check asked where another key holds; next: a workflow rule on pull_request_target only
 - SettingsNewFile.setup: a file the agent creates gets the values of a setup; next: npm, pnpm, bun and yarn release-age rules
-- SharedConfigFile.always: a file of the tool that counts without its section; next: tox.ini for tox; an empty pytest.ini hides pyproject.toml
 - Subcommand.options_anywhere: options read after the first operand too; next: .NET: `dotnet tool exec <package> --source x`
 - tool.mcp: an MCP server Forge starts; next: another MCP server Forge would start: Playwright's, Context7's
 - tool.runs_on: a tool that only some runtimes can run; next: a tool that needs Node where the project runs Bun

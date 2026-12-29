@@ -289,6 +289,24 @@ fn s09_87_f_an_agent_call_whose_review_cannot_be_given_is_denied() {
 }
 
 #[test]
+fn s09_87_g_the_call_refused_last_is_the_one_reviewed() {
+    let p = ready(&[acme()]);
+    let s = p.session().unattended().prompted("deploy the app to production");
+    // a first call refused and given up, then another
+    s.pre_tool(&s.bash("deploy staging")).denies(REVIEW_NEEDED);
+    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    let prompt = asked(&s);
+    assert!(prompt.contains("deploy prod"), "{prompt}");
+    // the first one, tried again after a third, is the last refused
+    s.pre_tool(&s.bash("deploy canary")).denies(REVIEW_NEEDED);
+    s.pre_tool(&s.bash("deploy staging")).denies(REVIEW_NEEDED);
+    let prompt = asked(&s);
+    assert!(prompt.contains("deploy staging"), "{prompt}");
+    let prompt = asked(&s);
+    assert!(prompt.contains("deploy canary"), "{prompt}");
+}
+
+#[test]
 fn s09_90_the_reviewer_never_changes_files() {
     let p = ready(&[acme()]);
     let (s, _, _) = running_review(&p, "rev-1");

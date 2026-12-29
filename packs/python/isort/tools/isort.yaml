@@ -36,7 +36,8 @@ releases:
 operations:
   format-files:
     formats: write
-    args: [--quiet, "{files}", "{args}"]
+    # a file given by its name is still left out where the project's `skip` says so (06.177); stdin's always is
+    args: [--quiet, --filter-files, "{files}", "{args}"]
     findings: format-check
   format-check:
     formats: check

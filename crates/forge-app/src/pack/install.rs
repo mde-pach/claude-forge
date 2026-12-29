@@ -175,6 +175,7 @@ impl RuleCases<'_> {
             provenance: Provenance::Pin,
             version: Some(pin.version.version().clone()),
             personal_layer: None,
+            settings: None,
             values: BTreeMap::new(),
             notes: Vec::new(),
         };

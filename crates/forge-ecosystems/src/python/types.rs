@@ -130,7 +130,11 @@ impl Language for Python {
         if wanted.is_empty() {
             return Ok(found);
         }
-        let (ranges, slot) = slots(&text, wanted);
+        let (mut ranges, slot) = slots(&text, wanted);
+        // the grammar reads the star of `f(*g())` as the start of the call: the expression is what it unpacks
+        for (a, b) in &mut ranges {
+            *a = *b - text[*a..*b].trim_start_matches(|c: char| c == '*' || c.is_whitespace()).len();
+        }
         // a name or a dotted name is asked where its last name is, in the file the server has checked; any other
         // expression is bound to a fresh name in a rewritten copy, which the server checks again
         let named_at: HashMap<usize, usize> =

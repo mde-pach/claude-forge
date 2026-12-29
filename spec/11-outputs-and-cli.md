@@ -134,8 +134,8 @@ report of `forge check`, the exit codes, and every command and flag.
   <rules>`; then `By rule:`, each rule's count of errors and advice and of files, rules with errors first; then each
   rule's findings, `<rule> (<n>)`, a message several findings share said once with each place below it as
   `- <path>:<line>`; then the other notes.
-- **11.29** When the commit check fails, its text (not `--json`) ends with the accept entry that would set aside
-  each failing finding, ready to paste into `forge.yaml`: `{rule: <id>, files: "<path>", reason: "<why>"}` (a
+- **11.29** When the commit check fails, its text (not `--json`) ends with the accept entries that would set aside
+  the failing findings, each once, ready to paste into `forge.yaml`: `{rule: <id>, files: "<path>", reason: "<why>"}` (a
   character of the path that means something in a glob written as itself, `app/[[]slug[]]/page.tsx`), or
   `{rule: <id>, text: "<message>", reason: "<why>"}` for a finding with no path or about several files (07.31); under `accept:` where `forge.yaml` is
   absent or has no `accept`, else as the entries alone.

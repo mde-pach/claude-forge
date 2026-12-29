@@ -213,7 +213,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   `only-forge-files` (every candidate is in a file 03.52 leaves out: passes, with no note and no
   finding); `timed-out` (stopped by its timeout, with 08.31's finding as its candidate); `found` (candidates). A run
   whose every candidate is the machine's state (08.45) is `clean`, with that note.
-- **08.31** A run past its enforcement's `timeout` is stopped with its process group and is the finding `timed out
+- **08.31** A run past its enforcement's `timeout` is stopped with its process group (08.55) and is the finding `timed out
   after <n>s and was stopped (a hung test, or a service that never answers?); its output until then:` and an excerpt
   (on the next lines), an error with no location; the rule run is `timed-out`. When the run's budget would end before the
   enforcement's `timeout`, the action gets what is left of the budget, and being stopped then is 08.29's skip `not
@@ -299,7 +299,9 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 
 - **08.54** A run's actions share its budget (08.6); Forge's own time is not counted; an action's own `timeout` still
   applies.
-- **08.55** An action's process runs in a process group of its own; when the budget ends it is stopped with its group.
+- **08.55** An action's process runs in a process group of its own; when its time ends (its `timeout`, or the budget) the
+  group is interrupted (INT), as a person stopping it would, so that a test program stops the services it started; what is still running
+  when the action's process ended, or 5 seconds later, is killed.
 - **08.68** A Forge process that starts a process group also starts, once, a watcher of its own (Forge's binary,
   in its own process group), and tells it each group it starts and each whose process ended. When that Forge
   process ends, however it ends (killed with SIGKILL too), the watcher stops every group still running, then ends.

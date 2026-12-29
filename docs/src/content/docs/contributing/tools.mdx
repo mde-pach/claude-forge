@@ -71,7 +71,8 @@ A tool that none gives is **unavailable**, with one note that says why. `substit
 `args` are the words the tool is run with. They can name `{file}` or `{files}`, the files of the run; `{1}`, `{2}`, the
 first arguments of the call, and `{args}`, the others; `{state_dir}`, a folder the calling rule keeps; and values of the
 unit's environment (`{environment.interpreter}`). `"{environment.interpreter:--python}"` writes the flag before each
-value, and nothing when there is none.
+value, and nothing when there is none. `"{unset.files|packages:.}"` writes `.` only where the project's own configuration
+of the tool sets neither `files` nor `packages`: a default never replaces what the project says.
 
 | Beside `args` | Says |
 |---|---|

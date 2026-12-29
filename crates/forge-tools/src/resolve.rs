@@ -24,6 +24,7 @@ use forge_packs::model::environment::LaunchHole;
 use forge_packs::model::support::Source;
 use forge_sdk::action::Downloads;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::provision::{InstallFailure, Pin, ProvisionError, ProvisionWorld, Provisioner, no_platform, platform_name};
 use crate::runner::{SearchPath, ToolRunner};
@@ -69,6 +70,10 @@ pub struct ResolvedTool {
     /// The config file its runs are given: the person's personal layer for the unit when one applies (06.45,
     /// 06.66), else Forge's layer where the project has no config for the tool (06.61).
     pub personal_layer: Option<PathBuf>,
+    /// What the project's configuration of the tool in the unit's own directory sets, where one of its templates asks
+    /// (06.176).
+    #[serde(default)]
+    pub settings: Option<Value>,
     /// The values its templates may name (06.150): its unit's environment's (`environment.<value>`) and its
     /// provided ones (06.151), each a list of items.
     #[serde(default)]
@@ -432,6 +437,7 @@ impl<'w> ToolTable<'w> {
                 provenance: found.provenance,
                 version,
                 personal_layer: crate::config::run_layer(spec, unit.root(), unit.dir()),
+                settings: spec.asks_settings().then(|| crate::config::own(spec, unit.root(), unit.dir())).flatten(),
                 values,
                 notes,
             }

@@ -806,7 +806,8 @@ fn s06_162_a_a_question_its_asker_left_stops_before_its_next_file_and_the_next_q
 
 #[test]
 fn s06_163_a_an_expression_python_cannot_bind_in_place_is_asked_through_a_probe_name() {
-    // a comprehension's iterable and an annotation's argument: no assignment expression there; both are Boxes
+    // a comprehension's iterable and an annotation's argument: no assignment expression there; unpacked arguments,
+    // whose star is no part of the expression; all are Boxes
     let p = Project::new();
     p.pack(&Pack::new("t").rule(
         "no-box",
@@ -822,7 +823,7 @@ fn s06_163_a_an_expression_python_cannot_bind_in_place_is_asked_through_a_probe_
         "app.py",
         "from typing import Annotated\n\n\nclass Box:\n    def __iter__(self):\n        return iter([1])\n\n\n\
          def make() -> Box:\n    return Box()\n\n\nxs = [a for a in make()]\n\n\n\
-         def f(x: Annotated[int, make()]) -> None: ...\n",
+         def f(x: Annotated[int, make()]) -> None: ...\n\n\nprint(*make())\nprint(1, * make())\n",
     );
     p.commit("init");
 
@@ -830,7 +831,7 @@ fn s06_163_a_an_expression_python_cannot_bind_in_place_is_asked_through_a_probe_
 
     assert!(!run.stdout.contains("not an expression"), "{}", run.stdout);
     let lines: Vec<u64> = run.findings_of("t/no-box").iter().filter_map(|f| f["line"].as_u64()).collect();
-    assert_eq!(lines, [10, 13, 16], "{}", run.stdout);
+    assert_eq!(lines, [10, 13, 16, 19, 20], "{}", run.stdout);
 }
 
 #[test]

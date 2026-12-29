@@ -431,19 +431,21 @@ fn full_report(r: &RunResult) -> String {
     out
 }
 
-/// 11.29: the accept entries that would set aside each blocking finding.
+/// 11.29: the accept entries that would set aside the blocking findings, each said once.
 fn accept_suggestion(r: &RunResult, with_heading: bool) -> String {
     let mut out = format!("\nTo accept these findings, add to {PROJECT_FILE}:\n");
     if with_heading {
         out.push_str("accept:\n");
     }
-    for f in blocking(r) {
+    let entry = |f: &Finding| {
         let (key, value) = match AcceptBy::holding(f) {
             AcceptBy::File(glob) => ("files", glob),
             AcceptBy::Text(text) => ("text", text),
         };
-        let _ = writeln!(out, "  - {{rule: {}, {key}: {}, reason: \"<why>\"}}", f.rule, serde_json::json!(value));
-    }
+        format!("  - {{rule: {}, {key}: {}, reason: \"<why>\"}}\n", f.rule, serde_json::json!(value))
+    };
+    let mut said = BTreeSet::new();
+    out.extend(blocking(r).map(entry).filter(|e| said.insert(e.clone())));
     out
 }
 

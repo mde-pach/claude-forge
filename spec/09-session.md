@@ -394,7 +394,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 
 - **09.87** The main agent's Agent call for the reviewer agent type is rewritten: its prompt replaced by a review's,
   its model removed, and it runs in the foreground. The call hands the review out, in one transition (09.107), under a
-  new random id: the oldest waiting one, so two calls made at once give two reviews; with none waiting, the one handed
+  new random id: the waiting one whose call was refused last, as an earlier one may be of a call the agent gave up (two
+  calls made at once still give two reviews); with none waiting, the one handed
   out the longest ago and not answered yet, as its reviewer may never have started. The id of an earlier hand-out of the
   review settles nothing from then on. No reviewer starts without Forge's prompt: with no review left to answer the call
   is denied with `No call waits for a review: the reviewer is called only when a refused call asks for it. Go on, or

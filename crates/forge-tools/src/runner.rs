@@ -71,6 +71,8 @@ pub enum RunFailure {
         tool: ToolId,
         /// The timeout.
         after: Duration,
+        /// What it printed until then.
+        output: String,
     },
 }
 
@@ -169,7 +171,10 @@ impl<'w> ToolRunner<'w> {
             self.proc.run(inv).map_err(|e| RunFailure::CouldNotStart { tool: tool.clone(), error: e.to_string() })?;
         match out.status {
             ExitStatus::Signalled(signal) => Err(RunFailure::Killed { tool: tool.clone(), signal }),
-            ExitStatus::TimedOut => Err(RunFailure::TimedOut { tool: tool.clone(), after: out.took }),
+            ExitStatus::TimedOut => {
+                let output = ToolOutput::of(&out).both();
+                Err(RunFailure::TimedOut { tool: tool.clone(), after: out.took, output })
+            }
             ExitStatus::Exited(_) => Ok(ToolOutput::of(&out)),
         }
     }

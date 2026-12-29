@@ -337,6 +337,13 @@ ordered, and the first one there is is used.
   (03.69), and `{<name>}`, a value the tool's `values` section names. A whole word `{<name>:<flag>}` becomes, for
   each of the value's items, the flag followed by the item, and nothing when there is none
   (`'{environment.interpreter:--python}'` → `--python /…/bin/python`; no environment: no words).
+- **06.176** A whole word `{unset.<keys>:<word>}` is the word only where the project's configuration of the tool
+  (06.56) in the unit's own directory sets none of the keys (a key path among the tool's settings, chapter 04 Formats):
+  what a run is told by default never stands in place of what the project says. mypy's `{unset.files|packages|modules:.}`
+  checks the whole unit, or what the project's `files` name.
+- **06.177** A file the project's configuration of a tool leaves out is left out when the run names it too: the
+  template passes the flag that makes the tool's own excludes hold for the files it is given (ruff's `--force-exclude`,
+  isort's `--filter-files`).
 - **06.151** Each of a tool's `values` is what a program prints: an operation of a tool (`run: <tool>/<op>`, which takes nothing
   of a call) or the words of a command (`run: [word, …]`, its program looked up on the search path), or a list of these, the
   first that answers, even with no item. It is run once per unit and run, from the unit's directory: each non-empty line is an item. It is
@@ -933,6 +940,7 @@ ordered, and the first one there is is used.
 - **06.163** A code question asks the type of the expression a metavariable binds where the expression is. Where the
   language allows no binding there (Python: a comprehension's first iterable, an annotation), the expression is
   bound to a probe name on a line of its own just before its statement, which the enclosing scope evaluates alike;
+  of an unpacked argument (`*f()`), the expression is the one unpacked;
   only a match whose expression can be bound in neither place is `unchecked`. Which bindings fail is read from
   where the syntax errors they add are, at once, never by asking each alone unless an error falls in none.
 - **06.164** A file is asked a `type` or `declared` question whose specs all name packages only when it can see one
@@ -1320,6 +1328,7 @@ is refused at load (06.38).
 | | `{scratch}`, `{cache}`, `{dir}` | the run's scratch directory (what it `prepares`, its `report`) and cache directory, the directory the operation runs in (absolute) (06.38) |
 | | `{state_dir}` | the calling rule's state directory (04.131) |
 | | `{environment.<value>}`, `{<value>}`, and as a whole word `{<name>:<flag>}` | the tool's values in the unit (06.150) |
+| | `{unset.<keys>:<word>}`, a whole word | the word, unless the project's configuration sets one of the keys (06.176) |
 | `pin` (`url`, `assets.*.file`) | `{version}` | the pin |
 | `installer` (`args`, `env`, `files`, `program`) | `{dir}` | the pin's install directory |
 | | `{tools}` | the installer's shared cache and runtimes (`<cache>/tools/.shared/<installer>/`) |

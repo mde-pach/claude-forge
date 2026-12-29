@@ -125,6 +125,14 @@ pub fn run_layer(spec: &Tool, root: &Path, dir: &str) -> Option<PathBuf> {
     })
 }
 
+/// What the project's configuration of the tool sets in `dir` itself, one above it left out: what that one says of files
+/// is not said of this directory (06.176). `None`: there is none, or it does not parse.
+pub fn own(spec: &Tool, root: &Path, dir: &str) -> Option<Value> {
+    let found = location(spec, root, dir).filter(|found| found.dir == dir)?;
+    let doc = found.format?.parse(&root.text(&found.file)?).ok()?;
+    found.within.settings()?.get(&doc).cloned()
+}
+
 /// The settings an invocation in `dir` runs with, as its config files state them (06.108): the layer it is given
 /// ([`run_layer`]), else the project's config, over the files it includes. `None`: there is no config, or one of these
 /// files is not read (a module, a package's).

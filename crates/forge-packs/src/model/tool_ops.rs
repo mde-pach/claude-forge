@@ -4,6 +4,7 @@
 use std::borrow::Cow;
 
 use forge_core::holes;
+use forge_core::keypath::KeyPath;
 use forge_core::template::{Hole, Template};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
@@ -33,9 +34,19 @@ pub enum Word {
         /// The flag.
         flag: String,
     },
+    /// `{unset.<keys>:<word>}`: a word given only where the unit's configuration of the tool sets none of the keys.
+    Unset {
+        /// The keys, among the tool's settings.
+        keys: KeyPath,
+        /// The word.
+        word: String,
+    },
     /// Any other word; a word that is only a value's name gives each of its items.
     Text(Template<OpHole>),
 }
+
+/// What starts the name of a word the project's configuration can make useless ([`Word::Unset`]).
+const UNSET: &str = "unset.";
 
 impl<'de> Deserialize<'de> for Word {
     #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
@@ -45,6 +56,10 @@ impl<'de> Deserialize<'de> for Word {
         Ok(match (whole, whole.and_then(|w| w.split_once(':'))) {
             (Some("args"), _) => Word::Args,
             (Some("files"), _) => Word::Files,
+            (_, Some((name, word))) if name.starts_with(UNSET) => Word::Unset {
+                keys: KeyPath::parse(&name[UNSET.len()..]).map_err(serde::de::Error::custom)?,
+                word: word.to_owned(),
+            },
             (_, Some((name, flag))) => Word::Flagged { name: name.to_owned(), flag: flag.to_owned() },
             _ => Word::Text(Template::parse(&text).map_err(serde::de::Error::custom)?),
         })
@@ -57,6 +72,7 @@ impl Word {
         match self {
             Word::Args => vec!["args".into()],
             Word::Files => vec!["files".into()],
+            Word::Unset { .. } => Vec::new(),
             Word::Flagged { name, .. } => vec![name.into()],
             Word::Text(t) => t.holes().map(OpHole::name).collect(),
         }
