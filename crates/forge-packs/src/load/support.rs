@@ -1,5 +1,8 @@
 //! Roles (spec 03), tools and command models (spec 06).
 
+mod links;
+mod operations;
+mod read_tool;
 mod role;
 mod serve;
 mod tool;

@@ -133,6 +133,13 @@ impl<T> OneOrMany<T> {
         }
     }
 
+    /// Every element, with where it is written, the whole being at `at`.
+    pub(crate) fn placed(&self, at: impl Into<String>) -> impl Iterator<Item = (String, &T)> {
+        let (one, at) = (matches!(self, OneOrMany::One(_)), at.into());
+        let place = move |i| if one { at.clone() } else { ptr(&at, i) };
+        self.as_slice().iter().enumerate().map(move |(i, value)| (place(i), value))
+    }
+
     /// Every element.
     pub fn as_slice(&self) -> &[T] {
         match self {
