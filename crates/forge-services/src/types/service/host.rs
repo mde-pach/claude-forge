@@ -14,10 +14,11 @@ use forge_core::state::StateError;
 use forge_core::world::World;
 use serde_json::{Value, json};
 
-use super::connections::{HostJob, Shared, UnitView, accept};
+use super::connections::{HostJob, accept};
 use super::disk::Disk;
 use super::instances::Instances;
 use super::relay::Out;
+use super::shared::{Shared, UnitView};
 use super::{Job, LanguageCode};
 use crate::error::ServiceError;
 use crate::policy::{SUPERVISION, WAITS};
@@ -57,6 +58,7 @@ pub fn serve(place: &Place, world: HostWorld<'_>) -> Result<(), ServiceError> {
         sessions: Mutex::default(),
         last: Mutex::new(Instant::now()),
         clients: AtomicUsize::new(0),
+        answering: AtomicUsize::new(0),
         stopping: AtomicBool::new(false),
     });
     let (jobs, rx) = mpsc::channel::<HostJob>();
@@ -87,6 +89,9 @@ pub fn serve(place: &Place, world: HostWorld<'_>) -> Result<(), ServiceError> {
             let _ = host.record_end(SUPERVISION.lock_wait(), || true);
         }
     });
+    // what was asked and not taken is told that the service stops
+    drop(rx);
+    shared.answered(SUPERVISION.stop_grace);
     Ok(())
 }
 

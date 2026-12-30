@@ -8,9 +8,9 @@ use std::thread::Scope;
 
 use serde_json::Value;
 
-use super::connections::{InstanceState, Shared};
 use super::host::HostWorld;
 use super::relay::{Out, Relays};
+use super::shared::{InstanceState, Shared};
 use super::{Job, Service};
 use crate::lifecycle::Supervisor;
 use crate::server::{Fingerprint, Log};

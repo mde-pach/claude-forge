@@ -922,7 +922,8 @@ ordered, and the first one there is is used.
   when the connection closes, however the check ends (killed included), the session leaves, so a service no session
   uses stops with the check (06.129).
 - **06.127** The type service answers one JSON object per line on each connection, and a connection may carry several
-  requests. An unreadable request gets `{"error": "unreadable request: …"}`. Requests are listed in the Formats
+  requests. An unreadable request gets `{"error": "unreadable request: …"}`. A service that stops writes the
+  answers to the requests it read before its process ends. Requests are listed in the Formats
   section.
 - **06.128** Before each question to a server (a rule's, a code question; a relayed client's request, 06.133, when the
   last look is more than a second old, as a client sends hundreds in a row), the type service looks what changed on

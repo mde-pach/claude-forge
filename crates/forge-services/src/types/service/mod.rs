@@ -24,8 +24,8 @@ use crate::lifecycle::{Event, Refusal, Runtime, State, Supervisor};
 use crate::policy::SUPERVISION;
 use crate::rpc::Clients;
 use crate::server::Log;
-use connections::{InstanceState, Shared};
 use relay::{Out, Relays};
+use shared::{InstanceState, Shared};
 
 mod connections;
 mod disk;
@@ -33,6 +33,7 @@ mod docs;
 mod host;
 mod instances;
 mod relay;
+mod shared;
 
 pub use host::{HostWorld, fingerprint, serve};
 
