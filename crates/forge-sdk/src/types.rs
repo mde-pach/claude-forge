@@ -284,6 +284,14 @@ pub enum ServerError {
     /// The server failed.
     #[error("{0}")]
     Failed(String),
+    /// It answered a request with an error.
+    #[error("{method}: {}", .error["message"].as_str().unwrap_or("error"))]
+    Refused {
+        /// The request's method.
+        method: String,
+        /// The error, as the server wrote it.
+        error: Value,
+    },
 }
 
 /// What happened to a file on disk.
@@ -444,8 +452,8 @@ impl Pending {
 /// What a message from a language server is, as its [`Wire`] reads it.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Incoming {
-    /// The answer to request `id`: its result, or its error's message.
-    Answer(i64, Result<Value, String>),
+    /// The answer to request `id`: its result, or its error, whose `message` says why.
+    Answer(i64, Result<Value, Value>),
     /// A request of the server's: the message that answers it.
     Request(Value),
     /// A notification: its method and params.
@@ -526,7 +534,7 @@ impl Wire for JsonRpc {
             Some(id) => Incoming::Answer(
                 id,
                 match msg.get("error") {
-                    Some(e) => Err(e.get("message").and_then(Value::as_str).unwrap_or("error").to_owned()),
+                    Some(error) => Err(error.clone()),
                     None => Ok(msg.get("result").cloned().unwrap_or(Value::Null)),
                 },
             ),

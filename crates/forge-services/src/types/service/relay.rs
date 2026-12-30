@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex};
 
 use forge_core::file_uri::path_of;
 use forge_sdk::lsp::Lsp;
-use forge_sdk::types::JsonRpc;
+use forge_sdk::types::{JsonRpc, ServerError};
 use serde_json::{Value, json};
 
 use super::Service;
@@ -115,6 +115,7 @@ impl Service<'_> {
                 std::thread::spawn(move || {
                     let answer = match pending.wait() {
                         Ok(result) => json!({"jsonrpc": "2.0", "id": id, "result": result}),
+                        Err(ServerError::Refused { error, .. }) => json!({"jsonrpc": "2.0", "id": id, "error": error}),
                         Err(e) => JsonRpc::error(&id, &e.to_string()),
                     };
                     send(&out, &answer);

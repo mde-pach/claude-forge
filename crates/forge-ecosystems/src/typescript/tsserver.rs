@@ -36,7 +36,7 @@ impl Wire for TsserverFraming {
         let answer = if msg["success"] == true {
             Ok(msg.get("body").cloned().unwrap_or(Value::Null))
         } else {
-            Err(msg["message"].as_str().unwrap_or("failed").to_owned())
+            Err(json!({"message": msg["message"].as_str().unwrap_or("failed")}))
         };
         Incoming::Answer(id, answer)
     }

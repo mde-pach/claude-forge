@@ -1201,10 +1201,16 @@ fn python_client(p: &Project) -> Lsp {
     p.forge_cmd().args(["serve", "lsp", "python_ty"]).lsp()
 }
 
-/// What the server says of `uri`'s first name: its type.
+/// What the server says of `uri`'s first name: its type; asked again, as clients do, when the document changed
+/// meanwhile (LSP's `ContentModified`).
 fn hover(lsp: &mut Lsp, uri: &str) -> String {
     let at = json!({"textDocument": {"uri": uri}, "position": {"line": 0, "character": 0}});
-    let answer = lsp.request("textDocument/hover", at, 60);
+    let answer = loop {
+        let answer = lsp.request("textDocument/hover", at.clone(), 60);
+        if answer["error"]["code"] != -32801 {
+            break answer;
+        }
+    };
     answer["result"]["contents"]["value"].as_str().unwrap_or_else(|| panic!("no type: {answer}")).to_owned()
 }
 
@@ -1314,6 +1320,20 @@ fn s06_135_each_client_gets_the_answers_to_its_own_requests() {
 
     assert!(one.iter().all(|a| a.contains(INT)), "{one:?}");
     assert!(two.iter().all(|a| a.contains(BYTES)), "{two:?}");
+}
+
+#[test]
+fn s06_135_b_a_client_gets_the_servers_error_with_its_code() {
+    let p = typed_project();
+    let mut serve = p.serve(["types"]);
+    serve.types_socket();
+    let mut lsp = python_client(&p);
+    lsp.initialize(&p.root().canonicalize().expect("test setup"));
+
+    let answer = lsp.request("textDocument/noSuchQuestion", json!({}), 60);
+
+    // the protocol's `MethodNotFound`
+    assert_eq!(answer["error"]["code"], -32601, "{answer}");
 }
 
 #[test]

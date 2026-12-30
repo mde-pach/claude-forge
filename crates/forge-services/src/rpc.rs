@@ -50,7 +50,7 @@ pub fn read_frame(r: &mut impl BufRead) -> std::io::Result<Option<Value>> {
     Ok(read_body(r)?.map(|b| serde_json::from_slice(&b).unwrap_or(Value::Null)))
 }
 
-type Waiting = Arc<Mutex<HashMap<i64, Sender<Result<Value, String>>>>>;
+type Waiting = Arc<Mutex<HashMap<i64, Sender<Result<Value, Value>>>>>;
 
 /// Who else hears the server's notifications (relayed clients, 06.133).
 type Listeners = Arc<Mutex<Vec<Listener>>>;
@@ -118,7 +118,7 @@ impl Connection {
     }
 
     /// Sends `method`: the receiver of its answer when one is `awaited`.
-    fn send(&self, method: &str, params: Value, awaited: bool) -> mpsc::Receiver<Result<Value, String>> {
+    fn send(&self, method: &str, params: Value, awaited: bool) -> mpsc::Receiver<Result<Value, Value>> {
         let id = self.next.fetch_add(1, Ordering::SeqCst) + 1;
         let (tx, rx) = mpsc::channel();
         if awaited && let Ok(mut w) = self.waiting.lock() {
@@ -146,7 +146,7 @@ impl LanguageConnection for Connection {
         let method = method.to_owned();
         sdk::Pending::new(move || match rx.recv_timeout(WAITS.language_request) {
             Ok(Ok(v)) => Ok(v),
-            Ok(Err(why)) => Err(ServerError::Failed(format!("{method}: {why}"))),
+            Ok(Err(error)) => Err(ServerError::Refused { method, error }),
             Err(RecvTimeoutError::Timeout) => Err(ServerError::Failed(format!("{method} got no answer in time"))),
             Err(RecvTimeoutError::Disconnected) => Err(ServerError::Failed("the language server exited".to_owned())),
         })

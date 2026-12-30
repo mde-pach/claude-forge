@@ -1028,8 +1028,8 @@ ordered, and the first one there is is used.
 - **06.134** A client's `initialize` starts the server when it does not run, and gets the server's `initialize` answer;
   the server was initialized by the service, with what Forge reads of a document as its capabilities, the same for every server, and its entry's `initialization_options` and `configuration`. A
   client's `initialized`, `shutdown`, `exit` and `$/cancelRequest` are not passed on.
-- **06.135** A client's requests are sent to the server as the service's own, and each answer goes back to it with its
-  id. The server's own requests are answered by the service (`workspace/configuration` from its entry's
+- **06.135** A client's requests are sent to the server as the service's own, and each answer, a result or
+  the server's error as it wrote it (its code tells a client to ask again), goes back to it with its id. The server's own requests are answered by the service (`workspace/configuration` from its entry's
   `configuration`). Its notifications go to every client that has initialized. A client's messages are taken in turn
   with the service's own questions, so none is answered while the server is shown a change's base (06.156).
 - **06.136** The service keeps one text of each document its clients have open: open while any client has it open, a
