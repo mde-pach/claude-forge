@@ -961,42 +961,41 @@ fn s06_164_b_a_package_the_server_cannot_import_is_not_checked_said_once_never_a
 
 #[test]
 fn s06_163_b_many_expressions_bound_nowhere_in_place_cost_a_few_round_trips_not_one_each() {
-    // 300 comprehension iterables in one file against 300 plain calls: the syntax errors their in-place bindings
-    // add say which they are, in one round trip, not one each
+    // 300 comprehension iterables in one file: the syntax errors their in-place bindings add say which they are, so
+    // the server is shown a few copies of the file, not one each
     let p = Project::new();
-    p.file("pyproject.toml", PYPROJECT);
+    let declares = format!("{PYPROJECT}\n[dependency-groups]\ndev = [\"ty==1.4.0\"]\n");
+    p.file("pyproject.toml", &declares).file(".gitignore", ".venv/\n");
     let head =
         "class Box:\n    def __iter__(self):\n        return iter([1])\n\n\ndef make() -> Box:\n    return Box()\n\n\n";
-    let lines = |line: &str| format!("{head}{}", line.repeat(300));
-    p.file("plain.py", &lines("x = make()\n"));
-    p.file("iterated.py", &lines("x = [a for a in make()]\n"));
+    let line = "x = [a for a in make()]\n";
+    p.file("iterated.py", &format!("{head}{}", line.repeat(300)));
     p.commit("init");
+    // the project's own ty, what Forge writes to its server kept too
+    p.venv(".venv").uv(["pip", "install", "--quiet", "--python", ".venv", "ty==1.4.0"]).run().success();
+    let (ty, real, said) = (p.path(".venv/bin/ty"), p.path(".venv/bin/ty-itself"), p.sandbox().join("said"));
+    fs::rename(&ty, &real).expect("ty is installed");
+    let (real, log) = (real.display(), said.display());
+    write_exe(&ty, &format!("#!/bin/sh\n[ \"$1\" = server ] || exec {real} \"$@\"\ntee {log} | {real} \"$@\"\n"));
     let mut serve = p.serve(["types"]);
     let sock = serve.loaded();
-    let ask = |file: &str, line: &str| {
-        let at = line.find("make()").expect("a call");
-        let matches: Vec<serde_json::Value> = (0..300)
-            .map(|n| {
-                let start = head.len() + n * line.len() + at;
-                json!({"file": file, "rule": "t/no-box", "line": n + 10,
-                       "bindings": {"C": {"start": start, "end": start + 6, "text": "make()"}},
-                       "where": {"C": {"type": {"name": "Box"}}}})
-            })
-            .collect();
-        let q = json!({"op": "types", "tool": "ty", "matches": matches}).to_string();
-        let t = std::time::Instant::now();
-        let answer = ask_socket(&sock, &[&q]).remove(0);
-        (answer, t.elapsed())
-    };
+    let matches: Vec<serde_json::Value> = (0..300)
+        .map(|n| {
+            let start = head.len() + n * line.len() + line.find("make()").expect("a call");
+            json!({"file": "iterated.py", "rule": "t/no-box", "line": n + 10,
+                   "bindings": {"C": {"start": start, "end": start + 6, "text": "make()"}},
+                   "where": {"C": {"type": {"name": "Box"}}}})
+        })
+        .collect();
 
-    let (_, plain) = ask("plain.py", "x = make()\n");
-    let (answer, iterated) = ask("iterated.py", "x = [a for a in make()]\n");
+    let answer = ask_socket(&sock, &[&json!({"op": "types", "tool": "ty", "matches": matches}).to_string()]).remove(0);
     serve.stop();
 
     let verdicts = answer["verdicts"].as_array().cloned().unwrap_or_default();
     assert_eq!(verdicts.len(), 300, "{answer}");
     assert!(verdicts.iter().all(|v| v["verdict"] == "holds"), "{answer}");
-    assert!(iterated < plain * 4, "300 comprehension iterables took {iterated:?}, 300 plain calls {plain:?}");
+    let shown = fs::read_to_string(&said).expect("what the server was told").matches("textDocument/didChange").count();
+    assert!((1..=6).contains(&shown), "the server was shown {shown} copies of the file");
 }
 
 #[test]

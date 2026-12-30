@@ -8,7 +8,7 @@
 //! | `FORGE_TEST_CACHE` | `<target>/forge-test-cache` | The shared, writable cache: real tools are downloaded here once. |
 //! | `FORGE_TEST_TOOL_CACHE` | unset | A read-only tool cache (CI's restored cache), passed as `FORGE_TOOL_CACHE`. |
 //! | `FORGE_TEST_TMPDIR` | `/tmp` | Where `ft/<run>/` holds each test's temporary root (short, so sockets fit). |
-//! | `FORGE_TEST_PATH` | `/usr/bin:/bin:/usr/sbin:/sbin` and git's directory | The `PATH` Forge runs with. |
+//! | `FORGE_TEST_PATH` | `/usr/bin:/bin:/usr/sbin:/sbin`, and git's directory where none of them has git | The `PATH` Forge runs with. |
 //!
 //! `<target>` is the target directory this test executable was built into.
 
@@ -172,8 +172,8 @@ fn clear_old_runs() {
     }
 }
 
-/// The `PATH` Forge and git run with: `FORGE_TEST_PATH`, else the system directories and git's own directory.
-/// The developer's `PATH` is not passed: a tool installed on this machine must not change a test's outcome.
+/// The `PATH` Forge and git run with: `FORGE_TEST_PATH`, else the system directories, and git's own where none of
+/// them has git. The machine's `PATH` is not passed, nor a package manager's directory that has git too: a tool installed on this machine must not change a test's outcome.
 pub fn base_path() -> String {
     static PATH: OnceLock<String> = OnceLock::new();
     PATH.get_or_init(|| {
@@ -181,10 +181,8 @@ pub fn base_path() -> String {
             return path;
         }
         let mut dirs: Vec<PathBuf> = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"].iter().map(PathBuf::from).collect();
-        if let Some(git_dir) = find_in(&machine_path(), "git").and_then(|git| git.parent().map(Path::to_path_buf))
-            && !dirs.contains(&git_dir)
-        {
-            dirs.push(git_dir);
+        if !dirs.iter().any(|dir| dir.join("git").is_file()) {
+            dirs.extend(find_in(&machine_path(), "git").and_then(|git| git.parent().map(Path::to_path_buf)));
         }
         env::join_paths(dirs).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default()
     })
