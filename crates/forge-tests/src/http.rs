@@ -11,6 +11,7 @@
 //! HTML) is served with its `https://` links pointing at the mirror, so uv and Bun fetch the files it names through
 //! it too.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -195,12 +196,14 @@ fn npm_mirror_url() -> &'static str {
 }
 
 /// The variables that send uv's and Bun's own downloads through the mirror: the managed Pythons, the PyPI index and
-/// the npm registry. They are the package managers' settings, not Forge's.
+/// the npm registry. They are the package managers' settings, not Forge's. uv waits long for an answer: the mirror
+/// gives none before it has the whole file, and a wheel can be a gigabyte (torch's on Linux).
 pub fn package_mirrors() -> Vec<(String, String)> {
     let m = mirror_url();
     [
         ("UV_PYTHON_INSTALL_MIRROR", format!("{m}/github.com/astral-sh/python-build-standalone/releases/download")),
         ("UV_DEFAULT_INDEX", format!("{m}/pypi.org/simple")),
+        ("UV_HTTP_TIMEOUT", "600".to_string()),
         ("BUN_CONFIG_REGISTRY", format!("{}/", npm_mirror_url())),
     ]
     .into_iter()
@@ -244,23 +247,16 @@ pub fn upstream(rest: &str, accept: Option<&str>) -> Result<Upstream, u16> {
     }
     let dir = paths::shared_cache().join("mirror").join(rest);
     let by_accept = format!("-{}", &sha256_hex(accept.unwrap_or_default())[..8]);
-    for kept in ["", &by_accept] {
-        let body = dir.join(format!("body{kept}"));
-        if body.is_file() {
-            let content_type = fs::read_to_string(dir.join(format!("type{kept}"))).map_err(|_| 502u16)?;
-            return Ok(Upstream { body, content_type });
-        }
-    }
-    let refused = dir.join(format!("status{by_accept}"));
-    if let Some(status) = fs::read_to_string(&refused).ok().and_then(|s| s.trim().parse().ok()) {
-        return Err(status);
+    // one fetch of a URL at a time: who asks for it meanwhile waits for that one, and gets what it kept
+    static FETCHING: Mutex<BTreeMap<PathBuf, Arc<Mutex<()>>>> = Mutex::new(BTreeMap::new());
+    let one = Arc::clone(FETCHING.lock().unwrap_or_else(|e| e.into_inner()).entry(dir.clone()).or_default());
+    let _one = one.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(kept) = kept(&dir, &by_accept) {
+        return kept;
     }
     fs::create_dir_all(&dir).map_err(|_| 502u16)?;
-    // One name per fetch: the mirror answers each connection on its own thread, so two requests for one file can
-    // fetch it at once; each writes its own file and the rename makes one of them whole.
-    static FETCHES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = FETCHES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let tmp = dir.join(format!(".tmp-{}-{n}", std::process::id()));
+    // another test process may fetch it too: each writes its own file and the rename makes one of them whole
+    let tmp = dir.join(format!(".tmp-{}-{}", std::process::id(), &by_accept));
     let mut curl = Command::new("curl");
     curl.args(["-sSL", "-o"]).arg(&tmp).args(["-w", "%{http_code} %{content_type}"]);
     if let Some(accept) = accept {
@@ -273,7 +269,7 @@ pub fn upstream(rest: &str, accept: Option<&str>) -> Result<Upstream, u16> {
     if !out.status.success() || !(200..300).contains(&code) {
         let _ = fs::remove_file(&tmp);
         if (400..500).contains(&code) {
-            let _ = fs::write(&refused, code.to_string());
+            let _ = fs::write(dir.join(format!("status{by_accept}")), code.to_string());
             return Err(code);
         }
         return Err(502);
@@ -287,6 +283,19 @@ pub fn upstream(rest: &str, accept: Option<&str>) -> Result<Upstream, u16> {
     fs::write(type_file, &file.content_type).map_err(|_| 502u16)?;
     fs::rename(&tmp, &file.body).map_err(|_| 502u16)?;
     Ok(file)
+}
+
+/// What `dir` keeps of a URL for this `Accept` header: the file, or upstream's refusal.
+fn kept(dir: &Path, by_accept: &str) -> Option<Result<Upstream, u16>> {
+    for kept in ["", by_accept] {
+        let body = dir.join(format!("body{kept}"));
+        if body.is_file() {
+            let content_type = fs::read_to_string(dir.join(format!("type{kept}"))).map_err(|_| 502u16);
+            return Some(content_type.map(|content_type| Upstream { body, content_type }));
+        }
+    }
+    let status = fs::read_to_string(dir.join(format!("status{by_accept}"))).ok()?;
+    status.trim().parse().ok().map(Err)
 }
 
 /// The mirror's answer to `r`: the upstream file, an index's links pointing back at the mirror.

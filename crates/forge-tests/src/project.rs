@@ -351,14 +351,19 @@ impl Project {
 
     // ----- git -----
 
-    /// Runs git in the project with the sandbox's environment; panics when it fails; returns stdout.
+    /// Runs git in the project with the sandbox's environment; panics when it fails; returns stdout. It starts no
+    /// maintenance in the background, whose files would come and go in the repository while the test looks at it.
     #[track_caller]
     pub fn git<I, S>(&self, args: I) -> String
     where
         I: IntoIterator<Item = S>,
         S: AsRef<str>,
     {
-        let run = self.program("git").args(args.into_iter().map(|a| a.as_ref().to_owned())).run();
+        let run = self
+            .program("git")
+            .args(["-c", "maintenance.auto=false"])
+            .args(args.into_iter().map(|a| a.as_ref().to_owned()))
+            .run();
         run.success();
         run.stdout
     }
