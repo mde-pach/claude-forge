@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 use std::io::{BufRead, PipeWriter, Write};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::{Mutex, OnceLock};
 use std::thread;
 
@@ -36,12 +36,18 @@ pub fn watch_groups(program: PathBuf, env: &Env) {
 }
 
 impl Watcher {
-    /// Writes one line to the watcher, starting it first when `start` and it has not started.
-    fn tell(&self, line: &str, start: bool) {
-        let Ok(mut pipe) = self.pipe.lock() else { return };
-        if start && matches!(*pipe, Pipe::Unstarted) {
+    /// Starts the watcher when it has not started.
+    fn ready(&self) {
+        if let Ok(mut pipe) = self.pipe.lock()
+            && matches!(*pipe, Pipe::Unstarted)
+        {
             *pipe = self.start().map_or(Pipe::Failed, Pipe::Open);
         }
+    }
+
+    /// Writes one line to the watcher, once started.
+    fn tell(&self, line: &str) {
+        let Ok(mut pipe) = self.pipe.lock() else { return };
         if let Pipe::Open(w) = &mut *pipe
             && w.write_all(line.as_bytes()).is_err()
         {
@@ -77,18 +83,26 @@ impl Watcher {
 pub(super) struct Watched(u32);
 
 impl Watched {
-    pub(super) fn new(group: u32) -> Watched {
-        if let Some(w) = WATCHER.get() {
-            w.tell(&format!("+{group}\n"), true);
+    /// The child `spawn` starts in a group of its own, watched: the watcher runs before the child does, so nothing of
+    /// Forge's own start is between the child's and its being known.
+    pub(super) fn start<E>(spawn: impl FnOnce() -> Result<Child, E>) -> Result<(Child, Watched), E> {
+        let watcher = WATCHER.get();
+        if let Some(w) = watcher {
+            w.ready();
         }
-        Watched(group)
+        let child = spawn()?;
+        if let Some(w) = watcher {
+            w.tell(&format!("+{}\n", child.id()));
+        }
+        let watched = Watched(child.id());
+        Ok((child, watched))
     }
 }
 
 impl Drop for Watched {
     fn drop(&mut self) {
         if let Some(w) = WATCHER.get() {
-            w.tell(&format!("-{}\n", self.0), false);
+            w.tell(&format!("-{}\n", self.0));
         }
     }
 }

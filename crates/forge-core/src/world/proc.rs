@@ -306,8 +306,7 @@ impl Proc {
         })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-        let mut child = Self::spawn(&mut cmd, inv)?;
-        let _watched = Watched::new(child.id());
+        let (mut child, _watched) = Watched::start(|| Self::spawn(&mut cmd, inv))?;
         if let (Stdin::Bytes(bytes), Some(mut pipe)) = (&inv.stdin, child.stdin.take()) {
             let bytes = bytes.clone();
             thread::spawn(move || {
@@ -393,9 +392,9 @@ impl Proc {
     pub fn spawn_piped(&self, inv: &Invocation) -> Result<PipedChild, ProcError> {
         let mut cmd = self.command(inv, Group::Own);
         cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        let mut child = Self::spawn(&mut cmd, inv)?;
+        let (mut child, watched) = Watched::start(|| Self::spawn(&mut cmd, inv))?;
         Ok(PipedChild {
-            _watched: Watched::new(child.id()),
+            _watched: watched,
             stdin: child.stdin.take(),
             stdout: child.stdout.take(),
             stderr: child.stderr.take(),
