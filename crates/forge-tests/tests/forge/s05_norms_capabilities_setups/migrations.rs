@@ -12,6 +12,16 @@ fn package_json(deps: &[(&str, &str)]) -> String {
     format!("{{\"name\": \"app\", \"devDependencies\": {{{}}}}}\n", deps.join(", "))
 }
 
+/// An npm project of the direct dependencies `deps`, locked: its versions are read, nothing is resolved or installed.
+fn npm_project(deps: &[(&str, &str)]) -> Project {
+    let p = Project::new();
+    p.file("package.json", &package_json(deps));
+    let packages: serde_json::Map<String, Value> =
+        deps.iter().map(|(name, version)| (format!("node_modules/{name}"), json!({"version": version}))).collect();
+    p.file("package-lock.json", &json!({"lockfileVersion": 3, "packages": packages}).to_string());
+    p
+}
+
 fn tool(package: &str) -> Value {
     let mut t = gg();
     t["package"] = json!(format!("npm:{package}"));
@@ -186,8 +196,7 @@ fn s05_107_m_the_language_range_is_read_as_a_whole_like_any_dependency() {
 #[test]
 fn s05_107_f_a_prisma_release_candidate_of_the_next_major_gets_no_prisma_7_norm_and_prisma_6_gets_the_move() {
     // npm's `latest` for prisma is a Prisma 8 release candidate: a version range admits it unless capped (`<8.0.0-0`)
-    let rc = Project::new();
-    rc.file("package.json", &package_json(&[("prisma", "8.0.0-rc.43"), ("typescript", "5.9.2")]));
+    let rc = npm_project(&[("prisma", "8.0.0-rc.43"), ("typescript", "5.9.2")]);
     rc.file("tsconfig.json", "{}\n");
     rc.file("prisma/schema.prisma", "datasource db {\n  provider = \"postgresql\"\n}\n");
 
@@ -196,8 +205,7 @@ fn s05_107_f_a_prisma_release_candidate_of_the_next_major_gets_no_prisma_7_norm_
     rc.assert_file_lacks(".claude/rules/forge-typescript-prisma.md", "Prisma 7. Generator");
     rc.assert_file_lacks(".claude/rules/forge-typescript-prisma.md", "migrate-prisma");
 
-    let six = Project::new();
-    six.file("package.json", &package_json(&[("prisma", "6.19.3"), ("typescript", "5.9.2")]));
+    let six = npm_project(&[("prisma", "6.19.3"), ("typescript", "5.9.2")]);
     six.file("tsconfig.json", "{}\n");
     six.file("prisma/schema.prisma", "datasource db {\n  provider = \"postgresql\"\n}\n");
 
@@ -215,8 +223,7 @@ fn s05_107_f_a_prisma_release_candidate_of_the_next_major_gets_no_prisma_7_norm_
 
 #[test]
 fn s05_107_g_a_react_18_project_gets_the_version_neutral_react_items_and_the_upgrade_to_19() {
-    let p = Project::new();
-    p.file("package.json", &package_json(&[("react", "18.3.1"), ("react-dom", "18.3.1"), ("typescript", "5.9.2")]));
+    let p = npm_project(&[("react", "18.3.1"), ("react-dom", "18.3.1"), ("typescript", "5.9.2")]);
     p.file("tsconfig.json", "{}\n");
 
     p.apply();
@@ -244,48 +251,44 @@ fn s05_107_h_a_pip_tools_project_adds_dependencies_to_its_in_file_and_compiles()
 /// major behind gets the guide named after the next major, with its official source.
 #[test]
 fn s05_107_i_bundled_npm_packs_hold_for_older_releases_and_give_their_move() {
-    let npm = Project::new();
-    npm.file(
-        "package.json",
-        &package_json(&[
-            ("@angular/core", "19.2.0"),
-            ("@apollo/client", "3.13.0"),
-            ("@apollo/server", "4.11.0"),
-            ("ai", "4.3.0"),
-            ("astro", "5.0.0"),
-            ("aws-sdk", "2.1692.0"),
-            ("bull", "4.16.5"),
-            ("effect", "3.17.0"),
-            ("express", "4.21.2"),
-            ("faker", "5.5.3"),
-            ("fastify", "4.28.1"),
-            ("graphql", "16.11.0"),
-            ("hono", "4.7.0"),
-            ("jest", "29.7.0"),
-            ("langchain", "0.3.37"),
-            ("mongoose", "8.9.0"),
-            ("nats", "2.29.3"),
-            ("msw", "2.7.0"),
-            ("next", "14.2.0"),
-            ("prisma", "6.19.3"),
-            ("prom-client", "15.1.3"),
-            ("react", "18.3.1"),
-            ("request", "2.88.2"),
-            ("react-dom", "18.3.1"),
-            ("react-router-dom", "6.30.0"),
-            ("storybook", "8.6.0"),
-            ("subscriptions-transport-ws", "0.11.0"),
-            ("tailwindcss", "3.4.17"),
-            ("@trpc/server", "10.45.2"),
-            ("turbo", "1.13.4"),
-            ("typeorm", "0.3.25"),
-            ("typescript", "5.9.2"),
-            ("vite", "7.1.0"),
-            ("vitest", "3.0.0"),
-            ("wrangler", "3.114.0"),
-            ("zustand", "4.5.5"),
-        ]),
-    );
+    let npm = npm_project(&[
+        ("@angular/core", "19.2.0"),
+        ("@apollo/client", "3.13.0"),
+        ("@apollo/server", "4.11.0"),
+        ("ai", "4.3.0"),
+        ("astro", "5.0.0"),
+        ("aws-sdk", "2.1692.0"),
+        ("bull", "4.16.5"),
+        ("effect", "3.17.0"),
+        ("express", "4.21.2"),
+        ("faker", "5.5.3"),
+        ("fastify", "4.28.1"),
+        ("graphql", "16.11.0"),
+        ("hono", "4.7.0"),
+        ("jest", "29.7.0"),
+        ("langchain", "0.3.37"),
+        ("mongoose", "8.9.0"),
+        ("nats", "2.29.3"),
+        ("msw", "2.7.0"),
+        ("next", "14.2.0"),
+        ("prisma", "6.19.3"),
+        ("prom-client", "15.1.3"),
+        ("react", "18.3.1"),
+        ("request", "2.88.2"),
+        ("react-dom", "18.3.1"),
+        ("react-router-dom", "6.30.0"),
+        ("storybook", "8.6.0"),
+        ("subscriptions-transport-ws", "0.11.0"),
+        ("tailwindcss", "3.4.17"),
+        ("@trpc/server", "10.45.2"),
+        ("turbo", "1.13.4"),
+        ("typeorm", "0.3.25"),
+        ("typescript", "5.9.2"),
+        ("vite", "7.1.0"),
+        ("vitest", "3.0.0"),
+        ("wrangler", "3.114.0"),
+        ("zustand", "4.5.5"),
+    ]);
     npm.file("tsconfig.json", "{}\n");
     npm.file("turbo.json", "{\"pipeline\": {}}\n");
     npm.file("prisma/schema.prisma", "datasource db {\n  provider = \"postgresql\"\n}\n");
@@ -335,9 +338,7 @@ fn s05_107_i_bundled_npm_packs_hold_for_older_releases_and_give_their_move() {
 /// Svelte 4's Vite plugin needs a Vite older than the project above has.
 #[test]
 fn s05_107_i_the_svelte_packs_hold_for_older_releases_and_give_their_move() {
-    let svelte = Project::new();
-    svelte
-        .file("package.json", &package_json(&[("@sveltejs/kit", "2.20.0"), ("svelte", "4.2.19"), ("vite", "5.4.21")]));
+    let svelte = npm_project(&[("@sveltejs/kit", "2.20.0"), ("svelte", "4.2.19"), ("vite", "5.4.21")]);
     svelte.file("tsconfig.json", "{}\n");
     svelte.apply();
     for (name, source) in [("sveltekit-3", "migrating-to-sveltekit-3"), ("svelte-5", "v5-migration-guide")] {
